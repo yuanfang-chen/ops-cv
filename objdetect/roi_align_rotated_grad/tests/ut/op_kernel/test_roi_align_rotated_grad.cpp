@@ -57,16 +57,16 @@ TEST_F(roi_align_rotated_grad_test, test_case_0)
 {
   optiling::RoiAlignRotatedGradCompileInfo compileInfo = {48, 196608};
   gert::TilingContextPara tilingContextPara("RoiAlignRotatedGrad",
-                                              {{{{8, 8, 8, 8}, {8, 8, 8, 8}}, ge::DT_FLOAT, ge::FORMAT_ND}, 
+                                              {{{{8, 2, 2, 6}, {8, 2, 2, 6}}, ge::DT_FLOAT, ge::FORMAT_ND}, 
                                               {{{6, 8}, {6, 8}}, ge::DT_FLOAT, ge::FORMAT_ND}},
-                                              {{{{8, 2, 2, 8}, {8, 2, 2, 8}}, ge::DT_FLOAT, ge::FORMAT_ND}},
-                                              {gert::TilingContextPara::OpAttr("y_grad_shape", Ops::Cv::AnyValue::CreateFrom<vector<int64_t>>({8, 2, 2, 8})),
+                                              {{{{5, 1, 1, 6}, {5, 1, 1, 6}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+                                              {gert::TilingContextPara::OpAttr("y_grad_shape", Ops::Cv::AnyValue::CreateFrom<vector<int64_t>>({5, 1, 1, 6})),
                                               gert::TilingContextPara::OpAttr("pooled_h", Ops::Cv::AnyValue::CreateFrom<int64_t>(2)),
                                               gert::TilingContextPara::OpAttr("pooled_w", Ops::Cv::AnyValue::CreateFrom<int64_t>(2)),
-                                              gert::TilingContextPara::OpAttr("spatial_scale", Ops::Cv::AnyValue::CreateFrom<float>(0.5)),
+                                              gert::TilingContextPara::OpAttr("spatial_scale", Ops::Cv::AnyValue::CreateFrom<float>(0.0625)),
                                               gert::TilingContextPara::OpAttr("sampling_ratio", Ops::Cv::AnyValue::CreateFrom<int64_t>(1)),
-                                              gert::TilingContextPara::OpAttr("aligned", Ops::Cv::AnyValue::CreateFrom<bool>(false)),
-                                              gert::TilingContextPara::OpAttr("clockwise", Ops::Cv::AnyValue::CreateFrom<bool>(false))},
+                                              gert::TilingContextPara::OpAttr("aligned", Ops::Cv::AnyValue::CreateFrom<bool>(true)),
+                                              gert::TilingContextPara::OpAttr("clockwise", Ops::Cv::AnyValue::CreateFrom<bool>(true))},
                                               &compileInfo);
   TilingInfo tilingInfo;
   auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
@@ -80,14 +80,13 @@ TEST_F(roi_align_rotated_grad_test, test_case_0)
   uint8_t *rois = (uint8_t *)AscendC::GmAlloc(roisByteSize);
   uint8_t *grad_output = (uint8_t *)AscendC::GmAlloc(gradOutputByteSize);
   uint8_t *workspace = (uint8_t *)AscendC::GmAlloc(gradOutputByteSize);
-  uint8_t *tiling = (uint8_t *)AscendC::GmAlloc(tilingInfo.tiling_data_size);
+  uint8_t *tiling = (uint8_t *)AscendC::GmAlloc(tilingInfo.tilingDataSize);
 
-  memset(workspace, 0, gradOutputByteSize);
-
-  RoiAlignRotatedGradTilingData* tilingData = reinterpret_cast<RoiAlignRotatedGradTilingData*>(tiling);
+  std::memcpy(tiling, tilingInfo.tilingData.get(), tilingInfo.tilingDataSize);
+  uint32_t blockDim = 1;
 
   ICPU_SET_TILING_KEY(tilingInfo.tilingKey);
-  AscendC:SetKernelMode(KernelMode::AIV_MODE);
+  AscendC::SetKernelMode(KernelMode::AIV_MODE);
   ICPU_RUN_KF(roi_align_rotated_grad, 1, grad_output, rois, grad_input, workspace, tiling);
 
   AscendC::GmFree(grad_output);

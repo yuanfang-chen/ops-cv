@@ -16,6 +16,8 @@
 #include "tikicpulib.h"
 #include <cstdint>
 #include "../../../op_host/iou_v2_tiling.h"
+#include "tiling_case_executor.h"
+#include "tiling_context_faker.h"
 
 using namespace std;
 
@@ -48,12 +50,12 @@ TEST_F(iou_v2_test, test_aligned_iou_fp32)
 {
     IouV2CompileInfo compileInfo = {48, 196608, false};
     gert::TilingContextPara tilingContextPara("IouV2",
-                                                {{{{4, 1024}, {4, 1024}}, ge::DT_FLOAT, ge::FORMAT_ND}, 
-                                                {{{4, 1024}, {4, 1024}}, ge::DT_FLOAT, ge::FORMAT_ND}},
-                                                {{{{1024, 1}, {1024, 1}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+                                                {{{{8, 4}, {8, 4}}, ge::DT_FLOAT, ge::FORMAT_ND}, 
+                                                {{{8, 4}, {8, 4}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+                                                {{{{8, 1}, {8, 1}}, ge::DT_FLOAT, ge::FORMAT_ND}},
                                                 {gert::TilingContextPara::OpAttr("mode", Ops::Cv::AnyValue::CreateFrom<string>("iou")),
                                                 gert::TilingContextPara::OpAttr("eps", Ops::Cv::AnyValue::CreateFrom<float>(1.0)),
-                                                gert::TilingContextPara::OpAttr("aligned", Ops::Cv::AnyValue::CreateFrom<bool>(false))},
+                                                gert::TilingContextPara::OpAttr("aligned", Ops::Cv::AnyValue::CreateFrom<bool>(true))},
                                                 &compileInfo);
 
     TilingInfo tilingInfo;
@@ -70,11 +72,12 @@ TEST_F(iou_v2_test, test_aligned_iou_fp32)
     uint8_t *overlap = (uint8_t *)AscendC::GmAlloc(overlapByteSize);
 
     uint8_t *workspace = (uint8_t *)AscendC::GmAlloc(tilingInfo.workspaceSizes[0]);
-    uint8_t *tiling = (uint8_t *)AscendC::GmAlloc(tiilngInfo.tilingDataSize);
+    uint8_t *tiling = (uint8_t *)AscendC::GmAlloc(tilingInfo.tilingDataSize);
     std::memcpy(tiling, tilingInfo.tilingData.get(), tilingInfo.tilingDataSize);
     uint32_t blockDim = 1;
 
     ICPU_SET_TILING_KEY(tilingInfo.tilingKey);
+    AscendC::SetKernelMode(KernelMode::AIV_MODE);
     ICPU_RUN_KF(iou_v2, blockDim, bboxes, gtboxes, overlap, workspace, tiling);
 
     AscendC::GmFree(bboxes);
