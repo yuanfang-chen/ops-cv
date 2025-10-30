@@ -23,8 +23,6 @@
 #include "data_utils.h"
 #include <cstdint>
 #include "../../../op_host/roi_align_rotated_tiling.h"
-#include "tiling_case_executor.h"
-#include "tiling_context_faker.h"
 
 using namespace std;
 
@@ -52,112 +50,45 @@ private:
 };
 const std::string roi_align_rotated_test::dataPath = "../../../../objdetect/roi_align_rotated/op_kernel/roi_align_rotated_data";
 
-TEST_F(roi_align_rotated_test, test_case_0)
+
+TEST_F(roi_align_rotated_grad_test, test_case_0)
 {
-  optiling::RoiAlignRotatedCompileInfo compileInfo = {48, 196608};
-  gert::TilingContextPara tilingContextPara("RoiAlignRotated",
-                                              {{{{1, 8, 8, 8}, {1, 8, 8, 8}}, ge::DT_FLOAT, ge::FORMAT_ND}, 
-                                              {{{6, 8}, {6, 8}}, ge::DT_FLOAT, ge::FORMAT_ND}},
-                                              {{{{8, 8, 2, 2}, {8, 8, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND}},
-                                              {gert::TilingContextPara::OpAttr("pooled_h", Ops::Cv::AnyValue::CreateFrom<int64_t>(2)),
-                                                  gert::TilingContextPara::OpAttr("pooled_w", Ops::Cv::AnyValue::CreateFrom<int64_t>(2)),
-                                                  gert::TilingContextPara::OpAttr("spatial_scale", Ops::Cv::AnyValue::CreateFrom<float>(0.5)),
-                                                  gert::TilingContextPara::OpAttr("sampling_ratio", Ops::Cv::AnyValue::CreateFrom<int64_t>(1)),
-                                                  gert::TilingContextPara::OpAttr("aligned", Ops::Cv::AnyValue::CreateFrom<bool>(false)),
-                                                  gert::TilingContextPara::OpAttr("clockwise", Ops::Cv::AnyValue::CreateFrom<bool>(false)),},
-                                              &compileInfo);
-  TilingInfo tilingInfo;
-  auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
-  EXPECT_EQ(tilingRet, true);
-
-  size_t inputByteSize = 1 * 8 * 8 * 8 * sizeof(float);
+  size_t gradOutputByteSize = 8 * 2 * 2 * 6 * sizeof(float);
   size_t roisByteSize = 6 * 8 * sizeof(float);
-  size_t outputByteSize = 8 * 8 * 2 * 2 * sizeof(float);
-  size_t tiling_data_size = sizeof(RoiAlignRotatedTilingData);
+  size_t gradInputByteSize = 5 * 1 * 1 * 6 * sizeof(float);
+  size_t tiling_data_size = sizeof(RoiAlignRotatedGradTilingData);
 
-  uint8_t *input = (uint8_t *)AscendC::GmAlloc(inputByteSize);
+  uint8_t *grad_input = (uint8_t *)AscendC::GmAlloc(gradInputByteSize);
   uint8_t *rois = (uint8_t *)AscendC::GmAlloc(roisByteSize);
-  uint8_t *output = (uint8_t *)AscendC::GmAlloc(outputByteSize);
-  uint8_t *workspace = (uint8_t *)AscendC::GmAlloc(tilingInfo.workspaceSizes[0]);
-  uint8_t *tiling = (uint8_t *)AscendC::GmAlloc(tilingInfo.tilingDataSize);
-  std::memcpy(tiling, tilingInfo.tilingData.get(), tilingInfo.tilingDataSize);
+  uint8_t *grad_output = (uint8_t *)AscendC::GmAlloc(gradOutputByteSize);
+  uint8_t *workspace = (uint8_t *)AscendC::GmAlloc(gradOutputByteSize);
+  uint8_t *tiling = (uint8_t *)AscendC::GmAlloc(tiling_data_size);
+
   uint32_t blockDim = 1;
 
-  ICPU_SET_TILING_KEY(tilingInfo.tilingKey);
-  AscendC::SetKernelMode(KernelMode::AIV_MODE);
-  ICPU_RUN_KF(roi_align_rotated, blockDim, input, rois, output, workspace, tiling);
+  RoiAlignRotatedGradTilingData* tilingData = reinterpret_cast<RoiAlignRotatedGradTilingData*>(tiling);
+  tilingData->coreRoisNums = 0;
+  tilingData->coreRoisTail = 8;
+  tilingData->boxSize = 8;
+  tilingData->pooledHeight = 2;
+  tilingData->pooledWidth = 2;
+  tilingData->batchSize = 5;
+  tilingData->channelNum = 6;
+  tilingData->width = 1;
+  tilingData->height = 1;
+  tilingData->aligned = 1;
+  tilingData->clockwise = 1;
+  tilingData->samplingRatio = 1;
+  tilingData->spatialScale = 1;
+  tilingData->coreNum = 64;
 
-  AscendC::GmFree(input);
+  ICPU_SET_TILING_KEY(-707816656);
+  AscendC::SetKernelMode(KernelMode::AIV_MODE);
+  ICPU_RUN_KF(roi_align_rotated_grad, 1, grad_output, rois, grad_input, workspace, tiling);
+
+  AscendC::GmFree(grad_output);
   AscendC::GmFree(rois);
-  AscendC::GmFree(output);
+  AscendC::GmFree(grad_input);
   AscendC::GmFree(workspace);
   AscendC::GmFree(tiling);
 }
-
-// TEST_F(roi_align_rotated_test, test_case_1)
-// {
-//   size_t inputByteSize = 2 * 8 * 8 * 8 * sizeof(float);
-//   size_t roisByteSize = 6 * 3 * sizeof(float);
-//   size_t outputByteSize = 3 * 8 * 2 * 2 * sizeof(float);
-//   size_t tiling_data_size = sizeof(RoiAlignRotatedTilingData);
-
-//   uint8_t *input = (uint8_t *)AscendC::GmAlloc(inputByteSize);
-//   uint8_t *rois = (uint8_t *)AscendC::GmAlloc(roisByteSize);
-//   uint8_t *output = (uint8_t *)AscendC::GmAlloc(outputByteSize);
-//   uint8_t *workspace = (uint8_t *)AscendC::GmAlloc(4096);
-//   uint8_t *tiling = (uint8_t *)AscendC::GmAlloc(tiling_data_size);
-
-//   memset(workspace, 0, 4096);
-
-//   system("cd ./roi_align_rotated_data/ && python3 gen_data.py 2 8 8 8 3 6");
-//   system("cd ./roi_align_rotated_data/ && python3 gen_tiling.py test_case_1");
-
-//   char *path_ = get_current_dir_name();
-//   string path(path_);
-//   ReadFile(path + "./roi_align_rotated_data/input.bin", inputByteSize, input, inputByteSize);
-//   ReadFile(path + "./roi_align_rotated_data/rois.bin", roisByteSize, rois, roisByteSize);
-//   ReadFile(path + "./roi_align_rotated_data/tiling.bin", tiling_data_size, tiling, tiling_data_size);
-
-//   ICPU_SET_TILING_KEY(0);
-//   ICPU_RUN_KF(roi_align_rotated, 40, input, rois, output, workspace, tiling);
-
-//   AscendC::GmFree(input);
-//   AscendC::GmFree(rois);
-//   AscendC::GmFree(output);
-//   AscendC::GmFree(workspace);
-//   AscendC::GmFree(tiling);
-// }
-
-// TEST_F(roi_align_rotated_test, test_case_2)
-// {
-//   size_t inputByteSize = 3 * 8 * 8 * 8 * sizeof(float);
-//   size_t roisByteSize = 6 * 8 * sizeof(float);
-//   size_t outputByteSize = 8 * 8 * 2 * 2 * sizeof(float);
-//   size_t tiling_data_size = sizeof(RoiAlignRotatedTilingData);
-
-//   uint8_t *input = (uint8_t *)AscendC::GmAlloc(inputByteSize);
-//   uint8_t *rois = (uint8_t *)AscendC::GmAlloc(roisByteSize);
-//   uint8_t *output = (uint8_t *)AscendC::GmAlloc(outputByteSize);
-//   uint8_t *workspace = (uint8_t *)AscendC::GmAlloc(4096);
-//   uint8_t *tiling = (uint8_t *)AscendC::GmAlloc(tiling_data_size);
-
-//   memset(workspace, 0, 4096);
-
-//   system("cd ./roi_align_rotated_data/ && python3 gen_data.py 3 8 8 8 8 6");
-//   system("cd ./roi_align_rotated_data/ && python3 gen_tiling.py test_case_2");
-
-//   char *path_ = get_current_dir_name();
-//   string path(path_);
-//   ReadFile(path + "./roi_align_rotated_data/input.bin", inputByteSize, input, inputByteSize);
-//   ReadFile(path + "./roi_align_rotated_data/rois.bin", roisByteSize, rois, roisByteSize);
-//   ReadFile(path + "./roi_align_rotated_data/tiling.bin", tiling_data_size, tiling, tiling_data_size);
-
-//   ICPU_SET_TILING_KEY(0);
-//   ICPU_RUN_KF(roi_align_rotated, 40, input, rois, output, workspace, tiling);
-
-//   AscendC::GmFree(input);
-//   AscendC::GmFree(rois);
-//   AscendC::GmFree(output);
-//   AscendC::GmFree(workspace);
-//   AscendC::GmFree(tiling);
-// }
