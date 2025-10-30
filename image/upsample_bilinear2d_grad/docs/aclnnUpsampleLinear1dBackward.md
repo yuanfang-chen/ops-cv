@@ -187,9 +187,7 @@ aclnnStatus aclnnUpsampleLinear1dBackward(
   </tbody>
   </table>
 
-  - <term>Atlas 训练系列产品</term>:
-    - 入参`gradOut`和出参`Out`的数据类型仅支持FLOAT、FLOAT16。
-    - 入参`gradOut`的数据类型不支持ND。
+  
   
   - <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>:
     - 入参`gradOut`：当gradOut的shape与inputSize的shape不相同时，数据类型仅支持FLOAT、FLOAT16。

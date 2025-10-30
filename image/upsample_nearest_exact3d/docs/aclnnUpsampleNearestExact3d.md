@@ -158,9 +158,7 @@ aclnnStatus aclnnUpsampleNearestExact3d(
   </tbody>
   </table>
 
-  - <term>Atlas 推理系列产品</term>：
   
-    参数`self`、`out`的数据类型仅支持FLOAT、FLOAT16。
 
 - **返回值：**
 

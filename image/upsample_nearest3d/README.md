@@ -89,8 +89,6 @@
     </tr>
   </tbody></table>
 
-<!--aclnn对比IR少了UINT8，差异是否要体现-->
-<term>Atlas 推理系列产品</term>：输入和输出的数据类型不支持BFLOAT16。
 
 ## 约束说明
 

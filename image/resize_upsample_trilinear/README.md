@@ -153,9 +153,7 @@
     </tr>
   </tbody></table>
 
-<term>Atlas 推理系列产品</term>：
-- 输入和输出的数据类型不支持BFLOAT16。
-- 入参`input`不支持输入inf、-inf。<!--aclnn中的约束-->
+
 
 ## 约束说明
 

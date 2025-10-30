@@ -129,9 +129,7 @@ aclnnStatus aclnnUpsampleNearest1dV2(
   </tbody>
   </table>
 
-  - <term>Atlas 推理系列产品、Atlas 训练系列产品</term>：
-  
-    入参`self`和出参`Out`的数据类型不支持BFLOAT16。
+ 
   
 - **返回值：**
 

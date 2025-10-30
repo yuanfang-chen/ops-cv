@@ -209,9 +209,7 @@ aclnnStatus aclnnGridSampler3DBackward(
   </tbody>
   </table>
 
-  - <term>Atlas 训练系列产品</term>：
-  
-    参数`gradOutput`、`input`、`grid`、`inputGrad`、`gridGrad`的数据类型不支持BFLOAT16。
+
 
 - **返回值**：
 

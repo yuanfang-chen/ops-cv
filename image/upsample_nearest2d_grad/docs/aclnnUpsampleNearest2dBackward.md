@@ -153,9 +153,7 @@ aclnnStatus aclnnUpsampleNearest2dBackward(
   </tbody>
   </table>
 
-  - <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：
   
-    入参`gradOut`和出参`gradInput`的数据类型仅支持FLOAT16。
   
 - **返回值：**
 

@@ -119,7 +119,6 @@
     </tr>
   </tbody></table>
 
-<term>Atlas 训练系列产品</term>：输入参数和输出参数的数据类型不支持DOUBLE、BFLOAT16。
 
 ## 约束说明
 

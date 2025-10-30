@@ -246,9 +246,7 @@ aclnnStatus aclnnUpsampleTrilinear3dBackward(
   </tbody>
   </table>
 
-  - <term>Atlas 训练系列产品</term>：
-  
-    参数`gradOut`和`gradInput`的数据类型不支持BFLOAT16。
+ 
 
 - **返回值：**
 

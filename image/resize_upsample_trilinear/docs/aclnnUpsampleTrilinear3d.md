@@ -227,13 +227,8 @@ aclnnStatus aclnnUpsampleTrilinear3d(
   </tbody>
   </table>
 
-  - <term>Atlas 推理系列产品</term>：
-    - 入参`self`的数据类型仅支持FLOAT、FLOAT16，不支持inf、-inf输入。
-    - 出参`out`的数据类型仅支持FLOAT、FLOAT16。
-  - <term>Atlas 训练系列产品</term>：
-    
-    入参`self`和出参`out`的数据类型支持FLOAT、FLOAT16、DOUBLE。
-
+  
+  
 - **返回值**：
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/context/aclnn返回码.md)。
