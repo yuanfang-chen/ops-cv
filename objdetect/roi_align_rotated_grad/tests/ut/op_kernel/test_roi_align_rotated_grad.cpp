@@ -50,50 +50,44 @@ private:
 
 const std::string roi_align_rotated_grad_test::dataPath = "../../../../objdetect/roi_align_rotated_grad/op_kernel/roi_align_rotated_data_grad";
 
-TEST_F(roi_align_rotated_test, test_case_0)
+TEST_F(roi_align_rotated_grad_test, test_case_0)
 {
-  size_t inputByteSize = 1 * 8 * 8 * 8 * sizeof(float);
+  size_t gradOutputByteSize = 8 * 2 * 2 * 6 * sizeof(float);
   size_t roisByteSize = 6 * 8 * sizeof(float);
-  size_t outputByteSize = 8 * 8 * 2 * 2 * sizeof(float);
-  size_t tiling_data_size = sizeof(RoiAlignRotatedTilingData);
+  size_t gradInputByteSize = 5 * 1 * 1 * 6 * sizeof(float);
+  size_t tiling_data_size = sizeof(RoiAlignRotatedGradTilingData);
 
-  uint8_t *input = (uint8_t *)AscendC::GmAlloc(inputByteSize);
+  uint8_t *grad_input = (uint8_t *)AscendC::GmAlloc(gradInputByteSize);
   uint8_t *rois = (uint8_t *)AscendC::GmAlloc(roisByteSize);
-  uint8_t *output = (uint8_t *)AscendC::GmAlloc(outputByteSize);
-  uint8_t *workspace = (uint8_t *)AscendC::GmAlloc(1024 * 16 * 1024);
+  uint8_t *grad_output = (uint8_t *)AscendC::GmAlloc(gradOutputByteSize);
+  uint8_t *workspace = (uint8_t *)AscendC::GmAlloc(gradOutputByteSize);
   uint8_t *tiling = (uint8_t *)AscendC::GmAlloc(tiling_data_size);
+
   uint32_t blockDim = 1;
 
-  RoiAlignRotatedTilingData* tilingData = reinterpret_cast<RoiAlignRotatedTilingData*>(tiling);
-  tilingData->aligned = 0;
-  tilingData->clockwise = 0;
-  tilingData->blockDim = 1;
-  tilingData->rois_num_per_Lcore = 8;
-  tilingData->rois_num_per_Score = 0;
-  tilingData->Lcore_num = 1;
-  tilingData->Score_num = 63;
-  tilingData->input_buffer_size = 32;
-  tilingData->tileNum = 8;
-  tilingData->batch_size = 1;
-  tilingData->channels = 8;
-  tilingData->channels_aligned = 8;
-  tilingData->input_h = 8;
-  tilingData->input_w = 8;
-  tilingData->rois_num_aligned = 8;
-  tilingData->tail_num = 0;
-  tilingData->spatial_scale = 1;
-  tilingData->sampling_ratio = 1;
-  tilingData->pooled_height = 2;
-  tilingData->pooled_width = 2;
-  tilingData->ub_total_size = 262144;
+  RoiAlignRotatedGradTilingData* tilingData = reinterpret_cast<RoiAlignRotatedGradTilingData*>(tiling);
+  tilingData->coreRoisNums = 0;
+  tilingData->coreRoisTail = 8;
+  tilingData->boxSize = 8;
+  tilingData->pooledHeight = 2;
+  tilingData->pooledWidth = 2;
+  tilingData->batchSize = 5;
+  tilingData->channelNum = 6;
+  tilingData->width = 1;
+  tilingData->height = 1;
+  tilingData->aligned = 1;
+  tilingData->clockwise = 1;
+  tilingData->samplingRatio = 1;
+  tilingData->spatialScale = 1;
+  tilingData->coreNum = 64;
 
-  ICPU_SET_TILING_KEY(1);
+  ICPU_SET_TILING_KEY(-707816656);
   AscendC::SetKernelMode(KernelMode::AIV_MODE);
-  ICPU_RUN_KF(roi_align_rotated, blockDim, input, rois, output, workspace, tiling);
+  ICPU_RUN_KF(roi_align_rotated_grad, 1, grad_output, rois, grad_input, workspace, tiling);
 
-  AscendC::GmFree(input);
+  AscendC::GmFree(grad_output);
   AscendC::GmFree(rois);
-  AscendC::GmFree(output);
+  AscendC::GmFree(grad_input);
   AscendC::GmFree(workspace);
   AscendC::GmFree(tiling);
 }
