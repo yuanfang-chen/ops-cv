@@ -57,8 +57,8 @@ TEST_F(roi_align_rotated_test, test_case_0)
   optiling::RoiAlignRotatedCompileInfo compileInfo = {48, 196608};
   gert::TilingContextPara tilingContextPara("RoiAlignRotated",
                                               {{{{1, 8, 8, 8}, {1, 8, 8, 8}}, ge::DT_FLOAT, ge::FORMAT_ND}, 
-                                              {{{6, 2}, {6, 2}}, ge::DT_FLOAT, ge::FORMAT_ND}},
-                                              {{{{2, 8, 2, 2}, {2, 8, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+                                              {{{6, 8}, {6, 8}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+                                              {{{{8, 8, 2, 2}, {8, 8, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND}},
                                               {gert::TilingContextPara::OpAttr("pooled_h", Ops::Cv::AnyValue::CreateFrom<int64_t>(2)),
                                                   gert::TilingContextPara::OpAttr("pooled_w", Ops::Cv::AnyValue::CreateFrom<int64_t>(2)),
                                                   gert::TilingContextPara::OpAttr("spatial_scale", Ops::Cv::AnyValue::CreateFrom<float>(0.5)),
@@ -71,8 +71,8 @@ TEST_F(roi_align_rotated_test, test_case_0)
   EXPECT_EQ(tilingRet, true);
 
   size_t inputByteSize = 1 * 8 * 8 * 8 * sizeof(float);
-  size_t roisByteSize = 6 * 2 * sizeof(float);
-  size_t outputByteSize = 2 * 8 * 2 * 2 * sizeof(float);
+  size_t roisByteSize = 6 * 8 * sizeof(float);
+  size_t outputByteSize = 8 * 8 * 2 * 2 * sizeof(float);
   size_t tiling_data_size = sizeof(RoiAlignRotatedTilingData);
 
   uint8_t *input = (uint8_t *)AscendC::GmAlloc(inputByteSize);
