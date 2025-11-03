@@ -51,11 +51,13 @@ private:
         }
         return (a + b - 1) / b;
     };
+
     template <typename T1>
     __aicore__ inline T1 Min(T1 a, T1 b)
     {
         return a < b ? a : b;
     };
+
     template <typename T1>
     __aicore__ inline T1 Max(T1 a, T1 b)
     {
@@ -101,9 +103,9 @@ private:
     int64_t tensorSizeW = 0;
     int64_t tensorSizeH = 0;
     int64_t tensorSizeD = 0;
-
     int64_t slideNumH = 0;
     int64_t slideNumD = 0;
+
     int64_t eachCoreSlideNum = 0;
     int64_t remainder = 0;
     int64_t tailStartSlideNum = 0;
