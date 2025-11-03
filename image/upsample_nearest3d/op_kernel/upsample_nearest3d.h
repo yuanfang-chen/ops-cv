@@ -50,19 +50,17 @@ private:
             return a;
         }
         return (a + b - 1) / b;
-    };
-
+    }
     template <typename T1>
     __aicore__ inline T1 Min(T1 a, T1 b)
     {
         return a < b ? a : b;
-    };
-
+    }
     template <typename T1>
     __aicore__ inline T1 Max(T1 a, T1 b)
     {
         return a > b ? a : b;
-    };
+    }
     __aicore__ inline void ParseTilingData(const UpsampleNearest3dTilingData* tilingData);
     __aicore__ inline void GatherData(int64_t slideIndex, int64_t rowStart, int64_t rowEnd);
     __aicore__ inline void CopyIn(int64_t inputOffset, DataCopyExtParams copyParams);
