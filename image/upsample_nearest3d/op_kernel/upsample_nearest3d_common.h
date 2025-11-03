@@ -18,35 +18,6 @@
 
 using namespace AscendC;
 
-constexpr int64_t BLOCK_SIZE = 32;
-
-// __aicore__ inline int64_t ROUND_UP(const int64_t x, const int64_t block_number)
-// {
-//     if (block_number > 0) {
-//         return (x + block_number - 1) / block_number * block_number;
-//     }
-//     return 0;
-// }
-
-// template <typename T>
-// __aicore__ inline void InitGmZero(
-//     const GlobalTensor<T> &outGm, TBuf<TPosition::VECCALC> &TmpZeroTBuf, const int64_t zeroLen, const int64_t outOffset)
-// {
-//     int64_t alignLen_ = BLOCK_SIZE / sizeof(T);
-//     LocalTensor<T> temp_zero_tensor = TmpZeroTBuf.Get<T>();
-
-//     Duplicate(temp_zero_tensor, (T)0.0, zeroLen);
-//     PipeBarrier<PIPE_ALL>();
-//     SetFlag<HardEvent::V_MTE3>(EVENT_ID0);
-//     WaitFlag<HardEvent::V_MTE3>(EVENT_ID0);
-
-//     DataCopy(outGm[outOffset], temp_zero_tensor, ROUND_UP(zeroLen, alignLen_));
-//     SetFlag<HardEvent::MTE3_S>(EVENT_ID0);
-//     WaitFlag<HardEvent::MTE3_S>(EVENT_ID0);
-
-//     PipeBarrier<PIPE_ALL>();
-// }
-
 template <typename T1, typename T2>
 __aicore__ inline T1 CeilA2B(const T1 a, const T2 b)
 {

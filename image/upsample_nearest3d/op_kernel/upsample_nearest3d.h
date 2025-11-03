@@ -17,6 +17,7 @@
 
 #include <type_traits>
 #include "upsample_nearest3d_struct.h"
+#include "upsample_nearest3d_common.h"
 #include "kernel_operator.h"
 
 namespace UpsampleNearest3d {
