@@ -215,7 +215,7 @@ ge::graphStatus TilingMainProcess(
 {
     uint64_t tiling_key = 0;
     auto ret = context->GetDeterministic();
-    auto aicore_num_used = (ret == 0) ? compileInfo->aicore_num : 1
+    auto aicore_num_used = (ret == 0) ? compileInfo->aicore_num : 1;
     ge::graphStatus tiling_ret = ge::GRAPH_FAILED;
     if (grad_x_dtype == ge::DT_FLOAT && idx_dtype == ge::DT_INT32) {
         tiling_ret = TilingProcess<float, int32_t>(
