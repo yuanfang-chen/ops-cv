@@ -247,86 +247,6 @@ uint32_t AddExampleCpuKernel::Compute(CpuKernelContext& ctx) {
 REGISTER_CPU_KERNEL(kAddExample, AddExampleCpuKernel);
 }  // namespace aicpu
 ```
-## 图模式适配
-
-### Shape与DataType推导
-
-在深度学习中，当一个算子被加入计算图时，为确保图的正确性和后续的编译、优化、执行流程顺利进行，通常需要为该算子实现两个关键的推导函数：
-- InferShape：用于推导输出张量的形状（shape）。
-- InferDataType：用于推导输出张量的数据类型（dataType）。
-
-操作步骤如下：
-
-**1. 注册InferShape与InferDataType。**
-
-实现两个目标函数之前，需要先进行注册，框架判断算子的shape和data type推导逻辑由哪两个函数来处理。
-
-**2. InferShape推导实现。**
-
-Infershape函数的作用是根据输入的shape推导输出的shape。
-
-**3. InferDataType推导实现。**
-
-InferDataType函数的作用是根据输入的data type推导输出的data type。
-
-根据上述步骤，编写`AddExample`算子的推导实现，示例代码如下：
-
-```C++
-// AddExample算子逻辑是两个数相加，因此输出shape与输入shape一致
-static ge::graphStatus InferShapeAddExample(gert::InferShapeContext* context)
-{
-    ....
-    // 获取输入shape
-    const gert::Shape* xShape = context->GetInputShape(IDX_0);
-    // 获取输出shape
-    gert::Shape* yShape = context->GetOutputShape(IDX_0);
-    // 获取输入DimNum
-    auto xShapeSize = xShape->GetDimNum();
-    // 设置输出的DimNum
-    yShape->SetDimNum(xShapeSize);
-    // 依次将输入Dim值设置给输出
-    for (size_t i = 0; i < xShapeSize; i++) {
-        int64_t dim = xShape->GetDim(i);
-        yShape->SetDim(i, dim);
-    }
-    ....
-}
-
-// AddExample算子逻辑是两个数相加，因此输出dataType与输入dataType一致
-static ge::graphStatus InferDataTypeAddExample(gert::InferDataTypeContext* context)
-{
-    ....
-    // 获取输入的dataType
-    ge::DataType sizeDtype = context->GetInputDataType(IDX_0);
-    // 将输出dataType设置到输出
-    context->SetOutputDataType(IDX_0, sizeDtype);
-    ....
-}
-
-// 注册InferShape与InferDataType
-IMPL_OP_INFERSHAPE(AddExample).
-    InferShape(InferShapeAddExample).
-    InferDataType(InferDataTypeAddExample);
-```
-
-完整代码请参考`examples/add_example_aicpu/op_host`下[add_example_infershape.cpp](../../examples/add_example_aicpu/op_host/add_example_infershape.cpp)。
-
-### 算子原型配置
-
-图模式调用需要将算子原型注册到[Graph Engine](https://www.hiascend.com/cann/graph-engine)（简称GE）中，以便GE能够识别该类型算子的输入、输出及属性信息。注册通过`REG_OP`接口完成，开发者需要定义算子的输入、输出张量类型及数量等基本信息。
-
-示例代码如下，展示了如何注册`AddExample`算子：
-
-  ```CPP
-REG_OP(AddExample)
-    .INPUT(x1, TensorType({DT_FLOAT}))
-    .INPUT(x2, TensorType({DT_FLOAT}))
-    .OUTPUT(y, TensorType({DT_FLOAT}))
-    .OP_END_FACTORY_REG(AddExample)
-  ```
-
-完整代码请参考`examples/add_example_aicpu/op_graph`下[add_example_proto.h](../../examples/add_example_aicpu/op_graph/add_example_proto.h)。
-
 
 ## 编译部署
 
@@ -353,14 +273,6 @@ REG_OP(AddExample)
    Self-extractable archive "cann-ops-cv-${vendor_name}_linux-${arch}.run" successfully created.
     ```
 
-   若未指定\$\{vendor\_name\}默认使用custom作为包名。编译成功后，生成的自定义算子\*\.run包存放于build_out目录。
-   说明：当前自定义算子包\$\{vendor\_name\}和\$\{op\_list\}均为可选，若都不传编译的是built-in包；若编译所有算子的自定义算子包，需传入\$\{vendor\_name\}。
-
-   注意，构建过程文件在`build`目录，关键文件如下：
-
-    - `libcust_opapi.so`：包含aclnn接口相关实现。
-    - `libcust_opmaster_rt2.0.so`：包含Tiling相关实现。
-
 3. **安装自定义算子包。**
 
    执行以下命令进行安装：
@@ -369,31 +281,22 @@ REG_OP(AddExample)
    ./cann-ops-cv-${vendor_name}_linux-${arch}.run
     ```
    自定义算子包安装在`${ASCEND_HOME_PATH}/latest/opp/vendors`路径中，`${ASCEND_HOME_PATH}`表示CANN软件安装目录，可提前在环境变量中配置。自定义算子包不支持卸载。
-   
-   自定义算子包的目录结构示例如下：
-    ```
-    ├── cann-ops-cv-${vendor_name}_linux-${arch}.run           # 包名
-    ├── op_api
-    │   ├── include
-    │   │   ├── aclnn_add_example.h                              # aclnn头文件
-    │   └── lib
-    │       └── libcust_opapi.so                                 # 算子aclnn接口动态库
-    ├── op_impl
-    │   └── cpu
-    │       └── aicpu_kernel
-    │           ├── impl
-    │           │   └── libcust_aicpu_kernels.so                 # Kernel实现
-    │           └── config
-    │               └── cust_aicpu_kernel.json
-    ├── op_proto
-    │   ├── inc
-    │   │   └── add_example_proto.h
-    │   └── lib
-    │       └── linux
-    │           └── ${arch}
-    │               └── libcust_opsproto_rt2.0.so
-    └── version.info                                             # 包信息
-    ```
+
 ## 算子验证
 
-开发好的算子完成编译部署后，可通过aclnn方式（推荐）或图模式验证功能，方法请参考[算子调用方式](../invocation/op_invocation.md)。
+```bash
+# 执行前需要导入环境变量
+export LD_LIBRARY_PATH=${ASCEND_HOME_PATH}/latest/opp/vendors/${vendor_name}/op_api/lib:${LD_LIBRARY_PATH}
+```
+
+1. **UT验证。**
+
+    算子开发过程中，可通过UT验证（如tiling/kernel/aclnn UT）方式进行快速验证，方法请参考[算子调用方式](../invocation/quick_op_invocation.md)。
+
+2. **aclnn调用验证。**
+
+    开发好的算子完成编译部署后，可通过aclnn方式验证功能，方法请参考[算子调用方式](../invocation/op_invocation.md)。
+
+## 附录
+
+自定义算子如需运行图模式，不需要aclnn适配，做如下交付件适配，详细内容请参考[图模式开发指南](./graph_develop_guide.md)。
