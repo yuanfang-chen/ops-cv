@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of 
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, 
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. 
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -15,6 +15,7 @@
 #include "any_value.h"
 
 namespace gert {
+
     class InfershapeContextPara {
 public:
     class TensorDescription {
@@ -41,26 +42,35 @@ public:
     InfershapeContextPara(const std::string& opName,
                           const std::vector<TensorDescription>& inputTensorDesc,
                           const std::vector<TensorDescription>& outputTensorDesc,
-                          const std::vector<OpAttr>& attrs) : 
+                          const std::vector<OpAttr>& attrs,
+                          const std::vector<uint32_t>& inputInstanceNum = {},
+                          const std::vector<uint32_t>& outputInstanceNum = {}) : 
                           opName_(opName),
                           inputTensorDesc_(inputTensorDesc),
                           outputTensorDesc_(outputTensorDesc),
-                          attrs_(attrs) {}
+                          attrs_(attrs),
+                          inputInstanceNum_(inputInstanceNum),
+                          outputInstanceNum_(outputInstanceNum) {}
 
     InfershapeContextPara(const std::string& opName,
                           const std::vector<TensorDescription>& inputTensorDesc,
-                          const std::vector<TensorDescription>& outputTensorDesc) : 
+                          const std::vector<TensorDescription>& outputTensorDesc,
+                          const std::vector<uint32_t>& inputInstanceNum = {},
+                          const std::vector<uint32_t>& outputInstanceNum = {}) : 
                           opName_(opName),
                           inputTensorDesc_(inputTensorDesc),
-                          outputTensorDesc_(outputTensorDesc) {}
+                          outputTensorDesc_(outputTensorDesc),
+                          inputInstanceNum_(inputInstanceNum),
+                          outputInstanceNum_(outputInstanceNum) {}
 
 public:
     std::string opName_;
+    std::vector<uint32_t> inputInstanceNum_;
+    std::vector<uint32_t> outputInstanceNum_;
     std::vector<TensorDescription> inputTensorDesc_;
     std::vector<TensorDescription> outputTensorDesc_;
     std::vector<OpAttr> attrs_;
 };
-
 
 class InferShapeContextFaker : public OpInferShapeContextBuilder {
 public:
@@ -81,39 +91,39 @@ public:
                                          ge::Format storageFormat);
 
     InferShapeContextFaker& Attr(const std::string& attrName, bool attr) {
-        OpInferShapeContextBuilder::MutableOpInfo().Attr(attrName.c_str(), attr);
+        OpInferShapeContextBuilder::AppendAttr(attr);
         return *this;
     }
     InferShapeContextFaker& Attr(const std::string& attrName, int64_t attr) {
-        OpInferShapeContextBuilder::MutableOpInfo().Attr(attrName.c_str(), attr);
+        OpInferShapeContextBuilder::AppendAttr(attr);
         return *this;
     }
     InferShapeContextFaker& Attr(const std::string& attrName, float attr) {
-        OpInferShapeContextBuilder::MutableOpInfo().Attr(attrName.c_str(), attr);
+        OpInferShapeContextBuilder::AppendAttr(attr);
         return *this;
     }
-    InferShapeContextFaker& Attr(const std::string& attrName, const AscendString& attr) {
-        OpInferShapeContextBuilder::MutableOpInfo().Attr(attrName.c_str(), attr);
+    InferShapeContextFaker& Attr(const std::string& attrName, const ge::AscendString& attr) {
+        OpInferShapeContextBuilder::AppendAttr(attr);
         return *this;
     }
     InferShapeContextFaker& Attr(const std::string& attrName, const std::vector<bool>& attr) {
-        OpInferShapeContextBuilder::MutableOpInfo().Attr(attrName.c_str(), attr);
+        OpInferShapeContextBuilder::AppendAttr(attr);
         return *this;
     }
     InferShapeContextFaker& Attr(const std::string& attrName, const std::vector<int64_t>& attr) {
-        OpInferShapeContextBuilder::MutableOpInfo().Attr(attrName.c_str(), attr);
+        OpInferShapeContextBuilder::AppendAttr(attr);
         return *this;
     }
     InferShapeContextFaker& Attr(const std::string& attrName, const std::vector<float>& attr) {
-        OpInferShapeContextBuilder::MutableOpInfo().Attr(attrName.c_str(), attr);
+        OpInferShapeContextBuilder::AppendAttr(attr);
         return *this;
     }
-    InferShapeContextFaker& Attr(const std::string& attrName, const std::vector<AscendString>& attr) {
-        OpInferShapeContextBuilder::MutableOpInfo().Attr(attrName.c_str(), attr);
+    InferShapeContextFaker& Attr(const std::string& attrName, const std::vector<ge::AscendString>& attr) {
+        OpInferShapeContextBuilder::AppendAttr(attr);
         return *this;
     }
     InferShapeContextFaker& Attr(const std::string& attrName, const std::vector<std::vector<int64_t>>& attr) {
-        OpInferShapeContextBuilder::MutableOpInfo().Attr(attrName.c_str(), attr);
+        OpInferShapeContextBuilder::AppendAttr(attr);
         return *this;
     }
 
