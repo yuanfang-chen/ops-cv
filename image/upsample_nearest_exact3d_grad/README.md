@@ -13,7 +13,7 @@
 - 计算公式：
   
   $$
-  gradInput(N, C, D, H, W) += gradOutput( N, C, ceil ( scales_d * D - 0.5 ), ceil ( scales_h * H - 0.5 ),  ceil ( scales_w * W - 0.5 ))
+  gradInput(N, C, D, H, W) += gradOutput( N, C, ceil ( scales\_d * D - 0.5 ), ceil ( scales\_h * H - 0.5 ),  ceil ( scales\_w * W - 0.5 ))
   $$
 
 ## 参数说明
