@@ -86,7 +86,6 @@
       <td>可选属性</td>
       <td><ul><li>表示插值模式，对应公式描述中的`interpolation_mode`。支持bilinear（0：双线性插值）和nearest（1：最邻近插值）。</li><li>默认值为"bilinear"。</li></ul></td>
       <td>STRING</td>
-      <td>STRING</td>
       <td>-</td>
     </tr>
     <tr>
