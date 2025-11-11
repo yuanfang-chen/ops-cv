@@ -42,12 +42,13 @@ if(UT_TEST_ALL OR OP_HOST_UT)
       add_library(${OP_TILING_MODULE_NAME}_cases_obj OBJECT ${UT_PATH}/empty.cpp)
     endif()
     target_include_directories(
-      ${OP_TILING_MODULE_NAME}_cases_obj PRIVATE ${UT_COMMON_INC} ${GTEST_INCLUDE} ${ASCEND_DIR}/include
+      ${OP_TILING_MODULE_NAME}_cases_obj PRIVATE ${UT_COMMON_INC} ${GTEST_INCLUDE} ${ASCEND_DIR}/include ${ASCEND_DIR}/pkg_inc
                                                  ${JSON_INCLUDE_DIR} ${ASCEND_DIR}/include/base/context_builder ${PROJECT_SOURCE_DIR}/common/inc
                                                  ${ASCEND_DIR}/include/op_common ${ASCEND_DIR}/include/tiling
                                                  ${ASCEND_DIR}/include/op_common/op_host
                                                  ${ASCEND_DIR}/pkg_inc/base
-                                                 ${ASCEND_DIR}/include/toolchain
+                                                 ${ASCEND_DIR}/pkg_inc/op_common 
+                                                 ${ASCEND_DIR}/pkg_inc/op_common/op_host
       )
     target_link_libraries(${OP_TILING_MODULE_NAME}_cases_obj PRIVATE $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17> gtest json)
 
