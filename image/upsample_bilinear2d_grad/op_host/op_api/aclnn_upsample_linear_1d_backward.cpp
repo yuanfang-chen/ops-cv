@@ -95,7 +95,7 @@ static bool CheckDtypeValid(const aclTensor *gradOut, const aclTensor *out, cons
     if (op::GetCurrentPlatformInfo().GetSocVersion() == op::SocVersion::ASCEND910_95) {
         OP_CHECK_DTYPE_NOT_SUPPORT(gradOut, DTYPE_SUPPORT_LIST_ASCEND910_95, return false);
     }
-    if (!CheckIOSizesIsSame(gradOut, inputSize)) {
+    if (CheckIOSizesIsSame(gradOut, inputSize)) {
         OP_CHECK_DTYPE_NOT_SUPPORT(gradOut, DTYPE_SUPPORT_LIST, return false);
     }
     OP_CHECK_DTYPE_NOT_MATCH(out, gradOut->GetDataType(), return false);

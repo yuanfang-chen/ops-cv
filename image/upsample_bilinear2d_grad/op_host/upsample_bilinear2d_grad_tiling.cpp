@@ -215,12 +215,20 @@ ge::graphStatus UpsampleBilinear2dGradTiling::RunBigKernelTiling()
     }
 
     input_size = attrs->GetAttrPointer<gert::ContinuousVector>(0);
+    OP_CHECK_IF(input_size == nullptr, OP_LOGE(tilingContext->GetNodeName(), "input_size == nullptr"),
+        return ge::GRAPH_FAILED);
     output_size = attrs->GetAttrPointer<gert::ContinuousVector>(1);
+    OP_CHECK_IF(output_size == nullptr, OP_LOGE(tilingContext->GetNodeName(), "output_size == nullptr"),
+        return ge::GRAPH_FAILED);
 
     align_corners = attrs->GetAttrPointer<bool>(H_INDEX);
+    OP_CHECK_IF(align_corners == nullptr, OP_LOGE(tilingContext->GetNodeName(), "align_corners == nullptr"),
+        return ge::GRAPH_FAILED);
 
     scale_h = attrs->GetAttrPointer<float>(W_INDEX);
+    OP_CHECK_IF(scale_h == nullptr, OP_LOGE(tilingContext->GetNodeName(), "scale_h == nullptr"), return ge::GRAPH_FAILED);
     scale_w = attrs->GetAttrPointer<float>(RESERVED_VALUE);
+    OP_CHECK_IF(scale_w == nullptr, OP_LOGE(tilingContext->GetNodeName(), "scale_w == nullptr"), return ge::GRAPH_FAILED);
     auto temp = tilingContext->GetInputDesc(0);
     if (temp == nullptr) {
         return ge::GRAPH_FAILED;
