@@ -249,8 +249,8 @@ aclnnStatus aclnnUpsampleLinear1dGetWorkspaceSize(const aclTensor *self, const a
         CHECK_RET(selfRefContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
         // scale转为aclFloatArray
-        auto sclaesRes = (scale < 0) ? 0 : scale;
-        const float scalesList[] = {static_cast<float>(sclaesRes)};
+        auto scalesRes = (scale < 0) ? 0 : scale;
+        const float scalesList[] = {static_cast<float>(scalesRes)};
         const aclFloatArray *scales = uniqueExecutor->AllocFloatArray(scalesList, 1);
         CHECK_RET(scales != nullptr, ACLNN_ERR_INNER_NULLPTR);
 

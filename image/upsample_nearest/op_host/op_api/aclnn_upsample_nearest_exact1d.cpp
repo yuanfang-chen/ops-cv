@@ -78,8 +78,8 @@ static bool CheckInputElement(const aclTensor *self, const aclIntArray *outputSi
 
     OP_CHECK(outN > 0 && outC > 0 && inputL > 0 && outL > 0,
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-            "Input and output sizes should greater than 0, bug got input (N: %ld,"
-            " C: %ld, L: %ld) output (N: %ld, C: %ld, L: %ld)",
+            "Input and output sizes should greater than 0, bug got input (N: %lld,"
+            " C: %lld, L: %lld) output (N: %lld, C: %lld, L: %lld)",
             outN,
             outC,
             inputL,

@@ -165,8 +165,11 @@ ge::graphStatus UpsampleNearest3dGradTiling::RunBigKernelTiling()
 
     size_t idx = 0;
     inputSizeAttr = attrs->GetAttrPointer<gert::ContinuousVector>(idx++);
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, inputSizeAttr);
     outputSizeAttr = attrs->GetAttrPointer<gert::ContinuousVector>(idx++);
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, outputSizeAttr);
     scalesAttr = attrs->GetAttrPointer<gert::ContinuousVector>(idx++);
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, scalesAttr);
     const float* scalesArray = reinterpret_cast<const float*>(scalesAttr->GetData());
     scaleD = scalesArray[D_INDEX];
     scaleH = scalesArray[H_INDEX];
@@ -595,6 +598,7 @@ static ge::graphStatus TilingPrepareTiling(gert::TilingParseContext* context)
     auto compileInfo = context->GetCompiledInfo<UpsampleNearest3dGradCompileInfo>();
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
     auto platformInfo = context->GetPlatformInfo();
+    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     compileInfo->coreNum = ascendcPlatform.GetCoreNumAic();
 

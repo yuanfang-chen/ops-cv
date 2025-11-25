@@ -32,7 +32,9 @@ static ge::graphStatus SetUpsample3dGradInferShape(const gert::InferShapeContext
 {
     auto attrs = context->GetAttrs();
     const gert::ContinuousVector *output_size = attrs->GetAttrPointer<gert::ContinuousVector>(INDEX_OUTPUT_SIZE);
+    OP_CHECK_NULL_WITH_CONTEXT(context, output_size);
     const gert::ContinuousVector *scales = attrs->GetAttrPointer<gert::ContinuousVector>(INDEX_SCALES);
+    OP_CHECK_NULL_WITH_CONTEXT(context, scales);
     auto input_size_data = reinterpret_cast<const int64_t *>(input_size->GetData());
     auto output_size_data = reinterpret_cast<const int64_t *>(output_size->GetData());
     auto scales_data = reinterpret_cast<const float *>(scales->GetData());

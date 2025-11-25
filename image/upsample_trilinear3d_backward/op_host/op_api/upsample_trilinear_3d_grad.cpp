@@ -82,6 +82,7 @@ const aclTensor* UpsampleTrilinear3dGradNcdhw(
         CheckType(gradOut->GetDataType(), AICORE_DTYPE_SUPPORT_LIST) && CheckScalesGrad(scaleW, scaleH, scaleD)) {
         if (op::DataType::DT_FLOAT16 == dataType || op::DataType::DT_BF16 == dataType) {
             gradOut = l0op::Cast(gradOut, op::DataType::DT_FLOAT, executor);
+            CHECK_RET(gradOut != nullptr, nullptr);
         }
         const aclTensor* out = executor->AllocTensor(outShape, op::DataType::DT_FLOAT, gradOut->GetStorageFormat());
         auto ret = ADD_TO_LAUNCHER_LIST_AICORE(
@@ -93,14 +94,17 @@ const aclTensor* UpsampleTrilinear3dGradNcdhw(
             return nullptr);
         if (op::DataType::DT_FLOAT16 == dataType) {
             out = l0op::Cast(out, op::DataType::DT_FLOAT16, executor);
+            CHECK_RET(out != nullptr, nullptr);
         } else if (op::DataType::DT_BF16 == dataType) {
             // cast back to bf16
             out = l0op::Cast(out, op::DataType::DT_BF16, executor);
+            CHECK_RET(out != nullptr, nullptr);
         }
         return out;
     } else {
         if (op::DataType::DT_BF16 == dataType) {
             gradOut = l0op::Cast(gradOut, op::DataType::DT_FLOAT, executor);
+            CHECK_RET(gradOut != nullptr, nullptr);
         }
         const aclTensor* out = executor->AllocTensor(outShape, gradOut->GetDataType(), gradOut->GetStorageFormat());
         CHECK_RET(out != nullptr, nullptr);
@@ -112,6 +116,7 @@ const aclTensor* UpsampleTrilinear3dGradNcdhw(
         if (op::DataType::DT_BF16 == dataType) {
             // cast back to bf16
             out = l0op::Cast(out, op::DataType::DT_BF16, executor);
+            CHECK_RET(out != nullptr, nullptr);
         }
         return out;
     }
