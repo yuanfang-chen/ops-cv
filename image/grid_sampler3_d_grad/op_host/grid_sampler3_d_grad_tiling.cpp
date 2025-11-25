@@ -51,7 +51,7 @@ constexpr uint32_t CHECK_DIM_NUM = 5;
 constexpr uint32_t INTERPOLATION_MODE_INDEX = 0;
 constexpr uint32_t PADDING_MODE_INDEX = 1;
 constexpr uint32_t ALIGN_CORNERS_INDEX = 2;
-constexpr uint32_t INTERPOLATION_MODE_BILNEAR = 0;
+constexpr uint32_t INTERPOLATION_MODE_BILINEAR = 0;
 constexpr uint32_t INTERPOLATION_MODE_NEAREST = 1;
 constexpr uint32_t PADDING_MODE_ZEROS = 0;
 constexpr uint32_t PADDING_MODE_BORDER = 1;
@@ -267,7 +267,7 @@ static ge::graphStatus GetInputInfo(gert::TilingContext* tilingContext, InputPar
     const char* pInterpolationMode = attrs->GetAttrPointer<char>(static_cast<std::uint32_t>(INTERPOLATION_MODE_INDEX));
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, pInterpolationMode);
     if (strcmp(pInterpolationMode, "bilinear") == 0) {
-        params.interpolation = INTERPOLATION_MODE_BILNEAR;
+        params.interpolation = INTERPOLATION_MODE_BILINEAR;
     } else if (strcmp(pInterpolationMode, "nearest") == 0) {
         params.interpolation = INTERPOLATION_MODE_NEAREST;
     } else {

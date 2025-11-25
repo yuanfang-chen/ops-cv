@@ -143,7 +143,7 @@ static float ComputeScales(float scale, uint32_t inputSize, uint32_t outputSize)
         if (outputSize != 0) {
             return (static_cast<float>(inputSize) / outputSize);
         } else {
-            static_cast<float>(0);
+            return static_cast<float>(0);
         }
     }
 }
@@ -241,7 +241,6 @@ aclnnStatus aclnnUpsampleTrilinear3dGetWorkspaceSize(
         scalesList.push_back(scalesD);
         scalesList.push_back(scalesH);
         scalesList.push_back(scalesW);
-        outputSize = uniqueExecutor.get()->AllocIntArray({}, 0);
     }
     const aclFloatArray* scales = uniqueExecutor->AllocFloatArray(scalesList.data(), scalesList.size());
     CHECK_RET(scales != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -260,14 +259,13 @@ aclnnStatus aclnnUpsampleTrilinear3dGetWorkspaceSize(
     float scalesH1 = 0.0;
     float scalesW1 = 0.0;
 
-    if (outputSize->Size() == DIM_THREE) {
-        selfShape[DIM_TWO] = (*outputSize)[DIM_ZERO];
-        selfShape[DIM_THREE] = (*outputSize)[DIM_ONE];
-        selfShape[DIM_FOUR] = (*outputSize)[DIM_TWO];
-    } else {
-        selfShape[DIM_TWO] *= (*scales)[DIM_ZERO];
-        selfShape[DIM_THREE] *= (*scales)[DIM_ONE];
-        selfShape[DIM_FOUR] *= (*scales)[DIM_TWO];
+    selfShape[DIM_TWO] = (*outputSize)[DIM_ZERO];
+    selfShape[DIM_THREE] = (*outputSize)[DIM_ONE];
+    selfShape[DIM_FOUR] = (*outputSize)[DIM_TWO];
+
+    uint64_t size = 0;
+    ret = aclGetFloatArraySize(castScales, &size);
+    if (ret == ACLNN_SUCCESS && size == DIM_THREE) {
         scalesD1 = (*castScales)[DIM_ZERO];
         scalesH1 = (*castScales)[DIM_ONE];
         scalesW1 = (*castScales)[DIM_TWO];

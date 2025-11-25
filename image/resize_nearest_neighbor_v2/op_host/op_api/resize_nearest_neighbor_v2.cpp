@@ -48,7 +48,7 @@ static bool IsAiCoreSupport(const aclTensor *self)
 
 // AICPU算子kernel
 static const aclTensor *ResizeNearestNeighborV2AICPU(
-    const aclTensor *x, const aclTensor *size, aclTensor *y, aclOpExecutor *executor)
+    const aclTensor *x, const aclTensor *size, const aclTensor *y, aclOpExecutor *executor)
 {
     L0_DFX(ResizeNearestNeighborV2AICPU, x, size, y);
 
@@ -64,7 +64,7 @@ static const aclTensor *ResizeNearestNeighborV2AICPU(
 
 // AICORE算子kernel
 static const aclTensor *ResizeNearestNeighborV2AICORE(
-    const aclTensor *x, const aclTensor *size, const aclFloatArray *scales, aclTensor *y, aclOpExecutor *executor)
+    const aclTensor *x, const aclTensor *size, const aclFloatArray *scales, const aclTensor *y, aclOpExecutor *executor)
 {
     L0_DFX(ResizeNearestNeighborV2AICORE, x, size, y);
     auto ret = ACLNN_SUCCESS;
@@ -85,11 +85,10 @@ static const aclTensor *ResizeNearestNeighborV2AICORE(
 const aclTensor *ResizeNearestNeighborV2(
     const aclTensor *x, const aclTensor *size, const aclFloatArray *scales, const aclTensor *y, aclOpExecutor *executor)
 {
-    aclTensor *out = const_cast<aclTensor *>(y);
     if (IsAiCoreSupport(x)) {
-        return ResizeNearestNeighborV2AICORE(x, size, scales, out, executor);
+        return ResizeNearestNeighborV2AICORE(x, size, scales, y, executor);
     } else {
-        return ResizeNearestNeighborV2AICPU(x, size, out, executor);
+        return ResizeNearestNeighborV2AICPU(x, size, y, executor);
     }
 }
 }  // namespace l0op

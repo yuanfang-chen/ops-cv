@@ -27,7 +27,7 @@ static const size_t INT_16 = 16;
 static const size_t INT_22 = 22;
 static const size_t INT_64 = 64;
 static const size_t INT_88 = 88;
-static const int64_t INTERPOLATION_MODE_BILNEAR = 0;
+static const int64_t INTERPOLATION_MODE_BILINEAR = 0;
 static const int64_t INTERPOLATION_MODE_NEAREST = 1;
 static const int64_t INTERPOLATION_MODE_BICUBIC = 2;
 static const int64_t PADDING_MODE_ZEROS = 0;
@@ -132,7 +132,7 @@ ge::graphStatus GridSampleTiling::GetShapeAttrsInfo()
     const char *pInterpolationMode = attrs->GetAttrPointer<char>(0);
     OP_CHECK_NULL_WITH_CONTEXT(context_, pInterpolationMode);
     if (strcmp(pInterpolationMode, "bilinear") == 0) {
-        interpolationMode = INTERPOLATION_MODE_BILNEAR;
+        interpolationMode = INTERPOLATION_MODE_BILINEAR;
     } else if (strcmp(pInterpolationMode, "bicubic") == 0) {
         interpolationMode = INTERPOLATION_MODE_BICUBIC;
     } else if (strcmp(pInterpolationMode, "nearest") == 0) {
@@ -335,7 +335,7 @@ ge::graphStatus GridSampleTiling::PostTiling()
 
     gert::TilingData *rawTilingData = context_->GetRawTilingData();
     OP_CHECK_IF(
-        rawTilingData == nullptr, OP_LOGE(context_->GetNodeType(), "GetRawTilingData failed."), ge::GRAPH_FAILED);
+        rawTilingData == nullptr, OP_LOGE(context_->GetNodeType(), "GetRawTilingData failed."), return ge::GRAPH_FAILED);
     OP_CHECK_IF(tilingData.GetDataSize() > rawTilingData->GetCapacity(),
         OP_LOGE(context_,
             "actual tiling data size %zu > context tiling data size %zu",
