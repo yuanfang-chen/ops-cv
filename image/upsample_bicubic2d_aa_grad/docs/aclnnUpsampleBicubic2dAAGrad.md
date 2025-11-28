@@ -51,7 +51,7 @@
 
 ## 函数原型
 
-每个算子分为[两段式接口](../../../docs/context/两段式接口.md)，必须先调用“aclnnUpsampleBicubic2dAAGradGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnUpsampleBicubic2dAAGrad”接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnUpsampleBicubic2dAAGradGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnUpsampleBicubic2dAAGrad”接口执行计算。
 
 ```Cpp
 aclnnStatus aclnnUpsampleBicubic2dAAGradGetWorkspaceSize(
@@ -133,7 +133,7 @@ aclnnStatus aclnnUpsampleBicubic2dAAGrad(
       <td>alignCorners</td>
       <td>输入</td>
       <td>决定是否对齐角像素点，对应公式中的`alignCorners`。</td>
-      <td>alignCorners为True，则输入和输出张量的角像素点会被对齐，否则不对齐。</li></ul></td>
+      <td>alignCorners为True，则输入和输出张量的角像素点会被对齐，否则不对齐。</td>
       <td>BOOL</td>
       <td>-</td>
       <td>-</td>
@@ -194,7 +194,7 @@ aclnnStatus aclnnUpsampleBicubic2dAAGrad(
 
 - **返回值**：
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/context/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
   
   第一段接口完成入参校验，出现以下场景时报错：
 
@@ -228,7 +228,7 @@ aclnnStatus aclnnUpsampleBicubic2dAAGrad(
       <td>gradOutput的shape不是4维。</td>
     </tr>
     <tr>
-      <td>outputSize或inputSize的取值小于1。</td>
+      <td>inputSize的H轴或W轴的取值小于1。</td>
     </tr>
     <tr>
       <td>scalesH或scalesW的值为负数。</td>
@@ -276,10 +276,25 @@ aclnnStatus aclnnUpsampleBicubic2dAAGrad(
 
 - **返回值**：
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/context/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
 
+<!--
+- 参数`gradOutput`、`out`的shape约束：
+  - 每个维度的取值小于等于2^20。
+  - 参数`out`的N轴和C轴与`gradOutput`保持一致。
+  - 内存占用需要满足如下条件：
+    
+    $$
+    (gradOutput\_H * gradOutput\_W + out\_H * out\_W + gradOutput\_H * out\_W) * N * C  * sizeof(float) < 60 * 1024 * 1024 * 1024
+    $$
+
+    其中：
+    - N代表输入和输出的N轴。
+    - C代表输入和输出的C轴。
+  - N * C * gradOutput_H < 2^31
+-->
 - 输入数据缩放场景放大倍数必须小于等于50，即$outputSize[0]/输出shape的高度H$以及$outputSize[1]/输出shape的宽度W$必须小于等于50。
 - 参数outputSize的H轴和W轴与参数scalesH和参数scalesW，在使用时二选一，即：
   - 当alignCorners为True时：
@@ -291,7 +306,7 @@ aclnnStatus aclnnUpsampleBicubic2dAAGrad(
 
 ## 调用示例
 
-示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/context/编译与运行样例.md)。
+示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
 
 ```Cpp
 #include <iostream>
