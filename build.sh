@@ -492,8 +492,8 @@ print_error() {
   echo
 }
 
-checkopts() {
-  THREAD_NUM=8
+checkopts() {  
+  THREAD_NUM=$(grep -c ^processor /proc/cpuinfo)
   VERBOSE=""
   BUILD_MODE=""
   COMPILED_OPS=""
