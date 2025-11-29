@@ -576,7 +576,7 @@ print_error() {
   echo
 }
 
-checkopts() {
+checkopts() {  
   THREAD_NUM=$(grep -c ^processor /proc/cpuinfo)
   VERBOSE=""
   BUILD_MODE=""
