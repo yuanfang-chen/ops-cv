@@ -32,8 +32,6 @@
 
 namespace optiling {
 
-
-
 const uint32_t CoreNum = 1;
 const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
 const int32_t DIMS_LIMIT_0 = 2;
@@ -42,7 +40,6 @@ constexpr int32_t ATTRPOS0 = 0;
 constexpr int32_t ATTRPOS1 = 1;
 constexpr uint32_t INDEXZERO = 0;
 constexpr uint32_t INDEXONE = 1;
-
 
 struct NMSWithMaskCompileInfo {};
 
