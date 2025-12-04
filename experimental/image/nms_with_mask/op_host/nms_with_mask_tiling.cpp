@@ -32,6 +32,8 @@
 
 namespace optiling {
 
+using namespace Ops::Cv::OpTiling;
+
 const uint32_t CoreNum = 1;
 const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
 const int32_t DIMS_LIMIT_0 = 2;
@@ -64,13 +66,13 @@ ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalId
     auto inputX = context->GetInputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputX);
     // 如果输入shape 是标量 转换为{1}，否则保持原 shape 不变
-    auto inputShapeX =inputX->GetStorageShape();
+    auto inputShapeX = EnsureNotScalar(inputX->GetStorageShape());
     auto inputY = context->GetInputShape(1);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputY);
-    auto inputShapeY = inputY->GetStorageShape();
+    auto inputShapeY = EnsureNotScalar(inputY->GetStorageShape());
     auto outZ = context->GetOutputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, outZ);
-    auto outShapeZ = outZ->GetStorageShape();
+    auto outShapeZ = EnsureNotScalar(outZ->GetStorageShape());
 
     // shape校验
     OP_CHECK_IF(
