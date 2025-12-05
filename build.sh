@@ -974,7 +974,7 @@ build_example() {
 
   cd "${BUILD_PATH}"
   if [[ "${EXAMPLE_MODE}" == "eager" ]]; then
-    file=$(find ../ -path "*/${EXAMPLE_NAME}/examples/*" -name test_aclnn_*.cpp)
+    file=$(find ../ -path "*/${EXAMPLE_NAME}/examples/*" ！ -path "*/scripts/*" -name test_aclnn_*.cpp)
     if [ -z "$file" ]; then
       echo "ERROR: ${EXAMPLE_NAME} do not have eager examples"
       exit 1
