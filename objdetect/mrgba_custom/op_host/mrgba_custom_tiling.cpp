@@ -15,7 +15,7 @@
  */
 #include "mrgba_custom_tiling.h"
 #include "register/op_def_registry.h"
-#include "op_log.h"
+#include "log/log.h"
 
 namespace optiling {
     constexpr uint32_t BLOCK_DIM = 8;
