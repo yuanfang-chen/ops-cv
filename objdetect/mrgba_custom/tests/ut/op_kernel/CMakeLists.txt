@@ -9,7 +9,7 @@
 # ----------------------------------------------------------------------------
 
 add_library(mrgba_custom SHARED
-            ${CANN_ROOT}/ops/objdetect/mrgba_custom/op_kernel/mrgba_custom.cpp
+           ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_kernel/mrgba_custom.cpp
             ./test_mrgba_custom.cpp
 )
 
