@@ -13,8 +13,9 @@
  * \file mrgba_custom.cc
  * \brief
  */
-#include "runtime_util.h"
-#include "op_util.h"
+#include "register/op_impl_registry.h"
+#include "log/log.h"
+
 using namespace ge;
 namespace ops {
     static ge::graphStatus InferShape4MrgbaCustom(gert::InferShapeContext* context) {
