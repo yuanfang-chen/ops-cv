@@ -6,7 +6,7 @@
 
 ## 🚀概述
 
-ops-cv是[CANN](https://hiascend.com/software/cann) （Compute Architecture for Neural Networks）算子库中提供图像处理、目标检测等能力的高阶算子库，涵盖常见的图像处理操作，包括image类、objdetect类。
+ops-cv是[CANN](https://hiascend.com/software/cann) （Compute Architecture for Neural Networks）算子库中提供图像处理、目标检测等能力的高阶算子库，涵盖常见的图像处理操作，包括image类、objdetect类算子，算子库架构图如下：
 
 <img src="docs/figures/architecture.png" alt="架构图"  width="700px" height="326px">
 
@@ -22,18 +22,18 @@ ops-cv是[CANN](https://hiascend.com/software/cann) （Compute Architecture for 
 ## 📖学习教程
 
 若您希望深入体验项目功能并修改算子源码，请访问如下文档获取详细教程。
-- [算子调用方式](docs/invocation/op_invocation.md)：介绍不同的调用算子方式，方便快速应用于不同的AI业务场景。
-- [算子调试调优](docs/debug/op_debug_prof.md)：介绍常见的算子调试和调优方法，如DumpTensor、msProf等。
-- [算子基本概念](docs/context/基本概念.md)：介绍算子领域相关术语和概念，如非连续Tensor、量化模式等。
+- [算子调用方式](docs/zh/invocation/op_invocation.md)：介绍不同的调用算子方式，方便快速应用于不同的AI业务场景。
+- [算子调试调优](docs/zh/debug/op_debug_prof.md)：介绍常见的算子调试和调优方法，如DumpTensor、msProf等。
+- [算子基本概念](docs/zh/context/基本概念.md)：介绍算子领域相关术语和概念，如非连续Tensor、量化模式等。
 
 ## 🔍目录结构
-关键目录如下，详细目录介绍参见[项目目录](./docs/context/dir_structure.md)。
+关键目录如下，详细目录介绍参见[项目目录](./docs/zh/context/dir_structure.md)。
 ```
 ├── build.sh                       # 项目工程编译脚本
 ├── cmake                          # 项目工程编译目录
 ├── CMakeLists.txt
 ├── common                         # 项目公共头文件和公共源码                 
-├── docs                           # 项目文档介绍
+├── docs                           # 项目文档介绍(zh为中文，en为英文) 
 ├── examples                       # 端到端算子开发和调用示例
 ├── experimental                   # 用户自定义算子存放目录
 ├── objdetect                      # objdetect类算子
