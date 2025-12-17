@@ -80,7 +80,76 @@
  <td>AI CPU</td>
  <td>根据偏移量选取图像并进行扭曲变换。</td>
 </tr>
-
+<tr>
+    <td>image</td>
+    <td><a href="../../image/resize_bicubic_v2/README.md">resize_bicubic_v2</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>×</td>
+    <td>AI Core</td>
+    <td>使用双三次插值调整图像大小到指定的大小。</td>
+  </tr>
+  <tr>
+    <td>image</td>
+    <td><a href="../../image/resize_bicubic_v2_grad/README.md">resize_bicubic_v2_grad</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>×</td>
+    <td>AI Core</td>
+    <td>计算输入图像在双三次插值基础下的梯度。</td>
+  </tr>
+  <tr>
+    <td>image</td>
+    <td><a href="../../image/resize_bilinear_v2/README.md">resize_bilinear_v2</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>AI Core</td>
+    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+  </tr>
+  <tr>
+    <td>image</td>
+    <td><a href="../../image/resize_bilinear_v2_grad/README.md">resize_bilinear_v2_grad</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>AI Core</td>
+    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+  </tr>
+  <tr>
+    <td>image</td>
+    <td><a href="../../image/resize_linear/README.md">resize_linear</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>×</td>
+    <td>AI Core</td>
+    <td>使用单线性插值调整图像大小到指定的大小。</td>
+  </tr>
+  <tr>
+    <td>image</td>
+    <td><a href="../../image/resize_linear_grad/README.md">resize_linear_grad</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>×</td>
+    <td>AI Core</td>
+    <td>计算输入图像在单线性插值基础下的梯度。</td>
+  </tr>
+  <tr>
+    <td>image</td>
+    <td><a href="../../image/resize_nearest_neighbor_v2/README.md">resize_nearest_neighbor_v2</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>AI Core</td>
+    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+  </tr>
 <tr>
 <td> image</td>
  <td><a href="../image/resize_upsample_trilinear/README.md">resize_upsample_trilinear</a></td>
