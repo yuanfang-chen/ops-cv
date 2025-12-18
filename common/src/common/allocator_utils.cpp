@@ -45,6 +45,7 @@ uint32_t CpuKernelAllocatorUtils::UpdateOutputDataTensor(
   KERNEL_LOG_INFO("UpdateOutputDataTensor::START!!");
 
   int64_t data_size = GetInputDataSize(dims, type);
+  int64_t data_size_copy = GetInputDataSize(dims, type);
   if (data_size < 0) {
     return KERNEL_STATUS_PARAM_INVALID;
   }
