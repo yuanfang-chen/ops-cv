@@ -34,10 +34,11 @@ namespace optiling {
 
 using namespace Ops::Cv::OpTiling;
 
-const uint32_t CoreNum = 1;
-const uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
-const int32_t DIMS_LIMIT_0 = 2;
-const int32_t DIMS_LIMIT_1 = 1;
+constexpr uint32_t CoreNum = 1;
+constexpr uint32_t WS_SYS_SIZE = 16U * 1024U * 1024U;
+constexpr int32_t DIMS_LIMIT_0 = 2;
+constexpr int32_t DIMS_LIMIT_1 = 1;
+constexpr int32_t LIMIT_INPUT_NUM = 2048 * 4;//2048个框
 constexpr int32_t ATTRPOS0 = 0;
 constexpr int32_t ATTRPOS1 = 1;
 constexpr uint32_t INDEXZERO = 0;
@@ -87,6 +88,10 @@ ge::graphStatus GetShapeAttrsInfo(gert::TilingContext* context, int64_t& totalId
     auto nDim = inputShapeX.GetDim(INDEXZERO);
     auto cDim = inputShapeX.GetDim(INDEXONE);
     totalIdx = nDim * cDim;
+    if(totalIdx > LIMIT_INPUT_NUM){
+        OP_LOGE(context, "invalid Input");
+        return ge::GRAPH_FAILED;
+    }
     // dtype校验
     const std::set<ge::DataType> supportedDtype = {ge::DT_FLOAT, ge::DT_INT32};
     auto inputDesc = context->GetInputDesc(0);
@@ -143,9 +148,6 @@ static ge::graphStatus NMSWithMaskTilingFunc(gert::TilingContext* context)
     // 区分dtype走不同得tiling key分支.
     if (dataType == ge::DT_FLOAT) {
         tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
-        context->SetTilingKey(tilingKey);
-    } else if (dataType == ge::DT_INT32) {
-        tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_1);
         context->SetTilingKey(tilingKey);
     } else {
         OP_LOGE(context, "get dtype error");
