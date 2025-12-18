@@ -61,7 +61,6 @@ if(NOT TARGET intf_pub_cxx14)
     -Wl,-z,now
     -Wl,-z,noexecstack
     $<$<CONFIG:Release>:-Wl,--build-id=none>
-    $<$<CONFIG:Release>:-s>
   )
   target_link_directories(intf_pub_cxx14 INTERFACE)
   target_link_libraries(intf_pub_cxx14 INTERFACE
@@ -91,7 +90,8 @@ if(NOT TARGET intf_pub_cxx17)
       -Wl,-z,relro
       -Wl,-z,now
       -Wl,-z,noexecstack
-      $<$<CONFIG:Release>:-Wl,--build-id=none>)
+      $<$<CONFIG:Release>:-Wl,--build-id=none>
+      $<$<CONFIG:Release>:-s>)
   target_link_directories(intf_pub_cxx17 INTERFACE)
   target_link_libraries(intf_pub_cxx17 INTERFACE
     -lpthread
