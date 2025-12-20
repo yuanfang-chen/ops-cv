@@ -35,7 +35,9 @@ namespace NsNMSWithMask {
 using namespace AscendC;
 
 constexpr int32_t BUFFER_NUM = 1;
-
+constexpr int32_t ALIGN32_FLOAT = 32 / sizeof(float);
+constexpr int32_t ALIGN32_UINT8 = 32 / sizeof(uint8_t);
+constexpr int32_t BOX_NEED_IDX = 4;
 template <typename T>
 class NMSWithMask {
 public:
@@ -73,9 +75,9 @@ template <typename T>
 __aicore__ inline void NMSWithMask<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const NMSWithMaskTilingData* tilingData)
 {   
     rawLength = tilingData->totalLength;
-    totalLength = (tilingData->totalLength + 7) / 8 * 8;
-    scoresLength = ((tilingData->totalLength / 4) + 7)/ 8 * 8;
-    outLength = ((tilingData->totalLength / 4) + 31)/ 32 * 32;
+    totalLength = (tilingData->totalLength + ALIGN32_FLOAT - 1) / ALIGN32_FLOAT * ALIGN32_FLOAT;
+    scoresLength = ((tilingData->totalLength / BOX_NEED_IDX) + ALIGN32_FLOAT - 1)/ ALIGN32_FLOAT * ALIGN32_FLOAT;
+    outLength = ((tilingData->totalLength / BOX_NEED_IDX) + ALIGN32_UINT8 - 1)/ ALIGN32_UINT8 * ALIGN32_UINT8;
 
     iou_threshold = tilingData->iou_threshold;
     scores_threshold = tilingData->scores_threshold;
@@ -118,11 +120,11 @@ __aicore__ inline void NMSWithMask<T>::Compute()
     AscendC::LocalTensor<uint8_t> zLocal = outputQueueZ.AllocTensor<uint8_t>();
     AscendC::LocalTensor<uint8_t> tmpLocal = tmpBuffer.Get<uint8_t>();//表示是否保留该框的标记，1表示保留，0表示不保留
     
-    for(uint32_t i = 0 ; i < (rawLength / 4) ; i++){
+    for(uint32_t i = 0 ; i < (rawLength / BOX_NEED_IDX) ; i++){
             tmpLocal.SetValue(i, 1); // Initially marked as retain
             zLocal.SetValue(i, 0); // Initialize output mask to 0
     }
-    for(uint32_t i = 0 ; i < (rawLength / 4) ; i++){
+    for(uint32_t i = 0 ; i < (rawLength / BOX_NEED_IDX) ; i++){
         if(tmpLocal.GetValue(i) == 0){
                 continue; //该框已被标记为不保留，跳过
         }
@@ -131,12 +133,12 @@ __aicore__ inline void NMSWithMask<T>::Compute()
             continue;//低于置信度阈值，跳过
         }
         zLocal.SetValue(i, 1); //标记为保留
-        T x1_a = xLocal.GetValue(i * 4 + 0);
-        T y1_a = xLocal.GetValue(i * 4 + 1);
-        T x2_a = xLocal.GetValue(i * 4 + 2);
-        T y2_a = xLocal.GetValue(i * 4 + 3);
+        T x1_a = xLocal.GetValue(i * BOX_NEED_IDX + 0);
+        T y1_a = xLocal.GetValue(i * BOX_NEED_IDX + 1);
+        T x2_a = xLocal.GetValue(i * BOX_NEED_IDX + 2);
+        T y2_a = xLocal.GetValue(i * BOX_NEED_IDX + 3);
         T area1 = (x2_a - x1_a) * (y2_a - y1_a);
-        for(uint32_t j = i + 1 ; j < (rawLength / 4) ; j++){
+        for(uint32_t j = i + 1 ; j < (rawLength / BOX_NEED_IDX) ; j++){
             if(tmpLocal.GetValue(j) == 0){
                 continue; //该框已被标记为不保留，跳过
             }
@@ -144,10 +146,10 @@ __aicore__ inline void NMSWithMask<T>::Compute()
                 tmpLocal.SetValue(i, 0);
                 continue;//低于置信度阈值，跳过
             }
-            T x1_b = xLocal.GetValue(j * 4 + 0);
-            T y1_b = xLocal.GetValue(j * 4 + 1);
-            T x2_b = xLocal.GetValue(j * 4 + 2);
-            T y2_b = xLocal.GetValue(j * 4 + 3);
+            T x1_b = xLocal.GetValue(j * BOX_NEED_IDX + 0);
+            T y1_b = xLocal.GetValue(j * BOX_NEED_IDX + 1);
+            T x2_b = xLocal.GetValue(j * BOX_NEED_IDX + 2);
+            T y2_b = xLocal.GetValue(j * BOX_NEED_IDX + 3);
             T area2 = (x2_b - x1_b) * (y2_b - y1_b);
 
             //计算交集坐标
