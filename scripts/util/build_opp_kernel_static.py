@@ -40,9 +40,9 @@ def shell_exec(cmd, shell=False):
     try:
         ps = subprocess.Popen(cmd, shell)
         ps.communicate(timeout=180)
-    except Exception as e:
+    except BaseException as e:
         log.error(f"shell_exec error: {e}")
-        raise RuntimeError(f"shell_exec error: {e}") from e
+        sys.exit(1)
 
 
 def shell_checkout_key_func(symbol_file, key_str):

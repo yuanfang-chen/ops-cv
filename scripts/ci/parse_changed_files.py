@@ -19,8 +19,17 @@ OP_GRAPH_UT = "OP_GRAPH_UT"
 OP_KERNEL_UT = "OP_KERNEL_UT"
 ALL_UT = "ALL_UT"
 
-NEW_OPS_PATH = ["image", "objdetect"]   # 添加更多算子路径
-COMM_FILES = ["tests", "common"]        # 添加更多算子路径
+NEW_OPS_PATH = [
+    "image",
+    "objdetect"
+    # 添加更多算子路径
+]
+
+COMM_FILES = [
+    "tests",
+    "common"
+    # 添加更多算子路径
+]
 
 
 class FileChangeInfo:
@@ -37,7 +46,7 @@ def get_file_change_info_from_ci(changed_file_info_from_ci):
     """
     get file change info from ci, ci will write `git diff > /or_filelist.txt`
     :param changed_file_info_from_ci: git diff result file from ci
-    :return: None or FileChangeInfo
+    :return: None or FileChangeInf
     """
     or_file_path = os.path.realpath(changed_file_info_from_ci)
     if not os.path.exists(or_file_path):
@@ -112,4 +121,4 @@ def get_change_relate_ut_dir_list(changed_file_info_from_ci):
 
 
 if __name__ == '__main__':
-    logging.info(get_change_relate_ut_dir_list(sys.argv[1]))
+    print(get_change_relate_ut_dir_list(sys.argv[1]))

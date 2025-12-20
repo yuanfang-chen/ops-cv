@@ -18,8 +18,12 @@ import logging as log
 
 
 def shell_exec(cmd, shell=False):
-    ps = subprocess.Popen(cmd, shell)
-    ps.communicate(timeout=180)
+    try:
+        ps = subprocess.Popen(cmd, shell)
+        ps.communicate(timeout=180)
+    except BaseException as e:
+        log.error(f"shell_exec error: {e}")
+        sys.exit(1)
 
 
 def search_file(aclnn_cpp):
@@ -40,16 +44,12 @@ def modify_gen_aclnn(build_path):
     for aclnn_cpp in auto_gen_cpps:
         (op_type, index) = search_file(aclnn_cpp)
         if op_type:
-            try:
-                shell_exec(["bash", "-c", f"""sed -i 's/{op_type}_op_resource.h/op_resource.h/g' {aclnn_cpp}"""],
-                           shell=False)
-                shell_exec(
-                    ["bash", "-c", f"""sed -i 's/{op_type}_RESOURCES/AUTO_GEN_OP_RESOURCE({op_type})/g' {aclnn_cpp}"""],
-                    shell=False)
-                shell_exec(["bash", "-c", f"sed -i '{index}i\\EXTERN_OP_RESOURCE({op_type})' {aclnn_cpp}"], shell=False)
-            except BaseException as e:
-                log.error(f"shell_exec error: {e}")
-                sys.exit(1)
+            shell_exec(["bash", "-c", f"""sed -i 's/{op_type}_op_resource.h/op_resource.h/g' {aclnn_cpp}"""],
+                       shell=False)
+            shell_exec(
+                ["bash", "-c", f"""sed -i 's/{op_type}_RESOURCES/AUTO_GEN_OP_RESOURCE({op_type})/g' {aclnn_cpp}"""],
+                shell=False)
+            shell_exec(["bash", "-c", f"sed -i '{index}i\\EXTERN_OP_RESOURCE({op_type})' {aclnn_cpp}"], shell=False)
     return
 
 

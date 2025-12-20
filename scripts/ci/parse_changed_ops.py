@@ -56,22 +56,18 @@ def get_operator_info_from_ci(changed_file_info_from_ci):
         changed_operators = set()
         operator_file_map = {}
 
-        get_change_operators(changed_operators, lines, operator_file_map)
+        for line in lines:
+            line = line.strip()
+            ext = os.path.splitext(line)[-1].lower()
+            if ext in (".md",):
+                continue
+            operator_name = extract_operator_name(line)
+            if operator_name:
+                changed_operators.add(operator_name)
+                if operator_name not in operator_file_map:
+                    operator_file_map[operator_name] = []
+                operator_file_map[operator_name].append(line)
     return OperatorChangeInfo(changed_operators=list(changed_operators), operator_file_map=operator_file_map)
-
-
-def get_change_operators(changed_operators, lines, operator_file_map):
-    for line in lines:
-        line = line.strip()
-        ext = os.path.splitext(line)[-1].lower()
-        if ext in (".md",):
-            continue
-        operator_name = extract_operator_name(line)
-        if operator_name:
-            changed_operators.add(operator_name)
-            if operator_name not in operator_file_map:
-                operator_file_map[operator_name] = []
-            operator_file_map[operator_name].append(line)
 
 
 def get_change_ops_list(changed_file_info_from_ci):
@@ -84,4 +80,4 @@ def get_change_ops_list(changed_file_info_from_ci):
 
 
 if __name__ == '__main__':
-    logging.info(get_change_ops_list(sys.argv[1]))
+    print(get_change_ops_list(sys.argv[1]))
