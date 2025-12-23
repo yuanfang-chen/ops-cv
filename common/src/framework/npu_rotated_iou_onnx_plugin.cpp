@@ -140,7 +140,7 @@ static Status ParseOpToGraphNpuRotatedIou(const ge::Operator& op, ge::Graph& gra
 // register npu_rotated_iou op info to GE
 REGISTER_CUSTOM_OP("PartitionedCall")                            
     .FrameworkType(ONNX)                                
-    .OriginOpType({"npu::1::NPURotatedIou",
+    .OriginOpType({ge::AscendString("npu::1::NPURotatedIou"),
                    ge::AscendString("ai.onnx::11::NPURotatedIou"),
                    ge::AscendString("ai.onnx::12::NPURotatedIou"),
                    ge::AscendString("ai.onnx::13::NPURotatedIou"),
