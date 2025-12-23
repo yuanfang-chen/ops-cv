@@ -48,7 +48,7 @@ static Status ParseParamsNpuCiou(const Message* op_src, ge::Operator& op_dest)
 // register npu_ciou op info to GE
 REGISTER_CUSTOM_OP("CIoU")
   .FrameworkType(ONNX)
-  .OriginOpType({"npu::1::NPUCiou", 
+  .OriginOpType({ge::AscendString("npu::1::NPUCiou"), 
                  ge::AscendString("ai.onnx::11::NPUCiou"),
                  ge::AscendString("ai.onnx::12::NPUCiou"),
                  ge::AscendString("ai.onnx::13::NPUCiou"),

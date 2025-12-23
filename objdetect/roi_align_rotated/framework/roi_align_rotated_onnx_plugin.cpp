@@ -154,7 +154,7 @@ Status ParseOpToGraphRoiAlignRotated(const ge::Operator& op, ge::Graph& graph)
 
 REGISTER_CUSTOM_OP("PartitionedCall")
     .FrameworkType(ONNX)
-    .OriginOpType({"mmdeploy::1::RoiAlignRotated",
+    .OriginOpType({ge::AscendString("mmdeploy::1::RoiAlignRotated"),
                    ge::AscendString("ai.onnx::11::RoiAlignRotated"),
                    ge::AscendString("ai.onnx::12::RoiAlignRotated"),
                    ge::AscendString("ai.onnx::13::RoiAlignRotated"),
