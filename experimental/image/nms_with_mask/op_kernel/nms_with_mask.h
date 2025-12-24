@@ -30,14 +30,15 @@
 #include "nms_with_mask_tiling_data.h"
 #include "nms_with_mask_tiling_key.h"
 
+constexpr int32_t BUFFER_NUM = 1; // tensor num for each queue
+constexpr int32_t ALIGN32_FLOAT = 32 / sizeof(float);
+constexpr int32_t BOX_NEED_IDX = 4;//每个box需要四个坐标
+constexpr int32_t GATHER_MASK_MASK_NEED = 32 / sizeof(float);// gather每次操作32byte数据
+
 namespace NsNMSWithMask {
 
 using namespace AscendC;
 
-constexpr int32_t BUFFER_NUM = 1;
-constexpr int32_t ALIGN32_FLOAT = 32 / sizeof(float);
-constexpr int32_t ALIGN32_UINT8 = 32 / sizeof(uint8_t);
-constexpr int32_t BOX_NEED_IDX = 4;
 template <typename T>
 class NMSWithMask {
 public:
@@ -48,6 +49,8 @@ public:
 
 private:
     __aicore__ inline void CopyIn();
+    __aicore__ inline void IOU(LocalTensor<T>& xLocal, LocalTensor<T>& yLocal, LocalTensor<uint8_t>& zLocal);
+    __aicore__ inline void GatherIdx(LocalTensor<T>& dstLocal, LocalTensor<T>& srcLocal);
     __aicore__ inline void CopyOut();
     __aicore__ inline void Compute();
 
@@ -56,41 +59,51 @@ private:
     TQue<QuePosition::VECIN, BUFFER_NUM> inputQueueX;
     TQue<QuePosition::VECIN, BUFFER_NUM> inputQueueY;
     TQue<QuePosition::VECOUT, BUFFER_NUM> outputQueueZ;
-    TBuf<QuePosition::VECCALC> tmpBuffer;
+    TBuf<QuePosition::VECCALC> baseBuffer;
+    TBuf<QuePosition::VECCALC> areaBuffer;
+    TBuf<QuePosition::VECCALC> mathBuffer;
+
     GlobalTensor<T> inputGMX;
     GlobalTensor<T> inputGMY;
     GlobalTensor<uint8_t> outputGMZ;
 
     int64_t rawLength;
-
-    int64_t totalLength;
     int64_t scoresLength;
-    int64_t outLength;
+    int64_t Align32BoxNum;
+    int64_t AlignintLengh;
     
     float iou_threshold;
     float scores_threshold;
+
+    AscendC::GatherMaskParams params;
+    uint8_t gatherPattern;
 };
 
 template <typename T>
 __aicore__ inline void NMSWithMask<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, const NMSWithMaskTilingData* tilingData)
 {   
     rawLength = tilingData->totalLength;
-    totalLength = (tilingData->totalLength + ALIGN32_FLOAT - 1) / ALIGN32_FLOAT * ALIGN32_FLOAT;
-    scoresLength = ((tilingData->totalLength / BOX_NEED_IDX) + ALIGN32_FLOAT - 1)/ ALIGN32_FLOAT * ALIGN32_FLOAT;
-    outLength = ((tilingData->totalLength / BOX_NEED_IDX) + ALIGN32_UINT8 - 1)/ ALIGN32_UINT8 * ALIGN32_UINT8;
-
+    scoresLength = tilingData->totalLength / BOX_NEED_IDX;
+    Align32BoxNum = (scoresLength + ALIGN32_FLOAT - 1) / ALIGN32_FLOAT * ALIGN32_FLOAT;
+    AlignintLengh = Align32BoxNum * BOX_NEED_IDX;
     iou_threshold = tilingData->iou_threshold;
     scores_threshold = tilingData->scores_threshold;
 
-    inputGMX.SetGlobalBuffer((__gm__ T*)x , totalLength);
-    inputGMY.SetGlobalBuffer((__gm__ T*)y , scoresLength);
-    outputGMZ.SetGlobalBuffer((__gm__ uint8_t*)z , outLength);//一个box对应四个输入
+    inputGMX.SetGlobalBuffer((__gm__ T*)x , AlignintLengh);
+    inputGMY.SetGlobalBuffer((__gm__ T*)y , Align32BoxNum);
+    outputGMZ.SetGlobalBuffer((__gm__ uint8_t*)z , Align32BoxNum);//一个box对应四个输入
 
-    pipe.InitBuffer(inputQueueX, BUFFER_NUM, totalLength * sizeof(T));
-    pipe.InitBuffer(inputQueueY, BUFFER_NUM, scoresLength * sizeof(T));
-    pipe.InitBuffer(outputQueueZ, BUFFER_NUM, outLength * sizeof(uint8_t));
+    pipe.InitBuffer(inputQueueX, BUFFER_NUM, AlignintLengh * sizeof(T));
+    pipe.InitBuffer(inputQueueY, BUFFER_NUM, Align32BoxNum * sizeof(T));
+    pipe.InitBuffer(outputQueueZ, BUFFER_NUM, Align32BoxNum * sizeof(uint8_t));
 
-    pipe.InitBuffer(tmpBuffer, outLength * sizeof(uint8_t));
+    pipe.InitBuffer(mathBuffer, AlignintLengh * sizeof(T));
+    pipe.InitBuffer(areaBuffer, Align32BoxNum * sizeof(T));
+    pipe.InitBuffer(baseBuffer,  AlignintLengh  * sizeof(T));
+    this->params.src0BlockStride   = 1;
+    this->params.src0RepeatStride  = 1;
+    this->params.src1RepeatStride  = 1;
+    this->gatherPattern = static_cast<uint8_t>(0);
 }
 
 template <typename T>
@@ -98,7 +111,7 @@ __aicore__ inline void NMSWithMask<T>::CopyIn()
 {
     AscendC::LocalTensor<T> xLocal = inputQueueX.AllocTensor<T>();
     AscendC::LocalTensor<T> yLocal = inputQueueY.AllocTensor<T>();
-    AscendC::DataCopy(xLocal, inputGMX[0], totalLength);
+    AscendC::DataCopy(xLocal, inputGMX[0], rawLength);
     AscendC::DataCopy(yLocal, inputGMY[0], scoresLength);
     inputQueueX.EnQue(xLocal);
     inputQueueY.EnQue(yLocal);
@@ -108,68 +121,92 @@ template <typename T>
 __aicore__ inline void NMSWithMask<T>::CopyOut()
 {
     AscendC::LocalTensor<uint8_t> zLocal = outputQueueZ.DeQue<uint8_t>();
-    AscendC::DataCopy(outputGMZ[0], zLocal, static_cast<uint32_t>(outLength));
+    AscendC::DataCopyExtParams copyParams{1, static_cast<uint32_t>(scoresLength * sizeof(T)), 0, 0, 0};
+    AscendC::DataCopyPad(outputGMZ[0], zLocal, copyParams);
     outputQueueZ.FreeTensor(zLocal);
+}
+
+template <typename T>
+__aicore__ inline void NMSWithMask<T>::GatherIdx(LocalTensor<T>& dstLocal, LocalTensor<T>& srcLocal)
+{
+    uint64_t rsvdCnt;// Gather接口保留参数
+    int32_t mask = GATHER_MASK_MASK_NEED;// 每次repeat操作mask个元素
+    for(int32_t idx = 0 ; idx < BOX_NEED_IDX ; idx++){//select四个坐标获得area存储areabuf
+        gatherPattern = static_cast<uint8_t>(idx + 3);
+        this->params.repeatTimes = scoresLength / 2;
+        AscendC::GatherMask (dstLocal[idx * Align32BoxNum], srcLocal, gatherPattern, true, mask, params, rsvdCnt);
+    }
+}
+
+template <typename T>
+__aicore__ inline void NMSWithMask<T>::IOU(LocalTensor<T>& xLocal, LocalTensor<T>& yLocal, 
+            LocalTensor<uint8_t>& zLocal){
+    for(uint32_t i = 0 ; i < (this->rawLength / BOX_NEED_IDX) ; i++){// 初始化全部保留
+        zLocal.SetValue(i, 1);
+    }
+    LocalTensor<T> areaLocal = areaBuffer.Get<T>();
+    LocalTensor<T> mathLocal = mathBuffer.Get<T>();
+    GatherIdx(mathLocal, xLocal);// mathLocal临时存储每个box的四个坐标
+
+    Sub(mathLocal, mathLocal[Align32BoxNum * 2], mathLocal, scoresLength);
+    Sub(mathLocal[Align32BoxNum], mathLocal[Align32BoxNum* 3],mathLocal[Align32BoxNum], scoresLength);
+    Mul(areaLocal, mathLocal, mathLocal[Align32BoxNum], scoresLength);//mul得到area存入arealocal
+
+    Duplicate(mathLocal, static_cast<T>(0), this->rawLength);//归零
+
+    for(uint32_t i = 0 ; i < (scoresLength - 1) ; i++){//最后一个框处理不进行处理只最后进行判断
+        if (zLocal.GetValue(i) == 0) {//该框已经被抑制
+            continue;
+        }
+        if (yLocal.GetValue(i) < scores_threshold) {// 低于分数阈值不保留
+            for (int32_t end = i; end < scoresLength; end++) {
+                zLocal.SetValue(end, 0);
+            }
+            break;
+        }
+
+        GatherIdx(mathLocal, xLocal);
+
+        LocalTensor<T> baseLocal = baseBuffer.Get<T>();
+        for(int idx = 0 ; idx < BOX_NEED_IDX ; idx++){
+            Duplicate(baseLocal[idx * Align32BoxNum], xLocal.GetValue(i * BOX_NEED_IDX + idx), Align32BoxNum);
+        }
+        //计算交集
+        Max(baseLocal, baseLocal, mathLocal, scoresLength);
+        Max(baseLocal[Align32BoxNum], baseLocal[Align32BoxNum], mathLocal[Align32BoxNum], scoresLength);
+        Min(baseLocal[Align32BoxNum * 2], baseLocal[Align32BoxNum * 2], mathLocal[Align32BoxNum * 2], scoresLength);
+        Min(baseLocal[Align32BoxNum * 3], baseLocal[Align32BoxNum * 3], mathLocal[Align32BoxNum * 3], scoresLength);
+        Sub(baseLocal, baseLocal[Align32BoxNum * 2], baseLocal, scoresLength);
+        Sub(baseLocal[Align32BoxNum], baseLocal[Align32BoxNum * 3], baseLocal[Align32BoxNum], scoresLength);
+        //计算交面积
+        Duplicate(mathLocal, static_cast<T>(0), this->rawLength);
+        Max(baseLocal, baseLocal, mathLocal, scoresLength);
+        Max(baseLocal[Align32BoxNum], baseLocal[Align32BoxNum], mathLocal[Align32BoxNum], scoresLength);
+        Mul(baseLocal, baseLocal, baseLocal[Align32BoxNum], scoresLength);
+        //IOU = area_inter / (area_box1 + area_box2 - area_inter)
+        Duplicate(mathLocal, areaLocal.GetValue(i), scoresLength);//area_box1
+        Add(mathLocal, mathLocal, areaLocal, scoresLength);//area_box1 + area_box2
+        Sub(mathLocal, mathLocal, baseLocal, scoresLength);//area_box1 + area_box2 - area_inter
+        Div(baseLocal, baseLocal, mathLocal, scoresLength);
+
+        for(int t = i + 1 ; t < scoresLength ; t++){// And不支持int8和uint8_t类型，转int16，需要额外空间cast两次转换，故采用普通比较赋值
+            if(baseLocal.GetValue(t) >= static_cast<T>(iou_threshold)){
+                zLocal.SetValue(t, static_cast<uint8_t>(0));
+            }
+        }
+    }
+
 }
 
 template <typename T>
 __aicore__ inline void NMSWithMask<T>::Compute()
 {
+
     AscendC::LocalTensor<T> xLocal = inputQueueX.DeQue<T>();
     AscendC::LocalTensor<T> yLocal = inputQueueY.DeQue<T>();
     AscendC::LocalTensor<uint8_t> zLocal = outputQueueZ.AllocTensor<uint8_t>();
-    AscendC::LocalTensor<uint8_t> tmpLocal = tmpBuffer.Get<uint8_t>();//表示是否保留该框的标记，1表示保留，0表示不保留
     
-    for(uint32_t i = 0 ; i < (rawLength / BOX_NEED_IDX) ; i++){
-            tmpLocal.SetValue(i, 1); // Initially marked as retain
-            zLocal.SetValue(i, 0); // Initialize output mask to 0
-    }
-    for(uint32_t i = 0 ; i < (rawLength / BOX_NEED_IDX) ; i++){
-        if(tmpLocal.GetValue(i) == 0){
-                continue; //该框已被标记为不保留，跳过
-        }
-        if(yLocal.GetValue(i) < scores_threshold){
-            tmpLocal.SetValue(i, 0);
-            continue;//低于置信度阈值，跳过
-        }
-        zLocal.SetValue(i, 1); //标记为保留
-        T x1_a = xLocal.GetValue(i * BOX_NEED_IDX + 0);
-        T y1_a = xLocal.GetValue(i * BOX_NEED_IDX + 1);
-        T x2_a = xLocal.GetValue(i * BOX_NEED_IDX + 2);
-        T y2_a = xLocal.GetValue(i * BOX_NEED_IDX + 3);
-        T area1 = (x2_a - x1_a) * (y2_a - y1_a);
-        for(uint32_t j = i + 1 ; j < (rawLength / BOX_NEED_IDX) ; j++){
-            if(tmpLocal.GetValue(j) == 0){
-                continue; //该框已被标记为不保留，跳过
-            }
-            if(yLocal.GetValue(j) < scores_threshold){
-                tmpLocal.SetValue(i, 0);
-                continue;//低于置信度阈值，跳过
-            }
-            T x1_b = xLocal.GetValue(j * BOX_NEED_IDX + 0);
-            T y1_b = xLocal.GetValue(j * BOX_NEED_IDX + 1);
-            T x2_b = xLocal.GetValue(j * BOX_NEED_IDX + 2);
-            T y2_b = xLocal.GetValue(j * BOX_NEED_IDX + 3);
-            T area2 = (x2_b - x1_b) * (y2_b - y1_b);
-
-            //计算交集坐标
-            T x_inter_l = x1_a > x1_b ? x1_a : x1_b;
-            T y_inter_l = y1_a > y1_b ? y1_a : y1_b;
-            T x_inter_r = x2_a < x2_b ? x2_a : x2_b;
-            T y_inter_r = y2_a < y2_b ? y2_a : y2_b;
-            
-            //计算交集面积
-            T w = 0 > (x_inter_r  - x_inter_l) ? 0 :(x_inter_r  - x_inter_l) ;
-            T h = 0 > (y_inter_r  - y_inter_l) ? 0 :(y_inter_r  - y_inter_l) ;
-            T inter = w * h;
-
-            //计算IOU
-            T ovr = inter / (area1 + area2 - inter);
-            if(ovr > this->iou_threshold){
-                tmpLocal.SetValue(j, 0); // Mark as discarded
-            }
-        }
-    }
+    IOU(xLocal, yLocal, zLocal);
 
     outputQueueZ.EnQue<uint8_t>(zLocal);
     inputQueueX.FreeTensor(xLocal);
@@ -179,9 +216,14 @@ __aicore__ inline void NMSWithMask<T>::Compute()
 template <typename T>
 __aicore__ inline void NMSWithMask<T>::Process()
 {
-    CopyIn();
-    Compute();
-    CopyOut();
+    //增加输入只有一个的判断
+    if(rawLength <= BOX_NEED_IDX){
+        outputGMZ.SetValue(0, static_cast<uint8_t>(1));
+    }else{
+        CopyIn();
+        Compute();
+        CopyOut();
+    }
 }
 
 } // namespace NsNMSWithMask
