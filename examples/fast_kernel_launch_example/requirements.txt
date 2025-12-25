@@ -1,0 +1,10 @@
+numpy<2.0
+pyyaml
+build
+decorator
+scipy
+attrs
+psutil
+expecttest
+build
+wheel
