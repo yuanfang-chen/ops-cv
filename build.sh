@@ -1065,7 +1065,6 @@ build_binary() {
   fi
 
   cd "${BUILD_PATH}" && cmake .. ${CMAKE_ARGS}
-
   echo "--------------- prepare build start ---------------"
   local all_targets=$(cmake --build . --target help)
   if echo "${all_targets}" | grep -wq "ascendc_impl_gen"; then
