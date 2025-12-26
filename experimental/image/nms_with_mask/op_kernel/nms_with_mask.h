@@ -195,19 +195,17 @@ __aicore__ inline void NMSWithMask<T>::IOU(LocalTensor<T>& xLocal, LocalTensor<T
             }
         }
     }
-
 }
 
 template <typename T>
 __aicore__ inline void NMSWithMask<T>::Compute()
 {
-
     AscendC::LocalTensor<T> xLocal = inputQueueX.DeQue<T>();
     AscendC::LocalTensor<T> yLocal = inputQueueY.DeQue<T>();
     AscendC::LocalTensor<uint8_t> zLocal = outputQueueZ.AllocTensor<uint8_t>();
-    
-    IOU(xLocal, yLocal, zLocal);
 
+    IOU(xLocal, yLocal, zLocal);
+    
     outputQueueZ.EnQue<uint8_t>(zLocal);
     inputQueueX.FreeTensor(xLocal);
     inputQueueY.FreeTensor(yLocal);
