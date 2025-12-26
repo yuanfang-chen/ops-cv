@@ -195,13 +195,11 @@ __aicore__ inline void NMSWithMask<T>::IOU(LocalTensor<T>& xLocal, LocalTensor<T
             }
         }
     }
-
 }
 
 template <typename T>
 __aicore__ inline void NMSWithMask<T>::Compute()
 {
-
     AscendC::LocalTensor<T> xLocal = inputQueueX.DeQue<T>();
     AscendC::LocalTensor<T> yLocal = inputQueueY.DeQue<T>();
     AscendC::LocalTensor<uint8_t> zLocal = outputQueueZ.AllocTensor<uint8_t>();
@@ -216,8 +214,7 @@ __aicore__ inline void NMSWithMask<T>::Compute()
 template <typename T>
 __aicore__ inline void NMSWithMask<T>::Process()
 {
-    //增加输入只有一个的判断
-    if(rawLength <= BOX_NEED_IDX){
+    if(rawLength <= BOX_NEED_IDX){ //增加输入只有一个的判断
         outputGMZ.SetValue(0, static_cast<uint8_t>(1));
     }else{
         CopyIn();
