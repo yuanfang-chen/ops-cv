@@ -12,7 +12,7 @@
 #include <vector>
 #include <gtest/gtest.h>
 
-#include "image/resize_bicubic_v2/op_host/resize_bicubic_v2_tiling_arch35.h"
+#include "../../../op_host/arch35/resize_linear_grad_tiling_arch35.h"
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
 
