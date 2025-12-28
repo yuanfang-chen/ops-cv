@@ -4,6 +4,8 @@
 
 - [2025/09] ops-cv项目首次上线。
 
+新增贡献
+
 ## 🚀概述
 
 ops-cv是[CANN](https://hiascend.com/software/cann) （Compute Architecture for Neural Networks）算子库中提供图像处理、目标检测等能力的高阶算子库，涵盖常见的图像处理操作，包括image类、objdetect类算子，算子库架构图如下：
