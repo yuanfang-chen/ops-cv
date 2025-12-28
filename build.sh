@@ -571,9 +571,13 @@ set_ut_mode() {
     OP_KERNEL_AICPU_UT=TRUE
     UT_TEST_ALL=FALSE
   fi
+   if [[ "$ONNX_PLUGIN" == "TRUE" ]]; then
+    ONNX_PLUGIN_UT=TRUE
+    UT_TEST_ALL=FALSE
+  fi
 
   # 检查测试项，至少有一个
-  if [[ "$UT_TEST_ALL" == "FALSE" && "$OP_HOST_UT" == "FALSE" && "$OP_API_UT" == "FALSE" && "$OP_GRAPH_UT" == "FALSE" && "$OP_KERNEL_UT" == "FALSE" && "$OP_KERNEL_AICPU_UT" == "FALSE" ]]; then
+  if [[ "$UT_TEST_ALL" == "FALSE" && "$OP_HOST_UT" == "FALSE" && "$OP_API_UT" == "FALSE" && "$OP_GRAPH_UT" == "FALSE" && "$OP_KERNEL_UT" == "FALSE" && "$OP_KERNEL_AICPU_UT" == "FALSE" && "$ONNX_PLUGIN_UT" == "FALSE" ]]; then
     echo "[ERROR] At least one test target must be specified (ophost_test, opapi_test, opgraph_test, opkernel_test, opkernel_aicpu_test)"
     usage
     exit 1
@@ -590,6 +594,9 @@ set_ut_mode() {
   fi
   if [[ "$UT_TEST_ALL" == "TRUE" ]] || [[ "$OP_KERNEL_AICPU_UT" == "TRUE" ]]; then
     UT_TARGES+=("${REPOSITORY_NAME}_aicpu_op_kernel_ut")
+  fi
+  if [[ "$UT_TEST_ALL" == "TRUE" ]] || [[ "$ONNX_PLUGIN_UT" == "TRUE" ]]; then
+    UT_TARGETS+=("${REPOSITORY_NAME}_onnx_plugin_ut")
   fi
 }
 
@@ -636,6 +643,7 @@ checkopts() {
   OP_GRAPH_UT=FALSE
   OP_KERNEL_UT=FALSE
   OP_KERNEL_AICPU_UT=FALSE
+  ONNX_PLUGIN_UT=FALSE
   OP_API=FALSE
   OP_HOST=FALSE
   OP_GRAPH=FALSE
@@ -920,6 +928,12 @@ parse_changed_files() {
     OP_KERNEL=TRUE
     ENABLE_CUSTOM=TRUE
   fi
+  if [[ "$related_ut" =~ "ONNX_PLUGIN_UT" ]]; then
+    echo "ONNX_PLUGIN_UT is triggered!"
+    ONNX_PLUGIN_UT=TRUE
+    ONNX_PLUGIN=TRUE
+    ENABLE_CUSTOM=TRUE
+  fi
 }
 
 custom_cmake_args() {
@@ -996,6 +1010,9 @@ assemble_cmake_args() {
   fi
   if [[ "$OP_KERNEL_AICPU_UT" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DOP_KERNEL_AICPU_UT=TRUE"
+  fi
+  if [[ "$ONNX_PLUGIN_UT" == "TRUE" ]]; then
+    CMAKE_ARGS="$CMAKE_ARGS -DONNX_PLUGIN_UT=TRUE"
   fi
   if [[ "$UT_TEST_ALL" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DUT_TEST_ALL=TRUE"
