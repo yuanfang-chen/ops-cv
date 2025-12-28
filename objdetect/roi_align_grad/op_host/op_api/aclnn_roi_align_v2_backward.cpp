@@ -7,6 +7,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+
 // check
 #include "aclnn_roi_align_v2_backward.h"
 #include "roi_align_grad.h"
@@ -40,7 +41,7 @@ static constexpr size_t DIM_FIVE = 5;
 static const std::initializer_list<DataType> FLOAT_DTYPE_SUPPORT_LIST = { DataType::DT_FLOAT };
 
 static bool CheckNotNull(const aclTensor *gradOutput, const aclTensor *boxes, 
-    const aclIntArray *inputShape, const aclTensor *gradInput)
+                         const aclIntArray *inputShape, const aclTensor *gradInput)
 {
     OP_CHECK_NULL(gradOutput, return false);
     OP_CHECK_NULL(boxes, return false);  
@@ -60,12 +61,13 @@ static bool CheckDtypeValid(const aclTensor *gradOutput, const aclTensor *boxes,
 
 static bool CheckFormatValid(const aclTensor *gradOutput, const aclTensor *boxes, const aclTensor *gradInput)
 {
-    return gradOutput->GetStorageFormat() == op::Format::FORMAT_NCHW && boxes->GetStorageFormat() == op::Format::FORMAT_ND &&
-        gradInput->GetStorageFormat() == op::Format::FORMAT_NCHW;
+    return gradOutput->GetStorageFormat() == op::Format::FORMAT_NCHW && 
+           boxes->GetStorageFormat() == op::Format::FORMAT_ND &&
+           gradInput->GetStorageFormat() == op::Format::FORMAT_NCHW;
 }
 
 static bool CheckInputShape(const aclTensor *gradOutput, const aclTensor *boxes, const aclIntArray *inputShape, 
-    int64_t pooledHeight, int64_t pooledWidth)
+                            int64_t pooledHeight, int64_t pooledWidth)
 {
     OP_CHECK_WRONG_DIMENSION(gradOutput, DIM_FOUR, return false);
     OP_CHECK_WRONG_DIMENSION(boxes, DIM_TWO, return false);
@@ -82,17 +84,17 @@ static bool CheckInputShape(const aclTensor *gradOutput, const aclTensor *boxes,
     }
     if (boxesShape.GetDim(DIM_ZERO) != gradOutputShape.GetDim(DIM_ZERO)) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "boxes shape dim0 [%ld] and gradOutput shape dim0 [%ld] should be equal",
-            boxesShape.GetDim(DIM_ZERO), gradOutputShape.GetDim(DIM_ZERO));
+                boxesShape.GetDim(DIM_ZERO), gradOutputShape.GetDim(DIM_ZERO));
         return false;
     }
     if (gradOutputShape.GetDim(DIM_TWO) != pooledHeight) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "gradOutput shape dim2 [%ld] and pooledHeight [%ld] should be equal",
-            gradOutputShape.GetDim(DIM_TWO), pooledHeight);
+                gradOutputShape.GetDim(DIM_TWO), pooledHeight);
         return false;
     }
     if (gradOutputShape.GetDim(DIM_THREE) != pooledWidth) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "gradOutput shape dim3 [%ld] and pooledWidth [%ld] should be equal",
-            gradOutputShape.GetDim(DIM_THREE), pooledWidth);
+                gradOutputShape.GetDim(DIM_THREE), pooledWidth);
         return false;
     }
 
@@ -108,13 +110,13 @@ static bool CheckOutputShape(const aclTensor *gradOutput, const aclIntArray *inp
     
     if (gradInputShape.GetDim(DIM_ONE) != gradOutputShape.GetDim(DIM_ONE)) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "gradInput shape dim1 [%ld] and gradOutput shape dim1 [%ld] should be equal",
-            gradInputShape.GetDim(DIM_ONE), gradOutputShape.GetDim(DIM_ONE));
+                gradInputShape.GetDim(DIM_ONE), gradOutputShape.GetDim(DIM_ONE));
         return false;
     }
     for (size_t i = 0; i < inputShape->Size(); ++i) {
         if (gradInputShape.GetDim(i) != (*inputShape)[i]) {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "gradInput shape [%ld] and inputShape [%ld] should be equal",
-                gradInputShape.GetDim(i), (*inputShape)[i]);
+                    gradInputShape.GetDim(i), (*inputShape)[i]);
             return false;
         }
     }
@@ -136,7 +138,8 @@ static bool CheckAttr(int64_t samplingRatio, float spatialScale)
 }
 
 static aclnnStatus CheckParams(const aclTensor *gradOutput, const aclTensor *boxes, const aclIntArray *inputShape, 
-    int64_t pooledHeight, int64_t pooledWidth, float spatialScale, int64_t samplingRatio, const aclTensor *gradInput)
+                               int64_t pooledHeight, int64_t pooledWidth, float spatialScale, int64_t samplingRatio, 
+                               const aclTensor *gradInput)
 {
     // 1. 检查参数是否为空指针
     CHECK_RET(CheckNotNull(gradOutput, boxes, inputShape, gradInput), ACLNN_ERR_PARAM_NULLPTR);
@@ -170,11 +173,13 @@ static const aclTensor *GetOutTensorWithValueZero(aclTensor *gradInput, aclOpExe
 }
 
 aclnnStatus aclnnRoiAlignV2BackwardGetWorkspaceSize(const aclTensor *gradOutput, const aclTensor *boxes, 
-    const aclIntArray *inputShape, int64_t pooledHeight, int64_t pooledWidth, float spatialScale, int64_t samplingRatio, 
-    bool aligned, aclTensor *gradInput, uint64_t *workspaceSize, aclOpExecutor **executor)
+                                                    const aclIntArray *inputShape, int64_t pooledHeight, int64_t pooledWidth, 
+                                                    float spatialScale, int64_t samplingRatio, bool aligned, 
+                                                    aclTensor *gradInput, uint64_t *workspaceSize, aclOpExecutor **executor)
 {
     L2_DFX_PHASE_1(aclnnRoiAlignV2Backward,
-        DFX_IN(gradOutput, boxes, inputShape, pooledHeight, pooledWidth, spatialScale, samplingRatio, aligned), DFX_OUT(gradInput));
+                   DFX_IN(gradOutput, boxes, inputShape, pooledHeight, pooledWidth, spatialScale, samplingRatio, aligned), 
+                   DFX_OUT(gradInput));
     // 固定写法，创建OpExecutor
     auto uniqueExecutor = CREATE_EXECUTOR();
     CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
@@ -214,7 +219,7 @@ aclnnStatus aclnnRoiAlignV2BackwardGetWorkspaceSize(const aclTensor *gradOutput,
 
     // 进行计算
     auto roiAlignBackwardOut = l0op::ROIAlignGrad(gradOutputTransData, boxesContiguous, inputShape, pooledHeight, pooledWidth, 
-                                        spatialScale, samplingRatio, roiEndMode, uniqueExecutor.get());
+                                                  spatialScale, samplingRatio, roiEndMode, uniqueExecutor.get());
     CHECK_RET(roiAlignBackwardOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 将roiAlignBackwardOut的私有格式数据转为NCHW
