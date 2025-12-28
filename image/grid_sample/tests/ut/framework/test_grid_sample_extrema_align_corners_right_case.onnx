@@ -1,0 +1,27 @@
+onnx-parser_test:ø
+i
+X
+GridY
+GridSample"
+GridSample*
+align_corners *
+mode"bilinear *
+padding_mode"zeros 1test_grid_sample_extrema_align_corners_right_caseZ
+X
+
+
+
+
+Z
+Grid
+
+
+
+
+b
+Y
+
+
+
+
+B
