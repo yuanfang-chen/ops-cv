@@ -27,30 +27,32 @@ find_package_handle_standard_args(json
         FOUND_VAR
         json_FOUND
         REQUIRED_VARS
-        JSON_INCLUDE)
+        JSON_INCLUDE
+        )
 
-if(json_FOUND AND NOT FORCE_REBUILD_CANN_3RD)	
-    message(STATUS "Found json in ${JSON_INSTALL_PATH}, and not force rebuild cann third_party")	
-    set(JSON_INCLUDE_DIR ${JSON_INSTALL_PATH}/include)	
-else()	
-    set(REQ_URL "https://gitcode.com/cann-src-third-party/json/releases/download/v3.11.3/include.zip")	
-    include(ExternalProject)	
-    ExternalProject_Add(third_party_json	
-            URL ${REQ_URL}	
-            TLS_VERIFY OFF	
-            DOWNLOAD_DIR ${JSON_DOWNLOAD_PATH}	
-            DOWNLOAD_NO_EXTRACT TRUE	
-            SOURCE_DIR ${JSON_INSTALL_PATH}	
-            CONFIGURE_COMMAND ""	
+if(json_FOUND AND NOT FORCE_REBUILD_CANN_3RD)
+    message(STATUS "json found in ${JSON_INSTALL_PATH}, and not force rebuild cann third_party")
+    set(JSON_INCLUDE_DIR ${JSON_INSTALL_PATH}/include)
+else()
+    set(REQ_URL "https://gitcode.com/cann-src-third-party/json/releases/download/v3.11.3/include.zip")
+
+    include(ExternalProject)
+    ExternalProject_Add(third_party_json
+            URL ${REQ_URL}
+            TLS_VERIFY OFF
+            DOWNLOAD_DIR ${JSON_DOWNLOAD_PATH}
+            DOWNLOAD_NO_EXTRACT TRUE
+            SOURCE_DIR ${JSON_INSTALL_PATH}
+            CONFIGURE_COMMAND ""
             BUILD_COMMAND ""
             INSTALL_COMMAND
                 ${CMAKE_COMMAND} -E make_directory ${JSON_INSTALL_PATH} &&
                 ${CMAKE_COMMAND} -E chdir ${JSON_INSTALL_PATH} ${CMAKE_COMMAND} -E tar xf "${JSON_DOWNLOAD_PATH}/include.zip" --format=zip
             UPDATE_COMMAND ""
-    )	
+    )
 
-    ExternalProject_Get_Property(third_party_json SOURCE_DIR)	
-    set(JSON_INCLUDE_DIR ${SOURCE_DIR}/include)	
-    add_library(json INTERFACE)	
-    add_dependencies(json third_party_json)	
+    ExternalProject_Get_Property(third_party_json SOURCE_DIR)
+    set(JSON_INCLUDE_DIR ${SOURCE_DIR}/include)
+    add_library(json INTERFACE)
+    add_dependencies(json third_party_json)
 endif()
