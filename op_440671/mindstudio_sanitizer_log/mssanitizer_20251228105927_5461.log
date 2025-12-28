@@ -1,0 +1,137 @@
+[I] Init log at [2025-12-28 02:59:27]
+[I] set mode param: memcheck
+[I] set log-level param: warn
+[I] set log-file: /mnt/workspace/ops-cv/op_440671/.vscode/mindstudio_sanitizer_log/mssanitizer_1766890767091.log
+[I] non-option argument: /mnt/workspace/ops-cv/op_440671/build/op_440671
+[I] resolved executable path: /mnt/workspace/ops-cv/op_440671/build/op_440671
+[I] set log level=2, logfile=/mnt/workspace/ops-cv/op_440671/.vscode/mindstudio_sanitizer_log/mssanitizer_1766890767091.log
+[I] Use preload lib [/home/developer/Ascend/cann-8.5.0/tools/mssanitizer/lib64/libmssanitizer_injection.so]
+[I] Use preload lib [/home/developer/Ascend/cann-8.5.0/tools/mssanitizer/lib64/libascend_san_stub.so]
+[I] receive device summary. device:4, blockSize:0, blockNum:0, deviceId:0
+[I] add heap block. memInfoSrc: 3, addr: 0x12c0c0013000, size: 65568
+RecordVersion:MEMORY_RECORD, serialNo:0, type:MALLOC, coreId:-1, srcAddr:0x0, dstAddr:0x12c0c0013000, memInfoSrc:ACL, srcSpace:GM, dstSpace:GM, memSize:65568, moduleId:-1, lineNo:0, fileName:, deviceId:0
+RecordVersion:MEMORY_RECORD, serialNo:1, type:MALLOC, coreId:-1, srcAddr:0x0, dstAddr:0x12c0c0024000, memInfoSrc:ACL, srcSpace:GM, dstSpace:GM, memSize:65568, moduleId:-1, lineNo:0, fileName:, deviceId:0
+[I] add heap block. memInfoSrc: 3, addr: 0x12c0c0024000, size: 65568
+RecordVersion:MEMORY_RECORD, serialNo:2, type:MALLOC, coreId:-1, srcAddr:0x0, dstAddr:0x12c0c0035000, memInfoSrc:ACL, srcSpace:GM, dstSpace:GM, memSize:65568, moduleId:-1, lineNo:0, fileName:, deviceId:0
+[I] add heap block. memInfoSrc: 3, addr: 0x12c0c0035000, size: 65568
+[I] add heap block. memInfoSrc: 3, addr: 0x12c0c0046000, size: 64
+RecordVersion:MEMORY_RECORD, serialNo:3, type:MALLOC, coreId:-1, srcAddr:0x0, dstAddr:0x12c0c0046000, memInfoSrc:ACL, srcSpace:GM, dstSpace:GM, memSize:64, moduleId:-1, lineNo:0, fileName:, deviceId:0
+RecordVersion:MEMORY_RECORD, serialNo:4, type:STORE, coreId:-1, srcAddr:0x0, dstAddr:0x12c0c0013000, memInfoSrc:ACL, srcSpace:GM, dstSpace:GM, memSize:65536, moduleId:-1, lineNo:0, fileName:, deviceId:0
+RecordVersion:MEMORY_RECORD, serialNo:5, type:STORE, coreId:-1, srcAddr:0x0, dstAddr:0x12c0c0024000, memInfoSrc:ACL, srcSpace:GM, dstSpace:GM, memSize:65536, moduleId:-1, lineNo:0, fileName:, deviceId:0
+RecordVersion:MEMORY_RECORD, serialNo:6, type:STORE, coreId:-1, srcAddr:0x0, dstAddr:0x12c0c0046000, memInfoSrc:ACL, srcSpace:GM, dstSpace:GM, memSize:8, moduleId:-1, lineNo:0, fileName:, deviceId:0
+RecordVersion:MEMORY_RECORD, serialNo:7, type:MALLOC, coreId:-1, srcAddr:0x0, dstAddr:0x12c0c0047000, memInfoSrc:ACL, srcSpace:GM, dstSpace:GM, memSize:128, moduleId:-1, lineNo:0, fileName:, deviceId:0
+RecordVersion:MEMORY_RECORD, serialNo:8, type:STORE, coreId:-1, srcAddr:0x0, dstAddr:0x12c0c0047000, memInfoSrc:ACL, srcSpace:GM, dstSpace:GM, memSize:72, moduleId:-1, lineNo:0, fileName:, deviceId:0
+[I] add heap block. memInfoSrc: 3, addr: 0x12c0c0047000, size: 128
+[I] receive kernel summary. kernelName: _Z16op_440671_customPhS_S_, pcStartAddr:0x12c041200000, blockDim:1, kernelType:2, isKernelWithDBI:0
+[I] enable sanitizer
+RecordVersion:MEMORY_RECORD, serialNo:9, type:MALLOC, coreId:-1, srcAddr:0x0, dstAddr:0x12c0412172fc, memInfoSrc:BYPASS, srcSpace:GM, dstSpace:GM, memSize:32, moduleId:-1, lineNo:0, fileName:, deviceId:0
+[I] add heap block. memInfoSrc: 0, addr: 0x12c0412172fc, size: 32
+RecordVersion:MEMORY_RECORD, serialNo:10, type:STORE, coreId:-1, srcAddr:0x0, dstAddr:0x12c0412172fc, memInfoSrc:BYPASS, srcSpace:GM, dstSpace:GM, memSize:32, moduleId:-1, lineNo:0, fileName:, deviceId:0
+RecordVersion:MEMORY_RECORD, serialNo:11, type:MALLOC, coreId:-1, srcAddr:0x0, dstAddr:0x12c041218000, memInfoSrc:BYPASS, srcSpace:GM, dstSpace:GM, memSize:8, moduleId:-1, lineNo:0, fileName:, deviceId:0
+RecordVersion:MEMORY_RECORD, serialNo:12, type:STORE, coreId:-1, srcAddr:0x0, dstAddr:0x12c041218000, memInfoSrc:BYPASS, srcSpace:GM, dstSpace:GM, memSize:8, moduleId:-1, lineNo:0, fileName:, deviceId:0
+RecordVersion:MEMORY_RECORD, serialNo:13, type:MALLOC, coreId:-1, srcAddr:0x0, dstAddr:0x12c041217320, memInfoSrc:BYPASS, srcSpace:GM, dstSpace:GM, memSize:43, moduleId:-1, lineNo:0, fileName:, deviceId:0
+[I] add heap block. memInfoSrc: 0, addr: 0x12c041218000, size: 8
+RecordVersion:MEMORY_RECORD, serialNo:14, type:STORE, coreId:-1, srcAddr:0x0, dstAddr:0x12c041217320, memInfoSrc:BYPASS, srcSpace:GM, dstSpace:GM, memSize:43, moduleId:-1, lineNo:0, fileName:, deviceId:0
+RecordVersion:MEMORY_RECORD, serialNo:15, type:MALLOC, coreId:-1, srcAddr:0x0, dstAddr:0x12c041200000, memInfoSrc:BYPASS, srcSpace:GM, dstSpace:GM, memSize:94972, moduleId:-1, lineNo:0, fileName:, deviceId:0
+[I] add heap block. memInfoSrc: 0, addr: 0x12c041217320, size: 43
+[I] add heap block. memInfoSrc: 0, addr: 0x12c041200000, size: 94972
+RecordVersion:MEMORY_RECORD, serialNo:16, type:STORE, coreId:-1, srcAddr:0x0, dstAddr:0x12c041200000, memInfoSrc:BYPASS, srcSpace:GM, dstSpace:GM, memSize:94972, moduleId:-1, lineNo:0, fileName:, deviceId:0
+LOAD, 17, aiv-0, loc-2-105, 0x54, type:GM;addr:0x12c0c0047000;size:8, deviceId:0
+LOAD, 18, aiv-0, loc-2-106, 0xa0, type:GM;addr:0x12c0c0047038;size:8, deviceId:0
+LOAD, 19, aiv-0, loc-2-107, 0xe0, type:GM;addr:0x12c0c0047040;size:8, deviceId:0
+SET_ATOMIC, 20, aiv-0, loc-2-35, 0x11c, mode:NONE, deviceId:0
+LOAD, 21, aiv-0, loc-2-110, 0xa34, type:GM;addr:0x12c0c0046000;size:4, deviceId:0
+LOAD, 22, aiv-0, loc-2-110, 0xa74, type:GM;addr:0x12c0c0046004;size:4, deviceId:0
+LOAD, 23, aiv-0, loc-2-45, 0xc4c, type:GM;addr:0x12c041218000;size:8, deviceId:0
+LOAD, 24, aiv-0, loc-2-46, 0xe14, type:GM;addr:0x12c041218000;size:8, deviceId:0
+LOAD, 25, aiv-0, loc-2-47, 0xfd8, type:GM;addr:0x12c041218000;size:8, deviceId:0
+DMA_MOV, 26, aiv-0, loc-2-67, 0x2af8, dst:(type:UB;addr:0x0;stride:0);src:(type:GM;addr:0x12c0c0013000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 27, aiv-0, loc-2-68, 0x2b90, dst:(type:UB;addr:0x4000;stride:0);src:(type:GM;addr:0x12c0c0024000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+BINARY_OP, 28, aiv-0, loc-2-77, 0x3dc4, dst:(addr:0x8000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src0:(addr:0x0;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src1:(addr:0x4000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);repeat:1;maskmode:COUNT;vectormask:(0x0,0x800), deviceId:0
+DMA_MOV, 29, aiv-0, loc-2-85, 0x1ff8, dst:(type:GM;addr:0x12c0c0035000;stride:0);src:(type:UB;addr:0x8000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 30, aiv-0, loc-2-67, 0x2af8, dst:(type:UB;addr:0x2000;stride:0);src:(type:GM;addr:0x12c0c0015000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 31, aiv-0, loc-2-68, 0x2b90, dst:(type:UB;addr:0x6000;stride:0);src:(type:GM;addr:0x12c0c0026000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+BINARY_OP, 32, aiv-0, loc-2-77, 0x3dc4, dst:(addr:0xa000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src0:(addr:0x2000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src1:(addr:0x6000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);repeat:1;maskmode:COUNT;vectormask:(0x0,0x800), deviceId:0
+DMA_MOV, 33, aiv-0, loc-2-85, 0x1ff8, dst:(type:GM;addr:0x12c0c0037000;stride:0);src:(type:UB;addr:0xa000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 34, aiv-0, loc-2-67, 0x2af8, dst:(type:UB;addr:0x0;stride:0);src:(type:GM;addr:0x12c0c0017000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 35, aiv-0, loc-2-68, 0x2b90, dst:(type:UB;addr:0x4000;stride:0);src:(type:GM;addr:0x12c0c0028000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+BINARY_OP, 36, aiv-0, loc-2-77, 0x3dc4, dst:(addr:0x8000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src0:(addr:0x0;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src1:(addr:0x4000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);repeat:1;maskmode:COUNT;vectormask:(0x0,0x800), deviceId:0
+DMA_MOV, 37, aiv-0, loc-2-85, 0x1ff8, dst:(type:GM;addr:0x12c0c0039000;stride:0);src:(type:UB;addr:0x8000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 38, aiv-0, loc-2-67, 0x2af8, dst:(type:UB;addr:0x2000;stride:0);src:(type:GM;addr:0x12c0c0019000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 39, aiv-0, loc-2-68, 0x2b90, dst:(type:UB;addr:0x6000;stride:0);src:(type:GM;addr:0x12c0c002a000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+BINARY_OP, 40, aiv-0, loc-2-77, 0x3dc4, dst:(addr:0xa000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src0:(addr:0x2000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src1:(addr:0x6000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);repeat:1;maskmode:COUNT;vectormask:(0x0,0x800), deviceId:0
+DMA_MOV, 41, aiv-0, loc-2-85, 0x1ff8, dst:(type:GM;addr:0x12c0c003b000;stride:0);src:(type:UB;addr:0xa000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 42, aiv-0, loc-2-67, 0x2af8, dst:(type:UB;addr:0x0;stride:0);src:(type:GM;addr:0x12c0c001b000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 43, aiv-0, loc-2-68, 0x2b90, dst:(type:UB;addr:0x4000;stride:0);src:(type:GM;addr:0x12c0c002c000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+BINARY_OP, 44, aiv-0, loc-2-77, 0x3dc4, dst:(addr:0x8000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src0:(addr:0x0;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src1:(addr:0x4000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);repeat:1;maskmode:COUNT;vectormask:(0x0,0x800), deviceId:0
+DMA_MOV, 45, aiv-0, loc-2-85, 0x1ff8, dst:(type:GM;addr:0x12c0c003d000;stride:0);src:(type:UB;addr:0x8000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 46, aiv-0, loc-2-67, 0x2af8, dst:(type:UB;addr:0x2000;stride:0);src:(type:GM;addr:0x12c0c001d000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 47, aiv-0, loc-2-68, 0x2b90, dst:(type:UB;addr:0x6000;stride:0);src:(type:GM;addr:0x12c0c002e000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+BINARY_OP, 48, aiv-0, loc-2-77, 0x3dc4, dst:(addr:0xa000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src0:(addr:0x2000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src1:(addr:0x6000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);repeat:1;maskmode:COUNT;vectormask:(0x0,0x800), deviceId:0
+DMA_MOV, 49, aiv-0, loc-2-85, 0x1ff8, dst:(type:GM;addr:0x12c0c003f000;stride:0);src:(type:UB;addr:0xa000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 50, aiv-0, loc-2-67, 0x2af8, dst:(type:UB;addr:0x0;stride:0);src:(type:GM;addr:0x12c0c001f000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 51, aiv-0, loc-2-68, 0x2b90, dst:(type:UB;addr:0x4000;stride:0);src:(type:GM;addr:0x12c0c0030000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+BINARY_OP, 52, aiv-0, loc-2-77, 0x3dc4, dst:(addr:0x8000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src0:(addr:0x0;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src1:(addr:0x4000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);repeat:1;maskmode:COUNT;vectormask:(0x0,0x800), deviceId:0
+DMA_MOV, 53, aiv-0, loc-2-85, 0x1ff8, dst:(type:GM;addr:0x12c0c0041000;stride:0);src:(type:UB;addr:0x8000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 54, aiv-0, loc-2-67, 0x2af8, dst:(type:UB;addr:0x2000;stride:0);src:(type:GM;addr:0x12c0c0021000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 55, aiv-0, loc-2-68, 0x2b90, dst:(type:UB;addr:0x6000;stride:0);src:(type:GM;addr:0x12c0c0032000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+BINARY_OP, 56, aiv-0, loc-2-77, 0x3dc4, dst:(addr:0xa000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src0:(addr:0x2000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src1:(addr:0x6000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);repeat:1;maskmode:COUNT;vectormask:(0x0,0x800), deviceId:0
+DMA_MOV, 57, aiv-0, loc-2-85, 0x1ff8, dst:(type:GM;addr:0x12c0c0043000;stride:0);src:(type:UB;addr:0xa000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 58, aiv-0, loc-2-67, 0x2af8, dst:(type:UB;addr:0x0;stride:0);src:(type:GM;addr:0x12c0c0023000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 59, aiv-0, loc-2-68, 0x2b90, dst:(type:UB;addr:0x4000;stride:0);src:(type:GM;addr:0x12c0c0034000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+BINARY_OP, 60, aiv-0, loc-2-77, 0x3dc4, dst:(addr:0x8000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src0:(addr:0x0;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src1:(addr:0x4000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);repeat:1;maskmode:COUNT;vectormask:(0x0,0x800), deviceId:0
+DMA_MOV, 61, aiv-0, loc-2-85, 0x1ff8, dst:(type:GM;addr:0x12c0c0045000;stride:0);src:(type:UB;addr:0x8000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 62, aiv-0, loc-2-67, 0x2af8, dst:(type:UB;addr:0x2000;stride:0);src:(type:GM;addr:0x12c0c0025000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 63, aiv-0, loc-2-68, 0x2b90, dst:(type:UB;addr:0x6000;stride:0);src:(type:GM;addr:0x12c0c0036000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+BINARY_OP, 64, aiv-0, loc-2-77, 0x3dc4, dst:(addr:0xa000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src0:(addr:0x2000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src1:(addr:0x6000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);repeat:1;maskmode:COUNT;vectormask:(0x0,0x800), deviceId:0
+DMA_MOV, 65, aiv-0, loc-2-85, 0x1ff8, dst:(type:GM;addr:0x12c0c0047000;stride:0);src:(type:UB;addr:0xa000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 66, aiv-0, loc-2-67, 0x2af8, dst:(type:UB;addr:0x0;stride:0);src:(type:GM;addr:0x12c0c0027000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 67, aiv-0, loc-2-68, 0x2b90, dst:(type:UB;addr:0x4000;stride:0);src:(type:GM;addr:0x12c0c0038000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+BINARY_OP, 68, aiv-0, loc-2-77, 0x3dc4, dst:(addr:0x8000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src0:(addr:0x0;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src1:(addr:0x4000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);repeat:1;maskmode:COUNT;vectormask:(0x0,0x800), deviceId:0
+DMA_MOV, 69, aiv-0, loc-2-85, 0x1ff8, dst:(type:GM;addr:0x12c0c0049000;stride:0);src:(type:UB;addr:0x8000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 70, aiv-0, loc-2-67, 0x2af8, dst:(type:UB;addr:0x2000;stride:0);src:(type:GM;addr:0x12c0c0029000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 71, aiv-0, loc-2-68, 0x2b90, dst:(type:UB;addr:0x6000;stride:0);src:(type:GM;addr:0x12c0c003a000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+BINARY_OP, 72, aiv-0, loc-2-77, 0x3dc4, dst:(addr:0xa000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src0:(addr:0x2000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src1:(addr:0x6000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);repeat:1;maskmode:COUNT;vectormask:(0x0,0x800), deviceId:0
+DMA_MOV, 73, aiv-0, loc-2-85, 0x1ff8, dst:(type:GM;addr:0x12c0c004b000;stride:0);src:(type:UB;addr:0xa000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 74, aiv-0, loc-2-67, 0x2af8, dst:(type:UB;addr:0x0;stride:0);src:(type:GM;addr:0x12c0c002b000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 75, aiv-0, loc-2-68, 0x2b90, dst:(type:UB;addr:0x4000;stride:0);src:(type:GM;addr:0x12c0c003c000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+BINARY_OP, 76, aiv-0, loc-2-77, 0x3dc4, dst:(addr:0x8000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src0:(addr:0x0;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src1:(addr:0x4000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);repeat:1;maskmode:COUNT;vectormask:(0x0,0x800), deviceId:0
+DMA_MOV, 77, aiv-0, loc-2-85, 0x1ff8, dst:(type:GM;addr:0x12c0c004d000;stride:0);src:(type:UB;addr:0x8000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 78, aiv-0, loc-2-67, 0x2af8, dst:(type:UB;addr:0x2000;stride:0);src:(type:GM;addr:0x12c0c002d000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 79, aiv-0, loc-2-68, 0x2b90, dst:(type:UB;addr:0x6000;stride:0);src:(type:GM;addr:0x12c0c003e000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+BINARY_OP, 80, aiv-0, loc-2-77, 0x3dc4, dst:(addr:0xa000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src0:(addr:0x2000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src1:(addr:0x6000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);repeat:1;maskmode:COUNT;vectormask:(0x0,0x800), deviceId:0
+DMA_MOV, 81, aiv-0, loc-2-85, 0x1ff8, dst:(type:GM;addr:0x12c0c004f000;stride:0);src:(type:UB;addr:0xa000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 82, aiv-0, loc-2-67, 0x2af8, dst:(type:UB;addr:0x0;stride:0);src:(type:GM;addr:0x12c0c002f000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 83, aiv-0, loc-2-68, 0x2b90, dst:(type:UB;addr:0x4000;stride:0);src:(type:GM;addr:0x12c0c0040000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+BINARY_OP, 84, aiv-0, loc-2-77, 0x3dc4, dst:(addr:0x8000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src0:(addr:0x0;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src1:(addr:0x4000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);repeat:1;maskmode:COUNT;vectormask:(0x0,0x800), deviceId:0
+DMA_MOV, 85, aiv-0, loc-2-85, 0x1ff8, dst:(type:GM;addr:0x12c0c0051000;stride:0);src:(type:UB;addr:0x8000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 86, aiv-0, loc-2-67, 0x2af8, dst:(type:UB;addr:0x2000;stride:0);src:(type:GM;addr:0x12c0c0031000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+DMA_MOV, 87, aiv-0, loc-2-68, 0x2b90, dst:(type:UB;addr:0x6000;stride:0);src:(type:GM;addr:0x12c0c0042000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+BINARY_OP, 88, aiv-0, loc-2-77, 0x3dc4, dst:(addr:0xa000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src0:(addr:0x2000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);src1:(addr:0x6000;blockstride:1;rptstride:8;blocksize:32;blocknum:8;bits:32);repeat:1;maskmode:COUNT;vectormask:(0x0,0x800), deviceId:0
+DMA_MOV, 89, aiv-0, loc-2-85, 0x1ff8, dst:(type:GM;addr:0x12c0c0053000;stride:0);src:(type:UB;addr:0xa000;stride:0);nburst:1;lenburst:256;padmode:NONE;bytemode:DISABLE, deviceId:0
+BLOCK_FINISH, 90, deviceId:0
+BLOCK_FINISH, 91, deviceId:0
+BLOCK_FINISH, 92, deviceId:0
+[I] Build stack map with 3 pc offsets
+FINISH, 93, deviceId:0
+[I] Finish processing the last kernel block.
+RecordVersion:MEMORY_RECORD, serialNo:94, type:FREE, coreId:-1, srcAddr:0x0, dstAddr:0x12c0412172fc, memInfoSrc:BYPASS, srcSpace:GM, dstSpace:GM, memSize:0, moduleId:-1, lineNo:0, fileName:, deviceId:0
+[I] free heap block. memInfoSrc: 0, addr: 0x12c0412172fc, size: 32
+RecordVersion:MEMORY_RECORD, serialNo:95, type:FREE, coreId:-1, srcAddr:0x0, dstAddr:0x12c041218000, memInfoSrc:BYPASS, srcSpace:GM, dstSpace:GM, memSize:0, moduleId:-1, lineNo:0, fileName:, deviceId:0
+RecordVersion:MEMORY_RECORD, serialNo:96, type:FREE, coreId:-1, srcAddr:0x0, dstAddr:0x12c041217320, memInfoSrc:BYPASS, srcSpace:GM, dstSpace:GM, memSize:0, moduleId:-1, lineNo:0, fileName:, deviceId:0
+[I] free heap block. memInfoSrc: 0, addr: 0x12c041218000, size: 8
+[I] free heap block. memInfoSrc: 0, addr: 0x12c041217320, size: 43
+RecordVersion:MEMORY_RECORD, serialNo:97, type:FREE, coreId:-1, srcAddr:0x0, dstAddr:0x12c041200000, memInfoSrc:BYPASS, srcSpace:GM, dstSpace:GM, memSize:0, moduleId:-1, lineNo:0, fileName:, deviceId:0
+[I] free heap block. memInfoSrc: 0, addr: 0x12c041200000, size: 94972
+RecordVersion:MEMORY_RECORD, serialNo:98, type:LOAD, coreId:-1, srcAddr:0x0, dstAddr:0x12c0c0035000, memInfoSrc:ACL, srcSpace:GM, dstSpace:GM, memSize:65536, moduleId:-1, lineNo:0, fileName:, deviceId:0
+RecordVersion:MEMORY_RECORD, serialNo:99, type:FREE, coreId:-1, srcAddr:0x0, dstAddr:0x12c0c0013000, memInfoSrc:ACL, srcSpace:GM, dstSpace:GM, memSize:0, moduleId:-1, lineNo:0, fileName:, deviceId:0
+[I] free heap block. memInfoSrc: 3, addr: 0x12c0c0013000, size: 65568
+RecordVersion:MEMORY_RECORD, serialNo:100, type:FREE, coreId:-1, srcAddr:0x0, dstAddr:0x12c0c0024000, memInfoSrc:ACL, srcSpace:GM, dstSpace:GM, memSize:0, moduleId:-1, lineNo:0, fileName:, deviceId:0
+[I] free heap block. memInfoSrc: 3, addr: 0x12c0c0024000, size: 65568
+RecordVersion:MEMORY_RECORD, serialNo:101, type:FREE, coreId:-1, srcAddr:0x0, dstAddr:0x12c0c0035000, memInfoSrc:ACL, srcSpace:GM, dstSpace:GM, memSize:0, moduleId:-1, lineNo:0, fileName:, deviceId:0
+[I] free heap block. memInfoSrc: 3, addr: 0x12c0c0035000, size: 65568
+[I] User program exited normally.
+[I] server is closed.
+[I] do not do leak check
+[I] Log ended at [0.000000]
+[I] No sink op need to be detected.
