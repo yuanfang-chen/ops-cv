@@ -7,6 +7,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+
 #include <iostream>
 #include <fstream>
 #include <vector>
@@ -19,13 +20,36 @@
 using namespace ge;
 using namespace optiling;
 
-class ResizeLinearTiling : public testing::Test {
+class ResizeLinearTilingTest : public testing::Test {
  protected:
   static void SetUpTestCase() {
-    std::cout << "ResizeLinearTiling SetUp" << std::endl;
+    std::cout << "ResizeLinearTilingTest SetUp" << std::endl;
   }
 
   static void TearDownTestCase() {
-    std::cout << "ResizeLinearTiling TearDown" << std::endl;
+    std::cout << "ResizeLinearTilingTest TearDown" << std::endl;
   }
 };
+
+TEST_F(ResizeLinearTilingTest, resize_linear_tiling_01)
+{
+    gert::StorageShape inputXShape = {{1, 3, 32}, {1, 3, 32}};
+    gert::StorageShape inputSizeShape = {{1,}, {1,}};
+    gert::StorageShape outputShape = {{1, 3, 32}, {1, 3, 32}};
+    int size_value[1] = {32};
+
+    ResizeLinearCompileInfo compileInfo = {64, 200704};
+
+    gert::TilingContextPara tilingContextPara(
+        "ResizeLinear",
+        {{inputXShape, ge::DT_FLOAT, ge::FORMAT_ND}, {inputSizeShape, ge::DT_INT32, ge::FORMAT_ND, true, size_value}},
+        {{outputShape, ge::DT_FLOAT, ge::FORMAT_ND}},
+        {gert::TilingContextPara::OpAttr("align_corners", Ops::Cv::AnyValue::CreateFrom<bool>(false)),
+         gert::TilingContextPara::OpAttr("scale", Ops::Cv::AnyValue::CreateFrom<float>(0.0f))},
+        &compileInfo);
+    uint64_t expectTilingKey = 65793;
+    string expectTilingData = "64 1 32 32 32 1065353216 ";
+    std::vector<size_t> expectWorkspaces = {16777216};
+
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}

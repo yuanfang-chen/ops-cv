@@ -19,13 +19,35 @@
 using namespace ge;
 using namespace optiling;
 
-class ResizeLinearGradTiling : public testing::Test {
+class ResizeLinearGradTilingTest : public testing::Test {
  protected:
   static void SetUpTestCase() {
-    std::cout << "ResizeLinearGradTiling SetUp" << std::endl;
+    std::cout << "ResizeLinearGradTilingTest SetUp" << std::endl;
   }
 
   static void TearDownTestCase() {
-    std::cout << "ResizeLinearGradTiling TearDown" << std::endl;
+    std::cout << "ResizeLinearGradTilingTest TearDown" << std::endl;
   }
 };
+
+TEST_F(ResizeLinearGradTilingTest, resize_linear_grad_tiling_01)
+{
+    gert::StorageShape inputGradsShape = {{1, 3, 32}, {1, 3, 32}};
+    gert::StorageShape inputOriImageShape = {{1, 3, 32}, {1, 3, 32}};
+    gert::StorageShape outputShape = {{1, 3, 32}, {1, 3, 32}};
+
+    ResizeLinearGradCompileInfo compileInfo = {64, 200704, 32};
+
+    gert::TilingContextPara tilingContextPara(
+        "ResizeLinearGrad",
+        {{inputGradsShape, ge::DT_FLOAT, ge::FORMAT_ND}, {inputOriImageShape, ge::DT_FLOAT, ge::FORMAT_ND}},
+        {{outputShape, ge::DT_FLOAT, ge::FORMAT_ND}},
+        {gert::TilingContextPara::OpAttr("align_corners", Ops::Cv::AnyValue::CreateFrom<bool>(false)),
+         gert::TilingContextPara::OpAttr("scale", Ops::Cv::AnyValue::CreateFrom<float>(0.0f))},
+        &compileInfo);
+    uint64_t expectTilingKey = 1;
+    string expectTilingData = "1 0 96 1 1 25088 96 96 100352 32 4575657222473777152 ";
+    std::vector<size_t> expectWorkspaces = {16777216};
+
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
