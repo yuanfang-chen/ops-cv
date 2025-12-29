@@ -1,26 +1,0 @@
-onnx-parser_test:Ü
-S
-X
-GridY
-GridSample"
-GridSample*
-mode"bilinear *
-padding_mode"zeros +test_grid_sample_default_align_corners_caseZ
-X
-
-
-
-
-Z
-Grid
-
-
-
-
-b
-Y
-
-
-
-
-B
