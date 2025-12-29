@@ -1,27 +1,0 @@
-onnx-parser_test:ù
-r
-X
-GridY
-GridSample"
-GridSample*
-align_cornersÿÿÿÿÿÿÿÿÿ *
-mode"bilinear *
-padding_mode"zeros )test_grid_extrema_align_corners_left_caseZ
-X
-
-
-
-
-Z
-Grid
-
-
-
-
-b
-Y
-
-
-
-
-B
