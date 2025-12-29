@@ -58,9 +58,6 @@ static ge::graphStatus RoiAlignV2TilingFunc(gert::TilingContext* context)
     OP_CHECK_IF(
         GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetPlatformInfo error"),
         return ge::GRAPH_FAILED);
-    // OP_CHECK_IF(
-    //     GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
-    //     return ge::GRAPH_FAILED);
     RoiAlignV2TilingData* tiling = context->GetTilingData<RoiAlignV2TilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
     OP_CHECK_IF(
