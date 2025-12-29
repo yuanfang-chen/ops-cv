@@ -100,8 +100,9 @@ extern "C" __global__ __aicore__ void grid_sample(GM_ADDR x, GM_ADDR grid, GM_AD
         op.Process();
     } else if (TILING_KEY_IS(1000210) || TILING_KEY_IS(1001210)) {
         // 2D Bilinear fp16 sliceWindow
+        TPipe pipe;
         GridSample::GridSampler2DFP16SlideWindow<half> op;
-        op.Init(x, grid, y, userWS, &tilingData);
+        op.Init(x, grid, y, userWS, &tilingData, pipe);
         op.Process();
     } else if (TILING_KEY_IS(2000220) || TILING_KEY_IS(2001220)) {
         // 2D Bilinear fp32 fullLoad general
