@@ -90,11 +90,11 @@ cd ops-cv
 # 编译命令格式：bash build.sh --pkg --soc=<芯片版本> --ops=<算子名>
 bash build.sh --pkg --soc=ascend910b --ops=add_example
 ```
-> 成功标志：在build_out目录下生成名为 cann-ops-cv-*_linux-*.run 的自定义算子安装包。
+> 成功标志：在build_out目录下生成名为 cann-ops-cv-*_linux*.run 的自定义算子安装包。
 
 ### 3. 安装自定义算子包
 ```bash
-./build_out/cann-ops-cv-*_linux-*.run
+./build_out/cann-ops-cv-*_linux*.run
 ```
 自定义算子包安装在`${ASCEND_HOME_PATH}/opp/vendors`路径中，`${ASCEND_HOME_PATH}`表示CANN软件安装目录，可提前在环境变量中配置。
 
@@ -102,7 +102,7 @@ bash build.sh --pkg --soc=ascend910b --ops=add_example
 
 将自定义算子包的路径加入环境变量，确保运行时能够找到。
 ```bash
-export LD_LIBRARY_PATH=${ASCEND_HOME_PATH}/opp/vendors/custom_math/op_api/lib:${LD_LIBRARY_PATH}
+export LD_LIBRARY_PATH=${ASCEND_HOME_PATH}/opp/vendors/custom_cv/op_api/lib:${LD_LIBRARY_PATH}
 ```
 
 ### 5.快速验证：运行算子样例
@@ -161,7 +161,7 @@ __aicore__ inline void AddExample<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, cons
 
 ### 3.重新编译、部署与验证：
 
-重复[编译部署](#编译部署)章节中的第2至第5步：
+重复[编译部署](#二编译部署)章节中的第2至第5步：
 1. **重新编译**：`bash build.sh --pkg --soc=ascend910b --ops=add_example`。
 2. **重新安装**：运行新生成的.run安装包。
 3. **重新验证**：`bash build.sh --run_example add_example eager cust --vendor_name=custom`。
@@ -225,7 +225,7 @@ msprof --application="./test_aclnn_add_example"
 一个健壮的算子需要应对各种合法的输入。通过修改example测试用例中的输入数据，可以验证算子在多种场景下的功能正确性。
 
 ### 1. 修改测试输入
-找到并编辑`AddExample`的[example](./examples/add_example/examples/test_aclnn_add_example)，修改输入张量的形状和数值。
+找到并编辑`AddExample`的[example](./examples/add_example/examples/test_aclnn_add_example.cpp)，修改输入张量的形状和数值。
 
 - **修改输入、输出数据**：
 修改输入、输出的shape信息，以及初始化数据，构造相应的输入、输出tensor。
@@ -258,9 +258,9 @@ int main() {
 至此，你已完整体验了基于`ops-cv`仓库的算子开发入门流程：从搭建环境，到走通编译部署流程，再到亲手修改代码、调试、性能分析以及构造测试用例。
 这是一个最简化的学习路径。若需深入每个环节，请参考以下详细指南：
 
-- [环境部署](./docs/context/quick_install.md)：更详细的环境搭建说明。
-- [编译部署及算子调用](./docs/invocation/quick_op_invocation.md)：深入了解编译参数与调用方式。
-- [算子开发](./docs/develop/aicore_develop_guide.md)：学习如何从零创建算子工程，实现Tiling和Kernel。
-- [调试调优](./docs/debug/op_debug_prof.md)：掌握更系统的调试技巧与性能优化方法。
+- [环境部署](./docs/zh/context/quick_install.md)：更详细的环境搭建说明。
+- [编译部署及算子调用](./docs/zh/invocation/quick_op_invocation.md)：深入了解编译参数与调用方式。
+- [算子开发](./docs/zh/develop/aicore_develop_guide.md)：学习如何从零创建算子工程，实现Tiling和Kernel。
+- [调试调优](./docs/zh/debug/op_debug_prof.md)：掌握更系统的调试技巧与性能优化方法。
 - [贡献指南](CONTRIBUTING.md)：开发完成算子后，基于贡献指南完成代码上库。
 
