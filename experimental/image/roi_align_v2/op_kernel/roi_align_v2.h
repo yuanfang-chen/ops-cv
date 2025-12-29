@@ -70,7 +70,6 @@ template <typename T>
 __aicore__ inline void RoiAlignV2<T>::Init(GM_ADDR features, GM_ADDR rois, GM_ADDR output,
                                 const RoiAlignV2TilingData &tiling_data)
 {
-
     uint32_t blockIdx = AscendC::GetBlockIdx();
 
     // Calculate how many ROIs this core processes
