@@ -6,7 +6,10 @@
  # All Rights Reserved.
  #
  # Authors (accounts):
- # - Shi Xiangyang <@shi-xiangyang225>
+ # - Liu Jun <@kbryantttt>
+ # - Tu Yuanhang <@TuYHAAAAAA>
+ # - Zhou Jianhua<@LePenseur>
+ # - Liang Yanglin <@liang-yanglin>
  # - Su Tonghua <@sutonghua>
  #
  # This program is free software: you can redistribute it and/or modify it.
