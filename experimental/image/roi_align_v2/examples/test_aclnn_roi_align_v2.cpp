@@ -5,9 +5,12 @@
  * Copyright (c) 2025 AISS Group, Harbin Institute of Technology (HIT).
  * All Rights Reserved.
  *
- * Authors (accounts):
- * - Liu Jun <@kbryantttt>
- * - Su Tonghua <@sutonghua>
+ # Authors (accounts):
+ # - Liu Jun <@kbryantttt>
+ # - Tu Yuanhang <@TuYHAAAAAA>
+ # - Zhou Jianhua<@LePenseur>
+ # - Liang Yanglin <@liang-yanglin>
+ # - Su Tonghua <@sutonghua>
  *
  * This program is free software: you can redistribute it and/or modify it.
  * Licensed under the CANN Open Software License Agreement Version 2.0 (the "License").
