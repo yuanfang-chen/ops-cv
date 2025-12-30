@@ -90,11 +90,15 @@ cd ops-cv
 # 编译命令格式：bash build.sh --pkg --soc=<芯片版本> --ops=<算子名>
 bash build.sh --pkg --soc=ascend910b --ops=add_example
 ```
-> 成功标志：在build_out目录下生成名为 cann-ops-cv-*_linux*.run 的自定义算子安装包。
+若提示如下信息，说明编译成功。
+```bash
+Self-extractable archive "cann-ops-cv-custom-linux.${arch}.run" successfully created.
+```
+编译成功后，run包存放于项目根目录的build_out目录下。
 
 ### 3. 安装自定义算子包
 ```bash
-./build_out/cann-ops-cv-*_linux*.run
+./build_out/cann-ops-cv-*linux*.run
 ```
 自定义算子包安装在`${ASCEND_HOME_PATH}/opp/vendors`路径中，`${ASCEND_HOME_PATH}`表示CANN软件安装目录，可提前在环境变量中配置。
 
@@ -131,7 +135,7 @@ add_example result[7] is: 2.000000
 现在，你将从一个“使用者”变为“修改者”。通过给AddExample算子的Kernel函数添加一行简单的打印信息，来体验算子代码开发、编译验证的完整微型闭环。
 
 ### 1. 了解算子工程结构
-在修改前，先快速了解AddExample算子的关键文件：
+在修改前，先快速了解[AddExample算子](./examples/add_example/)的关键文件：
 
 内置算子的工程目录结构如下，核心代码为`op_host`下`${op_name}_tiling.cpp`文件，以及`op_kernel`下`${op_name}.h`文件：
 
@@ -173,7 +177,7 @@ __aicore__ inline void AddExample<T>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR z, cons
 ### 1. 调试：定位逻辑与数据问题
 算子运行过程中，如果出现算子执行失败、精度异常等问题，可以打印各阶段信息，如Kernel中间结果，进行问题分析和定位。
 
-以`AddExample`算子为例，常见调试方法如下：
+以`AddExample`算子为例，常见调试方法如下。请在[add_example.h](./examples/add_example/op_kernel/add_example.h)中进行代码修改调试：
 
 * **printf**
 
