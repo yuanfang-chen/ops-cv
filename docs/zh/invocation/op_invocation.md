@@ -107,6 +107,7 @@ int main()
 
 1. 前提条件。
    请参考本项目[编译执行](./quick_op_invocation.md#编译执行)完成目标算子的编译部署。
+   当前提供的CMakeLists.txt样例仅针对自定义算子包场景，请在自定义算子包安装后，按安装提示设置相应的环境变量。
 
 2. 创建CMakeLists.txt文件。
 
