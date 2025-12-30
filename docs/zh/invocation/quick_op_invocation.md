@@ -97,21 +97,23 @@
 通过项目根目录build.sh执行算子和UT用例，验证项目功能是否正常，build参数参见[build参数说明](../context/build.md)。目前算子支持API方式（aclnn接口）和图模式调用，**推荐aclnn调用**。
 
 - **执行算子样例**
-  
+
+   > **说明**：Ascend 950PR/Ascend 950DT产品使用仿真执行算子样例，请见[仿真指导](../debug/op_debug_prof.md#方式二针对ascend-950pr)。
+
     - 完成自定义算子包安装后，执行如下命令：
         ```bash
         bash build.sh --run_example ${op} ${mode} ${pkg_mode} [--vendor_name=${vendor_name}] [--soc=${soc_version}]
         # 以GridSample算子example执行为例
         # bash build.sh --run_example grid_sample eager cust --vendor_name=custom
         ```
+
+      - \$\{op\}：表示待执行算子，算子名小写下划线形式，如grid_sample。
+      - \$\{mode\}：表示执行模式，目前支持eager（aclnn调用）、graph（图模式调用）。
+      - \$\{pkg_mode\}：表示包模式，目前仅支持cust，即自定义算子包。         
+      - \$\{vendor\_name\}（可选）：与构建的自定义算子包设置一致，默认名为custom。        
+      - \$\{soc_version\}（可选）：表示NPU型号。当设置为"ascend950"时会额外运行"arch35"目录下的示例文件。
     
-        - \$\{op\}：表示待执行算子，算子名小写下划线形式，如grid_sample。
-        - \$\{mode\}：表示执行模式，目前支持eager（aclnn调用）、graph（图模式调用）。
-        - \$\{pkg_mode\}：表示包模式，目前仅支持cust，即自定义算子包。         
-        - \$\{vendor\_name\}（可选）：与构建的自定义算子包设置一致，默认名为custom。        
-        - \$\{soc_version\}（可选）：表示NPU型号。当设置为"ascend950"时会额外运行"arch35"目录下的示例文件。
-        
-        说明：\$\{mode\}为graph时，不指定\$\{pkg_mode\}和\$\{vendor\_name\}
+      说明：\$\{mode\}为graph时，不指定\$\{pkg_mode\}和\$\{vendor\_name\}
 
     - 完成ops-cv包安装后，执行命令如下：
         ```bash
