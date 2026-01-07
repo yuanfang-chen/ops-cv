@@ -9,7 +9,7 @@
 
 ## 功能说明
 
-- 算子功能：[aclnnUpsampleLinear1d](../../upsample_linear1d/docs/aclnnUpsampleLinear1d.md)的反向传播。
+- 接口功能：[aclnnUpsampleLinear1d](../../upsample_linear1d/docs/aclnnUpsampleLinear1d.md)的反向传播。
 
 - 计算公式：
   - 正向的核心算法逻辑：

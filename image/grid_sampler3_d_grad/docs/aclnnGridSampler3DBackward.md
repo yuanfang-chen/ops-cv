@@ -9,7 +9,7 @@
 
 ## 功能说明
 
-- 算子功能：[aclnnGridSampler3D](../../grid_sample/docs/aclnnGridSampler3D.md)的反向传播，完成张量input与张量grid的梯度计算。
+- 接口功能：[aclnnGridSampler3D](../../grid_sample/docs/aclnnGridSampler3D.md)的反向传播，完成张量input与张量grid的梯度计算。
 - 计算公式：
 
   - 计算流程：
@@ -286,7 +286,7 @@ aclnnStatus aclnnGridSampler3DBackward(
 
 - **返回值**：
 
-  **aclnnStatus**：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
 

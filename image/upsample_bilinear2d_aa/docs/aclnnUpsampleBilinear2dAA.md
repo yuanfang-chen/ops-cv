@@ -9,7 +9,7 @@
 
 ## 功能说明
 
-- 算子功能：对由多个输入通道组成的输入信号应用2D双线性抗锯齿采样。
+- 接口功能：对由多个输入通道组成的输入信号应用2D双线性抗锯齿采样。
 - 计算公式：对于一个二维插值点$(N, C, H, W)$, 插值$I(N, C, H, W)$可以表示为：
   
   $$
@@ -270,7 +270,7 @@ aclnnStatus aclnnUpsampleBilinear2dAA(
 
 - **返回值**：
 
-aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
 
