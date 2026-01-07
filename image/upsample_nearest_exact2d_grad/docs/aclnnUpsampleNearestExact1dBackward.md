@@ -9,8 +9,8 @@
 
 ## 功能说明
 
-- **算子功能**：[aclnnUpsampleNearestExact1d](../../upsample_nearest/docs/aclnnUpsampleNearestExact1d.md)的反向传播。通过计算输出梯度张量的点映射到输入梯度张量的位置，将输出梯度的值累加到输入梯度张量上
-- **计算公式**：
+- 接口功能：[aclnnUpsampleNearestExact1d](../../upsample_nearest/docs/aclnnUpsampleNearestExact1d.md)的反向传播。通过计算输出梯度张量的点映射到输入梯度张量的位置，将输出梯度的值累加到输入梯度张量上
+- 计算公式：
   
   $$
   gradInput(N, C, floor ( scales * ( L + 0.5 ))) +=  gradOutput( N, C, L)

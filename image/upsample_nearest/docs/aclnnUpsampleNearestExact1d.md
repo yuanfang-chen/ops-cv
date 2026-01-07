@@ -9,8 +9,8 @@
 
 ## 功能说明
 
-- **算子功能**：对由多个输入通道组成的输入信号应用最近邻插值算法进行上采样。如果输入shape为（N，C，L），则输出shape为（N，C，outputSize）。
-- **计算公式**：
+- 接口功能：对由多个输入通道组成的输入信号应用最近邻插值算法进行上采样。如果输入shape为（N，C，L），则输出shape为（N，C，outputSize）。
+- 计算公式：
   
   $$
   out(N, C, l) = self(N, C, min(floor((l + 0.5) * scales),  L-1))
