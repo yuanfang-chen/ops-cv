@@ -9,3 +9,8 @@
  */
 
 #include "op_api_ut_common/op_api_ut.h"
+
+// 核函数定义
+extern "C" __global__ __aicore__ void hello_world() {
+ AscendC::printf("Hello World!!!\n");
+}
