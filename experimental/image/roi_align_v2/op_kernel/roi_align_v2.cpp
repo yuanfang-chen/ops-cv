@@ -33,7 +33,7 @@ __global__ __aicore__ void roi_align(GM_ADDR features, GM_ADDR rois, GM_ADDR out
 {
     REGISTER_TILING_DEFAULT(RoiAlignV2TilingData);
     GET_TILING_DATA_WITH_STRUCT(RoiAlignV2TilingData, tilingData, tiling);
-    NsRoiAlignV2::RoiAlignV2<DTYPE_FEATURES> op; // 算子kernel实例获取
-    op.Init(features, rois, output, &tilingData);        // 算子kernel实例初始化
-    op.Process();                         // 算子kernel实例执行
+    NsRoiAlignV2::RoiAlignV2<DTYPE_FEATURES> op; 
+    op.Init(features, rois, output, &tilingData);        
+    op.Process();                         
 }
