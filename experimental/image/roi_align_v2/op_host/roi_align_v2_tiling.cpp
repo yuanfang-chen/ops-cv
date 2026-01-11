@@ -84,13 +84,13 @@ static ge::graphStatus RoiAlignV2TilingFunc(gert::TilingContext* context)
     uint32_t height = features_shape.GetDim(2);
     uint32_t width = features_shape.GetDim(3);
     uint32_t numRois = rois_shape.GetDim(0);
-    uint32_t roiLength = rois_shape.GetDim(1);  // Should be 5: [batch_idx, x1, y1, w, h]
+    uint32_t roiLength = rois_shape.GetDim(1);  
     
     auto attrs = context->GetAttrs();
     int32_t pooledHeight = 0;
     int32_t pooledWidth = 0;
     float spatialScale = 0.0f;
-    int32_t samplingRatio = 0;  // Default to single-point sampling
+    int32_t samplingRatio = 0;  
 
     if (attrs) {
         const int64_t* pooledHeightAttr = attrs->GetInt(0);
