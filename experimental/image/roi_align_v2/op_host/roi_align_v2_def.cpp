@@ -33,18 +33,18 @@ public:
     explicit RoiAlignV2(const char* name) : OpDef(name)
     {
         // 输入参数说明
-        this->Input("features")                                       // 输入x1定义
-            .ParamType(REQUIRED)                                // 必选输入
-            .DataType({ge::DT_FLOAT})             // 支持数据类型
-            .Format({ge::FORMAT_ND})             // 支持format格式
-            .UnknownShapeFormat({ge::FORMAT_ND}) // 未确定大小shape对应format格式
-            .AutoContiguous();                                  // 内存自动连续化
-        this->Input("rois")                                       // 输入x1定义
-            .ParamType(REQUIRED)                                // 必选输入
-            .DataType({ge::DT_FLOAT})             // 支持数据类型
-            .Format({ge::FORMAT_ND})             // 支持format格式
-            .UnknownShapeFormat({ge::FORMAT_ND}) // 未确定大小shape对应format格式
-            .AutoContiguous();                                  // 内存自动连续化
+        this->Input("features")                                      
+            .ParamType(REQUIRED)                                
+            .DataType({ge::DT_FLOAT})             
+            .Format({ge::FORMAT_ND})             
+            .UnknownShapeFormat({ge::FORMAT_ND}) 
+            .AutoContiguous();                                 
+        this->Input("rois")                                       
+            .ParamType(REQUIRED)                              
+            .DataType({ge::DT_FLOAT})             
+            .Format({ge::FORMAT_ND})             
+            .UnknownShapeFormat({ge::FORMAT_ND}) 
+            .AutoContiguous();                                 
         /* ...此处补充其他输入输出参数说明 */
         this->Attr("pooled_height")
             .AttrType(OPTIONAL)
@@ -60,7 +60,7 @@ public:
             .Int();
 
         // 输出参数说明
-        this->Output("output") // 输出y定义
+        this->Output("output")
             .ParamType(REQUIRED)
             .DataType({ge::DT_FLOAT})
             .Format({ge::FORMAT_ND})
@@ -69,5 +69,5 @@ public:
         this->AICore().AddConfig("ascend910b");
     }
 };
-OP_ADD(RoiAlignV2); // 添加算子信息库
+OP_ADD(RoiAlignV2); 
 } // namespace ops
