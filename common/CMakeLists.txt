@@ -1,6 +1,6 @@
 # -----------------------------------------------------------------------------------------------------------
 # Copyright (c) 2025 Huawei Technologies Co., Ltd.
-# This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+# This program is free software, you can redistribute it and/or modify it under the terms and conditions of
 # CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
@@ -21,6 +21,7 @@ target_sources(${COMMON_NAME}_obj PRIVATE ${CPP_SOURCES})
 target_include_directories(${COMMON_NAME}_obj
   PRIVATE
   ${C_SEC_INCLUDE}
+  ${NPURUNTIME_INCLUDE_DIRS}
   ${TILINGAPI_INC_DIRS}
   ${METADEF_INCLUDE_DIRS}
   ${OPS_CV_DIR}/common/inc
