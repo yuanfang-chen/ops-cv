@@ -14,7 +14,7 @@
  */
 
 #include <ATen/Operators.h>
-#include <torch/extension.h>
+#include <ATen/ATen.h>
 #include <torch/library.h>
 #include "torch_npu/csrc/core/npu/NPUStream.h"
 #include "torch_npu/csrc/framework/OpCommand.h"
