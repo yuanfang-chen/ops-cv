@@ -75,7 +75,7 @@ void upsample_nearest3d_api<double>(
 }
 
 // 算子wrapper接口，用于向pytorch注册自定义接口，需要根据具体API的接口定义修改
-torch::Tensor upsample_nearest3d_npu(const torch::Tensor& x, at::IntArrayRef output_size)
+at::Tensor upsample_nearest3d_npu(const at::Tensor& x, at::IntArrayRef output_size)
 {
     TORCH_CHECK(torch_npu::utils::is_npu(x), "Input tensor must be on NPU device");
     TORCH_CHECK(x.scalar_type() != at::kDouble, "Double type is not supported by upsample_nearest3d_npu");
@@ -94,13 +94,13 @@ torch::Tensor upsample_nearest3d_npu(const torch::Tensor& x, at::IntArrayRef out
     return y;
 }
 
-torch::Tensor upsample_nearest3d_meta(const torch::Tensor& x, at::IntArrayRef output_size)
+at::Tensor upsample_nearest3d_meta(const at::Tensor& x, at::IntArrayRef output_size)
 {
     TORCH_CHECK(x.defined(), "Input tensor must be defined");
     std::vector<int64_t> sizes = {x.size(0), x.size(1), output_size[0], output_size[1], output_size[2]};
     at::IntArrayRef shape(sizes);
-    return torch::empty(
-        shape, torch::TensorOptions().dtype(x.dtype()).device(torch::kMeta).memory_format(x.suggest_memory_format()));
+    return at::empty(
+        shape, at::TensorOptions().dtype(x.dtype()).device(at::kMeta).memory_format(x.suggest_memory_format()));
 }
 
 TORCH_LIBRARY_FRAGMENT(EXTENSION_MODULE_NAME, m)

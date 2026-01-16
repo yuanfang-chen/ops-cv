@@ -32,10 +32,10 @@ TORCH_LIBRARY_FRAGMENT(EXTENSION_MODULE_NAME, m)
 }
 
 // Meta function implementation of Add
-torch::Tensor add_meta(const torch::Tensor &x, const torch::Tensor &y)
+at::Tensor add_meta(const at::Tensor &x, const at::Tensor &y)
 {
     TORCH_CHECK(x.sizes() == y.sizes(), "The shapes of x and y must be the same.");
-    auto z = torch::empty_like(x);
+    auto z = at::empty_like(x);
     return z;
 }
 
@@ -144,7 +144,7 @@ __global__ __aicore__ void add_kernel(GM_ADDR x, GM_ADDR y, GM_ADDR z, int64_t t
     }
 }
 
-torch::Tensor add_npu(const torch::Tensor &x, const torch::Tensor &y)
+at::Tensor add_npu(const at::Tensor &x, const at::Tensor &y)
 {
     auto z = add_meta(x, y);
     auto stream = c10_npu::getCurrentNPUStream().stream(false);
@@ -157,15 +157,15 @@ torch::Tensor add_npu(const torch::Tensor &x, const torch::Tensor &y)
     auto acl_call = [=]() -> int {
         AT_DISPATCH_SWITCH(
             x.scalar_type(), "add_npu",
-            AT_DISPATCH_CASE(torch::kFloat32, [&] {
+            AT_DISPATCH_CASE(at::kFloat, [&] {
                 using scalar_t = float;
                 add_kernel<scalar_t><<<blockDim, nullptr, stream>>>(x_ptr, y_ptr, z_ptr, totalLength, blockLength, tileSize);
             })
-            AT_DISPATCH_CASE(torch::kFloat16, [&] {
+            AT_DISPATCH_CASE(at::kHalf, [&] {
                 using scalar_t = half;
                 add_kernel<scalar_t><<<blockDim, nullptr, stream>>>(x_ptr, y_ptr, z_ptr, totalLength, blockLength, tileSize);
             })
-            AT_DISPATCH_CASE(torch::kInt32, [&] {
+            AT_DISPATCH_CASE(at::kInt, [&] {
                 using scalar_t = int32_t;
                 add_kernel<scalar_t><<<blockDim, nullptr, stream>>>(x_ptr, y_ptr, z_ptr, totalLength, blockLength, tileSize);
             })
