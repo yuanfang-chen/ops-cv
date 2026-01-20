@@ -21,7 +21,9 @@ target_sources(${COMMON_NAME}_obj PRIVATE ${CPP_SOURCES})
 target_include_directories(${COMMON_NAME}_obj
   PRIVATE
   ${C_SEC_INCLUDE}
+  ${NPURUNTIME_INCLUDE_DIRS}
   ${TILINGAPI_INC_DIRS}
+  ${PLATFORM_INC_DIR}
   ${METADEF_INCLUDE_DIRS}
   ${OPS_CV_DIR}/common/inc
   ${ASCEND_DIR}/pkg_inc
