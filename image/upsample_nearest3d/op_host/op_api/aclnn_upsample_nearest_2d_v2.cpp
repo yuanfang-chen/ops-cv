@@ -42,7 +42,7 @@ static const uint64_t TWO = 2;
 static const int64_t THREE = 3;
 static const float HALF_FLOAT = 0.5f;  // 特殊处理后的scale
 static const int64_t SMALL_SIZE = 128; // 用于判断是否特殊处理scale的shape的大小
-static const int64_t PRECISION_LEN = 6; // 保证浮点数精度的长度
+static const double DOUBLE_ONE = 1.0;
 
 static const std::initializer_list<op::DataType> ASCEND910_DTYPE_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT16, op::DataType::DT_FLOAT, op::DataType::DT_DOUBLE, op::DataType::DT_UINT8};
@@ -289,15 +289,8 @@ const aclTensor *upsampleNearest2dAiCoreCompute(const aclTensor *selfContiguous,
 {
     float scaleH = (*scales)[ONE];
     float scaleW = (*scales)[TWO];
-    std::stringstream scaleHStream;
-    std::stringstream scaleWStream;
-    // 保证精度不丢失
-    scaleHStream << std::fixed << std::setprecision(PRECISION_LEN) << scaleH;
-    scaleWStream << std::fixed << std::setprecision(PRECISION_LEN) << scaleW;
-    std::string scaleHStr = scaleHStream.str();
-    std::string scaleWStr = scaleWStream.str();
-    float scalesH = static_cast<float>(1.0 / std::stod(scaleHStr));
-    float scalesW = static_cast<float>(1.0 / std::stod(scaleWStr));
+    float scalesH = static_cast<float>(DOUBLE_ONE / static_cast<double>(scaleH));
+    float scalesW = static_cast<float>(DOUBLE_ONE / static_cast<double>(scaleW));
 
     const int64_t inputH = selfContiguous->GetViewShape().GetDim(TWO);
     const int64_t inputW = selfContiguous->GetViewShape().GetDim(THREE);

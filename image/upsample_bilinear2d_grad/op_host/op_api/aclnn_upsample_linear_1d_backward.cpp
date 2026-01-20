@@ -223,6 +223,9 @@ static bool CheckNCValid(const aclTensor *gradOut, const aclTensor *out)
 
 static bool CheckUplimit(const aclTensor *gradOut, const aclTensor *out)
 {
+    if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+        return true;
+    }
     int64_t gradOutN = gradOut->GetViewShape().GetDim(DIM_ZERO);
     int64_t gradOutC = gradOut->GetViewShape().GetDim(DIM_ONE);
     int64_t gradOutH = gradOut->GetViewShape().GetDim(DIM_TWO);
@@ -230,12 +233,12 @@ static bool CheckUplimit(const aclTensor *gradOut, const aclTensor *out)
     int64_t outC = out->GetViewShape().GetDim(DIM_ONE);
     int64_t outH = out->GetViewShape().GetDim(DIM_TWO);
 
-    OP_CHECK(gradOutN < INT32_MAX && gradOutC < INT32_MAX && gradOutH < INT32_MAX ,
+    OP_CHECK(gradOutN <= INT32_MAX && gradOutC <= INT32_MAX && gradOutH <= INT32_MAX ,
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
             "GradOut sizes should not be greater than %d, bug got gradOut(%ld, %ld, %ld)",
             INT32_MAX, gradOutN, gradOutC, gradOutH),
         return false);
-    OP_CHECK(outN < INT32_MAX && outC < INT32_MAX && outH < INT32_MAX,
+    OP_CHECK(outN <= INT32_MAX && outC <= INT32_MAX && outH <= INT32_MAX,
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
             "Out sizes should not be greater than %d, bug got out(%ld, %ld, %ld)",
             INT32_MAX, outN, outC, outH),
