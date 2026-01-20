@@ -1,11 +1,18 @@
 # aclnnGridSampler3DBackward
 
+[📄 查看源码](https://gitcode.com/cann/ops-cv/tree/master/image/grid_sampler3_d_grad)
+
 ## 产品支持情况
 
 |产品             |  是否支持  |
 |:-------------------------|:----------:|
+|  <term>昇腾910_95 AI处理器</term>   |     ×    |
 |  <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>   |     √    |
-|  <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>     |     √    |
+|  <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>     |     √    |
+|  <term>Atlas 200I/500 A2 推理产品</term>    |     ×    |
+|  <term>Atlas 推理系列产品 </term>    |     ×    |
+|  <term>Atlas 训练系列产品</term>    |     √    |
+|  <term>Atlas 200/300/500 推理产品</term>       |     ×    |
 
 ## 功能说明
 
@@ -129,7 +136,7 @@ aclnnStatus aclnnGridSampler3DBackward(
       <td>interpolationMode</td>
       <td>输入</td>
       <td>表示插值模式，对应公式描述中的`interpolationMode`。</td>
-      <td>支持0：bilinear（双线性插值）、1：nearest（最邻近插值）两种模式。</td>
+     <td>支持0：bilinear（双线性插值）、1：nearest（最邻近插值）两种模式。</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -139,7 +146,7 @@ aclnnStatus aclnnGridSampler3DBackward(
       <td>paddingMode</td>
       <td>输入</td>
       <td>表示填充模式，即当grid有超过[-1，1]范围的值，则按照paddingMode定义的方式处理相应的输出。对应公式描述中的`paddingMode`。</td>
-      <td>支持0：zeros、1：border、2：reflection三种模式。</li></ul></td>
+      <td>支持0：zeros、1：border、2：reflection三种模式。</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -207,6 +214,10 @@ aclnnStatus aclnnGridSampler3DBackward(
     </tr>
   </tbody>
   </table>
+
+  - <term>Atlas 训练系列产品</term>：
+  
+    参数`gradOutput`、`input`、`grid`、`inputGrad`、`gridGrad`的数据类型不支持BFLOAT16。
 
 - **返回值**：
 
@@ -286,7 +297,7 @@ aclnnStatus aclnnGridSampler3DBackward(
 
 - **返回值**：
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
+  **aclnnStatus**：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
 
