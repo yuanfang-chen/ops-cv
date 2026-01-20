@@ -19,18 +19,19 @@ file(GLOB CPP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/tiling_base/*.cpp")
 target_sources(${COMMON_NAME}_obj PRIVATE ${CPP_SOURCES})
 
 target_include_directories(${COMMON_NAME}_obj
-  PRIVATE
-  ${C_SEC_INCLUDE}
-  ${TILINGAPI_INC_DIRS}
-  ${METADEF_INCLUDE_DIRS}
-  ${OPS_CV_DIR}/common/inc
-  ${ASCEND_DIR}/pkg_inc
+        PRIVATE
+        ${C_SEC_INCLUDE}
+        ${NPURUNTIME_INCLUDE_DIRS}
+        ${TILINGAPI_INC_DIRS}
+        ${METADEF_INCLUDE_DIRS}
+        ${OPS_CV_DIR}/common/inc
+        ${ASCEND_DIR}/pkg_inc
 )
 
 target_link_libraries(${COMMON_NAME}_obj
-  PRIVATE
-  $<BUILD_INTERFACE:intf_pub_cxx17>
-  tiling_api
+        PRIVATE
+        $<BUILD_INTERFACE:intf_pub_cxx17>
+        tiling_api
 )
 
 if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
