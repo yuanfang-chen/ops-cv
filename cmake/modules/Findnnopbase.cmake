@@ -1,4 +1,4 @@
-# ---------------------------------------------------------------------------------------------------------
+# -----------------------------------------------------------------------------------------------------------
 # Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # This program is free software, you can redistribute it and/or modify it under the terms and conditions of
 # CANN Open Software License Agreement Version 2.0 (the "License").
@@ -6,79 +6,34 @@
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
-# ---------------------------------------------------------------------------------------------------------
+# -----------------------------------------------------------------------------------------------------------
 
-if(nnopbase_FOUND)
-  message(STATUS "nnopbase has been found")
-  return()
-endif()
-
-set(nnopbase_FOUND ON)
-include(FindPackageHandleStandardArgs)
-
-set(NNOPBASE_ACLNN_HEAD_SEARCH_PATHS
-  ${ASCEND_DIR}/${SYSTEM_PREFIX}/include
-  ${TOP_DIR}/ops-base/include/nnopbase/            # compile with ci
-)
-
-set(NNOPBASE_OPDEV_HEAD_SEARCH_PATHS
-  ${ASCEND_DIR}/${SYSTEM_PREFIX}/include/aclnn
-  ${TOP_DIR}/ops-base/include/nnopbase/            # compile with ci
-)
-
-set(NNOPBASE_LIB_SEARCH_PATHS
-  ${ASCEND_DIR}/${SYSTEM_PREFIX}
-)
-
-find_path(NNOPBASE_ACLNN_INC_DIR
-  NAMES aclnn/aclnn_base.h
-  PATHS ${NNOPBASE_ACLNN_HEAD_SEARCH_PATHS}
-  NO_CMAKE_SYSTEM_PATH
-  NO_CMAKE_FIND_ROOT_PATH
-)
-if(NOT NNOPBASE_ACLNN_INC_DIR)
-  set(nnopbase_FOUND OFF)
-endif()
-
-find_path(NNOPBASE_OPDEV_INC_DIR
-  NAMES opdev/op_errno.h
-  PATHS ${NNOPBASE_OPDEV_HEAD_SEARCH_PATHS}
-  NO_CMAKE_SYSTEM_PATH
-  NO_CMAKE_FIND_ROOT_PATH
-)
-if(NOT NNOPBASE_OPDEV_INC_DIR)
-  set(nnopbase_FOUND OFF)
-endif()
-
-find_library(NNOPBASE_LIB_DIR
-  NAME nnopbase 
-  PATHS ${NNOPBASE_LIB_SEARCH_PATHS}
-  PATH_SUFFIXES lib64
-  NO_CMAKE_SYSTEM_PATH
-  NO_CMAKE_FIND_ROOT_PATH
-)
-
-get_filename_component(NNOPBASE_ACLNN_INC_DIR ${NNOPBASE_ACLNN_INC_DIR} REALPATH)
-get_filename_component(NNOPBASE_OPDEV_INC_DIR ${NNOPBASE_OPDEV_INC_DIR} REALPATH)
-
-if(NNOPBASE_LIB_DIR)
-  get_filename_component(NNOPBASE_LIB_DIR ${NNOPBASE_LIB_DIR} REALPATH)
-  add_library(nnopbase SHARED IMPORTED)
-  set_target_properties(nnopbase PROPERTIES
-    INTERFACE_INCLUDE_DIRECTORIES ${NNOPBASE_OPDEV_INC_DIR}
-    IMPORTED_LOCATION ${NNOPBASE_LIB_DIR}
-  )
+if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+  npu_op_library(${COMMON_NAME}_obj TILING)
 else()
-  if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
-    message(STATUS "Cannot find library nnopbase")
-  endif()
+  add_library(${COMMON_NAME}_obj OBJECT)
 endif()
 
-if(nnopbase_FOUND)
-  set(NNOPBASE_INCLUDE_DIRS
-    ${NNOPBASE_ACLNN_INC_DIR}
-    ${NNOPBASE_OPDEV_INC_DIR}
-  )
-  message(STATUS "Found aclnn include dir:  ${NNOPBASE_ACLNN_INC_DIR}")
-  message(STATUS "Found opdev include dir:  ${NNOPBASE_OPDEV_INC_DIR}")
+file(GLOB CPP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/tiling_base/*.cpp")
+
+target_sources(${COMMON_NAME}_obj PRIVATE ${CPP_SOURCES})
+
+target_include_directories(${COMMON_NAME}_obj
+        PRIVATE
+        ${C_SEC_INCLUDE}
+        ${NPURUNTIME_INCLUDE_DIRS}
+        ${TILINGAPI_INC_DIRS}
+        ${METADEF_INCLUDE_DIRS}
+        ${OPS_CV_DIR}/common/inc
+        ${ASCEND_DIR}/pkg_inc
+)
+
+target_link_libraries(${COMMON_NAME}_obj
+        PRIVATE
+        $<BUILD_INTERFACE:intf_pub_cxx17>
+        tiling_api
+)
+
+if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+  add_subdirectory(stub)
 endif()
