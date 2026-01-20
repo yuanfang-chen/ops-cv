@@ -14,7 +14,7 @@
  */
 
 #include "tiling_base/tiling_util.h"
-#include "platform/platform_ascendc.h"
+#include "tiling/platform/platform_ascendc.h"
 
 namespace Ops {
 namespace Cv {
