@@ -27,6 +27,7 @@ using namespace UpsampleNearest3d;
 namespace optiling {
 constexpr uint8_t BATCH_DIM = 2;
 constexpr uint8_t DIM = 3;
+constexpr uint8_t SCHEDULE_MODE = 1;
 
 constexpr uint64_t WORK_SPACE_SIZE = 32 * 1024 * 1024;
 const std::string EXACT_3D_TYPE = "UpsampleNearestExact3d";
@@ -40,6 +41,7 @@ public:
 private:
     inline bool CheckMaxSizes(const gert::TilingContext* context);
     void GetTilingKey() const;
+    void getWorkSpace();
 
 private:
     gert::TilingContext* tilingContext = nullptr;
@@ -114,9 +116,7 @@ ge::graphStatus UpsampleNearest3dTiling::RunBigKernelTiling()
 
     GetTilingKey();
     tilingContext->SetBlockDim(tilingData->needCoreNum);
-    size_t* workspaces = tilingContext->GetWorkspaceSizes(1);
-    workspaces[0] = WORK_SPACE_SIZE;
-
+    getWorkSpace();
     return ge::GRAPH_SUCCESS;
 }
 
@@ -137,6 +137,18 @@ void UpsampleNearest3dTiling::GetTilingKey() const
     }
     const uint64_t tilingKey = GET_TPL_TILING_KEY(D_T_X, D_T_Y);
     tilingContext->SetTilingKey(tilingKey);
+}
+
+void UpsampleNearest3dTiling::getWorkSpace()
+{
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(tilingContext->GetPlatformInfo());
+    size_t* workspaces = tilingContext->GetWorkspaceSizes(1);
+    if (ascendcPlatform.GetSocVersion() == platform_ascendc::SocVersion::ASCEND910B ||
+        ascendcPlatform.GetSocVersion() == platform_ascendc::SocVersion::ASCEND910_93) {
+        workspaces[0] = 0;
+    } else {
+        workspaces[0] = WORK_SPACE_SIZE;
+    }
 }
 
 inline bool UpsampleNearest3dTiling::CheckMaxSizes(const gert::TilingContext* context)
@@ -195,6 +207,11 @@ inline bool UpsampleNearest3dTiling::CheckMaxSizes(const gert::TilingContext* co
 static ge::graphStatus Tiling4UpsampleNearest3dTiling(gert::TilingContext* context)
 {
     UpsampleNearest3dTiling tilingObject(context);
+    auto ascendc_platform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
+    platform_ascendc::SocVersion nearest3dSocVersion = ascendc_platform.GetSocVersion();
+    if (nearest3dSocVersion == platform_ascendc::SocVersion::ASCEND310P) {
+        context->SetScheduleMode(SCHEDULE_MODE);
+    }
     return tilingObject.RunBigKernelTiling();
 }
 

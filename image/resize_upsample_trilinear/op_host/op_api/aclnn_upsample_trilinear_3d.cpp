@@ -179,13 +179,13 @@ static bool CheckUplimit(const aclTensor* self, const aclTensor* out)
     int64_t outW = out->GetViewShape().GetDim(DIM_THREE);
 
     OP_CHECK(
-        inN < INT32_MAX && inC < INT32_MAX && inD < INT32_MAX && inH < INT32_MAX && inW < INT32_MAX,
+        inN <= INT32_MAX && inC <= INT32_MAX && inD <= INT32_MAX && inH <= INT32_MAX && inW <= INT32_MAX,
         OP_LOGE(
             ACLNN_ERR_PARAM_INVALID, "Self sizes should not be greater than %d, bug got self(%ld, %ld, %ld, %ld, %ld)",
             INT32_MAX, inN, inC, inD, inH, inW),
         return false);
     OP_CHECK(
-        outN < INT32_MAX && outC < INT32_MAX && outD < INT32_MAX && outH < INT32_MAX && outW < INT32_MAX,
+        outN <= INT32_MAX && outC <= INT32_MAX && outD <= INT32_MAX && outH <= INT32_MAX && outW <= INT32_MAX,
         OP_LOGE(
             ACLNN_ERR_PARAM_INVALID, "Out sizes should not be greater than %d, bug got out(%ld, %ld, %ld, %ld, %ld)",
             INT32_MAX, outN, outC, outD, outH, outW),
