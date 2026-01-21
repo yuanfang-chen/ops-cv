@@ -112,12 +112,12 @@ static bool CheckUplimit(const aclTensor* gradOut, const aclTensor* gradInput)
     int64_t inputH = gradOut->GetViewShape().GetDim(DIM_THREE);
     int64_t inputW = gradOut->GetViewShape().GetDim(DIM_FOUR);
 
-    OP_CHECK(gradOutN < INT32_MAX && gradOutC < INT32_MAX && outD < INT32_MAX && outH < INT32_MAX && outW < INT32_MAX,
+    OP_CHECK(gradOutN <= INT32_MAX && gradOutC <= INT32_MAX && outD <= INT32_MAX && outH <= INT32_MAX && outW <= INT32_MAX,
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
             "GradOut sizes should not be greater than %d, bug got gradOut(%ld, %ld, %ld, %ld, %ld)",
             INT32_MAX, gradOutN, gradOutC, outD, outH, outW),
         return false);
-    OP_CHECK(inputN < INT32_MAX && inputC < INT32_MAX && inputD < INT32_MAX && inputH < INT32_MAX && inputW < INT32_MAX,
+    OP_CHECK(inputN <= INT32_MAX && inputC <= INT32_MAX && inputD <= INT32_MAX && inputH <= INT32_MAX && inputW <= INT32_MAX,
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
             "GradInput sizes should not be greater than %d, bug got gradInput(%ld, %ld, %ld, %ld, %ld)",
             INT32_MAX, inputN, inputC, inputD , inputH , inputW),
