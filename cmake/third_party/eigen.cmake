@@ -10,7 +10,7 @@
 if(POLICY CMP0135)
     cmake_policy(SET CMP0135 NEW)
 endif()
-
+message("11111111111test time eigen")
 if (IS_DIRECTORY "${CANN_3RD_LIB_PATH}/eigen")
   set(REQ_URL "${CANN_3RD_LIB_PATH}/eigen")
 else()

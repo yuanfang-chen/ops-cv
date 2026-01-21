@@ -9,7 +9,7 @@
 # ---------------------------------------------------------------------------------------------------------
 
 include_guard(GLOBAL)
-
+message("11111111111test time gtest")
 unset(gtest_FOUND CACHE)
 unset(GTEST_INCLUDE CACHE)
 unset(GTEST_STATIC_LIBRARY CACHE)
