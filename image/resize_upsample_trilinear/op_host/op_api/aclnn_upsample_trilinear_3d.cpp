@@ -167,6 +167,9 @@ static float AsComputeScale(bool alignCorners, int64_t inputSize, int64_t output
 
 static bool CheckUplimit(const aclTensor* self, const aclTensor* out)
 {
+    if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+        return true;
+    }
     int64_t inN = self->GetViewShape().GetDim(DIM_ZERO);
     int64_t inC = self->GetViewShape().GetDim(DIM_ONE);
     int64_t inD = self->GetViewShape().GetDim(DIM_TWO);
