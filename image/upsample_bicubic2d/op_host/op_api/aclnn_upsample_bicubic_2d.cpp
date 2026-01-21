@@ -147,16 +147,18 @@ static bool CheckShapeValid(const aclTensor *self, const aclIntArray *outputSize
             return false);
     }
     // 校验上边界
-    OP_CHECK(n < INT32_MAX && c < INT32_MAX && inputH < INT32_MAX && inputW < INT32_MAX,
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-            "Input sizes should not be greater than %d, bug got input(%ld, %ld, %ld, %ld)",
-            INT32_MAX, n, c, inputH, inputW),
-        return false);
-    OP_CHECK(outputH < INT32_MAX && outputW < INT32_MAX,
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-            "Output sizes should not be greater than %d, bug got outputSize[%ld, %ld]",
-            INT32_MAX, outputH, outputW),
-        return false);
+    if (GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_95) {
+        OP_CHECK(n <= INT32_MAX && c <= INT32_MAX && inputH <= INT32_MAX && inputW <= INT32_MAX,
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                "Input sizes should not be greater than %d, bug got input(%ld, %ld, %ld, %ld)",
+                INT32_MAX, n, c, inputH, inputW),
+            return false);
+        OP_CHECK(outputH <= INT32_MAX && outputW <= INT32_MAX,
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                "Output sizes should not be greater than %d, bug got outputSize[%ld, %ld]",
+                INT32_MAX, outputH, outputW),
+            return false);
+    }
     return true;
 }
 
