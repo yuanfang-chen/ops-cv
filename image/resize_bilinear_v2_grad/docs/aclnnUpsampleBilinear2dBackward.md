@@ -1,5 +1,7 @@
 # aclnnUpsampleBilinear2dBackward
 
+[📄 查看源码](https://gitcode.com/cann/ops-cv/tree/master/image/resize_bilinear_v2_grad)
+
 ## 产品支持情况
 
 |产品             |  是否支持  |
@@ -7,6 +9,10 @@
 |  <term>Ascend 950PR/Ascend 950DT</term>   |     √    |
 |  <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>   |     √    |
 |  <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>     |     √    |
+|  <term>Atlas 200I/500 A2 推理产品</term>    |     ×    |
+|  <term>Atlas 推理系列产品</term>    |     √    |
+|  <term>Atlas 训练系列产品</term>    |     √    |
+
 
 ## 功能说明
 
@@ -17,7 +23,7 @@
     2. 计算缩放之后的目标图像的点，以及前后相邻的原始图像的点。
     3. 分别计算相邻点到对应目标点的权重，按照权重相乘累加即可得到目标点值。
   - 具体计算逻辑：
-    缩放方式分为角对齐和边对齐，角对齐表示按照原始图片左上角像素中心点对齐，边对齐表示按照原始图片左上角顶点及两条边对齐，在计算缩放系数和坐标位置时存在差异。则有以下公式：
+    缩放方式分为角对齐和边对齐，角对齐表示按照原始图片左上角像素中心点对齐，边对齐表示按照原始图片左上角顶点及两条边对齐，在计算缩放系数和坐标位置时存在差异。对于一个二维插值点$(N, C, H, W)$，则有以下公式：
 
     $$
     scaleH =\begin{cases}
@@ -35,7 +41,7 @@
     \end{cases}
     $$
 
-    因此，对于output的某个方向上的点p(x,y)，映射回原始图像中的点记为q(x',y')，则有关系：
+    因此，对于output的某个方向上的点p(x,y)，映射回原始图像中的点记为q(x',y')，则有关系: 
 
     $$
     x' =\begin{cases}
@@ -62,7 +68,6 @@
       $$
 
     - 则有以下公式：
-
       $$
       {V(p_{x, y})} = {V(p_{x0, y0})} * {lambda_{0}} * {lambdb_{0}} + {V(p_{x0, y1})} * {lambda_{0}} * {lambdb_{1}} + {V(p_{x1, y0})} * {lambda_{1}} * {lambdb_{0}} + {V(p_{x1, y1})} * {lambda_{1}} * {lambdb_{1}}
       $$
@@ -217,9 +222,9 @@ aclnnStatus aclnnUpsampleBilinear2dBackward(
   </tbody>
   </table>
 
-  - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：
+  - <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>、<term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：
     - 参数`gradOut`、`out`的数据类型不支持BFLOAT16.
-    - 参数`out`的数据类型与`gradOut`的数据类型一致。
+    - 参数`out`的数据类型与`gradOut`的数据类型保持一致。
   - <term>Ascend 950PR/Ascend 950DT</term>：
     - 当`gradOut`的数据类型不是FLOAT时，`out`的数据类型与`gradOut`的数据类型保持一致。
     - 当`gradOut`的数据类型是FLOAT时，`out`的数据类型可以是FLOAT32、FLOAT16和BFLOAT16。
@@ -329,6 +334,16 @@ aclnnStatus aclnnUpsampleBilinear2dBackward(
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
+
+- 参数inputSize、outputSize、scalesH、scalesW需要满足如下约束：
+
+  $$
+  outputSize\_H = floor(inputSize\_H * scalesH)
+  $$
+
+  $$
+  outputSize\_W = floor(inputSize\_W * scalesW)
+  $$
 
 - 确定性计算：
   - aclnnUpsampleBilinear2dBackward默认确定性实现。
