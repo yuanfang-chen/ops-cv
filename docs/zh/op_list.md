@@ -406,7 +406,7 @@
   </tr>
   <tr>
     <td>objdetect</td>
-    <td><a href="../../objdetect/background_replace/README.md">stack_group_points</a></td>
+    <td><a href="../../objdetect/background_replace/README.md">background_repalce</a></td>
     <td>&check;</td>
     <td>&check;</td>
     <td>&check;</td>
@@ -416,7 +416,7 @@
   </tr>
   <tr>
     <td>objdetect</td>
-    <td><a href="../../objdetect/blend_images_custom/README.md">stack_group_points</a></td>
+    <td><a href="../../objdetect/blend_images_custom/README.md">blend_images_custom</a></td>
     <td>&check;</td>
     <td>&check;</td>
     <td>&check;</td>
@@ -426,7 +426,7 @@
   </tr>
   <tr>
     <td>objdetect</td>
-    <td><a href="../../objdetect/mrgba_custom/README.md">stack_group_points</a></td>
+    <td><a href="../../objdetect/mrgba_custom/README.md">mrgba_custom</a></td>
     <td>&check;</td>
     <td>&check;</td>
     <td>&check;</td>
