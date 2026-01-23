@@ -9,19 +9,16 @@
  */
 
 /*!
- * \file resize_bilinear_v2.h
- * \brief resize_bilinear_v2
+ * \file non_max_suppression_v6.h
+ * \brief
  */
-
-#ifndef PTA_NPU_OP_API_INC_LEVEL0_OP_UNAMPLE_BILINEAR_OP_H_
-#define PTA_NPU_OP_API_INC_LEVEL0_OP_UNAMPLE_BILINEAR_OP_H_
+#ifndef PTA_NPU_OP_API_INC_LEVEL0_OP_NON_MAX_SUPPRESSION_V6_OP_H_
+#define PTA_NPU_OP_API_INC_LEVEL0_OP_NON_MAX_SUPPRESSION_V6_OP_H_
 
 #include "opdev/op_executor.h"
 
 namespace l0op {
-const aclTensor *ResizeBilinearV2(
-    const aclTensor *x, const aclTensor *size, const bool align_corners, const aclTensor *y, aclOpExecutor *executor);
-const aclTensor *ResizeBilinearV2With4d(const aclTensor *x, const aclTensor *size, const bool align_corners,
-    const aclFloatArray *scales, const aclTensor *y, aclOpExecutor *executor);
-}  // namespace l0op
-#endif  // PTA_NPU_OP_API_INC_LEVEL0_OP_UNAMPLE_BILINEAR_OP_H_
+const aclTensor *NonMaxSuppressionV6(const aclTensor *boxes, const aclTensor *scores, aclIntArray *maxOutputBoxesPerClass, 
+    aclFloatArray *iouThreshold, aclFloatArray *scoreThreshold, int centerPointBox, int maxBoxesSize, aclTensor *selectedIndices, aclOpExecutor *executor);
+}
+#endif // PTA_NPU_OP_API_INC_LEVEL0_OP_NON_MAX_SUPPRESSION_V6_OP_H_
