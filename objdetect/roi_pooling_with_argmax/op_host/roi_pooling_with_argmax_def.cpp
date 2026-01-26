@@ -60,7 +60,12 @@ namespace ops
             this->Attr("spatial_scale_w").AttrType(REQUIRED).Float();
             this->Attr("pool_channel").AttrType(REQUIRED).Int();
             
-            this->AICore().AddConfig("ascend910_95");
+            OpAICoreConfig aicoreConfig;
+            aicoreConfig.DynamicCompileStaticFlag(true)
+                .DynamicRankSupportFlag(true)
+                .DynamicShapeSupportFlag(true)
+                .ExtendCfgInfo("opFile.value", "roi_pooling_with_argmax");
+            this->AICore().AddConfig("ascend910_95", aicoreConfig);
         }
     };
 
