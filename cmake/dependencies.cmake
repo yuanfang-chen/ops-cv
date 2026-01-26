@@ -51,6 +51,7 @@ string(APPEND OPS_CV_CXX_FLAGS " -Wno-return-type -Wno-sign-compare -Wno-unused-
 string(APPEND OPS_CV_CXX_FLAGS " -Wno-unused-parameter -Wno-unused-value -Wno-unused-variable")
 if(NOT "${CMAKE_CXX_COMPILER_ID}" STREQUAL "Clang")
   if(${ENABLE_ASAN})
+    message("ENABLE_ASAN=${ENABLE_ASAN}")
     string(APPEND OPS_MATH_CXX_FLAGS " -Wno-error")
   else()
     string(APPEND OPS_MATH_CXX_FLAGS " -Werror")
