@@ -145,5 +145,5 @@ namespace optiling
 
     IMPL_OP_OPTILING(RoiPoolingWithArgMax)
         .Tiling(TilingForRoiPoolingWithArgMax)
-        .TilingParse(TilingPrepare4RoiPoolingWithArgMax);
+        .TilingParse<RoiPoolingWithArgMaxCompileInfo>(TilingPrepare4RoiPoolingWithArgMax);
 }

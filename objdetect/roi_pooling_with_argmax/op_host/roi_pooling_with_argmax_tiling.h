@@ -21,6 +21,10 @@
 
 namespace optiling
 {
+  struct RoiPoolingWithArgMaxCompileInfo
+  {
+  };
+
   constexpr uint64_t SIMT_NCHW_TILING_KEY_INT32 = 500001;
   constexpr int64_t MAX_THREAD_NUM = 256;
   constexpr int64_t MAX_BLOCK_NUM = 64;

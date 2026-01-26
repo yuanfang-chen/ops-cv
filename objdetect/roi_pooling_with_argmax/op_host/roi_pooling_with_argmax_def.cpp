@@ -60,7 +60,7 @@ namespace ops
             this->Attr("spatial_scale_w").AttrType(REQUIRED).Float();
             this->Attr("pool_channel").AttrType(REQUIRED).Int();
             
-            this->AICore().AddConfig("ascend910b");
+            this->AICore().AddConfig("ascend910_95");
         }
     };
 
