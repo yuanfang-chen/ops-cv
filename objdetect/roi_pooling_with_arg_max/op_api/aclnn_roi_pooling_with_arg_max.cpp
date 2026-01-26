@@ -15,6 +15,7 @@
 #include "aclnn_kernels/common/op_error_check.h"
 #include "aclnn_kernels/contiguous.h"
 #include "aclnn_kernels/transpose.h"
+#include "aclnn_kernels/transdata.h"
 #include "opdev/common_types.h"
 #include "opdev/data_type_utils.h"
 #include "opdev/format_utils.h"
@@ -65,12 +66,31 @@ extern "C"
       return false;
     }
 
-    if (x->GetStorageFormat() != Format::FORMAT_NC1HWC0 || rois->GetStorageFormat() != Format::FORMAT_ND ||
-        y->GetStorageFormat() != Format::FORMAT_NHWC || argmax->GetStorageFormat() != Format::FORMAT_NHWC)
+    // 允许输入x为NCHW格式，内部会转换为NC1HWC0
+    if (x->GetStorageFormat() != Format::FORMAT_NCHW && x->GetStorageFormat() != Format::FORMAT_NC1HWC0)
     {
-      OP_LOGI("input and output format should match: x=NC1HWC0, rois=ND, y=NHWC, argmax=NHWC.");
+      OP_LOGE(ACLNN_ERR_PARAM_INVALID, "x format should be NCHW or NC1HWC0, but get %d.", static_cast<int>(x->GetStorageFormat()));
       return false;
     }
+
+    if (rois->GetStorageFormat() != Format::FORMAT_ND)
+    {
+      OP_LOGE(ACLNN_ERR_PARAM_INVALID, "rois format should be ND.");
+      return false;
+    }
+
+    if (y->GetStorageFormat() != Format::FORMAT_NHWC)
+    {
+      OP_LOGE(ACLNN_ERR_PARAM_INVALID, "y format should be NHWC.");
+      return false;
+    }
+
+    if (argmax->GetStorageFormat() != Format::FORMAT_NHWC)
+    {
+      OP_LOGE(ACLNN_ERR_PARAM_INVALID, "argmax format should be NHWC.");
+      return false;
+    }
+
     return true;
   }
 
@@ -188,6 +208,14 @@ extern "C"
     auto xContiguous = l0op::Contiguous(x, uniqueExecutor.get());
     CHECK_RET(xContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
+    // 将x转为NC1HWC0格式（如果输入是NCHW格式）
+    const aclTensor *xTransData = xContiguous;
+    if (xContiguous->GetStorageFormat() != Format::FORMAT_NC1HWC0)
+    {
+      xTransData = l0op::TransDataSpecial(xContiguous, Format::FORMAT_NC1HWC0, 0, uniqueExecutor.get());
+      CHECK_RET(xTransData != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    }
+
     // 固定写法，将输入rois转换成连续的tensor
     auto roisContiguous = l0op::Contiguous(rois, uniqueExecutor.get());
     CHECK_RET(roisContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -200,21 +228,19 @@ extern "C"
       CHECK_RET(roiActualNumContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
     }
 
-    // 进行计算
-    auto roiPoolingOut = l0op::RoiPoolingWithArgMax(xContiguous, roisContiguous, roiActualNumContiguous,
+    // 进行计算（使用转换后的x）
+    const aclTensor *argmaxTensor = nullptr;
+    auto roiPoolingOut = l0op::RoiPoolingWithArgMax(xTransData, roisContiguous, roiActualNumContiguous,
                                                      pooled_h, pooled_w, spatial_scale_h, spatial_scale_w,
-                                                     pool_channel, uniqueExecutor.get());
+                                                     pool_channel, uniqueExecutor.get(), &argmaxTensor);
     CHECK_RET(roiPoolingOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    CHECK_RET(argmaxTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 固定写法，将计算结果拷贝到输出y和argmax上，它们可能是非连续的tensor
-    // 注意：RoiPoolingWithArgMax返回的tensor需要拆分出y和argmax
-    // 这里假设RoiPoolingWithArgMax返回一个包含两个输出的结构，实际实现需要根据具体情况调整
     auto viewCopyResultY = l0op::ViewCopy(roiPoolingOut, y, uniqueExecutor.get());
     CHECK_RET(viewCopyResultY != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-    // 对于argmax，需要从roiPoolingOut中提取，实际实现需要根据具体情况调整
-    // 这里暂时使用相同的逻辑，实际应该从算子返回的第二个输出获取
-    auto viewCopyResultArgmax = l0op::ViewCopy(roiPoolingOut, argmax, uniqueExecutor.get());
+    auto viewCopyResultArgmax = l0op::ViewCopy(argmaxTensor, argmax, uniqueExecutor.get());
     CHECK_RET(viewCopyResultArgmax != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 固定写法，获取计算过程中需要使用的workspace大小

@@ -25,7 +25,7 @@ namespace l0op
                                         const aclTensor *roi_actual_num, int32_t pooled_h,
                                         int32_t pooled_w, float spatial_scale_h,
                                         float spatial_scale_w, int32_t pool_channel,
-                                        aclOpExecutor *executor)
+                                        aclOpExecutor *executor, const aclTensor **argmax)
   {
     L0_DFX(RoiPoolingWithArgMax, x, rois, roi_actual_num, pooled_h, pooled_w, spatial_scale_h, spatial_scale_w, pool_channel);
 
@@ -44,24 +44,26 @@ namespace l0op
       return nullptr;
     }
 
-    auto argmax = executor->AllocTensor(outShape, op::DataType::DT_INT32, op::Format::FORMAT_NHWC);
-    if (argmax == nullptr)
+    auto argmaxTensor = executor->AllocTensor(outShape, op::DataType::DT_INT32, op::Format::FORMAT_NHWC);
+    if (argmaxTensor == nullptr)
     {
       OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "RoiPoolingWithArgMax alloc argmax tensor failed");
       return nullptr;
     }
 
+    // 通过输出参数返回argmax
+    if (argmax != nullptr)
+    {
+      *argmax = argmaxTensor;
+    }
+
     // 调用device的RoiPoolingWithArgMax算子
-    // 注意：这里需要根据实际的算子接口调整，可能需要返回两个tensor或者使用其他方式
-    // 当前实现假设算子返回y，argmax需要单独处理
     auto ret = ADD_TO_LAUNCHER_LIST_AICORE(RoiPoolingWithArgMax,
                                            OP_INPUT(x, rois, roi_actual_num),
-                                           OP_OUTPUT(y, argmax),
+                                           OP_OUTPUT(y, argmaxTensor),
                                            OP_ATTR(pooled_h, pooled_w, spatial_scale_h, spatial_scale_w, pool_channel));
-    OP_LOGI("RoiPoolingWithArgMax ret:%d, y:%p, argmax:%p\n", ret, y, argmax);
+    OP_LOGI("RoiPoolingWithArgMax ret:%d, y:%p, argmax:%p\n", ret, y, argmaxTensor);
 
-    // 返回y，argmax需要通过其他方式获取
-    // 实际实现中可能需要返回一个包含两个输出的结构，或者使用executor来管理多个输出
     return y;
   }
 } // namespace l0op

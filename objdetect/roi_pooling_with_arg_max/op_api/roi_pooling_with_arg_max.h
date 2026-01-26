@@ -16,11 +16,12 @@
 namespace l0op
 {
     // used in aclnnRoiPoolingWithArgMax
+    // 返回y，argmax通过输出参数返回
     const aclTensor *RoiPoolingWithArgMax(const aclTensor *x, const aclTensor *rois,
                                            const aclTensor *roi_actual_num, int32_t pooled_h,
                                            int32_t pooled_w, float spatial_scale_h,
                                            float spatial_scale_w, int32_t pool_channel,
-                                           aclOpExecutor *executor);
+                                           aclOpExecutor *executor, const aclTensor **argmax);
 } // l0op
 
 #endif // OP_API_INC_LEVEL0_ROI_POOLING_WITH_ARG_MAX_H_

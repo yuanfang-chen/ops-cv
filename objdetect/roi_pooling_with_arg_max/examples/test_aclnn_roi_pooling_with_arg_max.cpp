@@ -67,6 +67,67 @@ int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& 
   return 0;
 }
 
+// 计算NC1HWC0格式的storageShape: 从NCHW (N, C, H, W) 转换为 (N, (C+15)//16, H, W, 16)
+std::vector<int64_t> CalculateNC1HWC0StorageShape(const std::vector<int64_t>& viewShape) {
+  if (viewShape.size() != 4) {
+    LOG_PRINT("NC1HWC0 format requires 4D view shape (N, C, H, W)\n");
+    return viewShape;
+  }
+  int64_t N = viewShape[0];
+  int64_t C = viewShape[1];
+  int64_t H = viewShape[2];
+  int64_t W = viewShape[3];
+  int64_t C0 = 16;  // C0通常是16
+  int64_t C1 = (C + C0 - 1) / C0;  // 向上取整
+  return {N, C1, H, W, C0};
+}
+
+template <typename T>
+int CreateAclTensorWithFormat(const std::vector<T>& hostData, const std::vector<int64_t>& shape, 
+                               int64_t** storageShape, uint64_t* storageShapeSize, void** deviceAddr,
+                               aclDataType dataType, aclTensor** tensor, aclFormat format) {
+  // 计算storageShape的大小
+  int64_t storageSize = 1;
+  for (uint64_t i = 0; i < *storageShapeSize; i++) {
+    storageSize *= (*storageShape)[i];
+  }
+  auto deviceSize = storageSize * sizeof(T);
+  
+  // 调用aclrtMalloc申请device侧内存（根据storageShape大小）
+  auto ret = aclrtMalloc(deviceAddr, deviceSize, ACL_MEM_MALLOC_HUGE_FIRST);
+  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
+  
+  // 对于NC1HWC0等特殊格式，先初始化为0，因为数据格式不匹配
+  // 实际使用时，应该使用aclnnNpuFormatCast进行格式转换
+  if (format == aclFormat::ACL_FORMAT_NC1HWC0) {
+    // 对于NC1HWC0格式，先初始化为0
+    ret = aclrtMemset(*deviceAddr, deviceSize, 0, deviceSize);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemset failed. ERROR: %d\n", ret); return ret);
+    
+    // 然后尝试直接拷贝viewShape大小的数据（虽然格式不匹配，但先测试）
+    auto viewSize = GetShapeSize(shape) * sizeof(T);
+    if (viewSize <= deviceSize) {
+      ret = aclrtMemcpy(*deviceAddr, viewSize, hostData.data(), viewSize, ACL_MEMCPY_HOST_TO_DEVICE);
+      CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
+    }
+  } else {
+    // 对于其他格式（ND、NHWC等），直接拷贝数据
+    auto hostSize = hostData.size() * sizeof(T);
+    ret = aclrtMemcpy(*deviceAddr, hostSize, hostData.data(), hostSize, ACL_MEMCPY_HOST_TO_DEVICE);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
+  }
+
+  // 计算连续tensor的strides（基于viewShape）
+  std::vector<int64_t> strides(shape.size(), 1);
+  for (int64_t i = shape.size() - 2; i >= 0; i--) {
+    strides[i] = shape[i + 1] * strides[i + 1];
+  }
+
+  *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0,
+                            format, *storageShape, *storageShapeSize, *deviceAddr);
+  return 0;
+}
+
 int main() {
   // 1. （固定写法）device/stream初始化，参考AscendCL对外接口列表
   // 根据自己的实际device填写deviceId
@@ -102,16 +163,41 @@ int main() {
   aclTensor* y = nullptr;
   aclTensor* argmax = nullptr;
 
-  ret = CreateAclTensor(xHostData, xShape, &xDeviceAddr, aclDataType::ACL_FLOAT, &x);
-  CHECK_RET(ret == ACL_SUCCESS, return ret);
-  ret = CreateAclTensor(roisHostData, roisShape, &roisDeviceAddr, aclDataType::ACL_FLOAT, &rois);
-  CHECK_RET(ret == ACL_SUCCESS, return ret);
-  ret = CreateAclTensor(roiActualNumHostData, roiActualNumShape, &roiActualNumDeviceAddr, aclDataType::ACL_INT32, &roiActualNum);
-  CHECK_RET(ret == ACL_SUCCESS, return ret);
-  ret = CreateAclTensor(yHostData, yShape, &yDeviceAddr, aclDataType::ACL_FLOAT, &y);
-  CHECK_RET(ret == ACL_SUCCESS, return ret);
-  ret = CreateAclTensor(argmaxHostData, argmaxShape, &argmaxDeviceAddr, aclDataType::ACL_INT32, &argmax);
-  CHECK_RET(ret == ACL_SUCCESS, return ret);
+  // 创建x tensor，格式为NCHW（API内部会自动转换为NC1HWC0）
+  // 使用CreateAclTensorWithFormat创建NCHW格式的tensor
+  int64_t* xStorageShapePtr = xShape.data();
+  uint64_t xStorageShapeSize = xShape.size();
+  ret = CreateAclTensorWithFormat(xHostData, xShape, &xStorageShapePtr, &xStorageShapeSize,
+                                   &xDeviceAddr, aclDataType::ACL_FLOAT, &x, aclFormat::ACL_FORMAT_NCHW);
+  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("CreateAclTensorWithFormat for x failed. ERROR: %d\n", ret); return ret);
+
+  // 创建rois tensor，格式为ND
+  int64_t* roisStorageShapePtr = roisShape.data();
+  uint64_t roisStorageShapeSize = roisShape.size();
+  ret = CreateAclTensorWithFormat(roisHostData, roisShape, &roisStorageShapePtr, &roisStorageShapeSize,
+                                   &roisDeviceAddr, aclDataType::ACL_FLOAT, &rois, aclFormat::ACL_FORMAT_ND);
+  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("CreateAclTensorWithFormat for rois failed. ERROR: %d\n", ret); return ret);
+
+  // 创建roiActualNum tensor，格式为ND
+  int64_t* roiActualNumStorageShapePtr = roiActualNumShape.data();
+  uint64_t roiActualNumStorageShapeSize = roiActualNumShape.size();
+  ret = CreateAclTensorWithFormat(roiActualNumHostData, roiActualNumShape, &roiActualNumStorageShapePtr, &roiActualNumStorageShapeSize,
+                                   &roiActualNumDeviceAddr, aclDataType::ACL_INT32, &roiActualNum, aclFormat::ACL_FORMAT_ND);
+  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("CreateAclTensorWithFormat for roiActualNum failed. ERROR: %d\n", ret); return ret);
+
+  // 创建y tensor，格式为NHWC
+  int64_t* yStorageShapePtr = yShape.data();
+  uint64_t yStorageShapeSize = yShape.size();
+  ret = CreateAclTensorWithFormat(yHostData, yShape, &yStorageShapePtr, &yStorageShapeSize,
+                                   &yDeviceAddr, aclDataType::ACL_FLOAT, &y, aclFormat::ACL_FORMAT_NHWC);
+  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("CreateAclTensorWithFormat for y failed. ERROR: %d\n", ret); return ret);
+
+  // 创建argmax tensor，格式为NHWC
+  int64_t* argmaxStorageShapePtr = argmaxShape.data();
+  uint64_t argmaxStorageShapeSize = argmaxShape.size();
+  ret = CreateAclTensorWithFormat(argmaxHostData, argmaxShape, &argmaxStorageShapePtr, &argmaxStorageShapeSize,
+                                   &argmaxDeviceAddr, aclDataType::ACL_INT32, &argmax, aclFormat::ACL_FORMAT_NHWC);
+  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("CreateAclTensorWithFormat for argmax failed. ERROR: %d\n", ret); return ret);
 
   // attr
   int32_t pooled_h = 2;
@@ -123,58 +209,58 @@ int main() {
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
 
-  // 3. 调用CANN算子库API，需要修改为具体的Api名称
-  // ret = aclnnRoiPoolingWithArgMaxGetWorkspaceSize(x, rois, roiActualNum, pooled_h, pooled_w, 
-  //                                                  spatial_scale_h, spatial_scale_w, pool_channel,
-  //                                                  y, argmax, &workspaceSize, &executor);
-  // CHECK_RET(
-  //     ret == ACL_SUCCESS,
-  //     LOG_PRINT("aclnnRoiPoolingWithArgMaxGetWorkspaceSize failed. ERROR: %d\n", ret);
-  //     return ret);
+  //3. 调用CANN算子库API，需要修改为具体的Api名称
+  ret = aclnnRoiPoolingWithArgMaxGetWorkspaceSize(x, rois, roiActualNum, pooled_h, pooled_w, 
+                                                   spatial_scale_h, spatial_scale_w, pool_channel,
+                                                   y, argmax, &workspaceSize, &executor);
+  CHECK_RET(
+      ret == ACL_SUCCESS,
+      LOG_PRINT("aclnnRoiPoolingWithArgMaxGetWorkspaceSize failed. ERROR: %d\n", ret);
+      return ret);
 
-  // // 根据第一段接口计算出的workspaceSize申请device内存
-  // void* workspaceAddr = nullptr;
-  // if (workspaceSize > 0) {
-  //   ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
-  //   CHECK_RET(ret == ACL_SUCCESS,
-  //             LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret);
-  //             return ret);
-  // }
+  // 根据第一段接口计算出的workspaceSize申请device内存
+  void* workspaceAddr = nullptr;
+  if (workspaceSize > 0) {
+    ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
+    CHECK_RET(ret == ACL_SUCCESS,
+              LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret);
+              return ret);
+  }
 
-  // // aclnnRoiPoolingWithArgMax
-  // ret = aclnnRoiPoolingWithArgMax(workspaceAddr, workspaceSize, executor, stream);
-  // CHECK_RET(ret == ACL_SUCCESS,
-  //           LOG_PRINT("aclnnRoiPoolingWithArgMax failed. ERROR: %d\n", ret);
-  //           return ret);
+  // aclnnRoiPoolingWithArgMax
+  ret = aclnnRoiPoolingWithArgMax(workspaceAddr, workspaceSize, executor, stream);
+  CHECK_RET(ret == ACL_SUCCESS,
+            LOG_PRINT("aclnnRoiPoolingWithArgMax failed. ERROR: %d\n", ret);
+            return ret);
 
-  // // 4. （固定写法）同步等待任务执行结束
-  // ret = aclrtSynchronizeStream(stream);
-  // CHECK_RET(ret == ACL_SUCCESS,
-  //           LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret);
-  //           return ret);
+  // 4. （固定写法）同步等待任务执行结束
+  ret = aclrtSynchronizeStream(stream);
+  CHECK_RET(ret == ACL_SUCCESS,
+            LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret);
+            return ret);
 
-  // // 5.获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
-  // auto ySize = GetShapeSize(yShape);
-  // std::vector<float> yResultData(ySize, 0);
-  // ret = aclrtMemcpy(yResultData.data(), yResultData.size() * sizeof(yResultData[0]), yDeviceAddr,
-  //                   ySize * sizeof(yResultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
-  // CHECK_RET(ret == ACL_SUCCESS,
-  //           LOG_PRINT("copy yResultData from device to host failed. ERROR: %d\n", ret);
-  //           return ret);
-  // for (int64_t i = 0; i < ySize; i++) {
-  //   LOG_PRINT("y[%ld] is: %f\n", i, yResultData[i]);
-  // }
+  // 5.获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
+  auto ySize = GetShapeSize(yShape);
+  std::vector<float> yResultData(ySize, 0);
+  ret = aclrtMemcpy(yResultData.data(), yResultData.size() * sizeof(yResultData[0]), yDeviceAddr,
+                    ySize * sizeof(yResultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
+  CHECK_RET(ret == ACL_SUCCESS,
+            LOG_PRINT("copy yResultData from device to host failed. ERROR: %d\n", ret);
+            return ret);
+  for (int64_t i = 0; i < ySize; i++) {
+    LOG_PRINT("y[%ld] is: %f\n", i, yResultData[i]);
+  }
 
-  // auto argmaxSize = GetShapeSize(argmaxShape);
-  // std::vector<int32_t> argmaxResultData(argmaxSize, 0);
-  // ret = aclrtMemcpy(argmaxResultData.data(), argmaxResultData.size() * sizeof(argmaxResultData[0]), argmaxDeviceAddr,
-  //                   argmaxSize * sizeof(argmaxResultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
-  // CHECK_RET(ret == ACL_SUCCESS,
-  //           LOG_PRINT("copy argmaxResultData from device to host failed. ERROR: %d\n", ret);
-  //           return ret);
-  // for (int64_t i = 0; i < argmaxSize; i++) {
-  //   LOG_PRINT("argmax[%ld] is: %d\n", i, argmaxResultData[i]);
-  // }
+  auto argmaxSize = GetShapeSize(argmaxShape);
+  std::vector<int32_t> argmaxResultData(argmaxSize, 0);
+  ret = aclrtMemcpy(argmaxResultData.data(), argmaxResultData.size() * sizeof(argmaxResultData[0]), argmaxDeviceAddr,
+                    argmaxSize * sizeof(argmaxResultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
+  CHECK_RET(ret == ACL_SUCCESS,
+            LOG_PRINT("copy argmaxResultData from device to host failed. ERROR: %d\n", ret);
+            return ret);
+  for (int64_t i = 0; i < argmaxSize; i++) {
+    LOG_PRINT("argmax[%ld] is: %d\n", i, argmaxResultData[i]);
+  }
 
   // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
   aclDestroyTensor(x);
@@ -189,6 +275,7 @@ int main() {
   aclrtFree(roiActualNumDeviceAddr);
   aclrtFree(yDeviceAddr);
   aclrtFree(argmaxDeviceAddr);
+  
 
   // if (workspaceSize > 0) {
   //   aclrtFree(workspaceAddr);
