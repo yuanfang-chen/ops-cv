@@ -17,48 +17,34 @@ import argparse
 
 
 def match_op_proto(file_path):
-    with open(file_path, 'r', encoding='utf-8') as f:
-        content = f.read()
+    with open(file_path, 'r', encoding='utf-8') as file:
+        lines = file.readlines()
 
-    op_def_pattern = re.compile(r"REG_OP\((.+)\).*OP_END_FACTORY_REG\(\1\)", re.DOTALL)
-    match = op_def_pattern.search(content)
-
-    if match:
-        op_name = match.group(1)
-        op_def = match.group(0)
-        return op_name, op_def
-    else:
-        return None, None
-
-
-# 收集op_cv_proto_extend.h中的原型定义，可能有多个，返回数组
-def match_op_proto_extend(file_path):
-    with open(file_path, 'r', encoding='utf-8') as f:
-        content = f.read()
-
-    op_def_pattern = re.compile(r"REG_OP\((.+)\).*OP_END_FACTORY_REG\(\1\)", re.DOTALL)
-    matches = op_def_pattern.finditer(content)
-
-    results = []
-    for match in matches:
-        op_name = match.group(1)
-        op_def = match.group(0)
-        results.append((op_name, op_def))
-    return results
-
+    start_idx = None
+    end_idx = None
+    for i, line in enumerate(lines):
+        if "{" in line and start_idx is None:
+            start_idx = i + 1
+            break
+    if start_idx is not None:
+        for i, line in enumerate(lines[start_idx:], start=start_idx):
+            if re.search(r"OP_END_FACTORY_REG\(.*?\)", line):
+                end_idx = i + 1
+                break
+    
+    if start_idx is not None and end_idx is not None:
+        extracted = ''.join(lines[start_idx:end_idx])
+        return extracted.strip() + os.linesep
+    
+    return ""
 
 def merge_op_proto(protos_path, output_file):
     op_defs = []
     for proto_path in protos_path:
         print(f"proto_path: {proto_path}")
-        if proto_path.endswith("_proto.h"):
-            _, op_def = match_op_proto(proto_path)
-            if op_def:
-                op_defs.append(op_def)
-        if proto_path.endswith("_proto_extend.h"):
-            results = match_op_proto_extend(proto_path)
-            for _, op_def in results:
-                op_defs.append(op_def)
+        op_def = match_op_proto(proto_path)
+        if op_def:
+            op_defs.append(op_def)
 
     # merge op_proto
     merged_content = f"""#ifndef OP_CV_PROTO_H_
@@ -69,7 +55,7 @@ def merge_op_proto(protos_path, output_file):
 
 namespace ge{{
 
-{os.linesep.join([f'{op_def}{os.linesep}' for op_def in op_defs])}
+{os.linesep.join(op_defs)}
 }}  // namespace ge
 
 #endif // OP_CV_PROTO_H_
@@ -91,6 +77,6 @@ def parse_args(argv):
 if __name__ == "__main__":
     args = parse_args(sys.argv)
     
-    protos_path = args.protos[1:]
+    protos_path = args.protos
     output_file = args.output_file[0]
     merge_op_proto(protos_path, output_file)
