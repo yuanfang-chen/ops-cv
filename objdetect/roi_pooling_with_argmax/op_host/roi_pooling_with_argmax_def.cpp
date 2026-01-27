@@ -20,10 +20,10 @@ using namespace std;
 
 namespace ops
 {
-    class RoiPoolingWithArgMax : public OpDef
+    class RoiPoolingWithArgmax : public OpDef
     {
     public:
-        explicit RoiPoolingWithArgMax(const char *name) : OpDef(name)
+        explicit RoiPoolingWithArgmax(const char *name) : OpDef(name)
         {
             this->Input("x")
                 .ParamType(REQUIRED)
@@ -69,5 +69,5 @@ namespace ops
         }
     };
 
-    OP_ADD(RoiPoolingWithArgMax);
+    OP_ADD(RoiPoolingWithArgmax);
 }
