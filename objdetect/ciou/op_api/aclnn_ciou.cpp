@@ -14,7 +14,6 @@
 #include <acl/acl.h>
 #include "aclnn_kernels/common/op_error_check.h"
 #include "aclnn_kernels/contiguous.h"
-#include "aclnn_kernels/transpose.h"
 #include "opdev/common_types.h"
 #include "opdev/data_type_utils.h"
 #include "opdev/format_utils.h"
@@ -87,15 +86,15 @@ extern "C"
     // 检查self和other能否做数据类型推导
     OP_CHECK(isCross == false,
       OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-        "isCross should currently only support false, but get [%d].", isCross),
+        "isCross should currently only support false, but get %d.", isCross),
       return false);
     OP_CHECK(strcmp(mode, "iou") == 0 || strcmp(mode, "iof") == 0,
       OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-        "mode should be [iou] or [iof], but get [%s].", mode),
+        "mode should be iou or iof, but get %s.", mode),
       return false);
     OP_CHECK(atanSubFlag == true
       OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-        "atanSubFlag should currently only support true, but get [%d].", atanSubFlag),
+        "atanSubFlag should currently only support true, but get %d.", atanSubFlag),
       return false);
     return true;
   }
@@ -161,12 +160,12 @@ extern "C"
     return ACLNN_SUCCESS;
   }
 
-  aclnnStatus aclnnIouGetWorkspaceSize(const aclTensor *bBoxes, const aclTensor *gtBoxes,
+  aclnnStatus aclnnCIoUGetWorkspaceSize(const aclTensor *bBoxes, const aclTensor *gtBoxes,
                                        bool trans, bool isCross, const char *mode, bool atanSubFlag,
                                        aclTensor *overlap, aclTensor *atanSub,
                                        uint64_t *workspaceSize, aclOpExecutor **executor)
   {
-    L2_DFX_PHASE_1(aclnnIou,
+    L2_DFX_PHASE_1(aclnnCIoU,
                    DFX_IN(bBoxes, gtBoxes, trans, isCross, mode, atanSubFlag),
                    DFX_OUT(overlap, atanSub));
     // 固定写法，创建OpExecutor
@@ -210,7 +209,7 @@ extern "C"
 
     auto viewCopyResult = l0op::ViewCopy(overlapResult, overlap, uniqueExecutor.get());
     CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
-    
+
     viewCopyResult = l0op::ViewCopy(atansubResult, atanSub, uniqueExecutor.get());
     CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
 

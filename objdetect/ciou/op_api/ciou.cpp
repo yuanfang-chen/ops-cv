@@ -33,7 +33,7 @@ namespace l0op
     }
     else
     {
-      output = {gtBoxes->GetViewShape().GetDim(1), bBoxes->GetViewShape().GetDim(1)};
+      outShape = {gtBoxes->GetViewShape().GetDim(1), bBoxes->GetViewShape().GetDim(1)};
     }
     auto overlap = executor->AllocTensor(outShape, bBoxes->GetDataType(), op::Format::FORMAT_ND);
     auto atan_sub = executor->AllocTensor(outShape, bBoxes->GetDataType(), op::Format::FORMAT_ND);
@@ -41,7 +41,7 @@ namespace l0op
         CIoU,
         OP_INPUT(bBoxes, gtBoxes),
         OP_OUTPUT(overlap, atan_sub),
-        OP_ATTR(trans, pads, isCross, mode, atanSubFlag));
+        OP_ATTR(trans, isCross, mode, atanSubFlag));
     if (ret != ACL_SUCCESS) {
         OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "CIoU ADD_TO_LAUNCHER_LIST_AICORE failed.");
         return std::tuple<aclTensor*, aclTensor*>(nullptr, nullptr);

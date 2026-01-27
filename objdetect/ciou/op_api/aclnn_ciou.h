@@ -29,14 +29,14 @@ extern "C"
      * 支持非连续的Tensor，数据格式支持ND。
      * @param [in] gtBoxes: npu device侧的aclTensor，真值矩形框，数据类型支持FLOAT32，FLOAT16，
      * 支持非连续的Tensor，数据格式支持ND。
-     * @param [in] trans: host侧的bool类型，。
-     * @param [in] isCross:host侧的bool类型，
-     * @param [in] mode: host侧的char*类型，用于选择计算方式"iou"或"iof"。
-     * @param [in] atanSubFlag:host侧的bool类型，
+     * @param [in] trans: host侧的bool类型，用于指定矩形框的格式, true指代"xywh", false指代"xyxy"。
+     * @param [in] isCross:host侧的bool类型，用于指定bBoxes与gtBoxes之间是否进行交叉运算。
+     * @param [in] mode: host侧的char*类型，用于指定计算方式"iou"或"iof"。
+     * @param [in] atanSubFlag:host侧的bool类型，用于指定是否输出atanSub。
      * @param [out] overlap: npu device侧的aclTensor，数据类型支持FLOAT32，FLOAT16，
      * 数据类型、数据格式、tensor shape需要与bBoxes保持一致。
      * @param [out] atanSub: npu device侧的aclTensor，数据类型支持FLOAT32，FLOAT16，
-     * 数据类型、数据格式、tensor shape需要与bBoxes保持一致
+     * 数据类型、数据格式、tensor shape需要与bBoxes保持一致.
      * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
      * @param [out] executor: 返回op执行器，包含算子计算流程。
      * @return aclnnStatus: 返回状态码。
@@ -49,7 +49,7 @@ extern "C"
     /**
      * @brief aclnnCIoU的第二段接口，用于执行计算。
      * @param [in] workspace: 在npu device侧申请的workspace内存起址。
-     * @param [in] workspaceSize: 在npu device侧申请的workspace大小，由第一段接口aclnnIouGetWorkspaceSize获取。
+     * @param [in] workspaceSize: 在npu device侧申请的workspace大小，由第一段接口aclnnCIoUGetWorkspaceSize获取。
      * @param [in] exector: op执行器，包含了算子计算流程。
      * @param [in] stream: acl stream流。
      * @return aclnnStatus: 返回状态码
