@@ -92,7 +92,7 @@ extern "C"
       OP_LOGE(ACLNN_ERR_PARAM_INVALID,
         "mode should be iou or iof, but get %s.", mode),
       return false);
-    OP_CHECK(atanSubFlag == true
+    OP_CHECK(atanSubFlag == true,
       OP_LOGE(ACLNN_ERR_PARAM_INVALID,
         "atanSubFlag should currently only support true, but get %d.", atanSubFlag),
       return false);
