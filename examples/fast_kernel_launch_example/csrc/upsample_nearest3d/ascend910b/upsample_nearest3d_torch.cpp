@@ -32,6 +32,10 @@ namespace UpsampleNearest3dFastKernel {
 
 using namespace UpsampleNearest3d;
 
+constexpr static uint8_t HALF_TYPE = 1;
+constexpr static uint8_t FLOAT_TYPE = 2;
+constexpr static uint8_t BFLOAT_TYPE = 3;
+
 // 算子kernel实现，需要根据具体API的接口定义修改
 template <typename T>
 __global__ __aicore__ void upsample_nearest3d_kernel(
@@ -56,6 +60,13 @@ template <typename T>
 void upsample_nearest3d_api(aclrtStream stream, const at::Tensor& x, const int64_t* output_size, const at::Tensor& y)
 {
     UpsampleNearest3dTilingData tilingData;
+    if constexpr (std::is_same_v<T, c10::Half>) {
+        tilingData.dataType = HALF_TYPE;
+    }else if constexpr (std::is_same_v<T, c10::BFloat16>) {
+        tilingData.dataType = BFLOAT_TYPE;
+    } else {
+        tilingData.dataType = FLOAT_TYPE;
+    }
     float scales[3] = {0.0f, 0.0f, 0.0f};
     auto ascendc_platform = platform_ascendc::PlatformAscendCManager::GetInstance();
     uint32_t coreNum = ascendc_platform->GetCoreNumAiv();

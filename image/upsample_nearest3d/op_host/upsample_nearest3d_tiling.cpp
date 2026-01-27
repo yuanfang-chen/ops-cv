@@ -29,6 +29,9 @@ namespace optiling {
 constexpr uint8_t BATCH_DIM = 2;
 constexpr uint8_t DIM = 3;
 constexpr uint8_t SCHEDULE_MODE = 1;
+constexpr static uint8_t HALF_TYPE = 1;
+constexpr static uint8_t FLOAT_TYPE = 2;
+constexpr static uint8_t BFLOAT_TYPE = 3;
 
 constexpr uint64_t WORK_SPACE_SIZE = 32 * 1024 * 1024;
 const std::string EXACT_3D_TYPE = "UpsampleNearestExact3d";
@@ -41,6 +44,7 @@ public:
 
 private:
     inline bool CheckMaxSizes(const gert::TilingContext* context);
+    uint8_t GetDataType(ge::DataType dataType) const;
     void GetTilingKey() const;
     void getWorkSpace();
 
@@ -110,6 +114,7 @@ ge::graphStatus UpsampleNearest3dTiling::RunBigKernelTiling(gert::TilingContext*
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, compileInfo);
     UpsampleNearest3d::UpsampleNearest3dTilingData* tilingData =
         tilingContext->GetTilingData<UpsampleNearest3d::UpsampleNearest3dTilingData>();
+    tilingData->dataType = GetDataType(tilingContext->GetInputDesc(0)->GetDataType());
     UpsampleNearest3d::UpsampleNearest3dTiling::UpsampleNearest3dCommonTiling<gert::Shape>(
         srcShape->GetStorageShape(), scales, outputShapes, *tilingData, compileInfo->coreNum);
 
@@ -117,6 +122,19 @@ ge::graphStatus UpsampleNearest3dTiling::RunBigKernelTiling(gert::TilingContext*
     tilingContext->SetBlockDim(tilingData->needCoreNum);
     getWorkSpace();
     return ge::GRAPH_SUCCESS;
+}
+
+uint8_t UpsampleNearest3dTiling::GetDataType(ge::DataType dataType) const {
+  switch (dataType) {
+    case ge::DT_FLOAT16:
+      return HALF_TYPE;
+    case ge::DT_FLOAT:
+      return FLOAT_TYPE;
+    case ge::DT_BF16:
+      return BFLOAT_TYPE;
+    default:
+      return 0;
+  }
 }
 
 void UpsampleNearest3dTiling::GetTilingKey() const
