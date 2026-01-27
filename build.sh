@@ -232,50 +232,47 @@ usage() {
         echo "Ophost Build Options:"
         echo $dotted_line
         echo "    --ophost               Build ophost library"
-        echo "    -j[n]                  Compile thread nums, default is 8, eg: -j8"
-        echo "    -O[n]                  Compile optimization options, support [O0 O1 O2 O3], eg:-O3"
-        echo "    --build-type=<TYPE>"
-        echo "                           Specify build type(TYPE options: Release/Debug), Default:Release"
+        echo "    -j[n]                  Compile thread nums, default is 8"
+        echo "    -O[n]                  Compile optimization options, support [O0 O1 O2 O3]"
+        echo "    --debug                Build with debug mode"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --ophost -j16 -O3"
-        echo "    bash build.sh --ophost --build-type=Debug"
+        echo "    bash build.sh --ophost --debug"
         return
         ;;
       opapi)
         echo "Opapi Build Options:"
         echo $dotted_line
         echo "    --opapi                Build opapi library"
-        echo "    -j[n]                  Compile thread nums, default is 8, eg: -j8"
-        echo "    -O[n]                  Compile optimization options, support [O0 O1 O2 O3], eg:-O3"
-        echo "    --build-type=<TYPE>"
-        echo "                           Specify build type(TYPE options: Release/Debug), Default:Release"
+        echo "    -j[n]                  Compile thread nums, default is 8"
+        echo "    -O[n]                  Compile optimization options, support [O0 O1 O2 O3]"
+        echo "    --debug                Build with debug mode"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --opapi -j16 -O3"
-        echo "    bash build.sh --opapi --build-type=Debug"
+        echo "    bash build.sh --opapi --debug"
         return
         ;;
       opgraph)
         echo "Opgraph Build Options:"
         echo $dotted_line
         echo "    --opgraph              Build opgraph library"
-        echo "    -j[n]                  Compile thread nums, default is 8, eg: -j8"
-        echo "    -O[n]                  Compile optimization options, support [O0 O1 O2 O3], eg:-O3"
-        echo "    --build-type=<TYPE>"
-        echo "                           Specify build type(TYPE options: Release/Debug), Default:Release"
+        echo "    -j[n]                  Compile thread nums, default is 8"
+        echo "    -O[n]                  Compile optimization options, support [O0 O1 O2 O3]"
+        echo "    --debug                Build with debug mode"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --opgraph -j16 -O3"
-        echo "    bash build.sh --opgraph --build-type=Debug"
+        echo "    bash build.sh --opgraph --debug"
         return
         ;;
       onnxplugin)
         echo "ONNXPlugin Build Options:"
         echo $dotted_line
         echo "    --onnxplugin           Build onnxplugin library"
-        echo "    -j[n]                  Compile thread nums, default is 8, eg: -j8"
-        echo "    -O[n]                  Compile optimization options, support [O0 O1 O2 O3], eg:-O3"
+        echo "    -j[n]                  Compile thread nums, default is 8"
+        echo "    -O[n]                  Compile optimization options, support [O0 O1 O2 O3]"
         echo "    --debug                Build with debug mode"
         echo $dotted_line
         echo "Examples:"
@@ -359,13 +356,13 @@ usage() {
   echo "    Build parameters "
   echo $dotted_line
   echo "    -h Print usage"
-  echo "    -j[n] Compile thread nums, default is 8, eg: -j8"
+  echo "    -j[n] Compile thread nums, default is 8"
   echo "    -v Cmake compile verbose"
-  echo "    -O[n] Compile optimization options, support [O0 O1 O2 O3], eg:-O3"
-  echo "    -u Compile all ut"
+  echo "    -O[n] Compile optimization options, support [O0 O1 O2 O3]"
+  echo "    -u Compile all ut, default run ophost opgraph opapi test"
   echo $dotted_line
-  echo "    examples, Build ophost_test with O3 level compilation optimization and do not execute."
-  echo "    ./build.sh --ophost_test --noexec -O3"
+  echo "    example, Build ophost test with O0 level compilation optimization and do not execute."
+  echo "    ./build.sh -u --ophost --noexec -O0 -j8"
   echo $dotted_line
   echo "    The following are all supported arguments:"
   echo $dotted_line
@@ -408,18 +405,18 @@ check_help_combinations() {
   local has_u=false
   local has_test_command=false
   local has_build_command=false
-  local has_package=false
+  local has_pkg=false
   local has_opkernel=false
   local has_opkernel_aicpu=false
 
   for arg in "${args[@]}"; do
     case "$arg" in
       -u) has_u=true ;;
-      --ophost_test | --opapi_test | --opgraph_test | --ophost | --opapi | --opgraph | --onnxplugin)
+      --ophost | --opapi | --onnxplugin | --opgraph)
         has_test_command=true
         has_build_command=true
         ;;
-      --pkg) has_package=true ;;
+      --pkg) has_pkg=true ;;
       --opkernel) has_opkernel=true ;;
       --opkernel_aicpu) has_opkernel_aicpu=true ;;
       --help | -h) ;;
@@ -427,18 +424,18 @@ check_help_combinations() {
   done
 
   # Check the invalid command combinations in help
-  if [[ "$has_package" == "true" && ("$has_test_command" == "true" || "$has_u" == "true") ]]; then
-    echo "[ERROR] --pkg cannot be used with test(-u, --ophost_test, etc.), --ophost, --opapi, or --opgraph"
+  if [[ "$has_pkg" == "true" && ("$has_test_command" == "true" || "$has_u" == "true") ]]; then
+    print_error "--pkg cannot be used with test(-u, etc.), --ophost, --opapi, --opgraph"
     return 1
   fi
 
   if [[ "$has_opkernel" == "true" && ("$has_test_command" == "true" || "$has_u" == "true") ]]; then
-    echo "[ERROR] --opkernel cannot be used with test(-u, --ophost_test, etc.), --ophost, --opapi, or --opgraph"
+    print_error "--opkernel cannot be used with test(-u, etc.), --ophost, --opapi, --opgraph"
     return 1
   fi
 
   if [[ "$has_opkernel_aicpu" == "true" && ("$has_test_command" == "true" || "$has_u" == "true") ]]; then
-    echo "[ERROR] --opkernel_aicpu cannot be used with test(-u, --ophost_test, etc.), --ophost, --opapi, or --opgraph"
+    echo "[ERROR] --opkernel_aicpu cannot be used with test(-u, --ophost, etc.), --ophost, --opapi, or --opgraph"
     return 1
   fi
 
@@ -446,78 +443,23 @@ check_help_combinations() {
 }
 
 check_param() {
-    if [[ "$ENABLE_RUN_EXAMPLE" == "TRUE" ]]; then
-      ENABLE_CUSTOM=FALSE
-    fi
-  # --ops不能与--ophost，--opapi，--opgraph同时存在，如果带U则可以
-  if [[ -n "$COMPILED_OPS" && "$ENABLE_TEST" == "FALSE" ]] && [[ "$OP_HOST" == "TRUE" || "$OP_API" == "TRUE" || "$OP_GRAPH" == "TRUE" ]]; then
-    echo "[ERROR] --ops cannot be used with --ophost, --opapi, or --opgraph"
-    exit 1
+  # --ops不能与--ophost，--opapi, --opgraph同时存在，如果带U则可以
+  if [[ -n "$COMPILED_OPS" && "$ENABLE_TEST" == "FALSE" ]] &&  [[ "$OP_HOST" == "TRUE" || "$OP_GRAPH" == "TRUE" || "$OP_API" == "TRUE" ]]; then
+     print_error "--ops cannot be used with --ophost, --opapi"
+     exit 1
   fi
 
-  # -pkg不能与-u（UT模式，包含_test的参数）或者--ophost，--opapi，--opgraph同时存在
+  # --pkg不能与-u（UT模式，包含_test的参数）或者--ophost，--opapi, --opgraph同时存在
   if [[ "$ENABLE_PACKAGE" == "TRUE" ]]; then
     if [[ "$ENABLE_TEST" == "TRUE" ]]; then
-      echo "[ERROR] --pkg cannot be used with test(-u, --ophost_test, etc.)"
+      print_error "--pkg cannot be used with test(-u, --ophost, etc.)"
       exit 1
     fi
 
-    if [[ "$OP_HOST" == "TRUE" || "$OP_API" == "TRUE" || "$OP_GRAPH" == "TRUE" ]]; then
-      echo "[ERROR] --pkg cannot be used with --ophost, --opapi, --opgraph"
+    if [[ "$OP_HOST" == "TRUE" || "$OP_GRAPH" == "TRUE" || "$OP_API" == "TRUE" ]]; then
+      print_error "--pkg cannot be used with --ophost, --opapi, --opgraph"
       exit 1
     fi
-
-    if [[ "$ENABLE_GENOP" == "TRUE" ]]; then
-      echo "[ERROR] --pkg cannot be used with --genop"
-      exit 1
-    fi
-
-    if [[ "$ENABLE_GENOP_AICPU" == "TRUE" ]]; then
-      echo "[ERROR] --pkg cannot be used with --genop_aicpu"
-      exit 1
-    fi
-
-    if [[ -n "${BUILD_TYPE}" ]]; then
-      if [[ "${BUILD_TYPE}" != "Release" && "${BUILD_TYPE}" != "Debug" ]]; then
-        echo "[ERROR] --build-type only support Release/Debug Mode"
-        exit 1
-      fi
-    fi
-    if [[ "${BUILD_TYPE}" == "Debug" ]]; then
-      if [[ "$ENABLE_MSSANITIZER" == "TRUE" || "$ENABLE_OOM" == "TRUE" ]]; then
-        echo "[ERROR] --build-type=Debug cannot be used with --mssanitizer or --oom"
-        exit 1
-      fi
-    fi
-
-    if [[ "$ENABLE_MSSANITIZER" == "TRUE" && "$ENABLE_OOM" == "TRUE" ]]; then
-      echo "[ERROR] --mssanitizer cannot be used with --oom"
-      exit 1
-    fi
-
-    if $(echo ${USE_CMD} | grep -wq "jit"); then
-      ENABLE_BINARY=FALSE
-    fi
-  fi
-
-  if $(echo ${USE_CMD} | grep -wq "static") && $(echo ${USE_CMD} | grep -wq "jit"); then
-    echo "[ERROR] --static cannot be used with --jit"
-    exit 1
-  fi
-
-  if $(echo ${USE_CMD} | grep -wq "static") && [[ "$ENABLE_PACKAGE" != "TRUE" ]]; then
-    echo "[ERROR] --static can only be used with --pkg"
-    exit 1
-  fi
-
-  if $(echo ${USE_CMD} | grep -wq "opkernel") && $(echo ${USE_CMD} | grep -wq "jit"); then
-    echo "[ERROR] --opkernel cannot be used with --jit"
-    exit 1
-  fi
-
-  if $(echo ${USE_CMD} | grep -wq "opkernel_aicpu") && $(echo ${USE_CMD} | grep -wq "jit"); then
-    echo "[ERROR] --opkernel_aicpu cannot be used with --jit"
-    exit 1
   fi
 }
 
@@ -526,7 +468,7 @@ set_create_libs() {
     return
   fi
   if [[ "$ENABLE_PACKAGE" == "TRUE" && "$ENABLE_CUSTOM" != "TRUE" ]]; then
-    BUILD_LIBS=("ophost_${REPOSITORY_NAME}" "opapi_${REPOSITORY_NAME}" "opgraph_${REPOSITORY_NAME}" "op_${REPOSITORY_NAME}_onnx_plugin")
+    BUILD_LIBS=("ophost_${REPOSITORY_NAME}" "opapi_${REPOSITORY_NAME}" "op_${REPOSITORY_NAME}_onnx_plugin" "opgraph_${REPOSITORY_NAME}")
     ENABLE_CREATE_LIB=TRUE
   else
     if [[ "$OP_HOST" == "TRUE" ]]; then
@@ -537,16 +479,13 @@ set_create_libs() {
       BUILD_LIBS+=("opapi_${REPOSITORY_NAME}")
       ENABLE_CREATE_LIB=TRUE
     fi
-    if [[ "$OP_GRAPH" == "TRUE" ]]; then
-      BUILD_LIBS+=("opgraph_${REPOSITORY_NAME}")
-      ENABLE_CREATE_LIB=TRUE
-    fi
     if [[ "$ONNX_PLUGIN" == "TRUE" ]]; then
       BUILD_LIBS+=("op_${REPOSITORY_NAME}_onnx_plugin")
       ENABLE_CREATE_LIB=TRUE
     fi
-    if [[ "$OP_KERNEL" == "TRUE" ]]; then
-      ENABLE_BINARY=TRUE
+    if [[ "$OP_GRAPH" == "TRUE" ]]; then
+      BUILD_LIBS+=("opgraph_${REPOSITORY_NAME}")
+      ENABLE_CREATE_LIB=TRUE
     fi
   fi
 }
@@ -560,12 +499,12 @@ set_ut_mode() {
     OP_HOST_UT=TRUE
     UT_TEST_ALL=FALSE
   fi
-  if [[ "$OP_API" == "TRUE" ]]; then
-    OP_API_UT=TRUE
-    UT_TEST_ALL=FALSE
-  fi
   if [[ "$OP_GRAPH" == "TRUE" ]]; then
     OP_GRAPH_UT=TRUE
+    UT_TEST_ALL=FALSE
+  fi
+  if [[ "$OP_API" == "TRUE" ]]; then
+    OP_API_UT=TRUE
     UT_TEST_ALL=FALSE
   fi
   if [[ "$OP_KERNEL" == "TRUE" ]]; then
@@ -578,14 +517,17 @@ set_ut_mode() {
   fi
 
   # 检查测试项，至少有一个
-  if [[ "$UT_TEST_ALL" == "FALSE" && "$OP_HOST_UT" == "FALSE" && "$OP_API_UT" == "FALSE" && "$OP_GRAPH_UT" == "FALSE" && "$OP_KERNEL_UT" == "FALSE" && "$OP_KERNEL_AICPU_UT" == "FALSE" ]]; then
-    echo "[ERROR] At least one test target must be specified (ophost_test, opapi_test, opgraph_test, opkernel_test, opkernel_aicpu_test)"
+  if [[ "$UT_TEST_ALL" == "FALSE" && "$OP_HOST_UT" == "FALSE" && "$OP_GRAPH_UT" == "FALSE" && "$OP_API_UT" == "FALSE" && "$OP_KERNEL_UT" == "FALSE" && "$OP_KERNEL_AICPU_UT" == "FALSE" ]]; then
+    print_error "At least one test target must be specified (ophost test, opapi test, opgraph test, opkernel test, opkernel_aicpu_test)"
     usage
     exit 1
   fi
 
   if [[ "$UT_TEST_ALL" == "TRUE" ]] || [[ "$OP_HOST_UT" == "TRUE" ]]; then
     UT_TARGES+=("${REPOSITORY_NAME}_op_host_ut")
+  fi
+  if [[ "$UT_TEST_ALL" == "TRUE" ]] || [[ "$OP_GRAPH_UT" == "TRUE" ]]; then
+    UT_TARGES+=("${REPOSITORY_NAME}_op_graph_ut")
   fi
   if [[ "$UT_TEST_ALL" == "TRUE" ]] || [[ "$OP_API_UT" == "TRUE" ]]; then
     UT_TARGES+=("${REPOSITORY_NAME}_op_api_ut")
@@ -602,31 +544,9 @@ print_error() {
   echo
   echo $dotted_line
   local msg="$1"
-  echo -e "${COLOR_RED}[ERROR] ${msg}${COLOR_RESET}"
+  echo -e "\033[31m[ERROR] ${msg}\033[0m"
   echo $dotted_line
   echo
-}
-
-checkopts_run_example() {
-  ENABLE_RUN_EXAMPLE=TRUE
-  EXAMPLE_NAME="${!OPTIND}"
-  ((OPTIND++))
-  if [[ $OPTIND -le $# ]] && [[ "${!OPTIND}" != --* ]]; then
-    EXAMPLE_MODE="${!OPTIND}"
-    ((OPTIND++))
-  fi
-
-  if [[ $OPTIND -le $# ]] && [[ "${!OPTIND}" != --* ]]; then
-    PKG_MODE="${!OPTIND}"
-    ((OPTIND++))
-    if [[ $OPTIND -le $# ]] && [[ "${!OPTIND}" == --vendor_name* ]]; then
-      VENDOR="${!OPTIND}"
-      VENDOR="${VENDOR#*=}"
-      ((OPTIND++))
-    else
-      VENDOR="custom"
-    fi
-  fi
 }
 
 checkopts() {
@@ -651,8 +571,9 @@ checkopts() {
   ENABLE_UT_EXEC=TRUE
   ENABLE_ASAN=FALSE
   ENABLE_VALGRIND=FALSE
-  ENABLE_BINARY=FALSE
+  ENABLE_BINARY=TRUE
   ENABLE_CUSTOM=FALSE
+  NO_FORCE=TRUE
   ENABLE_STATIC=FALSE
   ENABLE_PACKAGE=FALSE
   ENABLE_EXPERIMENTAL=FALSE
@@ -708,15 +629,11 @@ checkopts() {
           --opkernel) SHOW_HELP="opkernel" ;;
           --opkernel_aicpu) SHOW_HELP="opkernel_aicpu" ;;
           -u) SHOW_HELP="test" ;;
-          --make_clean) SHOW_HELP="clean" ;;
-          --valgrind) SHOW_HELP="valgrind" ;;
+          --make_clean_all | --make_clean) SHOW_HELP="clean" ;;
           --ophost) SHOW_HELP="ophost" ;;
-          --opapi) SHOW_HELP="opapi" ;;
           --opgraph) SHOW_HELP="opgraph" ;;
+          --opapi) SHOW_HELP="opapi" ;;
           --onnxplugin) SHOW_HELP="onnxplugin" ;;
-          --ophost_test) SHOW_HELP="ophost_test" ;;
-          --opapi_test) SHOW_HELP="opapi_test" ;;
-          --opgraph_test) SHOW_HELP="opgraph_test" ;;
           --run_example) SHOW_HELP="run_example" ;;
           --genop) SHOW_HELP="genop" ;;
           --genop_aicpu) SHOW_HELP="genop_aicpu" ;;
@@ -727,39 +644,6 @@ checkopts() {
       exit 0
     fi
   done
-
-  process_genop() {
-    local opt_name=$1
-    local genop_value=$2
-
-    if [[ "$opt_name" == "genop" ]]; then
-      ENABLE_GENOP=TRUE
-    elif [[ "$opt_name" == "genop_aicpu" ]]; then
-      ENABLE_GENOP_AICPU=TRUE
-    else
-      usage "genop"
-      exit 1
-    fi
-
-    if [[ "$genop_value" != *"/"* ]] || [[ "$genop_value" == *"/" ]]; then
-      usage "$opt_name"
-      exit 1
-    fi
-
-    GENOP_NAME=${genop_value##*/}
-    local remaining=${genop_value%/*}
-
-    if [[ "$remaining" != *"/"* ]]; then
-      GENOP_TYPE=$remaining
-      GENOP_BASE=${BASE_PATH}
-    else
-      GENOP_TYPE=${remaining##*/}
-      GENOP_BASE=${remaining%/*}
-      if [[ ! "$GENOP_BASE" =~ ^/ && ! "$GENOP_BASE" =~ ^[a-zA-Z]: ]]; then
-        GENOP_BASE="${BASE_PATH}/${GENOP_BASE}"
-      fi
-    fi
-  }
 
   # Process the options
   while getopts $SUPPORTED_SHORT_OPTS opt; do
@@ -784,12 +668,6 @@ checkopts() {
         ops=*)
           COMPILED_OPS=${OPTARG#*=}
           ENABLE_CUSTOM=TRUE
-          ;;
-        genop=*)
-          process_genop "genop" "${OPTARG#*=}"
-          ;;
-        genop_aicpu=*)
-          process_genop "genop_aicpu" "${OPTARG#*=}"
           ;;
         soc=*)
           COMPUTE_UNIT=${OPTARG#*=}
@@ -825,25 +703,27 @@ checkopts() {
           ENABLE_UT_EXEC=FALSE
           BUILD_TYPE="Debug"
           ;;
-        run_example)
-          checkopts_run_example "$@"
-          ;;
-        experimental)
-          ENABLE_EXPERIMENTAL=TRUE
-          ENABLE_CUSTOM=TRUE
-          ;;
-        make_clean)
+        make_clean_all)
           clean_build
           clean_build_out
           clean_third_party
           exit 0
           ;;
+        make_clean)
+          clean_build
+          exit 0
+          ;;
+        no_force)
+          NO_FORCE=FALSE
+          ;;
         *)
           ## 如果不在RELEASE_TARGETS 或者 UT_TARGETS，不做处理
           if ! in_array "$OPTARG" "${RELEASE_TARGETS[@]}" && ! in_array "$OPTARG" "${UT_TARGETS[@]}"; then
-            echo "[ERROR] Invalid option: --$OPTARG"
-            usage
-            exit 1
+            if [[ "$OPTARG" != "experimental" ]] && [[ "$OPTARG" != "opkernel_aicpu_test" ]]; then
+              echo "[ERROR] Invalid option: --$OPTARG"
+              usage
+              exit 1
+            fi
           fi
           ## 如果_test形式的，那么获取正确的名，并强设UT_MODE为TRUE
           if [[ "$OPTARG" == *"_test" ]]; then
@@ -853,16 +733,20 @@ checkopts() {
 
           if [[ "$OPTARG" == "ophost" ]]; then
             OP_HOST=TRUE
-          elif [[ "$OPTARG" == "opapi" ]]; then
-            OP_API=TRUE
           elif [[ "$OPTARG" == "opgraph" ]]; then
             OP_GRAPH=TRUE
-          elif [[ "$OPTARG" == "onnxplugin" ]]; then
-            ONNX_PLUGIN=TRUE
+          elif [[ "$OPTARG" == "opapi" ]]; then
+            OP_API=TRUE
           elif [[ "$OPTARG" == "opkernel" ]]; then
             OP_KERNEL=TRUE
           elif [[ "$OPTARG" == "opkernel_aicpu" ]]; then
             OP_KERNEL_AICPU=TRUE
+          elif [[ "$OPTARG" == "opkernel_aicpu_test" ]]; then
+            OP_KERNEL_AICPU_UT=TRUE
+          elif [[ "$OPTARG" == "onnxplugin" ]]; then
+            ONNX_PLUGIN=TRUE
+          elif [[ "$OPTARG" == "experimental" ]]; then
+            ENABLE_EXPERIMENTAL=TRUE
           else
             usage
             exit 1
@@ -877,75 +761,16 @@ checkopts() {
     esac
   done
 
-  check_param
-  set_create_libs
-  parse_changed_files
-  set_ut_mode
-}
-
-parse_changed_files() {
-  if [[ -z "$CHANGED_FILES" ]]; then
-    return
-  fi
-
-  if [[ "$CHANGED_FILES" != /* ]]; then
-    CHANGED_FILES=$PWD/$CHANGED_FILES
-  fi
-
-  echo "changed files is "$CHANGED_FILES
-  echo $dotted_line
-  echo "changed lines:"
-  cat $CHANGED_FILES
-  echo $dotted_line
-
-  local related_ut=`python3 scripts/ci/parse_changed_files.py $CHANGED_FILES`
-  COMPILED_OPS=`python3 scripts/ci/parse_changed_ops.py $CHANGED_FILES`
-  echo "related ut "$related_ut
-  echo "related ops "$COMPILED_OPS
-
-  if [[ "$related_ut" == "set()" ]]; then
-    ENABLE_TEST=FALSE
-    echo "no ut matched! no need to run!"
-    echo "---------------- CANN build finished ----------------"
-    return
-  else
-    ENABLE_TEST=TRUE
-  fi
-  if [[ "$related_ut" =~ "ALL_UT" ]]; then
-    echo "ALL UT is triggered!"
-    return
-  fi
-  if [[ "$related_ut" =~ "OP_HOST_UT" ||  "$related_ut" =~ "OP_GRAPH_UT" ]] ; then
-    echo "OP_HOST_UT is triggered!"
-    OP_HOST_UT=TRUE
+  if [[ "$OP_KERNEL_AICPU_UT" != "TRUE" && "$ENABLE_TEST" == "TRUE" && "$OP_HOST" == "FALSE" && "$OP_GRAPH" == "FALSE" && "$OP_API" == "FALSE" && "$OP_KERNEL" == "FALSE" ]]; then
     OP_HOST=TRUE
     OP_GRAPH=TRUE
-    OP_KERNEL_UT=TRUE
-    OP_KERNEL=TRUE
-    ENABLE_CUSTOM=TRUE
-  fi
-  if [[ "$related_ut" =~ "OP_API_UT" ]]; then
-    echo "OP_API_UT is triggered!"
-    OP_API_UT=TRUE
     OP_API=TRUE
-    ENABLE_CUSTOM=TRUE
-  fi
-  if [[ "$related_ut" =~ "OP_KERNEL_UT" ]]; then
-    echo "OP_KERNEL_UT is triggered!"
-    OP_KERNEL_UT=TRUE
     OP_KERNEL=TRUE
-    ENABLE_CUSTOM=TRUE
   fi
-}
 
-custom_cmake_args() {
-  if [[ -n $COMPILED_OPS ]]; then
-    COMPILED_OPS="${COMPILED_OPS//,/;}"
-    CMAKE_ARGS="$CMAKE_ARGS -DASCEND_OP_NAME=$COMPILED_OPS"
-  fi
-  if [[ -n $VENDOR_NAME ]]; then
-    CMAKE_ARGS="$CMAKE_ARGS -DVENDOR_NAME=$VENDOR_NAME"
-  fi
+  check_param
+  set_create_libs
+  set_ut_mode
 }
 
 assemble_cmake_args() {
@@ -998,27 +823,14 @@ assemble_cmake_args() {
   if [[ "$ENABLE_STATIC" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DENABLE_STATIC=${ENABLE_STATIC}"
   fi
-  if [[ "x$BUILD_MODE" != "x" ]]; then
-    CMAKE_ARGS="$CMAKE_ARGS -DBUILD_MODE=${BUILD_MODE}"
-  fi
-  if [[ "$OP_HOST_UT" == "TRUE" ]]; then
-    CMAKE_ARGS="$CMAKE_ARGS -DOP_HOST_UT=TRUE"
-  fi
-  if [[ "$OP_API_UT" == "TRUE" ]]; then
-    CMAKE_ARGS="$CMAKE_ARGS -DOP_API_UT=TRUE"
-  fi
-  if [[ "$OP_GRAPH_UT" == "TRUE" ]]; then
-    CMAKE_ARGS="$CMAKE_ARGS -DOP_GRAPH_UT=TRUE"
-  fi
-  if [[ "$OP_KERNEL_UT" == "TRUE" ]]; then
-    CMAKE_ARGS="$CMAKE_ARGS -DOP_KERNEL_UT=TRUE"
-  fi
-  if [[ "$OP_KERNEL_AICPU_UT" == "TRUE" ]]; then
-    CMAKE_ARGS="$CMAKE_ARGS -DOP_KERNEL_AICPU_UT=TRUE"
-  fi
-  if [[ "$UT_TEST_ALL" == "TRUE" ]]; then
-    CMAKE_ARGS="$CMAKE_ARGS -DUT_TEST_ALL=TRUE"
-  fi
+  CMAKE_ARGS="$CMAKE_ARGS -DNO_FORCE=${NO_FORCE}"
+  CMAKE_ARGS="$CMAKE_ARGS -DBUILD_MODE=${BUILD_MODE}"
+  CMAKE_ARGS="$CMAKE_ARGS -DOP_HOST_UT=${OP_HOST_UT}"
+  CMAKE_ARGS="$CMAKE_ARGS -DOP_GRAPH_UT=${OP_GRAPH_UT}"
+  CMAKE_ARGS="$CMAKE_ARGS -DOP_API_UT=${OP_API_UT}"
+  CMAKE_ARGS="$CMAKE_ARGS -DOP_KERNEL_UT=${OP_KERNEL_UT}"
+  CMAKE_ARGS="$CMAKE_ARGS -DOP_KERNEL_AICPU_UT=${OP_KERNEL_AICPU_UT}"
+  CMAKE_ARGS="$CMAKE_ARGS -DUT_TEST_ALL=${UT_TEST_ALL}"
   if [[ -n $COMPUTE_UNIT ]]; then
     COMPUTE_UNIT=$(echo "$COMPUTE_UNIT" | tr '[:upper:]' '[:lower:]')
     if [[ "$COMPUTE_UNIT" == "ascend950" ]]; then
@@ -1060,33 +872,6 @@ clean_third_party() {
     rm -rf ${THIRD_PARTY_PATH}/abseil-cpp
     rm -rf ${THIRD_PARTY_PATH}/ascend_protobuf
   fi
-}
-
-build_static_lib() {
-  echo $dotted_line
-  echo "Start to build static lib."
-
-  cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
-  local all_targets=$(cmake --build . --target help)
-  rm -fr ${BUILD_PATH}/bin_tmp
-  mkdir -p ${BUILD_PATH}/bin_tmp
-  if grep -wq "ophost_cv_static" <<< "${all_targets}"; then
-    cmake --build . --target ophost_cv_static -- ${VERBOSE} -j $THREAD_NUM
-  fi
-
-  local UNITS=(${COMPUTE_UNIT_SHORT//;/ })
-  if [[ ${#UNITS[@]} -eq 0 ]]; then
-    UNITS+=("ascend910b")
-  fi
-  cmake --build . --target opapi_cv_static -- ${VERBOSE} -j $THREAD_NUM
-  for unit in "${UNITS[@]}"; do
-    rm -fr ${BUILD_PATH}/bin_tmp/${unit}
-    python3 "${BASE_PATH}/scripts/util/build_opp_kernel_static.py" GenStaticOpResourceIni -s ${unit} -b ${BUILD_PATH}
-    python3 "${BASE_PATH}/scripts/util/build_opp_kernel_static.py" StaticCompile -s ${unit} -b ${BUILD_PATH} -n=0 -a=${ARCH_INFO}
-  done
-  cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
-  cmake --build . --target cann_cv_static -- ${VERBOSE} -j $THREAD_NUM
-  echo "Build static lib success!"
 }
 
 build_lib() {
@@ -1183,26 +968,25 @@ build_binary() {
   echo $dotted_line
 }
 
-build_package() {
-  echo "--------------- build package start ---------------"
-  clean_build_out
+build_pkg() {
+  echo "--------------- build pkg start ---------------"
 
   local all_targets=$(cmake --build . --target help)
-  if [[ "$ENABLE_BINARY" != "TRUE" && "$ENABLE_CUSTOM" != "TRUE" ]]; then
-    # gen impl python files
-    if echo "${all_targets}" | grep -wq "ascendc_impl_gen"; then
+  if [[ "$ENABLE_BINARY" == "FALSE" ]]; then # for jit need dynamic py
+    if grep -wq "ascendc_impl_gen" <<< "${all_targets}"; then
       cmake --build . --target ascendc_impl_gen -- ${VERBOSE} -j $THREAD_NUM
       if [ $? -ne 0 ]; then exit 1; fi
     fi
   fi
-
   cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
+
   if echo "${all_targets}" | grep -wq "build_es_cv"; then
     cmake --build . --target build_es_cv -- ${VERBOSE} -j $THREAD_NUM
     [ $? -ne 0 ] && echo "[ERROR] target:build_es_cv compile failed!" && exit 1
   fi
   cmake --build . --target package -- ${VERBOSE} -j $THREAD_NUM
-  echo "--------------- build package end ---------------"
+
+  print_success "Build package success!"
 }
 
 build_ut() {
@@ -1226,208 +1010,6 @@ build_ut() {
   fi
 }
 
-build_example() {
-  echo $dotted_line
-  echo "Start to run examples,name:${EXAMPLE_NAME} mode:${EXAMPLE_MODE}"
-
-  if [ ! -d "${BUILD_PATH}" ]; then
-    mkdir -p "${BUILD_PATH}"
-  fi
-
-  cd "${BUILD_PATH}"
-  if [[ "${EXAMPLE_MODE}" == "eager" ]]; then
-    if [[ "$ENABLE_EXPERIMENTAL" == "TRUE" ]]; then
-      file=$(find ../experimental -path "*/${EXAMPLE_NAME}/examples/*" -name test_aclnn_*.cpp)
-    else
-      file=$(find ../ -path "*/${EXAMPLE_NAME}/examples/*" -name test_aclnn_*.cpp -not -path "*/experimental/*")
-      if [[ "$COMPUTE_UNIT" == "ascend910_95" ]]; then
-        file+=($(find ../ -path "*/${EXAMPLE_NAME}/examples/arch35/*" -name test_aclnn_*.cpp))
-      fi
-    fi
-    if [ -z "$file" ]; then
-      echo "ERROR: ${EXAMPLE_NAME} do not have eager examples"
-      exit 1
-    fi
-
-    for f in $file; do
-      if [[ "${PKG_MODE}" == "cust" && "$f" == *add_example_aicpu* && "$f" == *opgen* ]]; then
-        continue
-      fi
-      echo "Start compile and run examples file: $f"
-      if [[ "${PKG_MODE}" == "" ]]; then
-        g++ ${f} -I ${INCLUDE_PATH} -I ${ACLNN_INCLUDE_PATH} -L ${EAGER_LIBRARY_PATH} -lopapi_cv -lascendcl -lnnopbase -o test_aclnn_${EXAMPLE_NAME}
-      elif [[ "${PKG_MODE}" == "cust" ]]; then
-        echo "pkg_mode:${PKG_MODE} vendor_name:${VENDOR}"
-        export CUST_LIBRARY_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_cv/op_api/lib"     # 仅自定义算子需要
-        export CUST_INCLUDE_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_cv/op_api/include" # 仅自定义算子需要
-        CUST_ACLNNOP_INCLUDE_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_cv/op_api/include/aclnnop"
-        local include_dir_mode=$(stat -c %a $CUST_INCLUDE_PATH)
-        if [ ! -L ${CUST_ACLNNOP_INCLUDE_PATH} ]; then
-          chmod u+w $(dirname ${CUST_ACLNNOP_INCLUDE_PATH})
-          ln -s ${CUST_INCLUDE_PATH} ${CUST_ACLNNOP_INCLUDE_PATH}
-        fi
-        g++ ${f} -I ${INCLUDE_PATH} -I ${INCLUDE_PATH}/aclnnop -I ${CUST_INCLUDE_PATH} -L ${CUST_LIBRARY_PATH} -L ${EAGER_LIBRARY_PATH} -lcust_opapi -lascendcl -lnnopbase -o test_aclnn_${EXAMPLE_NAME} -Wl,-rpath=${CUST_LIBRARY_PATH}
-        if [ -L ${CUST_ACLNNOP_INCLUDE_PATH} ]; then
-          rm ${CUST_ACLNNOP_INCLUDE_PATH}
-          chmod ${include_dir_mode} $CUST_INCLUDE_PATH
-        fi
-      else
-        echo "Error: pkg_mode(${PKG_MODE}) must be cust."
-        exit 1
-      fi
-      ./test_aclnn_${EXAMPLE_NAME}
-      if [ $? -eq 0 ]; then
-        echo "run test_aclnn_${EXAMPLE_NAME}, execute samples success"
-      else
-        echo "run test_aclnn_${EXAMPLE_NAME}, execute samples failed"
-        exit 1
-      fi
-    done
-  elif [[ "${EXAMPLE_MODE}" == "graph" ]]; then
-    if [[ "$ENABLE_EXPERIMENTAL" == "TRUE" ]]; then
-      file=$(find ../experimental -path "*/${EXAMPLE_NAME}/examples/*" -name test_geir_*.cpp)
-    else
-      file=$(find ../ -path "*/${EXAMPLE_NAME}/examples/*" -name test_geir_*.cpp -not -path "*/experimental/*")
-      if [[ "$COMPUTE_UNIT" == "ascend910_95" ]]; then
-        file+=($(find ../ -path "*/${EXAMPLE_NAME}/examples/arch35/*" -name test_geir_*.cpp))
-      fi
-    fi
-    if [ -z "$file" ]; then
-      echo "ERROR: ${EXAMPLE_NAME} do not have graph examples"
-      exit 1
-    fi
-    for f in $file; do
-      echo "Start compile and run examples file: $f"
-      g++ ${f} -I ${GRAPH_INCLUDE_PATH} -I ${GE_INCLUDE_PATH} -I ${INCLUDE_PATH} -I ${INC_INCLUDE_PATH} \
-                -I ${CP_GRAPH_INCLUDE_PATH} -I ${CP_GE_INCLUDE_PATH} -I ${CP_GE_EXTERNAL_INCLUDE_PATH} \
-        -L ${GRAPH_LIBRARY_STUB_PATH} -L ${GRAPH_LIBRARY_PATH} \
-        -L ${CP_GRAPH_LIBRARY_STUB_PATH} -L ${CP_GRAPH_LIBRARY_PATH} -L ${CP_EXECUTOR_LIBRARY_PATH} \
-        -lgraph -lge_runner -lgraph_base -lge_compiler -o test_geir_${EXAMPLE_NAME}
-      ./test_geir_${EXAMPLE_NAME}
-    done
-  else
-    usage
-    exit 1
-  fi
-}
-
-gen_op() {
-  if [[ -z "$GENOP_NAME" ]] || [[ -z "$GENOP_TYPE" ]]; then
-    echo "Error: op_class or op_name is not set."
-    usage "genop"
-  fi
-
-  echo $dotted_line
-  echo "Start to create the initial directory for ${GENOP_NAME} under ${GENOP_TYPE}"
-
-  # 检查 python 或 python3 是否存在
-  local python_cmd=""
-  if command -v python3 &> /dev/null; then
-      python_cmd="python3"
-  elif command -v python &> /dev/null; then
-      python_cmd="python"
-  fi
-
-  if [ -n "${python_cmd}" ]; then
-    ${python_cmd} "${BASE_PATH}/scripts/opgen/opgen_standalone.py" -t ${GENOP_TYPE} -n ${GENOP_NAME} -p ${GENOP_BASE}
-    echo "Create the initial directory for ${GENOP_NAME} under ${GENOP_TYPE} success"
-    return $?
-  else
-    echo "Please install Python to generate op project framework."
-  fi
-}
-
-gen_aicpu_op() {
-  if [[ -z "$GENOP_NAME" ]] || [[ -z "$GENOP_TYPE" ]]; then
-    echo "Error: op_class or op_name is not set."
-    usage "genop"
-  fi
-
-  echo $dotted_line
-  echo "Start to create the AI CPU initial directory for ${GENOP_NAME} under ${GENOP_TYPE}"
-
-  # 检查 python 或 python3 是否存在
-  local python_cmd=""
-  if command -v python3 &> /dev/null; then
-      python_cmd="python3"
-  elif command -v python &> /dev/null; then
-      python_cmd="python"
-  fi
-
-  if [ -n "${python_cmd}" ]; then
-    ${python_cmd} "${BASE_PATH}/scripts/opgen/opgen_standalone.py" -t ${GENOP_TYPE} -n ${GENOP_NAME} -p ${GENOP_BASE} -v aicpu
-    echo "Create the AI CPU initial directory for ${GENOP_NAME} under ${GENOP_TYPE} success"
-    return $?
-  else
-    echo "Please install Python to generate op project framework."
-  fi
-}
-
-package_static() {
-    # Check weather BUILD_OUT_PATH directory exists
-    if [ ! -d "$BUILD_OUT_PATH" ]; then
-        echo "Error: Directory $BUILD_OUT_PATH does not exist"
-        return 1
-    fi
-
-    # Check weather *.run is exists and verify the file numbers
-    local run_files=("$BUILD_OUT_PATH"/*.run)
-    if [ ${#run_files[@]} -eq 0 ]; then
-        echo "Error: No .run files found in $BUILD_OUT_PATH directory"
-        return 1
-    fi
-    if [ ${#run_files[@]} -gt 1 ]; then
-        echo "Error: Multiple .run files found in $BUILD_OUT_PATH directory:"
-        printf '%s\n' "${run_files[@]}"
-        return 1
-    fi
-
-    # Get filename of *.run file and set new directory name
-    local run_file=$(basename "${run_files[0]}")
-    echo "Found .run file: $run_file"
-    if [[ "$run_file" != *"ops-cv"* ]]; then
-        echo "Error: Filename '$run_file' does not contain 'ops-cv'"
-        return 1
-    fi
-    local new_name="${run_file/ops-cv/ops-cv-static}"
-    new_name="${new_name%.run}"
-
-    # Check weather $BUILD_PATH/static_library_files directory exists and not empty
-    local static_files_dir="$BUILD_PATH/static_library_files"
-    if [ ! -d "$static_files_dir" ]; then
-        echo "Error: Directory $static_files_dir does not exist"
-        return 1
-    fi
-    if [ -z "$(ls -A "$static_files_dir")" ]; then
-        echo "Error: Directory $static_files_dir is empty"
-        return 1
-    fi
-
-    # Rename directory
-    local new_dir_path="$BUILD_PATH/$new_name"
-    if mv "$static_files_dir" "$new_dir_path"; then
-        echo "Preparing for packaging: renamed $static_files_dir to $new_dir_path"
-    else
-        echo "Packaging preparation failed: directory rename failed ($static_files_dir -> $new_dir_path)"
-        return 1
-    fi
-
-    # Create compressed package and restore directory name
-    local new_filename="${new_name}.tar.gz"
-    if tar -czf "$BUILD_OUT_PATH/$new_filename" -C "$BUILD_PATH" "$new_name"; then
-        echo "Successfully created compressed package: $BUILD_OUT_PATH/$new_filename"
-        # Restore original directory name
-        echo "Restoring original directory name: $new_dir_path -> $static_files_dir"
-        mv "$new_dir_path" "$static_files_dir"
-        return 0
-    else
-        echo "Error: Failed to create compressed package"
-        # Attempt to restore original directory name
-        mv "$new_dir_path" "$static_files_dir"
-        return 1
-    fi
-}
-
 main() {
   checkopts "$@"
   THREAD_NUM=8
@@ -1439,26 +1021,11 @@ main() {
   if [[ "$ENABLE_BINARY" == "TRUE" || "$ENABLE_CUSTOM" == "TRUE" ]]; then
     build_binary
   fi
-  if [[ "$ENABLE_STATIC" == "TRUE" ]]; then
-    build_static_lib
-  fi
   if [[ "$ENABLE_PACKAGE" == "TRUE" ]]; then
-    build_package
-    if [[ "$ENABLE_STATIC" == "TRUE" ]]; then
-      package_static
-    fi
+    build_pkg
   fi
   if [[ "$ENABLE_TEST" == "TRUE" ]]; then
     build_ut
-  fi
-  if [[ "$ENABLE_RUN_EXAMPLE" == "TRUE" ]]; then
-    build_example
-  fi
-  if [[ "$ENABLE_GENOP" == "TRUE" ]]; then
-    gen_op
-  fi
-  if [[ "$ENABLE_GENOP_AICPU" == "TRUE" ]]; then
-    gen_aicpu_op
   fi
 }
 
