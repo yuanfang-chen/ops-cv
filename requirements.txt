@@ -1,1 +1,8 @@
+sympy
+scipy
+attrs
+psutil
+protobuf
 pyyaml
+setuptools
+wheel
