@@ -399,7 +399,7 @@
     <td><a href="../../objdetect/iou_v2/README.md">iou_v2</a></td>
     <td>&check;</td>
     <td>&check;</td>
-    <td>&cross;</td>
+    <td>&check;</td>
     <td>&check;</td>
     <td>AI Core</td>
     <td>计算两个矩阵的重叠面积占两个矩阵总面积的比例，设预测框的左上角坐标为（X1，Y1），右下角坐标为（X2，Y2），真实框的左上角坐标为（X3，Y3），右下角坐标为（X4，Y4）。</td>
