@@ -62,10 +62,10 @@ static inline bool CheckNotNull(const aclTensor *gradOutput, const aclIntArray *
 
 static bool CheckDtype(const aclTensor *gradOutput, const aclTensor *out)
 {
-    bool is910BSocVersion = (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
-                             GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93);
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    bool is2201Arch = curArch == NpuArch::DAV_2201;
     const std::initializer_list<DataType> DTYPE_SUPPORT_LIST =
-        is910BSocVersion ? DTYPE_SUPPORT_LIST_910B : DTYPE_SUPPORT_LIST_910;
+        is2201Arch ? DTYPE_SUPPORT_LIST_910B : DTYPE_SUPPORT_LIST_910;
 
     OP_CHECK_DTYPE_NOT_SUPPORT(gradOutput, DTYPE_SUPPORT_LIST, return false);
     OP_CHECK_DTYPE_NOT_SUPPORT(out, DTYPE_SUPPORT_LIST, return false);
