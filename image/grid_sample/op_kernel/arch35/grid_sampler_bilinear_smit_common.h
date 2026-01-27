@@ -59,6 +59,10 @@ __aicore__ __attribute__((always_inline)) inline float reflectCoordinates(float 
 
 __aicore__ __attribute__((always_inline)) inline float safeDowngradeToIntRange(float coord)
 {
+    if (Simt::IsNan(coord) || Simt::IsInf(coord)) {
+        return 0.0;
+    }
+
     if (!Simt::IsFinite(coord)) {
         return DEFAULT_FAULT_VALUE;
     }
@@ -78,7 +82,7 @@ __aicore__ __attribute__((always_inline)) inline float Clip(
         }
         coord = ClipCoordinates(coord, size);
     }
-    safeDowngradeToIntRange(coord);
+    coord = safeDowngradeToIntRange(coord);
     return coord;
 }
 
