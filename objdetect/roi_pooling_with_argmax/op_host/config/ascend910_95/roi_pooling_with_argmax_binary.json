@@ -1,8 +1,8 @@
 {
-  "op_type": "RoiPoolingWithArgMax",
+  "op_type": "RoiPoolingWithArgmax",
   "op_list": [
     {
-      "bin_filename": "RoiPoolingWithArgMax_placeholder",
+      "bin_filename": "RoiPoolingWithArgmax_placeholder",
       "inputs": [
         {
           "name": "x",
@@ -91,7 +91,7 @@
       ]
     },
     {
-      "bin_filename": "RoiPoolingWithArgMax_placeholder_fp16",
+      "bin_filename": "RoiPoolingWithArgmax_placeholder_fp16",
       "inputs": [
         {
           "name": "x",
