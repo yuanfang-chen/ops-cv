@@ -362,7 +362,7 @@ usage() {
   echo "    -j[n] Compile thread nums, default is 8, eg: -j8"
   echo "    -v Cmake compile verbose"
   echo "    -O[n] Compile optimization options, support [O0 O1 O2 O3], eg:-O3"
-  echo "    -u Compile all ut"
+  echo "    -u Compile all ut, default run ophost opgraph opapi test"
   echo $dotted_line
   echo "    examples, Build ophost_test with O3 level compilation optimization and do not execute."
   echo "    ./build.sh --ophost_test --noexec -O3"
