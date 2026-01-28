@@ -35,4 +35,4 @@ ACLNN_API aclnnStatus aclnnUpsampleBilinear2dGetWorkspaceSize(const aclTensor *s
 }
 #endif
 
-#endif  // OP_API_INC_UPSAMPLE_BILINEAR_H_
+#endif  // OP_API_INC_UNAMPLE_BILINEAR_H_
