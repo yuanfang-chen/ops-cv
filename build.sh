@@ -28,6 +28,9 @@ SUPPORTED_LONG_OPTS=(
   "run_example" "genop=" "genop_aicpu=" "cann_3rd_lib_path"  "experimental" "mssanitizer" "oom" "onnxplugin"
 )
 
+# 无UT用例需要执行时返回码，给流水线使用
+ERROR_CODE_NO_UT_CASE_NEED_TO_RUN=200
+
 in_array() {
   local needle="$1"
   shift
@@ -907,7 +910,7 @@ parse_changed_files() {
     ENABLE_TEST=FALSE
     echo "no ut matched! no need to run!"
     echo "---------------- CANN build finished ----------------"
-    return
+    return ${ERROR_CODE_NO_UT_CASE_NEED_TO_RUN}
   else
     ENABLE_TEST=TRUE
   fi
