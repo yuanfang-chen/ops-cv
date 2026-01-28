@@ -9,4 +9,4 @@
 # ---------------------------------------------------------------------------------------------------------
 
 
-add_modules_sources(OPTYPE roi_align_grad ACLNNTYPE aclnn_exclude)
+add_modules_sources(OPTYPE roi_align_grad ACLNNTYPE aclnn)
