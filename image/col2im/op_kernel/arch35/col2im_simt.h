@@ -22,44 +22,53 @@ using namespace AscendC;
 
 template <typename accT, typename dT>
 __simt_vf__ LAUNCH_BOUND(512) inline void Col2imCompute(
-    __gm__ dT* data_im, __gm__ dT* data_col, const int64_t count, const int64_t height, const int64_t width, const int64_t kernel_h, const int64_t kernel_w, const int64_t pad_height, const int64_t pad_width, const int64_t stride_height, const int64_t stride_width, const int64_t dilation_height, const int64_t dilation_width, const int64_t height_col, const int64_t width_col)
+    __gm__ dT* grad_in, __gm__ dT* grad_out, const int64_t count, const int64_t grad_in_h, const int64_t grad_in_w, const int64_t kernelsize_h, const int64_t kernelsize_w, const int64_t pad_height, const int64_t pad_width, const int64_t stride_height, const int64_t stride_width, const int64_t dilation_height, const int64_t dilation_width, const int64_t height_grad_out, const int64_t width_grad_out)
 {
     for(int64_t index = AscendC::Simt::GetThreadIdx<0>() + AscendC::Simt::GetBlockIdx() * AscendC::Simt::GetThreadNum<0>(); index < count; index += AscendC::Simt::GetBlockNum() * AscendC::Simt::GetThreadNum<0>()) {
         int64_t idx = static_cast<int64_t>(index);
-        accT val = static_cast<accT>(0);
-        const int64_t w_im = idx % width + pad_width;
-        const int64_t h_im = (idx / width) % height + pad_height;
-        const int64_t c_im = idx / (width * height);
-        int64_t kernel_extent_w = (kernel_w - 1) * dilation_width + 1;
-        int64_t kernel_extent_h = (kernel_h - 1) * dilation_height + 1;
-        // compute the start and end of the output
-        const int64_t w_col_start = (w_im < kernel_extent_w)
-            ? 0
-            : (w_im - kernel_extent_w) / stride_width + 1;
-        const int64_t w_col_end = ::min(w_im / stride_width + 1, width_col);
-        const int64_t h_col_start = (h_im < kernel_extent_h)
-            ? 0
-            : (h_im - kernel_extent_h) / stride_height + 1;
-        const int64_t h_col_end = ::min(h_im / stride_height + 1, height_col);
+        accT valv = static_cast<accT>(0);
+        const int64_t w_im = idx % grad_in_w + pad_width;
+        const int64_t h_im = (idx / grad_in_w) % grad_in_h + pad_height;
+        const int64_t c_im = idx / (grad_in_w * grad_in_h);
+        int64_t kernel_extent_w = (kernelsize_w - 1) * dilation_width + 1;
+        int64_t kernel_extent_h = (kernelsize_h - 1) * dilation_height + 1;
+        // 计算所需的起始与结束位置
+        const int64_t w_grad_out_start = 0;
+        if (w_im >= kernel_extent_w) {
+            w_grad_out_start = (w_im - kernel_extent_w) / stride_width + 1;
+        }
+        const int64_t w_grad_out_end = w_im / stride_width + 1;
+        if (w_grad_out_end > width_grad_out) {
+            w_grad_out_end = width_grad_out;
+        }
+        const int64_t h_grad_out_start = 0;
+        if (h_im >= kernel_extent_h) {
+            h_grad_out_start = (h_im - kernel_extent_h) / stride_height + 1;
+        }
+        const int64_t h_grad_out_end = h_im / stride_height + 1;
+        if (h_grad_out_end > height_grad_out) {
+            h_grad_out_end = height_grad_out;
+        }
 
-        // TODO: use LCM of stride and dilation to avoid unnecessary loops
-        for (int64_t h_col = h_col_start; h_col < h_col_end; h_col += 1) {
-            for (int64_t w_col = w_col_start; w_col < w_col_end; w_col += 1) {
-            int64_t h_k = (h_im - h_col * stride_height);
-            int64_t w_k = (w_im - w_col * stride_width);
-            if (h_k % dilation_height == 0 && w_k % dilation_width == 0) {
-                h_k /= dilation_height;
-                w_k /= dilation_width;
-                int64_t data_col_index =
-                    (((c_im * kernel_h + h_k) * kernel_w + w_k) * height_col +
-                    h_col) *
-                        width_col +
-                    w_col;
-                val += data_col[data_col_index];
-            }
+        // 计算结果
+        for (int64_t h_grad_out = h_grad_out_start; h_grad_out < h_grad_out_end; h_grad_out += 1) {
+            for (int64_t w_grad_out = w_grad_out_start; w_grad_out < w_grad_out_end; w_grad_out += 1) {
+                int64_t h_k = (h_im - h_grad_out * stride_height);
+                int64_t w_k = (w_im - w_grad_out * stride_width);
+                if (h_k - (h_k / dilation_height) * dilation_height == 0 && 
+                        w_k - (w_k / dilation_width) * dilation_width == 0) {
+                    h_k = h_k / dilation_height;
+                    w_k = w_k / dilation_width;
+                    int64_t grad_out_idx =
+                        (((c_im * kernelsize_h + h_k) * kernelsize_w + w_k) * height_grad_out +
+                        h_grad_out) *
+                            width_grad_out +
+                        w_grad_out;
+                    valv += grad_out[grad_out_idx];
+                }
             }
         }
-        data_im[idx] = static_cast<dT>(val);
+        grad_in[idx] = static_cast<dT>(valv);
     }
 }
 
