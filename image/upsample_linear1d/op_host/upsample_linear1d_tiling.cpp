@@ -77,7 +77,7 @@ constexpr float MAX_SUPPORT_ZOOM_SCALE_REV = 0.00125f;
 constexpr float support = 1.0;
 constexpr int64_t max_interp_size = 2;
 constexpr int64_t max_interp_size_10 = 10;
-constexpr uint8_t SCHEDULE_MODE = 1;
+constexpr int64_t UB_FREE = 1024;
 
 class UpsampleLinear1dTiling {
 public:
@@ -89,7 +89,7 @@ private:
     void get_scale_from_out(const uint8_t mode);
     inline float compute_scale_value(
         const int64_t input_size, const int64_t output_size, const bool align_corner, const float scale) const;
-    bool getWorkSpace(const uint32_t needCoreNum);
+    bool getWorkSpace(const uint32_t needCoreNum, const int64_t ubSize, const uint8_t modeNum);
     void getShapes(const uint8_t mode);
     void setSlideSize(const uint32_t coreNumPlatFormInfo, const uint8_t mode);
     inline int64_t calculateSlideSize(const uint32_t coreNumPlatFormInfo, uint8_t direction);
@@ -260,6 +260,7 @@ ge::graphStatus UpsampleLinear1dTiling::RunBigKernelTiling(const uint8_t modeNum
     if (coreNumPlatFormInfo < 1) {
         return ge::GRAPH_FAILED;
     }
+    uint64_t ubSize = compileInfo->totalUbSize;
     tilingContext->SetTilingKey(1);
     tilingData.set_mode(modeNum);
     tilingData.set_align_corners(*align_corners);
@@ -272,7 +273,7 @@ ge::graphStatus UpsampleLinear1dTiling::RunBigKernelTiling(const uint8_t modeNum
     setSlideSize(coreNumPlatFormInfo, modeNum);
     uint32_t needCoreNum = GetNeedCoreNum(coreNumPlatFormInfo, modeNum);
     // 计算workspace，每个核的系数矩阵（是否要乘2，避免doubelBuffer矩阵相互影响？），中间矩阵大小
-    if (!getWorkSpace(needCoreNum)) {
+    if (!getWorkSpace(needCoreNum, ubSize, modeNum)) {
         return ge::GRAPH_FAILED;
     }
     tilingContext->SetBlockDim(needCoreNum);
@@ -342,24 +343,130 @@ void UpsampleLinear1dTiling::getTCubeTiling_h()
 }
 
 // 先只算w方向
-bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum)
+bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int64_t ubSize, const uint8_t mode)
 {
     size_t *workspaces = tilingContext->GetWorkspaceSizes(1);
     if (workspaces == nullptr) {
         return false;
     }
     // 中间tensor
-    uint64_t intermediate_matrix_size =
-        output_shapes[0] * output_shapes[1] * input_shapes[2] * output_shapes[3] * dataTypeSize;
-    intermediate_matrix_size = (intermediate_matrix_size + ADDR_ALIGN_SIZE - 1) / ADDR_ALIGN_SIZE * ADDR_ALIGN_SIZE;
+    uint64_t intermediate_matrix_size = 0;
+    if (mode == MODE_BILINEAR) {
+        intermediate_matrix_size = output_shapes[0] * output_shapes[1] * input_shapes[2] * output_shapes[3] * dataTypeSize;
+        intermediate_matrix_size = (intermediate_matrix_size + ADDR_ALIGN_SIZE - 1) / ADDR_ALIGN_SIZE * ADDR_ALIGN_SIZE;
+    }
     // 每个核的系数矩阵，每个核申请两个workspace空间，避免相互覆盖
-    int64_t singleCoreK = singleCoreK_w > singleCoreK_h ? singleCoreK_w : singleCoreK_h;
-    int64_t slide_size = std::max(slide_size_w, slide_size_h);
-    uint32_t radioMatrixWorkspaceSize = slide_size * singleCoreK * dataTypeSize;
-    workspaces[0] = intermediate_matrix_size + radioMatrixWorkspaceSize * needCoreNum + WORK_SPACE_SIZE;
+    uint64_t singleCoreK = singleCoreK_w > singleCoreK_h ? singleCoreK_w : singleCoreK_h;
+    uint64_t slide_size = std::max(slide_size_w, slide_size_h);
+    uint64_t radioMatrixWorkspaceSize = slide_size * singleCoreK * 4;
+    
     tilingData.set_radio_matrix_size_w(slide_size_w * singleCoreK_w);
     tilingData.set_radio_matrix_size_h(slide_size_h * singleCoreK_h);
     tilingData.set_intermediate_matrix_size(intermediate_matrix_size);
+
+    uint64_t ubEnable = static_cast<uint64_t>(ubSize) - UB_FREE - radioMatrixWorkspaceSize;
+    // 单核workSpace大小
+    uint64_t workspaceEnablePerCore = (1024 * 1024 * 16);
+    // 每次搬入搬出的数据量
+    uint64_t mPerTime = ubEnable / (4 * singleCoreK + 4 * slide_size);
+    // 搬入搬出循环次数
+    uint64_t loopTimes = 1;
+    // 搬入搬出尾块大小
+    uint64_t loopTail = 0;
+    printf("1=====mPerTime=%d\n", mPerTime);
+    // 32字节对齐
+    uint64_t blockSizeNum = (32 / dataTypeSize);
+    mPerTime = mPerTime / blockSizeNum * blockSizeNum;
+    printf("2=====mPerTime align low 32=%d\n", mPerTime);
+    uint64_t tailAvergingRowsW = tilingData.get_tailAvergingRowsW();
+    
+    if (mPerTime >= tailAvergingRowsW) {
+        mPerTime = tailAvergingRowsW;
+    }
+    // else {
+    //     loopTimes = tailAvergingRowsW / mPerTime;
+    //     loopTail = tailAvergingRowsW - mPerTime * loopTimes;
+    // }
+   
+    // 单独搬入搬出申请workSpace和ub大小，
+    uint64_t mPerTimeUpAlign = (mPerTime + blockSizeNum - 1) / blockSizeNum * blockSizeNum;
+    printf("=====mPerTimeUpAlign=%d\n", mPerTimeUpAlign);
+    uint64_t inputNum = mPerTimeUpAlign * singleCoreK;
+    uint64_t outputNum = mPerTimeUpAlign * slide_size;
+    printf("=====singleCoreK=%d\n", singleCoreK);
+    printf("=====slide_size=%d\n", slide_size);
+    printf("=====inputNum=%d\n", inputNum);
+    printf("=====outputNum=%d\n", outputNum);
+    uint64_t inputUbSize = inputNum * 4;
+    uint64_t outputUbSize = outputNum * 4;
+    uint64_t sizeCastPerTime = (inputUbSize + outputUbSize) * needCoreNum;
+    
+    // workSpace块的大小
+    uint64_t matmulBlockPerTime = (workspaceEnablePerCore - radioMatrixWorkspaceSize) / (4 * (singleCoreK + slide_size));
+    matmulBlockPerTime = matmulBlockPerTime / blockSizeNum * blockSizeNum;
+    printf("=====matmulBlockPerTime=%d\n", matmulBlockPerTime);
+
+    // matmul循环次数
+    uint64_t matmulLoopTimes = 1;
+    uint64_t matmulBlockTail = 0;
+    // 一次可以算完
+    if (matmulBlockPerTime > tailAvergingRowsW) {
+        matmulLoopTimes = 1;
+        matmulBlockPerTime = tailAvergingRowsW;
+        matmulBlockTail = 0;
+    } else {
+        matmulLoopTimes = tailAvergingRowsW / matmulBlockPerTime;
+        matmulBlockTail = tailAvergingRowsW - matmulLoopTimes * matmulBlockPerTime;
+    }
+    printf("=====matmulLoopTimes=%d\n", matmulLoopTimes);
+    printf("=====matmulBlockTail=%d\n", matmulBlockTail);
+    if (matmulBlockPerTime > mPerTime) {
+        loopTimes = matmulBlockPerTime / mPerTime;
+        loopTail = matmulBlockPerTime - loopTimes * mPerTime;
+    } else {
+        matmulBlockPerTime = mPerTime;
+        loopTimes = 1;
+        loopTail = 0;
+    }
+    printf("=====loopTimes=%d\n", loopTimes);
+    printf("=====loopTail=%d\n", loopTail);
+    // 尾块搬入搬出循环次数
+    uint64_t loopTailTimes = 1;
+    // 搬入搬出尾块大小
+    uint64_t loopTailTail = 0;
+    if (matmulBlockTail > mPerTime) {
+        loopTailTimes = matmulBlockTail / mPerTime;
+        loopTailTail = matmulBlockTail - loopTimes * mPerTime;
+    } else {
+        matmulBlockTail = mPerTime;
+        loopTailTimes = 1;
+        loopTailTail = 0;
+    }
+    printf("=====loopTailTimes=%d\n", loopTailTimes);
+    printf("=====loopTailTail=%d\n", loopTailTail);
+    tilingData.set_inputUbSize(inputUbSize);
+    tilingData.set_outputUbSize(outputUbSize);
+    tilingData.set_inputNum(inputNum);
+    tilingData.set_outputNum(outputNum);
+    tilingData.set_mPerTime(mPerTime);
+    tilingData.set_loopTimes(loopTimes);
+    tilingData.set_loopTail(loopTail);
+    tilingData.set_loopTailTimes(loopTailTimes);
+    tilingData.set_loopTailTail(loopTailTail);
+    tilingData.set_matmulLoopTimes(matmulLoopTimes);
+    tilingData.set_matmulBlockTail(matmulBlockTail);
+    tilingData.set_matmulBlockPerTime(matmulBlockPerTime);
+    tilingData.set_singleCoreK(singleCoreK);
+
+    uint64_t inputWorkSpaceSize = matmulBlockPerTime * singleCoreK * 4 * needCoreNum;
+    uint64_t outputWorkSpaceSize = matmulBlockPerTime * slide_size * 4 * needCoreNum;
+    uint64_t middleRatioSize = radioMatrixWorkspaceSize * needCoreNum;
+    printf("=====inputWorkSpaceSize=%d\n", inputWorkSpaceSize);
+    printf("=====outputWorkSpaceSize=%d\n", outputWorkSpaceSize);
+    printf("=====middleRatioSize=%d\n", middleRatioSize);
+    printf("=====total=%d\n", middleRatioSize + inputWorkSpaceSize + outputWorkSpaceSize);
+    workspaces[0] = middleRatioSize + inputWorkSpaceSize + outputWorkSpaceSize + WORK_SPACE_SIZE + 1024 * 4;
+
     return true;
 }
 
@@ -374,8 +481,9 @@ void UpsampleLinear1dTiling::getShapes(const uint8_t mode)
             output_shapes[DIM_TWO] = 1;
             output_shapes[DIM_THREE] = output_shape.GetDim(DIM_TWO);
         }
+        // printf("----input_shapes[%d]=%d    output_shapes[%d]=%d \n", i, input_shapes[i], i, output_shapes[i]);
     }
-
+    
     tilingData.set_input_shapes(input_shapes);
     tilingData.set_output_shapes(output_shapes);
 }
@@ -606,7 +714,6 @@ static ge::graphStatus tiling4UpsampleLinear1dTiling(gert::TilingContext *contex
 static ge::graphStatus tiling4UpsampleBilinear2dTiling(gert::TilingContext *context)
 {
     UpsampleLinear1dTiling tilingObject(context);
-    context->SetScheduleMode(SCHEDULE_MODE);
     return tilingObject.RunBigKernelTiling(MODE_BILINEAR);
 }
 
@@ -617,6 +724,7 @@ static ge::graphStatus tilingPrepareTiling(gert::TilingParseContext *context)
     auto platformInfo = context->GetPlatformInfo();
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     compileInfo->coreNum = ascendcPlatform.GetCoreNumAic();
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, compileInfo->totalUbSize);
 
     OP_CHECK_IF(compileInfo->coreNum <= 0,
         OP_LOGE(

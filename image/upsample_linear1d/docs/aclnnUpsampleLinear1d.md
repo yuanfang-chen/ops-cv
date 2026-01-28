@@ -6,13 +6,13 @@
 
 |产品             |  是否支持  |
 |:-------------------------|:----------:|
-|  <term>Ascend 950PR/Ascend 950DT</term>   |     √    |
+|  <term>昇腾910_95 AI处理器</term>   |     √    |
 |  <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>   |     √    |
-|  <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>     |     √    |
+|  <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>     |     √    |
 |  <term>Atlas 200I/500 A2 推理产品</term>    |     ×    |
-|  <term>Atlas 推理系列产品</term>    |     ×    |
+|  <term>Atlas 推理系列产品 </term>    |     ×    |
 |  <term>Atlas 训练系列产品</term>    |     √    |
-
+|  <term>Atlas 200/300/500 推理产品</term>       |     ×    |
 
 ## 功能说明
 
@@ -34,7 +34,7 @@
     \end{cases}
     $$
 
-    因此，对于output的某个方向上的点p(x)，映射回原始图像中的点记为q(x')，则有关系：
+    因此，对于output的某个方向上的点p(x)，映射回原始图像中的点记为q(x')，则有关系: 
 
     $$
     x' =\begin{cases}
@@ -50,14 +50,14 @@
       $$
 
     - 则有以下公式：
-
       $$
       {V(p_{x})} = {V(p_{x0})} * {lambda_{0}}  + {V(p_{x1})} * {lambda_{1}} 
       $$
 
+
 ## 函数原型
 
-每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnUpsampleLinear1dGetWorkspaceSize”接口获取入参并根据计算流程计算所需workspace大小，再调用“aclnnUpsampleLinear1d”接口执行计算。
+每个算子分为[两段式接口](./../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnUpsampleLinear1dGetWorkspaceSize”接口获取入参并根据计算流程计算所需workspace大小，再调用“aclnnUpsampleLinear1d”接口执行计算。
 
 ```Cpp
 aclnnStatus aclnnUpsampleLinear1dGetWorkspaceSize(
@@ -209,8 +209,8 @@ aclnnStatus aclnnUpsampleLinear1d(
       <td>如果传入参数是必选输入，输出或者必选属性，且是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="8">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="8">161002</td>
+      <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="7">161002</td>
     </tr>
     <tr><td>self的数据类型不在支持的范围之内。</td>
     </tr>
@@ -223,8 +223,6 @@ aclnnStatus aclnnUpsampleLinear1d(
     <tr><td>outputSize的某个元素值小于1。</td>
     </tr>
     <tr><td>out在L维度上的size与outputSize[0]不一致。</td>
-    </tr>
-    <tr><td>self、outputSize、scales不满足约束。</td>
     </tr>
   </tbody></table>
 
@@ -274,12 +272,13 @@ aclnnStatus aclnnUpsampleLinear1d(
 ## 约束说明
 
 - 入参`self`和出参`out`的数据格式不为ND或NCL时，输入其他数据格式会默认按照NCL处理。
-- 参数self、outputSize、scales需要满足如下约束：
-
-  $$
-  outputSize = floor(self\_L * scales)
-  $$
-
+- 参数outputSize与参数scales，在使用时二选一，即：
+  - 当alignCorners为True：
+    - outputSize等于1，scales的值为0。
+    - 其他情况下使用入参self和outputSize的参数值，且：$scales=(self\_L-1)/  (outputSize-1)$。  
+  - 当alignCorners为False时：
+    - 当入参scales的值小于等于0时，使用入参outputSize的参数值，即：$scales=  (self\_L / outputSize)$。
+    - 当入参scales的值都大于0时，使用入参scales的参数值，即$outputSize=[floor(self\_L * scales)]$。
 - 确定性计算：
   - aclnnUpsampleLinear1d默认确定性实现。
 
