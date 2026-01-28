@@ -11,7 +11,7 @@
 #include <cmath>
 #include "upsample_linear1d.h"
 #include "image/resize_d/op_host/op_api/resize_d.h"
-#include "image/resize_linear/op_host/op_api/resize_linear.h"
+#include "image/resize_linear/op_api/resize_linear.h"
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"
 #include "level0/squeeze.h"
@@ -99,7 +99,7 @@ static bool CheckShape(const aclTensor *self, const aclTensor *out, const aclInt
     OP_CHECK(outL > 0,
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
             "Input and output sizes should greater than 0,"
-            "bug got output (L: %ld)",
+            "but got output (L: %ld)",
             outL),
         return false);
 
