@@ -965,7 +965,7 @@ assemble_cmake_args() {
     CMAKE_ARGS="$CMAKE_ARGS -DENABLE_VALGRIND=TRUE"
   fi
   if [[ -n "$BUILD_TYPE" ]]; then
-    CMAKE_ARGS="$CMAKE_ARGS -DCMKAE_BUILD_TYPE=${BUILD_TYPE}"
+    CMAKE_ARGS="$CMAKE_ARGS -DCMAKE_BUILD_TYPE=${BUILD_TYPE}"
   fi
   if [[ "$ENABLE_MSSANITIZER" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DENABLE_MSSANITIZER=TRUE"
@@ -1052,6 +1052,7 @@ clean_build_out() {
   if [ -d "${BUILD_OUT_PATH}" ]; then
     rm -rf ${BUILD_OUT_PATH}/*
   fi
+  echo "clean_build_out success!"
 }
 
 clean_third_party() {
@@ -1187,7 +1188,8 @@ build_package() {
   echo "--------------- build package start ---------------"
   clean_build_out
 
-  local all_targets=$(cmake --build . --target help)
+#  local all_targets=$(cmake --build . --target help)
+#  echo "local all_targets!"
   if [[ "$ENABLE_BINARY" != "TRUE" && "$ENABLE_CUSTOM" != "TRUE" ]]; then
     # gen impl python files
     if echo "${all_targets}" | grep -wq "ascendc_impl_gen"; then
@@ -1196,12 +1198,16 @@ build_package() {
     fi
   fi
 
-  cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
   if echo "${all_targets}" | grep -wq "build_es_cv"; then
     cmake --build . --target build_es_cv -- ${VERBOSE} -j $THREAD_NUM
     [ $? -ne 0 ] && echo "[ERROR] target:build_es_cv compile failed!" && exit 1
   fi
   cmake --build . --target package -- ${VERBOSE} -j $THREAD_NUM
+      ret=$?
+      if [ $ret -ne 0 ]; then
+        echo "[ERROR] target: package failed, ret=$ret"
+        exit 1
+      fi
   echo "--------------- build package end ---------------"
 }
 
