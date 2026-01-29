@@ -898,10 +898,28 @@ parse_changed_files() {
   cat $CHANGED_FILES
   echo $dotted_line
 
-  local related_ut=`python3 scripts/ci/parse_changed_files.py $CHANGED_FILES`
-  COMPILED_OPS=`python3 scripts/ci/parse_changed_ops.py $CHANGED_FILES`
-  echo "related ut "$related_ut
+  COMPILED_OPS=$(python3 scripts/ci/parse_changed_ops.py $CHANGED_FILES "$ENABLE_EXPERIMENTAL")
   echo "related ops "$COMPILED_OPS
+
+  if [[ -z $COMPILED_OPS ]]; then
+    if [[ "$ENABLE_EXPERIMENTAL" == "TRUE" ]]; then
+      COMPILED_OPS='nms_with_mask'
+    else
+      COMPILED_OPS='crop_and_resize'
+    fi
+    echo "No ops changed found, set op $COMPILED_OPS as default."
+  fi
+
+  if [[ "$ENABLE_PACKAGE" == "TRUE" ]]; then
+    return
+  fi
+
+  local script_ret=$(python3 scripts/ci/parse_changed_files.py $CHANGED_FILES "$ENABLE_EXPERIMENTAL")
+  IFS='&&' read -r related_ut soc_info <<<"$script_ret"
+  echo "related ut "$related_ut
+  echo "related soc_info "$soc_info
+
+  # COMPUTE_UNIT=$soc_info
 
   if [[ "$related_ut" == "set()" ]]; then
     ENABLE_TEST=FALSE
@@ -911,29 +929,27 @@ parse_changed_files() {
   else
     ENABLE_TEST=TRUE
   fi
+
   if [[ "$related_ut" =~ "ALL_UT" ]]; then
     echo "ALL UT is triggered!"
     return
   fi
-  if [[ "$related_ut" =~ "OP_HOST_UT" ||  "$related_ut" =~ "OP_GRAPH_UT" ]] ; then
+  if [[ ("$related_ut" =~ "OP_HOST_UT" || "$related_ut" =~ "OP_GRAPH_UT") && "$OP_HOST" == "TRUE" ]]; then
     echo "OP_HOST_UT is triggered!"
     OP_HOST_UT=TRUE
-    OP_HOST=TRUE
-    OP_GRAPH=TRUE
     OP_KERNEL_UT=TRUE
     OP_KERNEL=TRUE
+    OP_GRAPH=TRUE
     ENABLE_CUSTOM=TRUE
   fi
-  if [[ "$related_ut" =~ "OP_API_UT" ]]; then
+  if [[ "$related_ut" =~ "OP_API_UT" && "$OP_API" == "TRUE" ]]; then
     echo "OP_API_UT is triggered!"
     OP_API_UT=TRUE
-    OP_API=TRUE
     ENABLE_CUSTOM=TRUE
   fi
-  if [[ "$related_ut" =~ "OP_KERNEL_UT" ]]; then
+  if [[ "$related_ut" =~ "OP_KERNEL_UT" && "$OP_KERNEL" == "TRUE" ]]; then
     echo "OP_KERNEL_UT is triggered!"
     OP_KERNEL_UT=TRUE
-    OP_KERNEL=TRUE
     ENABLE_CUSTOM=TRUE
   fi
 }
@@ -965,7 +981,7 @@ assemble_cmake_args() {
     CMAKE_ARGS="$CMAKE_ARGS -DENABLE_VALGRIND=TRUE"
   fi
   if [[ -n "$BUILD_TYPE" ]]; then
-    CMAKE_ARGS="$CMAKE_ARGS -DCMKAE_BUILD_TYPE=${BUILD_TYPE}"
+    CMAKE_ARGS="$CMAKE_ARGS -DCMAKE_BUILD_TYPE=${BUILD_TYPE}"
   fi
   if [[ "$ENABLE_MSSANITIZER" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DENABLE_MSSANITIZER=TRUE"
@@ -1042,6 +1058,19 @@ assemble_cmake_args() {
   CMAKE_ARGS="$CMAKE_ARGS -DCANN_3RD_LIB_PATH=${CANN_3RD_LIB_PATH}"
 }
 
+cmake_init() {
+  if [[ "$ENABLE_GENOP" == "TRUE" || "$ENABLE_GENOP_AICPU" == "TRUE" ]]; then
+    return
+  fi
+  if [ ! -d "${BUILD_PATH}" ]; then
+    mkdir -p "${BUILD_PATH}"
+  fi
+
+  [ -f "${BUILD_PATH}/CMakeCache.txt" ] && rm -f ${BUILD_PATH}/CMakeCache.txt
+
+  cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
+}
+
 clean_build() {
   if [ -d "${BUILD_PATH}" ]; then
     rm -rf ${BUILD_PATH}/*
@@ -1059,6 +1088,29 @@ clean_third_party() {
   if [ -d "${THIRD_PARTY_PATH}" ]; then
     rm -rf ${THIRD_PARTY_PATH}/abseil-cpp
     rm -rf ${THIRD_PARTY_PATH}/ascend_protobuf
+  fi
+}
+
+clean_build_binary() {
+  if [ -d "${BUILD_PATH}/tbe" ]; then
+    rm -rf ${BUILD_PATH}/tbe/
+  fi
+  if [ -d "${BUILD_PATH}/autogen" ]; then
+    rm -rf ${BUILD_PATH}/autogen/
+  fi
+  if [ -d "${BUILD_PATH}/binary" ]; then
+    rm -rf ${BUILD_PATH}/binary/
+  fi
+  if [ -d "${BUILD_PATH}/es_packages" ]; then
+    rm -rf ${BUILD_PATH}/es_packages/
+  fi
+  if [ -d "${BUILD_PATH}/es_math_build" ]; then
+    rm -rf ${BUILD_PATH}/es_math_build/
+  fi
+  if [[ "$ENABLE_STATIC" == "TRUE" ]]; then
+    if [ -d "${BUILD_PATH}/static_library_files" ]; then
+      rm -rf ${BUILD_PATH}/static_library_files/
+    fi
   fi
 }
 
@@ -1183,6 +1235,33 @@ build_binary() {
   echo $dotted_line
 }
 
+#build_package() {
+#  echo "--------------- build package start ---------------"
+#  clean_build_out
+#
+##  local all_targets=$(cmake --build . --target help)
+##  echo "local all_targets!"
+#  if [[ "$ENABLE_BINARY" != "TRUE" && "$ENABLE_CUSTOM" != "TRUE" ]]; then
+#    # gen impl python files
+#    if echo "${all_targets}" | grep -wq "ascendc_impl_gen"; then
+#      cmake --build . --target ascendc_impl_gen -- ${VERBOSE} -j $THREAD_NUM
+#      if [ $? -ne 0 ]; then exit 1; fi
+#    fi
+#  fi
+#
+#  if echo "${all_targets}" | grep -wq "build_es_cv"; then
+#    cmake --build . --target build_es_cv -- ${VERBOSE} -j $THREAD_NUM
+#    [ $? -ne 0 ] && echo "[ERROR] target:build_es_cv compile failed!" && exit 1
+#  fi
+#  cmake --build . --target package -- ${VERBOSE} -j $THREAD_NUM
+#      ret=$?
+#      if [ $ret -ne 0 ]; then
+#        echo "[ERROR] target: package failed, ret=$ret"
+#        exit 1
+#      fi
+#  echo "--------------- build package end ---------------"
+#}
+
 build_package() {
   echo "--------------- build package start ---------------"
   clean_build_out
@@ -1196,7 +1275,6 @@ build_package() {
     fi
   fi
 
-  cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
   if echo "${all_targets}" | grep -wq "build_es_cv"; then
     cmake --build . --target build_es_cv -- ${VERBOSE} -j $THREAD_NUM
     [ $? -ne 0 ] && echo "[ERROR] target:build_es_cv compile failed!" && exit 1
@@ -1430,9 +1508,15 @@ package_static() {
 
 main() {
   checkopts "$@"
-  THREAD_NUM=8
+  if [ "$THREAD_NUM" -gt "$CORE_NUMS" ]; then
+    echo "compile thread num:$THREAD_NUM over core num:$CORE_NUMS, adjust to core num"
+    THREAD_NUM=$CORE_NUMS
+  fi
   assemble_cmake_args
   echo "CMAKE_ARGS: ${CMAKE_ARGS}"
+
+  clean_build_binary
+  cmake_init
   if [ "$ENABLE_CREATE_LIB" == "TRUE" ]; then
     build_lib
   fi
@@ -1465,5 +1549,6 @@ main() {
 set -o pipefail
 if [ $# -eq 0 ]; then
   usage
+  exit 0
 fi
-main "$@" | gawk '{print strftime("[%Y-%m-%d %H:%M:%S]"), $0}'
+main "$@" 2>&1 | gawk '{print strftime("[%Y-%m-%d %H:%M:%S]"), $0}'
