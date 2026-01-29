@@ -464,7 +464,7 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
     printf("=====outputWorkSpaceSize=%d\n", outputWorkSpaceSize);
     printf("=====middleRatioSize=%d\n", middleRatioSize);
     printf("=====total=%d\n", middleRatioSize + inputWorkSpaceSize + outputWorkSpaceSize);
-    workspaces[0] = middleRatioSize + inputWorkSpaceSize + outputWorkSpaceSize + WORK_SPACE_SIZE + 1024 * 4;
+    workspaces[0] = middleRatioSize + inputWorkSpaceSize + outputWorkSpaceSize + WORK_SPACE_SIZE + 1024 * 1024;
 
     return true;
 }
