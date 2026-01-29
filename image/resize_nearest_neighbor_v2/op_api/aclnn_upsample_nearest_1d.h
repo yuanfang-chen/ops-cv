@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2025-2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -7,8 +7,8 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#ifndef OP_API_INC_UPSAMPLE_NEAREST_1D_H_
-#define OP_API_INC_UPSAMPLE_NEAREST_1D_H_
+#ifndef OP_API_INC_UNAMPLE_NEAREST_1D_H_
+#define OP_API_INC_UNAMPLE_NEAREST_1D_H_
 
 #include "aclnn/aclnn_base.h"
 #include "aclnn_util.h"
@@ -34,4 +34,4 @@ ACLNN_API aclnnStatus aclnnUpsampleNearest1d(
 }
 #endif
 
-#endif  // OP_API_INC_UPSAMPLE_NEAREST_1D_H_
+#endif  // OP_API_INC_UNAMPLE_NEAREST_1D_H_
