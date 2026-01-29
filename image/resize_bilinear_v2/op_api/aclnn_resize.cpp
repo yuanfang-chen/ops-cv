@@ -27,7 +27,7 @@
 #include "aclnn_kernels/contiguous.h"
 #include "aclnn_kernels/transdata.h"
 #include "aclnn_kernels/transdata.h"
-#include "image/resize_nearest_neighbor_v2/op_host/op_api/resize_nearest_neighbor_v2.h"
+#include "image/resize_nearest_neighbor_v2/op_api/resize_nearest_neighbor_v2.h"
 #include "resize_bilinear_v2.h"
 #include "acl/acl.h"
 

@@ -13,7 +13,7 @@
 #include "level0/squeeze.h"
 #include "level0/unsqueeze.h"
 #include "aclnn_kernels/contiguous.h"
-#include "image/resize_nearest_neighbor_v2/op_host/op_api/resize_nearest_neighbor_v2.h"
+#include "image/resize_nearest_neighbor_v2/op_api/resize_nearest_neighbor_v2.h"
 #include "image/upsample_nearest/op_host/op_api/upsample_nearest_exact2d.h"
 #include "upsample_nearest_3d.h"
 #include "aclnn/aclnn_base.h"

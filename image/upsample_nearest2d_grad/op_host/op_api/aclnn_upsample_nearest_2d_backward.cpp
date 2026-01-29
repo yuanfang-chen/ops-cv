@@ -26,7 +26,7 @@
 #include "opdev/platform.h"
 #include "common/aclnn_check.h"
 
-#include "image/resize_nearest_neighbor_v2_grad/op_host/op_api/resize_nearest_neighbor_v2_grad.h"
+#include "image/resize_nearest_neighbor_v2_grad/op_api/resize_nearest_neighbor_v2_grad.h"
 #include "image/upsample_nearest_exact2d_grad/op_host/op_api/upsample_nearest_exact2d_grad.h"
 #include "aclnn_upsample_nearest_2d_backward.h"
 
