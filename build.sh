@@ -1196,7 +1196,6 @@ build_package() {
     fi
   fi
 
-  cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
   if echo "${all_targets}" | grep -wq "build_es_cv"; then
     cmake --build . --target build_es_cv -- ${VERBOSE} -j $THREAD_NUM
     [ $? -ne 0 ] && echo "[ERROR] target:build_es_cv compile failed!" && exit 1
