@@ -965,7 +965,7 @@ assemble_cmake_args() {
     CMAKE_ARGS="$CMAKE_ARGS -DENABLE_VALGRIND=TRUE"
   fi
   if [[ -n "$BUILD_TYPE" ]]; then
-    CMAKE_ARGS="$CMAKE_ARGS -DCMKAE_BUILD_TYPE=${BUILD_TYPE}"
+    CMAKE_ARGS="$CMAKE_ARGS -DCMAKE_BUILD_TYPE=${BUILD_TYPE}"
   fi
   if [[ "$ENABLE_MSSANITIZER" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DENABLE_MSSANITIZER=TRUE"
@@ -1042,6 +1042,19 @@ assemble_cmake_args() {
   CMAKE_ARGS="$CMAKE_ARGS -DCANN_3RD_LIB_PATH=${CANN_3RD_LIB_PATH}"
 }
 
+cmake_init() {
+  if [[ "$ENABLE_GENOP" == "TRUE" || "$ENABLE_GENOP_AICPU" == "TRUE" ]]; then
+    return
+  fi
+  if [ ! -d "${BUILD_PATH}" ]; then
+    mkdir -p "${BUILD_PATH}"
+  fi
+
+  [ -f "${BUILD_PATH}/CMakeCache.txt" ] && rm -f ${BUILD_PATH}/CMakeCache.txt
+
+  cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
+}
+
 clean_build() {
   if [ -d "${BUILD_PATH}" ]; then
     rm -rf ${BUILD_PATH}/*
@@ -1052,6 +1065,7 @@ clean_build_out() {
   if [ -d "${BUILD_OUT_PATH}" ]; then
     rm -rf ${BUILD_OUT_PATH}/*
   fi
+  echo "clean_build_out success!"
 }
 
 clean_third_party() {
@@ -1183,27 +1197,106 @@ build_binary() {
   echo $dotted_line
 }
 
-build_package() {
-  echo "--------------- build package start ---------------"
-  clean_build_out
+#build_package() {
+#  echo "--------------- build package start ---------------"
+#  clean_build_out
+#
+##  local all_targets=$(cmake --build . --target help)
+##  echo "local all_targets!"
+#  if [[ "$ENABLE_BINARY" != "TRUE" && "$ENABLE_CUSTOM" != "TRUE" ]]; then
+#    # gen impl python files
+#    if echo "${all_targets}" | grep -wq "ascendc_impl_gen"; then
+#      cmake --build . --target ascendc_impl_gen -- ${VERBOSE} -j $THREAD_NUM
+#      if [ $? -ne 0 ]; then exit 1; fi
+#    fi
+#  fi
+#
+#  if echo "${all_targets}" | grep -wq "build_es_cv"; then
+#    cmake --build . --target build_es_cv -- ${VERBOSE} -j $THREAD_NUM
+#    [ $? -ne 0 ] && echo "[ERROR] target:build_es_cv compile failed!" && exit 1
+#  fi
+#  cmake --build . --target package -- ${VERBOSE} -j $THREAD_NUM
+#      ret=$?
+#      if [ $ret -ne 0 ]; then
+#        echo "[ERROR] target: package failed, ret=$ret"
+#        exit 1
+#      fi
+#  echo "--------------- build package end ---------------"
+#}
 
-  local all_targets=$(cmake --build . --target help)
-  if [[ "$ENABLE_BINARY" != "TRUE" && "$ENABLE_CUSTOM" != "TRUE" ]]; then
-    # gen impl python files
-    if echo "${all_targets}" | grep -wq "ascendc_impl_gen"; then
-      cmake --build . --target ascendc_impl_gen -- ${VERBOSE} -j $THREAD_NUM
-      if [ $? -ne 0 ]; then exit 1; fi
+build_package() {
+  echo "=============== build package start ==============="
+
+  echo "[DEBUG] ENTER build_package"
+
+  # -------------------------------
+  # 1. clean build out（可定位）
+  # -------------------------------
+  echo "[DEBUG] before clean_build_out"
+  set +e
+  clean_build_out
+  ret=$?
+  set -e
+  echo "[DEBUG] after clean_build_out, ret=${ret}"
+
+  if [ ${ret} -ne 0 ]; then
+    echo "[ERROR] clean_build_out failed"
+    exit 1
+  fi
+
+  # -------------------------------
+  # 2. 可选：生成 ascendc impl
+  # -------------------------------
+  if [[ "${ENABLE_BINARY}" != "TRUE" && "${ENABLE_CUSTOM}" != "TRUE" ]]; then
+    echo "[INFO] ENABLE_BINARY and ENABLE_CUSTOM are FALSE, try ascendc_impl_gen"
+
+    set +e
+    cmake --build . --target ascendc_impl_gen -- ${VERBOSE} -j ${THREAD_NUM} \
+      2>&1 | tee ascendc_impl_gen.log
+    ret=${PIPESTATUS[0]}
+    set -e
+
+    if [ ${ret} -ne 0 ]; then
+      echo "[ERROR] ascendc_impl_gen failed, see ascendc_impl_gen.log"
+      exit 1
     fi
   fi
 
-  cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
-  if echo "${all_targets}" | grep -wq "build_es_cv"; then
-    cmake --build . --target build_es_cv -- ${VERBOSE} -j $THREAD_NUM
-    [ $? -ne 0 ] && echo "[ERROR] target:build_es_cv compile failed!" && exit 1
+  # -------------------------------
+  # 3. 可选：build_es_cv（直接 build，不探测）
+  # -------------------------------
+  echo "[INFO] try build_es_cv (if exists)"
+
+  set +e
+  cmake --build . --target build_es_cv -- ${VERBOSE} -j ${THREAD_NUM} \
+    2>&1 | tee build_es_cv.log
+  ret=${PIPESTATUS[0]}
+  set -e
+
+  if [ ${ret} -ne 0 ]; then
+    echo "[WARN] build_es_cv failed or not exists, ret=${ret}"
+    echo "[WARN] continue build package"
   fi
-  cmake --build . --target package -- ${VERBOSE} -j $THREAD_NUM
-  echo "--------------- build package end ---------------"
+
+  # -------------------------------
+  # 4. package（核心步骤）
+  # -------------------------------
+  echo "[INFO] start build package"
+
+  set +e
+  cmake --build . --target package -- ${VERBOSE} -j ${THREAD_NUM} \
+    2>&1 | tee package.log
+  ret=${PIPESTATUS[0]}
+  set -e
+
+  if [ ${ret} -ne 0 ]; then
+    echo "[ERROR] package build failed, see package.log"
+    exit 1
+  fi
+
+  echo "=============== build package end ==============="
 }
+
 
 build_ut() {
   echo $dotted_line
@@ -1430,9 +1523,15 @@ package_static() {
 
 main() {
   checkopts "$@"
-  THREAD_NUM=8
+  if [ "$THREAD_NUM" -gt "$CORE_NUMS" ]; then
+    echo "compile thread num:$THREAD_NUM over core num:$CORE_NUMS, adjust to core num"
+    THREAD_NUM=$CORE_NUMS
+  fi
   assemble_cmake_args
   echo "CMAKE_ARGS: ${CMAKE_ARGS}"
+
+
+  cmake_init
   if [ "$ENABLE_CREATE_LIB" == "TRUE" ]; then
     build_lib
   fi
