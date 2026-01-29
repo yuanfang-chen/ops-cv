@@ -95,7 +95,7 @@ aclnnStatus aclnnGridSampler2D(
       <td>输入</td>
       <td>进行插值计算的输入张量，对应公式中描述的`input`。</td>
       <td><ul><li>支持空Tensor。</li><li>支持shape为(N, C, <em style='font-size: 14px'>H</em><em style='font-size: 8px'>in</em>, <em style='font-size: 14px'>W</em><em style='font-size: 8px'>in</em>)。H*W < INT32的最大值。`input`的shape最后两维的维度值不能为0。</li></ul></td>
-      <td>FLOAT32、FLOAT16、DOUBLE</td>
+      <td>FLOAT32、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>4</td>
       <td>√</td>
@@ -105,7 +105,7 @@ aclnnStatus aclnnGridSampler2D(
       <td>输入</td>
       <td>采样的网络，对应公式中描述的`grid`。</td>
       <td><ul><li>支持空Tensor。</li><li>数据类型与入参`input`的数据类型一致。</li><li>支持shape为(N, <em style='font-size: 14px'>H</em><em style='font-size: 8px'>out</em>, <em style='font-size: 14px'>W</em><em style='font-size: 8px'>out</em>, 2)，且N与入参`input`的shape中的N一致。</li></ul></td>
-      <td>FLOAT32、FLOAT16、DOUBLE</td>
+      <td>FLOAT32、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>4</td>
       <td>√</td>
@@ -145,7 +145,7 @@ aclnnStatus aclnnGridSampler2D(
       <td>输出</td>
       <td>插值计算的最终输出结果，对应公式中描述的`output`。</td>
       <td><ul><li>支持空Tensor。</li><li>数据类型与input的数据类型一致。</li><li>支持shape为(N, C, <em style='font-size: 14px'>H</em><em style='font-size: 8px'>out</em>, <em style='font-size: 14px'>W</em><em style='font-size: 8px'>out</em>)，且N、C与input的shape中的N、C一致，<em style='font-size: 14px'>H</em><em style='font-size: 8px'>out</em>、<em style='font-size: 14px'>W</em><em style='font-size: 8px'>out</em>与grid的shape中的<em style='font-size: 14px'>H</em><em style='font-size: 8px'>out</em>、<em style='font-size: 14px'>W</em><em style='font-size: 8px'>out</em>一致。</li></ul></td>
-      <td>FLOAT32、FLOAT16、DOUBLE</td>
+      <td>FLOAT32、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>4</td>
       <td>√</td>
@@ -174,11 +174,14 @@ aclnnStatus aclnnGridSampler2D(
   </table>
 
   - <term>Atlas 训练系列产品</term>：
-  
-    入参`interpolationMode`不支持插值模式2：bicubic（双三次插值）。
+    - 入参`interpolationMode`不支持插值模式2：bicubic（双三次插值）。
+    - 参数`input`、`grid`、`out`的数据类型不支持BFLOAT16。
   - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：
-  
-    入参`interpolationMode`，仅当input数据类型为FLOAT32或者FLOAT16时支持2：bicubic（双三次插值）。
+    - 入参`interpolationMode`，仅当input数据类型为FLOAT32或者FLOAT16时支持2：bicubic（双三次插值）。
+    - 参数`input`、`grid`、`out`的数据类型不支持BFLOAT16。
+  - <term>Ascend 950PR/Ascend 950DT</term>：
+
+    参数`input`、`grid`、`out`的数据类型不支持DOUBLE。
 
 - **返回值：**
 
@@ -391,20 +394,20 @@ int main()
     // 调用aclnnGridSampler2D第一段接口
     ret = aclnnGridSampler2DGetWorkspaceSize(
         input, grid, interpolationMode, paddingMode, alignCorners, out, &workspaceSize, &executor);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnGridSampler2DGetWorkspaceSize failed. ERROR: %d.\n[ERROR msg]%s", ret, aclGetRecentErrMsg()); return ret);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnGridSampler2DGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
     // 根据第一段接口计算出的workspaceSize申请device内存
     void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
-        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d.\n[ERROR msg]%s", ret, aclGetRecentErrMsg()); return ret);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
     }
     // 调用aclnnGridSampler2D第二段接口
     ret = aclnnGridSampler2D(workspaceAddr, workspaceSize, executor, stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnGridSampler2D failed. ERROR: %d.\n[ERROR msg]%s", ret, aclGetRecentErrMsg()); return ret);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnGridSampler2D failed. ERROR: %d\n", ret); return ret);
 
     // 4. （固定写法）同步等待任务执行结束
     ret = aclrtSynchronizeStream(stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d.\n[ERROR msg]%s", ret, aclGetRecentErrMsg()); return ret);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
 
     // 5. 获取输出的值，将device侧内存上的结果复制至host侧，需要根据具体API的接口定义修改
     auto size = GetShapeSize(outShape);
@@ -412,7 +415,7 @@ int main()
     ret = aclrtMemcpy(
         resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr, size * sizeof(resultData[0]),
         ACL_MEMCPY_DEVICE_TO_HOST);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy resultData from device to host failed. ERROR: %d.\n[ERROR msg]%s", ret, aclGetRecentErrMsg());
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy resultData from device to host failed. ERROR: %d\n", ret);
               return ret);
     for (int64_t i = 0; i < size; i++) {
         LOG_PRINT("resultData[%ld] is: %f\n", i, resultData[i]);
