@@ -35,5 +35,5 @@ target_link_libraries(${COMMON_NAME}_obj
 )
 
 if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
-  add_subdirectory(stub)
+    add_subdirectory(stub)
 endif()
