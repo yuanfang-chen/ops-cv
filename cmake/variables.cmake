@@ -33,6 +33,8 @@ add_library(${OPHOST_NAME}_aclnn_exclude_headers INTERFACE)
 # interface, 用于收集ops proto头文件
 add_library(${OP_GRAPH_NAME}_proto_headers INTERFACE)
 
+set(OP_GRAPH_MODULE_NAME ${PKG_NAME}_op_graph_ut)
+
 # global variables
 set(COMPILED_OPS CACHE STRING "Compiled Ops" FORCE)
 set(COMPILED_OP_DIRS CACHE STRING "Compiled Ops Dirs" FORCE)
