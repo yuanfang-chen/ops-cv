@@ -1052,6 +1052,7 @@ clean_build_out() {
   if [ -d "${BUILD_OUT_PATH}" ]; then
     rm -rf ${BUILD_OUT_PATH}/*
   fi
+  echo "clean_build_out success!"
 }
 
 clean_third_party() {
@@ -1188,6 +1189,7 @@ build_package() {
   clean_build_out
 
   local all_targets=$(cmake --build . --target help)
+  echo "local all_targets!"
   if [[ "$ENABLE_BINARY" != "TRUE" && "$ENABLE_CUSTOM" != "TRUE" ]]; then
     # gen impl python files
     if echo "${all_targets}" | grep -wq "ascendc_impl_gen"; then
@@ -1196,7 +1198,6 @@ build_package() {
     fi
   fi
 
-  cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
   if echo "${all_targets}" | grep -wq "build_es_cv"; then
     cmake --build . --target build_es_cv -- ${VERBOSE} -j $THREAD_NUM
     [ $? -ne 0 ] && echo "[ERROR] target:build_es_cv compile failed!" && exit 1
