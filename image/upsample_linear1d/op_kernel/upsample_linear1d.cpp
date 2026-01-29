@@ -29,14 +29,14 @@ extern "C" __global__ __aicore__ void upsample_linear1d(
     }
 
     const UpsampleLinear1dTilingData *__restrict tiling_data = &tilingData;
-    const TCubeTiling *__restrict matmulTilingWTiling = &(tiling_data->matmulTiling_w);
-    const TCubeTiling *__restrict matmulTilingHTiling = &(tiling_data->matmulTiling_h);
+    // const TCubeTiling *__restrict matmulTilingWTiling = &(tiling_data->matmulTiling_w);
+    // const TCubeTiling *__restrict matmulTilingHTiling = &(tiling_data->matmulTiling_h);
 
     if (TILING_KEY_IS(1)) {
         if (tiling_data->dataType == 2) {
             UpsampleLinear1dND<float> op;
-            REGIST_MATMUL_OBJ(
-                &op.pipe, GetSysWorkSpacePtr(), op.matmulW, matmulTilingWTiling, op.matmulH, matmulTilingHTiling);
+            // REGIST_MATMUL_OBJ(
+            //     &op.pipe, GetSysWorkSpacePtr(), op.matmulW, matmulTilingWTiling, op.matmulH, matmulTilingHTiling);
             op.Init(input, output, userWS, &tilingData);
             op.Process();
         }
