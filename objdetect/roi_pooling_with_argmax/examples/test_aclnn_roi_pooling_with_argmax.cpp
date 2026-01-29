@@ -94,8 +94,10 @@ int main() {
     void* roisDeviceAddr = nullptr;
     void* outputYDeviceAddr = nullptr;
     void* outputArgmaxDeviceAddr = nullptr;
+    void* roiActualNumDeviceAddr = nullptr;
     aclTensor* inputX = nullptr;
     aclTensor* rois = nullptr;
+    aclTensor* roiActualNum = nullptr;
     aclTensor* outputY = nullptr;
     aclTensor* outputArgmax = nullptr;
     size_t dtypeSize = sizeof(float);
@@ -103,6 +105,9 @@ int main() {
     std::vector<float> roisHostData = {0.0f, 0.0f, 0.0f, 10.0f, 10.0f, 1.0f, 10.0f, 10.0f, 20.0f, 20.0f};
     std::vector<float> outputYHostData(outputYShapeSize, 0.0f);
     std::vector<int32_t> outputArgmaxHostData(outputArgmaxShapeSize, -1);
+    // roi_actual_num 表示实际有效的 ROI 数量，这里设置为 2（与 roisShape[0] 一致）
+    std::vector<int64_t> roiActualNumShape = {1};
+    std::vector<int32_t> roiActualNumHostData = {2};
 
     INFO_LOG("Set input success");
     // 创建inputX aclTensor
@@ -110,6 +115,9 @@ int main() {
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     // 创建rois aclTensor
     ret = CreateAclTensor(roisHostData, roisShape, &roisDeviceAddr, aclDataType::ACL_FLOAT, &rois);
+    CHECK_RET(ret == ACL_SUCCESS, return ret);
+    // 创建roiActualNum aclTensor
+    ret = CreateAclTensor(roiActualNumHostData, roiActualNumShape, &roiActualNumDeviceAddr, aclDataType::ACL_INT32, &roiActualNum);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     // 创建outputY aclTensor
     ret = CreateAclTensor(outputYHostData, outputYShape, &outputYDeviceAddr, aclDataType::ACL_FLOAT, &outputY);
@@ -126,18 +134,18 @@ int main() {
     int32_t pool_channel = 1;
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
-    // 调用aclnnRoiPoolingWithArgMaxGetWorkspaceSize第一段接口
-    ret = aclnnRoiPoolingWithArgMaxGetWorkspaceSize(inputX, rois, pooled_h, pooled_w, spatial_scale_h, spatial_scale_w, pool_channel, outputY, outputArgmax, &workspaceSize, &executor);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRoiPoolingWithArgMaxGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
+    // 调用aclnnRoiPoolingWithArgmaxGetWorkspaceSize第一段接口
+    ret = aclnnRoiPoolingWithArgmaxGetWorkspaceSize(inputX, rois, roiActualNum, pooled_h, pooled_w, spatial_scale_h, spatial_scale_w, pool_channel, outputY, outputArgmax, &workspaceSize, &executor);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRoiPoolingWithArgmaxGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
     // 根据第一段接口计算出的workspaceSize申请device内存
     void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret;);
     }
-    // 调用aclnnRoiPoolingWithArgMax第二段接口
-    ret = aclnnRoiPoolingWithArgMax(workspaceAddr, workspaceSize, executor, stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRoiPoolingWithArgMax failed. ERROR: %d\n", ret); return ret);
+    // 调用aclnnRoiPoolingWithArgmax第二段接口
+    ret = aclnnRoiPoolingWithArgmax(workspaceAddr, workspaceSize, executor, stream);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRoiPoolingWithArgmax failed. ERROR: %d\n", ret); return ret);
     // 4. 固定写法，同步等待任务执行结束
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
@@ -154,12 +162,14 @@ int main() {
     // 6. 释放aclTensor，需要根据具体API的接口定义修改
     aclDestroyTensor(inputX);
     aclDestroyTensor(rois);
+    aclDestroyTensor(roiActualNum);
     aclDestroyTensor(outputY);
     aclDestroyTensor(outputArgmax);
     
     // 7.释放device资源
     aclrtFree(inputXDeviceAddr);
     aclrtFree(roisDeviceAddr);
+    aclrtFree(roiActualNumDeviceAddr);
     aclrtFree(outputYDeviceAddr);
     aclrtFree(outputArgmaxDeviceAddr);
     if (workspaceSize > 0){
