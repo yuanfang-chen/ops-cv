@@ -965,7 +965,7 @@ assemble_cmake_args() {
     CMAKE_ARGS="$CMAKE_ARGS -DENABLE_VALGRIND=TRUE"
   fi
   if [[ -n "$BUILD_TYPE" ]]; then
-    CMAKE_ARGS="$CMAKE_ARGS -DCMKAE_BUILD_TYPE=${BUILD_TYPE}"
+    CMAKE_ARGS="$CMAKE_ARGS -DCMAKE_BUILD_TYPE=${BUILD_TYPE}"
   fi
   if [[ "$ENABLE_MSSANITIZER" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DENABLE_MSSANITIZER=TRUE"
@@ -1042,6 +1042,19 @@ assemble_cmake_args() {
   CMAKE_ARGS="$CMAKE_ARGS -DCANN_3RD_LIB_PATH=${CANN_3RD_LIB_PATH}"
 }
 
+cmake_init() {
+  if [[ "$ENABLE_GENOP" == "TRUE" || "$ENABLE_GENOP_AICPU" == "TRUE" ]]; then
+    return
+  fi
+  if [ ! -d "${BUILD_PATH}" ]; then
+    mkdir -p "${BUILD_PATH}"
+  fi
+
+  [ -f "${BUILD_PATH}/CMakeCache.txt" ] && rm -f ${BUILD_PATH}/CMakeCache.txt
+
+  cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
+}
+
 clean_build() {
   if [ -d "${BUILD_PATH}" ]; then
     rm -rf ${BUILD_PATH}/*
@@ -1052,6 +1065,7 @@ clean_build_out() {
   if [ -d "${BUILD_OUT_PATH}" ]; then
     rm -rf ${BUILD_OUT_PATH}/*
   fi
+  echo "clean_build_out success!"
 }
 
 clean_third_party() {
@@ -1059,6 +1073,29 @@ clean_third_party() {
   if [ -d "${THIRD_PARTY_PATH}" ]; then
     rm -rf ${THIRD_PARTY_PATH}/abseil-cpp
     rm -rf ${THIRD_PARTY_PATH}/ascend_protobuf
+  fi
+}
+
+clean_build_binary() {
+  if [ -d "${BUILD_PATH}/tbe" ]; then
+    rm -rf ${BUILD_PATH}/tbe/
+  fi
+  if [ -d "${BUILD_PATH}/autogen" ]; then
+    rm -rf ${BUILD_PATH}/autogen/
+  fi
+  if [ -d "${BUILD_PATH}/binary" ]; then
+    rm -rf ${BUILD_PATH}/binary/
+  fi
+  if [ -d "${BUILD_PATH}/es_packages" ]; then
+    rm -rf ${BUILD_PATH}/es_packages/
+  fi
+  if [ -d "${BUILD_PATH}/es_math_build" ]; then
+    rm -rf ${BUILD_PATH}/es_math_build/
+  fi
+  if [[ "$ENABLE_STATIC" == "TRUE" ]]; then
+    if [ -d "${BUILD_PATH}/static_library_files" ]; then
+      rm -rf ${BUILD_PATH}/static_library_files/
+    fi
   fi
 }
 
@@ -1183,6 +1220,33 @@ build_binary() {
   echo $dotted_line
 }
 
+#build_package() {
+#  echo "--------------- build package start ---------------"
+#  clean_build_out
+#
+##  local all_targets=$(cmake --build . --target help)
+##  echo "local all_targets!"
+#  if [[ "$ENABLE_BINARY" != "TRUE" && "$ENABLE_CUSTOM" != "TRUE" ]]; then
+#    # gen impl python files
+#    if echo "${all_targets}" | grep -wq "ascendc_impl_gen"; then
+#      cmake --build . --target ascendc_impl_gen -- ${VERBOSE} -j $THREAD_NUM
+#      if [ $? -ne 0 ]; then exit 1; fi
+#    fi
+#  fi
+#
+#  if echo "${all_targets}" | grep -wq "build_es_cv"; then
+#    cmake --build . --target build_es_cv -- ${VERBOSE} -j $THREAD_NUM
+#    [ $? -ne 0 ] && echo "[ERROR] target:build_es_cv compile failed!" && exit 1
+#  fi
+#  cmake --build . --target package -- ${VERBOSE} -j $THREAD_NUM
+#      ret=$?
+#      if [ $ret -ne 0 ]; then
+#        echo "[ERROR] target: package failed, ret=$ret"
+#        exit 1
+#      fi
+#  echo "--------------- build package end ---------------"
+#}
+
 build_package() {
   echo "--------------- build package start ---------------"
   clean_build_out
@@ -1196,7 +1260,6 @@ build_package() {
     fi
   fi
 
-  cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
   if echo "${all_targets}" | grep -wq "build_es_cv"; then
     cmake --build . --target build_es_cv -- ${VERBOSE} -j $THREAD_NUM
     [ $? -ne 0 ] && echo "[ERROR] target:build_es_cv compile failed!" && exit 1
@@ -1430,9 +1493,15 @@ package_static() {
 
 main() {
   checkopts "$@"
-  THREAD_NUM=8
+  if [ "$THREAD_NUM" -gt "$CORE_NUMS" ]; then
+    echo "compile thread num:$THREAD_NUM over core num:$CORE_NUMS, adjust to core num"
+    THREAD_NUM=$CORE_NUMS
+  fi
   assemble_cmake_args
   echo "CMAKE_ARGS: ${CMAKE_ARGS}"
+
+  clean_build_binary
+  cmake_init
   if [ "$ENABLE_CREATE_LIB" == "TRUE" ]; then
     build_lib
   fi
@@ -1465,5 +1534,6 @@ main() {
 set -o pipefail
 if [ $# -eq 0 ]; then
   usage
+  exit 0
 fi
-main "$@" | gawk '{print strftime("[%Y-%m-%d %H:%M:%S]"), $0}'
+main "$@" 2>&1 | gawk '{print strftime("[%Y-%m-%d %H:%M:%S]"), $0}'
