@@ -28,7 +28,7 @@ uint64_t AippTiling::GetTilingKey() const
         tilingKey = FORMAT_RGB_SWITCH_OPEN_UINT32;
     }
     if (tilingKey == 0) {
-        OP_LOGE(context_->GetNodeName(), "tilingKesy is:0, please check aipp.cfg's inputformat and csc_switch");
+        OP_LOGE(context_->GetNodeName(), "tilingKey is:0, please check aipp.cfg's inputformat and csc_switch");
     }
     return tilingKey;
 }
@@ -281,49 +281,40 @@ bool AippTiling::CheckMatrixValid(const string& name)
     }
     if (name == AIPP_CFG_MATRIX_R0C0) {
         OP_CHECK_IF(stoi(aippCfg.at(AIPP_CFG_MATRIX_R0C0)) < MIN_MATRIX_BOUND ||
-                        stoi(aippCfg.at(AIPP_CFG_MATRIX_R0C0)) > MAX_MATRIX_BOUND,
-                    OP_LOGE(context_->GetNodeName(), "Params of cscMatrix00 should bewteen [-32677,32676]."),
-                    return false);
+            stoi(aippCfg.at(AIPP_CFG_MATRIX_R0C0)) > MAX_MATRIX_BOUND,
+            OP_LOGE(context_->GetNodeName(), "Params of cscMatrix00 should between [-32677,32676]."), return false);
     } else if (name == AIPP_CFG_MATRIX_R0C1) {
         OP_CHECK_IF(stoi(aippCfg.at(AIPP_CFG_MATRIX_R0C1)) < MIN_MATRIX_BOUND ||
-                        stoi(aippCfg.at(AIPP_CFG_MATRIX_R0C1)) > MAX_MATRIX_BOUND,
-                    OP_LOGE(context_->GetNodeName(), "Params of cscMatrix01 should bewteen [-32677,32676]."),
-                    return false);
+            stoi(aippCfg.at(AIPP_CFG_MATRIX_R0C1)) > MAX_MATRIX_BOUND,
+            OP_LOGE(context_->GetNodeName(), "Params of cscMatrix01 should between [-32677,32676]."), return false);
     } else if (name == AIPP_CFG_MATRIX_R0C2) {
         OP_CHECK_IF(stoi(aippCfg.at(AIPP_CFG_MATRIX_R0C2)) < MIN_MATRIX_BOUND ||
-                        stoi(aippCfg.at(AIPP_CFG_MATRIX_R0C2)) > MAX_MATRIX_BOUND,
-                    OP_LOGE(context_->GetNodeName(), "Params of cscMatrix02 should bewteen [-32677,32676]."),
-                    return false);
+            stoi(aippCfg.at(AIPP_CFG_MATRIX_R0C2)) > MAX_MATRIX_BOUND,
+            OP_LOGE(context_->GetNodeName(), "Params of cscMatrix02 should between [-32677,32676]."), return false);
     } else if (name == AIPP_CFG_MATRIX_R1C0) {
         OP_CHECK_IF(stoi(aippCfg.at(AIPP_CFG_MATRIX_R1C0)) < MIN_MATRIX_BOUND ||
-                        stoi(aippCfg.at(AIPP_CFG_MATRIX_R1C0)) > MAX_MATRIX_BOUND,
-                    OP_LOGE(context_->GetNodeName(), "Params of cscMatrix10 should bewteen [-32677,32676]."),
-                    return false);
+            stoi(aippCfg.at(AIPP_CFG_MATRIX_R1C0)) > MAX_MATRIX_BOUND,
+            OP_LOGE(context_->GetNodeName(), "Params of cscMatrix10 should between [-32677,32676]."), return false);
     } else if (name == AIPP_CFG_MATRIX_R1C1) {
         OP_CHECK_IF(stoi(aippCfg.at(AIPP_CFG_MATRIX_R1C1)) < MIN_MATRIX_BOUND ||
-                        stoi(aippCfg.at(AIPP_CFG_MATRIX_R1C1)) > MAX_MATRIX_BOUND,
-                    OP_LOGE(context_->GetNodeName(), "Params of cscMatrix11 should bewteen [-32677,32676]."),
-                    return false);
+            stoi(aippCfg.at(AIPP_CFG_MATRIX_R1C1)) > MAX_MATRIX_BOUND,
+            OP_LOGE(context_->GetNodeName(), "Params of cscMatrix11 should between [-32677,32676]."), return false);
     } else if (name == AIPP_CFG_MATRIX_R1C2) {
         OP_CHECK_IF(stoi(aippCfg.at(AIPP_CFG_MATRIX_R1C2)) < MIN_MATRIX_BOUND ||
-                        stoi(aippCfg.at(AIPP_CFG_MATRIX_R1C2)) > MAX_MATRIX_BOUND,
-                    OP_LOGE(context_->GetNodeName(), "Params of cscMatrix12 should bewteen [-32677,32676]."),
-                    return false);
+            stoi(aippCfg.at(AIPP_CFG_MATRIX_R1C2)) > MAX_MATRIX_BOUND,
+            OP_LOGE(context_->GetNodeName(), "Params of cscMatrix12 should between [-32677,32676]."), return false);
     } else if (name == AIPP_CFG_MATRIX_R2C0) {
         OP_CHECK_IF(stoi(aippCfg.at(AIPP_CFG_MATRIX_R2C0)) < MIN_MATRIX_BOUND ||
-                        stoi(aippCfg.at(AIPP_CFG_MATRIX_R2C0)) > MAX_MATRIX_BOUND,
-                    OP_LOGE(context_->GetNodeName(), "Params of cscMatrix20 should bewteen [-32677,32676]."),
-                    return false);
+            stoi(aippCfg.at(AIPP_CFG_MATRIX_R2C0)) > MAX_MATRIX_BOUND,
+            OP_LOGE(context_->GetNodeName(), "Params of cscMatrix20 should between [-32677,32676]."), return false);
     } else if (name == AIPP_CFG_MATRIX_R2C1) {
         OP_CHECK_IF(stoi(aippCfg.at(AIPP_CFG_MATRIX_R2C1)) < MIN_MATRIX_BOUND ||
-                        stoi(aippCfg.at(AIPP_CFG_MATRIX_R2C1)) > MAX_MATRIX_BOUND,
-                    OP_LOGE(context_->GetNodeName(), "Params of cscMatrix21 should bewteen [-32677,32676]."),
-                    return false);
+            stoi(aippCfg.at(AIPP_CFG_MATRIX_R2C1)) > MAX_MATRIX_BOUND,
+            OP_LOGE(context_->GetNodeName(), "Params of cscMatrix21 should between [-32677,32676]."), return false);
     } else if (name == AIPP_CFG_MATRIX_R2C2) {
         OP_CHECK_IF(stoi(aippCfg.at(AIPP_CFG_MATRIX_R2C2)) < MIN_MATRIX_BOUND ||
-                        stoi(aippCfg.at(AIPP_CFG_MATRIX_R2C2)) > MAX_MATRIX_BOUND,
-                    OP_LOGE(context_->GetNodeName(), "Params of cscMatrix22 should bewteen [-32677,32676]."),
-                    return false);
+            stoi(aippCfg.at(AIPP_CFG_MATRIX_R2C2)) > MAX_MATRIX_BOUND,
+            OP_LOGE(context_->GetNodeName(), "Params of cscMatrix22 should between [-32677,32676]."), return false);
     }
     return true;
 }
@@ -336,27 +327,27 @@ bool AippTiling::CheckBaisValid(const string& name)
     if (name == AIPP_CFG_INPUT_BIAS_0) {
         OP_CHECK_IF(
             stoi(aippCfg.at(AIPP_CFG_INPUT_BIAS_0)) < 0 || stoi(aippCfg.at(AIPP_CFG_INPUT_BIAS_0)) > MAX_RGB_BOUND,
-            OP_LOGE(context_->GetNodeName(), "Params of inias0 should bewteen [0,255]."), return false);
+            OP_LOGE(context_->GetNodeName(), "Params of inBias0 should between [0,255]."), return false);
     } else if (name == AIPP_CFG_INPUT_BIAS_1) {
         OP_CHECK_IF(
             stoi(aippCfg.at(AIPP_CFG_INPUT_BIAS_1)) < 0 || stoi(aippCfg.at(AIPP_CFG_INPUT_BIAS_1)) > MAX_RGB_BOUND,
-            OP_LOGE(context_->GetNodeName(), "Params of inias1 should bewteen [0,255]."), return false);
+            OP_LOGE(context_->GetNodeName(), "Params of inBias1 should between [0,255]."), return false);
     } else if (name == AIPP_CFG_INPUT_BIAS_2) {
         OP_CHECK_IF(
             stoi(aippCfg.at(AIPP_CFG_INPUT_BIAS_2)) < 0 || stoi(aippCfg.at(AIPP_CFG_INPUT_BIAS_2)) > MAX_RGB_BOUND,
-            OP_LOGE(context_->GetNodeName(), "Params of inias2 should bewteen [0,255]."), return false);
+            OP_LOGE(context_->GetNodeName(), "Params of inBias2 should between [0,255]."), return false);
     } else if (name == AIPP_CFG_OUTPUT_BIAS_0) {
         OP_CHECK_IF(
             stoi(aippCfg.at(AIPP_CFG_OUTPUT_BIAS_0)) < 0 || stoi(aippCfg.at(AIPP_CFG_OUTPUT_BIAS_0)) > MAX_RGB_BOUND,
-            OP_LOGE(context_->GetNodeName(), "Params of outBias0 should bewteen [0,255]."), return false);
+            OP_LOGE(context_->GetNodeName(), "Params of outBias0 should between [0,255]."), return false);
     } else if (name == AIPP_CFG_OUTPUT_BIAS_1) {
         OP_CHECK_IF(
             stoi(aippCfg.at(AIPP_CFG_OUTPUT_BIAS_1)) < 0 || stoi(aippCfg.at(AIPP_CFG_OUTPUT_BIAS_1)) > MAX_RGB_BOUND,
-            OP_LOGE(context_->GetNodeName(), "Params of outBias1 should bewteen [0,255]."), return false);
+            OP_LOGE(context_->GetNodeName(), "Params of outBias1 should between [0,255]."), return false);
     } else if (name == AIPP_CFG_OUTPUT_BIAS_2) {
         OP_CHECK_IF(
             stoi(aippCfg.at(AIPP_CFG_OUTPUT_BIAS_2)) < 0 || stoi(aippCfg.at(AIPP_CFG_OUTPUT_BIAS_2)) > MAX_RGB_BOUND,
-            OP_LOGE(context_->GetNodeName(), "Params of outBias2 should bewteen [0,255]."), return false);
+            OP_LOGE(context_->GetNodeName(), "Params of outBias2 should between [0,255]."), return false);
     }
     return true;
 }
@@ -369,19 +360,19 @@ bool AippTiling::CheckMeanChnValid(const string& name)
     if (name == AIPP_MEAN_CHN_0) {
         OP_CHECK_IF(
             stoi(aippCfg.at(AIPP_MEAN_CHN_0)) < 0 || stoi(aippCfg.at(AIPP_MEAN_CHN_0)) > MAX_RGB_BOUND,
-            OP_LOGE(context_->GetNodeName(), "Params of dtcPixelMeanChn0 should bewteen [0,255]."), return false);
+            OP_LOGE(context_->GetNodeName(), "Params of dtcPixelMeanChn0 should between [0,255]."), return false);
     } else if (name == AIPP_MEAN_CHN_1) {
         OP_CHECK_IF(
             stoi(aippCfg.at(AIPP_MEAN_CHN_1)) < 0 || stoi(aippCfg.at(AIPP_MEAN_CHN_1)) > MAX_RGB_BOUND,
-            OP_LOGE(context_->GetNodeName(), "Params of dtcPixelMeanChn1 should bewteen [0,255]."), return false);
+            OP_LOGE(context_->GetNodeName(), "Params of dtcPixelMeanChn1 should between [0,255]."), return false);
     } else if (name == AIPP_MEAN_CHN_2) {
         OP_CHECK_IF(
             stoi(aippCfg.at(AIPP_MEAN_CHN_2)) < 0 || stoi(aippCfg.at(AIPP_MEAN_CHN_2)) > MAX_RGB_BOUND,
-            OP_LOGE(context_->GetNodeName(), "Params of dtcPixelMeanChn2 should bewteen [0,255]."), return false);
+            OP_LOGE(context_->GetNodeName(), "Params of dtcPixelMeanChn2 should between [0,255]."), return false);
     } else if (name == AIPP_MEAN_CHN_3) {
         OP_CHECK_IF(
             stoi(aippCfg.at(AIPP_MEAN_CHN_3)) < 0 || stoi(aippCfg.at(AIPP_MEAN_CHN_3)) > MAX_RGB_BOUND,
-            OP_LOGE(context_->GetNodeName(), "Params of dtcPixelMeanChn3 should bewteen [0,255]."), return false);
+            OP_LOGE(context_->GetNodeName(), "Params of dtcPixelMeanChn3 should between [0,255]."), return false);
     }
     return true;
 }
@@ -394,19 +385,19 @@ bool AippTiling::CheckMinChnValid(const string& name)
     if (name == AIPP_MIN_CHN_0) {
         OP_CHECK_IF(
             stoi(aippCfg.at(AIPP_MIN_CHN_0)) < MIN_CHN_BOUND || stoi(aippCfg.at(AIPP_MIN_CHN_0)) > MAX_CHN_BOUND,
-            OP_LOGE(context_->GetNodeName(), "Params of dtcPixelMinChn0 should bewteen [-65504,65504]."), return false);
+            OP_LOGE(context_->GetNodeName(), "Params of dtcPixelMinChn0 should between [-65504,65504]."), return false);
     } else if (name == AIPP_MIN_CHN_1) {
         OP_CHECK_IF(
             stoi(aippCfg.at(AIPP_MIN_CHN_1)) < MIN_CHN_BOUND || stoi(aippCfg.at(AIPP_MIN_CHN_1)) > MAX_CHN_BOUND,
-            OP_LOGE(context_->GetNodeName(), "Params of dtcPixelMinChn1 should bewteen [-65504,65504]."), return false);
+            OP_LOGE(context_->GetNodeName(), "Params of dtcPixelMinChn1 should between [-65504,65504]."), return false);
     } else if (name == AIPP_MIN_CHN_2) {
         OP_CHECK_IF(
             stoi(aippCfg.at(AIPP_MIN_CHN_2)) < MIN_CHN_BOUND || stoi(aippCfg.at(AIPP_MIN_CHN_2)) > MAX_CHN_BOUND,
-            OP_LOGE(context_->GetNodeName(), "Params of dtcPixelMinChn2 should bewteen [-65504,65504]."), return false);
+            OP_LOGE(context_->GetNodeName(), "Params of dtcPixelMinChn2 should between [-65504,65504]."), return false);
     } else if (name == AIPP_MIN_CHN_3) {
         OP_CHECK_IF(
             stoi(aippCfg.at(AIPP_MIN_CHN_3)) < MIN_CHN_BOUND || stoi(aippCfg.at(AIPP_MIN_CHN_3)) > MAX_CHN_BOUND,
-            OP_LOGE(context_->GetNodeName(), "Params of dtcPixelMinChn3 should bewteen [-65504,65504]."), return false);
+            OP_LOGE(context_->GetNodeName(), "Params of dtcPixelMinChn3 should between [-65504,65504]."), return false);
     }
     return true;
 }
@@ -420,25 +411,25 @@ bool AippTiling::CheckReciValid(const string& name)
         OP_CHECK_IF(
             stoi(aippCfg.at(AIPP_VAR_RECI_CHN_0)) < MIN_CHN_BOUND ||
                 stoi(aippCfg.at(AIPP_VAR_RECI_CHN_0)) > MAX_CHN_BOUND,
-            OP_LOGE(context_->GetNodeName(), "Params of dtcPixelReciChn0 should bewteen [-65504,65504]."),
+            OP_LOGE(context_->GetNodeName(), "Params of dtcPixelReciChn0 should between [-65504,65504]."),
             return false);
     } else if (name == AIPP_VAR_RECI_CHN_1) {
         OP_CHECK_IF(
             stoi(aippCfg.at(AIPP_VAR_RECI_CHN_1)) < MIN_CHN_BOUND ||
                 stoi(aippCfg.at(AIPP_VAR_RECI_CHN_1)) > MAX_CHN_BOUND,
-            OP_LOGE(context_->GetNodeName(), "Params of dtcPixelReciChn1 should bewteen [-65504,65504]."),
+            OP_LOGE(context_->GetNodeName(), "Params of dtcPixelReciChn1 should between [-65504,65504]."),
             return false);
     } else if (name == AIPP_VAR_RECI_CHN_2) {
         OP_CHECK_IF(
             stoi(aippCfg.at(AIPP_VAR_RECI_CHN_2)) < MIN_CHN_BOUND ||
                 stoi(aippCfg.at(AIPP_VAR_RECI_CHN_2)) > MAX_CHN_BOUND,
-            OP_LOGE(context_->GetNodeName(), "Params of dtcPixelReciChn2 should bewteen [-65504,65504]."),
+            OP_LOGE(context_->GetNodeName(), "Params of dtcPixelReciChn2 should between [-65504,65504]."),
             return false);
     } else if (name == AIPP_VAR_RECI_CHN_3) {
         OP_CHECK_IF(
             stoi(aippCfg.at(AIPP_VAR_RECI_CHN_3)) < MIN_CHN_BOUND ||
                 stoi(aippCfg.at(AIPP_VAR_RECI_CHN_3)) > MAX_CHN_BOUND,
-            OP_LOGE(context_->GetNodeName(), "Params of dtcPixelReciChn3 should bewteen [-65504,65504]."),
+            OP_LOGE(context_->GetNodeName(), "Params of dtcPixelReciChn3 should between [-65504,65504]."),
             return false);
     }
     return true;
