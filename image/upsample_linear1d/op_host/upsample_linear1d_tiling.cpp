@@ -374,11 +374,11 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
     uint64_t loopTimes = 1;
     // 搬入搬出尾块大小
     uint64_t loopTail = 0;
-    printf("1=====mPerTime=%d\n", mPerTime);
+    // printf("1=====mPerTime=%d\n", mPerTime);
     // 32字节对齐
     
     mPerTime = mPerTime / blockSizeNum * blockSizeNum;
-    printf("2=====mPerTime align low 32=%d\n", mPerTime);
+    // printf("2=====mPerTime align low 32=%d\n", mPerTime);
     uint64_t tailAvergingRowsW = tilingData.get_tailAvergingRowsW();
     
     if (mPerTime >= tailAvergingRowsW) {
@@ -391,14 +391,14 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
    
     // 单独搬入搬出申请workSpace和ub大小，
     uint64_t mPerTimeUpAlign = (mPerTime + blockSizeNum - 1) / blockSizeNum * blockSizeNum;
-    printf("=====mPerTimeUpAlign=%d\n", mPerTimeUpAlign);
+    // printf("=====mPerTimeUpAlign=%d\n", mPerTimeUpAlign);
     
     uint64_t inputNum = mPerTimeUpAlign * singleCoreKAlign;
     uint64_t outputNum = mPerTimeUpAlign * slide_size;
-    printf("=====singleCoreK=%d\n", singleCoreK);
-    printf("=====slide_size=%d\n", slide_size);
-    printf("=====inputNum=%d\n", inputNum);
-    printf("=====outputNum=%d\n", outputNum);
+    // printf("=====singleCoreK=%d\n", singleCoreK);
+    // printf("=====slide_size=%d\n", slide_size);
+    // printf("=====inputNum=%d\n", inputNum);
+    // printf("=====outputNum=%d\n", outputNum);
     uint64_t inputUbSize = inputNum * 4;
     uint64_t outputUbSize = outputNum * 4;
     uint64_t sizeCastPerTime = (inputUbSize + outputUbSize) * needCoreNum;
@@ -406,7 +406,7 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
     // workSpace块的大小
     uint64_t matmulBlockPerTime = (workspaceEnablePerCore - radioMatrixWorkspaceSize) / (4 * (singleCoreKAlign + slide_size));
     matmulBlockPerTime = matmulBlockPerTime / blockSizeNum * blockSizeNum;
-    printf("=====matmulBlockPerTime=%d\n", matmulBlockPerTime);
+    // printf("=====matmulBlockPerTime=%d\n", matmulBlockPerTime);
 
     // matmul循环次数
     uint64_t matmulLoopTimes = 1;
@@ -420,8 +420,8 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
         matmulLoopTimes = tailAvergingRowsW / matmulBlockPerTime;
         matmulBlockTail = tailAvergingRowsW - matmulLoopTimes * matmulBlockPerTime;
     }
-    printf("=====matmulLoopTimes=%d\n", matmulLoopTimes);
-    printf("=====matmulBlockTail=%d\n", matmulBlockTail);
+    // printf("=====matmulLoopTimes=%d\n", matmulLoopTimes);
+    // printf("=====matmulBlockTail=%d\n", matmulBlockTail);
     if (matmulBlockPerTime > mPerTime) {
         loopTimes = matmulBlockPerTime / mPerTime;
         loopTail = matmulBlockPerTime - loopTimes * mPerTime;
@@ -430,8 +430,8 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
         loopTimes = 1;
         loopTail = 0;
     }
-    printf("=====loopTimes=%d\n", loopTimes);
-    printf("=====loopTail=%d\n", loopTail);
+    // printf("=====loopTimes=%d\n", loopTimes);
+    // printf("=====loopTail=%d\n", loopTail);
     // 尾块搬入搬出循环次数
     uint64_t loopTailTimes = 1;
     // 搬入搬出尾块大小
@@ -443,8 +443,8 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
         loopTailTimes = 1;
         loopTailTail = 0;
     }
-    printf("=====loopTailTimes=%d\n", loopTailTimes);
-    printf("=====loopTailTail=%d\n", loopTailTail);
+    // printf("=====loopTailTimes=%d\n", loopTailTimes);
+    // printf("=====loopTailTail=%d\n", loopTailTail);
     tilingData.set_inputUbSize(inputUbSize);
     tilingData.set_outputUbSize(outputUbSize);
     tilingData.set_inputNum(inputNum);
@@ -462,10 +462,10 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
     uint64_t inputWorkSpaceSize = matmulBlockPerTime * singleCoreKAlign * 4 * needCoreNum;
     uint64_t outputWorkSpaceSize = matmulBlockPerTime * slide_size * 4 * needCoreNum;
     uint64_t middleRatioSize = radioMatrixWorkspaceSize * needCoreNum;
-    printf("=====inputWorkSpaceSize=%d\n", inputWorkSpaceSize);
-    printf("=====outputWorkSpaceSize=%d\n", outputWorkSpaceSize);
-    printf("=====middleRatioSize=%d\n", middleRatioSize);
-    printf("=====total=%d\n", middleRatioSize + inputWorkSpaceSize + outputWorkSpaceSize);
+    // printf("=====inputWorkSpaceSize=%d\n", inputWorkSpaceSize);
+    // printf("=====outputWorkSpaceSize=%d\n", outputWorkSpaceSize);
+    // printf("=====middleRatioSize=%d\n", middleRatioSize);
+    // printf("=====total=%d\n", middleRatioSize + inputWorkSpaceSize + outputWorkSpaceSize);
     workspaces[0] = middleRatioSize + inputWorkSpaceSize + outputWorkSpaceSize + WORK_SPACE_SIZE + 1024 * 1024;
 
     return true;
