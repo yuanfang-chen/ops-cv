@@ -24,6 +24,7 @@ constexpr uint32_t MAX_TGHREAD_NUM = 256;
 constexpr uint8_t RGB_CHANNEL_NUM = 3;
 constexpr uint8_t YUV_CHANNEL_NUM = 3;
 constexpr uint8_t DIGIT_EIGHT = 8;
+constexpr uint8_t DIGIT_ONE = 1;
 constexpr uint8_t DIGIT_TWO = 2;
 constexpr uint8_t NCHW_FORMAT_INDEX = 1;
 constexpr uint8_t NHWC_FORMAT_INDEX = 2;
@@ -71,4 +72,4 @@ __aicore__ inline void AippBase<T, DataType>::BaseInit(GM_ADDR x, GM_ADDR y, con
 
 }  // namespace Aipp
 
-#endif  // AIPP_BASE_H
+#endif  // AIPP_OP_KERNEL_ARCH35_BASE_H
