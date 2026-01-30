@@ -254,7 +254,7 @@ aclnnStatus aclnnIm2colBackwardGetWorkspaceSize(const aclTensor *gradOutput, con
     CHECK_RET(gradOutputContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     const aclTensor* outCompute = nullptr;
-    if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+    if (IsRegBase()) {
         outCompute =
             l0op::Col2im(gradOutputContiguous, inputSize, kernelSize, dilation, padding, stride, uniqueExecutor.get());
         CHECK_RET(outCompute != nullptr, ACLNN_ERR_INNER_NULLPTR);
