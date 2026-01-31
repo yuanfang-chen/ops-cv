@@ -24,7 +24,7 @@
 #define NMS_WITH_MASK_REGBASE_BASE_H_
 
 #include "kernel_operator.h"
-#include "../inc/kernel_utils.h"
+#include "kernel_utils.h"
 #include <cmath>
 
 using namespace AscendC;
