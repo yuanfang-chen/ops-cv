@@ -24,7 +24,7 @@
 #define NMS_WITH_MASK_REGBASE_BASE_H_
 
 #include "kernel_operator.h"
-#include "../inc/kernel_utils.h"
+#include "kernel_utils.h"
 #include <cmath>
 
 using namespace AscendC;
@@ -88,10 +88,10 @@ private:
     __aicore__ inline void ComputeMask(int64_t refGroupIdx, int64_t dstGroupIdx, int32_t refCount, int32_t dstCount);
     __aicore__ inline void ComputeRefArea(__ubuf__ T* refLocalAddr, __ubuf__ float* refAreaAddr, int32_t refCount);
     __aicore__ inline void CalcIntersection(
-        MicroAPI::MaskReg& pregIou, MicroAPI::RegTensor<float> sumArea, MicroAPI::RegTensor<float> vregZeros, 
-        MicroAPI::RegTensor<float> refX1, MicroAPI::RegTensor<float> refY1, MicroAPI::RegTensor<float> refX2,
-        MicroAPI::RegTensor<float> refY2, MicroAPI::RegTensor<float> dstX1, MicroAPI::RegTensor<float> dstY1,
-        MicroAPI::RegTensor<float> dstX2, MicroAPI::RegTensor<float> dstY2, MicroAPI::MaskReg preg);
+        MicroAPI::MaskReg& pregIou, MicroAPI::RegTensor<float> &sumArea, MicroAPI::RegTensor<float> &vregZeros, 
+        MicroAPI::RegTensor<float> &refX1, MicroAPI::RegTensor<float> &refY1, MicroAPI::RegTensor<float> &refX2,
+        MicroAPI::RegTensor<float> &refY2, MicroAPI::RegTensor<float> &dstX1, MicroAPI::RegTensor<float> &dstY1,
+        MicroAPI::RegTensor<float> &dstX2, MicroAPI::RegTensor<float> &dstY2, MicroAPI::MaskReg &preg);
     template<bool dstIsOddBlock>
     __aicore__ inline void ComputeMaskVf(
         __ubuf__ T* refLocalAddr, __ubuf__ T* dstLocalAddr, __ubuf__ float* refAreaAddr,
@@ -120,6 +120,8 @@ private:
         headCoreNum_ = tilingData.headCoreNum;
         blockPerHead_ = tilingData.blockPerHead;
         iouThreshold_ = tilingData.iouThreshold;
+        iouThreshold_ *= 10;
+        iouThresholdPlusOne_ = iouThreshold_ + static_cast<float>(10.0);
         tailGroupSize_ = boxesNum_ - (groupNum_ - 1) * groupSize_;
         magicNum_ = iouThreshold_ / (1.0f + iouThreshold_);
         bytesPerBlock_ = groupSize_ * groupSize_ / BIT_PER_BYTE;
@@ -170,6 +172,7 @@ private:
     int64_t headCoreNum_ = 0;
     int64_t blockPerHead_ = 0;
     float iouThreshold_ = 0.0f;
+    float iouThresholdPlusOne_ = 0.0f;
     float magicNum_ = 1.0f;
     int64_t curCoreProcessNum_ = 0;
     int64_t blockStart_ = 0;
@@ -620,10 +623,10 @@ __aicore__ inline void NMSWithMaskRegbase<T>::ComputeRefArea(
 
 template<typename T>
 __aicore__ inline void NMSWithMaskRegbase<T>::CalcIntersection(
-    MicroAPI::MaskReg& pregIou, MicroAPI::RegTensor<float> sumArea, MicroAPI::RegTensor<float> vregZeros, 
-    MicroAPI::RegTensor<float> refX1, MicroAPI::RegTensor<float> refY1, MicroAPI::RegTensor<float> refX2,
-    MicroAPI::RegTensor<float> refY2, MicroAPI::RegTensor<float> dstX1, MicroAPI::RegTensor<float> dstY1,
-    MicroAPI::RegTensor<float> dstX2, MicroAPI::RegTensor<float> dstY2, MicroAPI::MaskReg preg)
+    MicroAPI::MaskReg& pregIou, MicroAPI::RegTensor<float>& sumArea, MicroAPI::RegTensor<float>& vregZeros, 
+    MicroAPI::RegTensor<float>& refX1, MicroAPI::RegTensor<float>& refY1, MicroAPI::RegTensor<float>& refX2,
+    MicroAPI::RegTensor<float>& refY2, MicroAPI::RegTensor<float>& dstX1, MicroAPI::RegTensor<float>& dstY1,
+    MicroAPI::RegTensor<float>& dstX2, MicroAPI::RegTensor<float>& dstY2, MicroAPI::MaskReg& preg)
 {
     MicroAPI::RegTensor<float> minX2;
     MicroAPI::RegTensor<float> maxX1;
@@ -639,6 +642,7 @@ __aicore__ inline void NMSWithMaskRegbase<T>::CalcIntersection(
     MicroAPI::Max(minX2, minX2, vregZeros, preg);
     MicroAPI::Max(minY2, minY2, vregZeros, preg);
     MicroAPI::Mul(intersection, minX2, minY2, preg);
+    MicroAPI::Muls(intersection, intersection, iouThresholdPlusOne_, preg);
     MicroAPI::Compare<float, CMPMODE::GT>(pregIou, intersection, sumArea, preg);
 }
 
@@ -720,11 +724,11 @@ __aicore__ inline void NMSWithMaskRegbase<T>::ComputeMaskVf(
                 CopyInReg<T, true>(refX2, refLocalAddr + refIdx + INDEX_Y2 * refCountAligned, pregAll);
                 CopyInReg<float, true>(refArea, refAreaAddr + refIdx, pregAll);
                 MicroAPI::Add(sumArea, dstArea0, refArea, preg0);
-                MicroAPI::Muls(sumArea, sumArea, magicNum_, preg0);
+                MicroAPI::Muls(sumArea, sumArea, iouThreshold_, preg0);
                 CalcIntersection(pregIou0, sumArea, vregZeros, refX1, refY1, refX2, refY2, dstX1, dstY1, dstX2, dstY2, preg0);
 
                 MicroAPI::Add(sumArea, dstArea1, refArea, preg1);
-                MicroAPI::Muls(sumArea, sumArea, magicNum_, preg1);
+                MicroAPI::Muls(sumArea, sumArea, iouThreshold_, preg1);
                 CalcIntersection(pregIou1, sumArea, vregZeros, refX1, refY1, refX2, refY2, dstX3, dstY3, dstX4, dstY4, preg1);
 
                 // interleave from b32 maskreg to b16 maskreg
@@ -751,7 +755,7 @@ __aicore__ inline void NMSWithMaskRegbase<T>::ComputeMaskVf(
                 CopyInReg<T, true>(refX2, refLocalAddr + refIdx + INDEX_Y2 * refCountAligned, pregAll);
                 CopyInReg<float, true>(refArea, refAreaAddr + refIdx, pregAll);
                 MicroAPI::Add(sumArea, dstArea0, refArea, preg0);
-                MicroAPI::Muls(sumArea, sumArea, magicNum_, preg0);
+                MicroAPI::Muls(sumArea, sumArea, iouThreshold_, preg0);
                 CalcIntersection(pregIou0, sumArea, vregZeros, refX1, refY1, refX2, refY2, dstX1, dstY1, dstX2, dstY2, preg0);
 
                 // interleave from b32 maskreg to b16 maskreg

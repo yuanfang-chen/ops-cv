@@ -40,21 +40,31 @@ constexpr int32_t DIM_NUM_ONE = 1;
 constexpr int32_t ELEMENT_NUM = 5;
 constexpr uint32_t WORKSPACE_PER_BLOCK = BASE_BLOCK_SIZE * BASE_BLOCK_SIZE / 8; // 128 kb
 constexpr uint32_t NMS_WITH_MASK_TILINGKEY = 10000;
-constexpr uint64_t TILING_KEY_FOR_REGBASE = 10000UL;
+constexpr uint64_t TILING_KEY_FOR_MULTICORE = 10000UL;
+constexpr uint64_t TILING_KEY_FOR_SINGLECORE = 10001UL;
 } // namespace
 
 namespace optiling {
 ge::graphStatus NMSWithMaskRegbaseTiling::CheckShape()
 {
     OP_LOGD(tilingContext_, "Entering NMSWithMaskRegbaseTiling::CheckShape");
+    // check input shape
     auto input_shape = tilingContext_->GetInputShape(INDEX_ZERO);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, input_shape);
     const gert::Shape& shape_storage_scores = Ops::Cv::OpTiling::EnsureNotScalar(input_shape->GetStorageShape());
+    // check input boxesScores
     OP_CHECK_IF(
         shape_storage_scores.GetDimNum() != DIM_NUM_TWO,
         OP_LOGE(
             tilingContext_, "Input box_scores' shape only supports 2-D, got dim num:%lu.",
             shape_storage_scores.GetDimNum()),
+        return ge::GRAPH_FAILED);
+    boxesNum_ = shape_storage_scores.GetDim(INDEX_ZERO);
+    OP_CHECK_IF(
+        boxesNum_ < 0 || boxesNum_ >= MAX_BLOCK_NUM,
+        OP_LOGE(
+            tilingContext_, "Input boxes num must be greater than 0 and less than 39936, got :%lu.",
+            boxesNum_),
         return ge::GRAPH_FAILED);
     OP_CHECK_IF(
         shape_storage_scores.GetDim(INDEX_ONE) != ELEMENT_NUM,
@@ -62,19 +72,14 @@ ge::graphStatus NMSWithMaskRegbaseTiling::CheckShape()
             tilingContext_, "Input box_scores' second dim must be 5, got :%lu.",
             shape_storage_scores.GetDim(INDEX_ONE)),
         return ge::GRAPH_FAILED);
-    boxesNum_ = shape_storage_scores.GetDim(0);
-    OP_CHECK_IF(
-        boxesNum_ < 0 || boxesNum_ >= MAX_BLOCK_NUM,
-        OP_LOGE(
-            tilingContext_, "Input boxes num must be greater than 0 and less than 39936, got :%lu.",
-            boxesNum_),
-        return ge::GRAPH_FAILED);
 
+    // check output shape
+    // check output selectedBoxes
     auto selected_boxes_output = tilingContext_->GetOutputShape(INDEX_ZERO);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, selected_boxes_output);
     const gert::Shape& selected_boxes_shape = Ops::Cv::OpTiling::EnsureNotScalar(selected_boxes_output->GetStorageShape());
     OP_CHECK_IF(
-        selected_boxes_shape.GetDimNum() != DIM_NUM_ONE,
+        selected_boxes_shape.GetDimNum() != DIM_NUM_TWO,
         OP_LOGE(
             tilingContext_, "Output selected_boxes' shape only supports 1-D, got dim num:%lu.",
              selected_boxes_shape.GetDimNum()),
@@ -85,7 +90,13 @@ ge::graphStatus NMSWithMaskRegbaseTiling::CheckShape()
             tilingContext_, "Output selected_boxes' first dim must be  equal to  box_scores' first dim, got :%lu.",
             selected_boxes_shape.GetDim(INDEX_ZERO)),
         return ge::GRAPH_FAILED);
-
+    OP_CHECK_IF(
+        selected_boxes_shape.GetDim(INDEX_ONE) != ELEMENT_NUM,
+        OP_LOGE(
+            tilingContext_, "Input box_scores' second dim must be 5, got :%lu.",
+            selected_boxes_shape.GetDim(INDEX_ONE)),
+        return ge::GRAPH_FAILED);
+    // check output selectedIndices
     auto selected_idx_output = tilingContext_->GetOutputShape(INDEX_ONE);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, selected_idx_output);
     const gert::Shape& selected_idx_shape = Ops::Cv::OpTiling::EnsureNotScalar(selected_idx_output->GetStorageShape());
@@ -101,7 +112,7 @@ ge::graphStatus NMSWithMaskRegbaseTiling::CheckShape()
             tilingContext_, "Output selected_idx' first dim must be  equal to  box_scores' first dim, got :%lu.",
             selected_idx_shape.GetDim(INDEX_ZERO)),
         return ge::GRAPH_FAILED);
-    
+    // check output selectedMask
     auto selected_mask_output = tilingContext_->GetOutputShape(INDEX_TWO);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, selected_mask_output);
     const gert::Shape& selected_mask_shape = Ops::Cv::OpTiling::EnsureNotScalar(selected_mask_output->GetStorageShape());
@@ -114,7 +125,7 @@ ge::graphStatus NMSWithMaskRegbaseTiling::CheckShape()
     OP_CHECK_IF(
         selected_mask_shape.GetDim(INDEX_ZERO) != boxesNum_,
         OP_LOGE(
-            tilingContext_, "Output selected_mask' first dim must be  equal to  box_scores' first dim, got :%lu.",
+            tilingContext_, "Output selected_mask' first dim must be  equal to box_scores' first dim, got :%lu.",
             selected_mask_shape.GetDim(INDEX_ZERO)),
         return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
@@ -159,9 +170,9 @@ ge::graphStatus NMSWithMaskRegbaseTiling::CheckDtype()
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, selected_mask_desc);
     auto selected_mask_dtype = selected_mask_desc->GetDataType();
     OP_CHECK_IF(
-        selected_mask_dtype != ge::DT_UINT8 && selected_mask_dtype != ge::DT_BOOL,
+        selected_mask_dtype != ge::DT_UINT8,
         OP_LOGE(
-            tilingContext_, "Output selected_mask dtype not supported, only support [DT_UINT8, DT_BOOL], got %s",
+            tilingContext_, "Output selected_mask dtype not supported, only support [DT_UINT8], got %s",
             ge::TypeUtils::DataTypeToSerialString(selected_mask_dtype).c_str()),
         return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
@@ -214,7 +225,7 @@ ge::graphStatus NMSWithMaskRegbaseTiling::SetTilingData()
     workspace_size[0] += blockNum_ * WORKSPACE_PER_BLOCK;
 
     OP_LOGD(tilingContext_, "get tiling key");
-    OP_LOGD(tilingContext_, "tiling key is:%lu", TILING_KEY_FOR_REGBASE);
+    OP_LOGD(tilingContext_, "tiling key is:%lu", TILING_KEY_FOR_MULTICORE);
     // uint64_t tiling_key = 3UL;
     auto rawTilingData = tilingContext_->GetRawTilingData();
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, rawTilingData);
@@ -224,7 +235,7 @@ ge::graphStatus NMSWithMaskRegbaseTiling::SetTilingData()
     }
     tilingData_.SaveToBuffer(rawTilingData->GetData(), rawTilingData->GetCapacity());
     rawTilingData->SetDataSize(tilingData_.GetDataSize());
-    tilingContext_->SetTilingKey(TILING_KEY_FOR_REGBASE);
+    tilingContext_->SetTilingKey(TILING_KEY_FOR_MULTICORE);
     tilingContext_->SetBlockDim(usedCoreNum_);
     tilingContext_->SetScheduleMode(SCHEDULE_MODE);
     OP_LOGD(tilingContext_, "SetTilingData succ");

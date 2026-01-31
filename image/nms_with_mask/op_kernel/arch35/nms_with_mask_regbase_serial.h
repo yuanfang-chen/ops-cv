@@ -23,7 +23,7 @@
 #define NMS_WITH_MASK_REGBASE_SERIAL_H_
 
 #include "kernel_operator.h"
-#include "../inc/kernel_utils.h"
+#include "kernel_utils.h"
 #include <cmath>
 
 using namespace AscendC;
@@ -100,6 +100,8 @@ private:
         groupNum_ = tilingData.groupNum;
         blockNum_ = tilingData.blockNum;
         iouThreshold_ = tilingData.iouThreshold;
+        iouThreshold_ *= 10;
+        iouThresholdPlusOne_ = iouThreshold_ + static_cast<float>(10.0);
         magicNum_ = tilingData.magicNum;
         tailGroupSize_ = boxesNum_ - (groupNum_ - 1) * groupSize_;
         // magicNum_ = iouThreshold_ / (1.0f + iouThreshold_);
@@ -166,6 +168,7 @@ private:
 
     int64_t blockNum_ = 0;
     float iouThreshold_ = 0.0f;
+    float iouThresholdPlusOne_ = 0.0f;
     float magicNum_ = 1.0f;
     int64_t curCoreProcessNum_ = 0;
 };
@@ -473,7 +476,7 @@ __aicore__ inline void NMSWithMaskRegbaseSerial<T>::ComputeMaskVf(
                 MicroAPI::Sub(dstHeight, dstY2, dstY1, preg0);
                 MicroAPI::Mul(dstArea0, dstWidth, dstHeight, preg0);
                 MicroAPI::Add(sumArea, dstArea0, refArea, preg0);
-                MicroAPI::Muls(sumArea, sumArea, magicNum_, preg0);
+                MicroAPI::Muls(sumArea, sumArea, iouThreshold_, preg0);
                 // CalcIntersection
                 MicroAPI::Min(minX2, refX2, dstX2, preg0);
                 MicroAPI::Max(maxX1, refX1, dstX1, preg0);
@@ -484,6 +487,7 @@ __aicore__ inline void NMSWithMaskRegbaseSerial<T>::ComputeMaskVf(
                 MicroAPI::Max(minX2, minX2, vregZeros, preg0);
                 MicroAPI::Max(minY2, minY2, vregZeros, preg0);
                 MicroAPI::Mul(intersection, minX2, minY2, preg0);
+                MicroAPI::Muls(intersection, intersection, iouThresholdPlusOne_, preg0);
                 MicroAPI::Compare<float, CMPMODE::GT>(pregIou0, intersection, sumArea, preg0);
                 
                 // Cast uint8 -> uint32
