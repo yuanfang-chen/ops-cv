@@ -27,7 +27,7 @@
 #include "tiling/platform/platform_ascendc.h"
 
 namespace optiling {
-struct UpsampleNearest3dCompileInfo {
+struct ResizeNearestNeighborV2CompileInfo {
     int64_t coreNum;
 };
 BEGIN_TILING_DATA_DEF(ResizeNearestNeighborV2TilingData)
