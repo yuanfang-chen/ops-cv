@@ -40,7 +40,7 @@ ge::graphStatus Tiling4ResizeNearestNeighborV2(gert::TilingContext* context) {
       static_cast<const ResizeNearestNeighborV2CompileInfo*>(context->GetCompileInfo());
   OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
 
-  return Tiling4ResizeNearestNeighborV2ForAscendC(context, compileInfo);
+  return Tiling4ResizeNearestNeighborV2ForAscendC(context);
 
 }
 static ge::graphStatus TilingPrepareTiling(gert::TilingParseContext* context)
