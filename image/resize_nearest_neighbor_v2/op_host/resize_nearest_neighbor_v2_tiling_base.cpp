@@ -200,8 +200,7 @@ ge::graphStatus ResizeNearestNeighborV2AscendCTilingImpl::CheckFormatMatchDims()
     if ((format_ == ge::FORMAT_NCHW) || (format_ == ge::FORMAT_NHWC) || (format_ == ge::FORMAT_ND)) {
       OP_CHECK_IF(xShape_.GetDimNum() != DIM_LEN_4D || yShape_.GetDimNum() != DIM_LEN_4D,
                       OP_LOGE(context_->GetNodeName(),
-                                                      "format dismatch dims. format:%s, shape:%s.",
-                                                      ops::ToString(format_).c_str(), ops::ToString(xShape_).c_str()),
+                                                      "not 4d"),
                       return ge::GRAPH_FAILED);
     }
 
