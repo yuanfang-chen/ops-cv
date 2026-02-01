@@ -17,6 +17,7 @@
 #include "./arch35/resize_nearest_neighbor_v2_data_copy_big_c.h"
 #include "./arch35/resize_nearest_neighbor_v2_data_copy_jh.h"
 #include "./arch35/resize_nearest_neighbor_v2_data_copy_small_c.h"
+#include "./arch35/resize_nearest_neighbor_v2_data_copy_nhwc.h"
 #include "./arch35/resize_nearest_neighbor_v2_tiling_key.h"
 
 using namespace AscendC;
@@ -57,7 +58,18 @@ __global__ __aicore__ void resize_nearest_neighbor_v2(
         op.Process();
         return;
     }
-
+    if constexpr (schId == TPL_SCH_MODE_DATA_COPY_NHWC_0) {
+        ResizeNearestNeighborV2::ResizeNearestNeighborV2NHWC<DTYPE_X, true> op;
+        op.Init(x, size, y, &tilingData);
+        op.Process();
+        return;
+    }
+    if constexpr (schId == TPL_SCH_MODE_DATA_COPY_NHWC_1) {
+        ResizeNearestNeighborV2::ResizeNearestNeighborV2NHWC<DTYPE_X, false> op;
+        op.Init(x, size, y, &tilingData);
+        op.Process();
+        return;
+    }
     if constexpr (idxInt32) {
         ResizeNearestNeighborV2::
             ResizeNearestNeighborV2Simt<DTYPE_X, uint32_t, format, schId, alignCorners, halfPixelCenters>
