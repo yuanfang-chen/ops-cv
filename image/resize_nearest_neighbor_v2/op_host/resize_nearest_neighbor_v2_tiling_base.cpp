@@ -183,8 +183,8 @@ private:
     bool isAlign_ = false;
     int64_t maxUbNum_ = 0;
     bool cutNd_ = true;
-    ge::DataType dtype_ = DT_MAX;
-    ge::Format format_ = FORMAT_MAX;
+    ge::DataType dtype_ = ge::DT_FLOAT;
+    ge::Format format_ = ge::FORMAT_NCHW;
     gert::Shape xShape_;
     gert::Shape yShape_;
     gert::TilingContext* context_ = nullptr;
@@ -197,7 +197,7 @@ ge::graphStatus ResizeNearestNeighborV2AscendCTilingImpl::CheckFormatMatchDims()
                     "alignCorners and halfPixelCenters is all true, not support"),
                     return ge::GRAPH_FAILED);
     condition_ = alignCorners_ ? NUM_2 : 0;
-    if ((format_ == FORMAT_NCHW) || (format_ == FORMAT_NHWC) || (format_ == FORMAT_ND)) {
+    if ((format_ == ge::FORMAT_NCHW) || (format_ == ge::FORMAT_NHWC) || (format_ == ge::FORMAT_ND)) {
       OP_CHECK_IF(xShape_.GetDimNum() != DIM_LEN_4D || yShape_.GetDimNum() != DIM_LEN_4D,
                       OP_LOGE(context_->GetNodeName(),
                                                       "format dismatch dims. format:%s, shape:%s.",
@@ -216,13 +216,13 @@ ge::graphStatus ResizeNearestNeighborV2AscendCTilingImpl::CheckFormatMatchDims()
 
 void ResizeNearestNeighborV2AscendCTilingImpl::SetDimsByFormat() {
     lenN_ = xShape_.GetDim(N_DIM_IDX);
-    if ((format_ == FORMAT_NCHW) || (format_ == FORMAT_ND)) {
+    if ((format_ == ge::FORMAT_NCHW) || (format_ == ge::FORMAT_ND)) {
       lenC_ = xShape_.GetDim(C_DIM_IDX_NCHW);
       lenSrcH_ = xShape_.GetDim(H_DIM_IDX_NCHW);
       lenDesH_ = yShape_.GetDim(H_DIM_IDX_NCHW);
       lenSrcW_ = xShape_.GetDim(W_DIM_IDX_NCHW);
       lenDesW_ = yShape_.GetDim(W_DIM_IDX_NCHW);
-    } else if (format_ == FORMAT_NHWC) {
+    } else if (format_ == ge::FORMAT_NHWC) {
       lenC_ = xShape_.GetDim(C_DIM_IDX_NHWC);
       lenSrcH_ = xShape_.GetDim(H_DIM_IDX_NHWC);
       lenDesH_ = yShape_.GetDim(H_DIM_IDX_NHWC);
@@ -272,7 +272,7 @@ void ResizeNearestNeighborV2AscendCTilingImpl::SetScales() {
 
 bool ResizeNearestNeighborV2AscendCTilingImpl::IsMatchTilingStrategy03() const {
     // When C is the last dim, C'len must be 1.
-    if ((format_ == FORMAT_NHWC) && (lenC_ != 1)) {
+    if ((format_ == ge::FORMAT_NHWC) && (lenC_ != 1)) {
         return false;
     }
     // The scale must be within the range [0.25, 4]
@@ -392,7 +392,7 @@ void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingStrategyGather() {
 }
 bool ResizeNearestNeighborV2AscendCTilingImpl::IsMatchTiling_NHWC_UB2UB()
 {
-    OP_CHECK_IF((format_ != FORMAT_NHWC),
+    OP_CHECK_IF((format_ != ge::FORMAT_NHWC),
                   OP_LOGI(context_->GetNodeName(), "format is not eligible"),
                   return false);
     OP_CHECK_IF((alignCorners_ != 0) || (halfPixelCenters_ != 0),
@@ -422,7 +422,7 @@ bool ResizeNearestNeighborV2AscendCTilingImpl::IsMatchTiling_NHWC_UB2UB()
 }
 
 bool ResizeNearestNeighborV2AscendCTilingImpl::IsMatchTiling_NHWC() {
-  OP_CHECK_IF((format_ != FORMAT_NHWC),
+  OP_CHECK_IF((format_ != ge::FORMAT_NHWC),
                   OP_LOGI(context_->GetNodeName(), "format is not eligible"),
                   return false);
   OP_CHECK_IF((lenC_ * dtypeSize_ < MIN_C_SIZE),
@@ -638,7 +638,7 @@ void ResizeNearestNeighborV2AscendCTilingImpl::MatchTilingStrategyAndSetTilingKe
         } else {
             schId_ = SCHEDULE_ID_DATA_COPY_BIG_C;
         }
-        format_ = FORMAT_NHWC;
+        format_ = ge::FORMAT_NHWC;
         alignCorners_ = static_cast<int64_t>(0);
         halfPixelCenters_ = static_cast<int64_t>(0);
         //isAlginC_ = static_cast<uint64_t>(0);
@@ -674,6 +674,7 @@ void ResizeNearestNeighborV2AscendCTilingImpl::TilingStrategy()
         case SCHEDULE_ID_NHWC_W_OUT_ALL:
         case SCHEDULE_ID_NHWC_NOT_W_OUT_ALL: {
             DoTilingUB2UB();
+            break;
         }
         default: {
             realCoreNum_ = (yShape_.GetShapeSize() < coreNum_) ? yShape_.GetShapeSize() : coreNum_;
