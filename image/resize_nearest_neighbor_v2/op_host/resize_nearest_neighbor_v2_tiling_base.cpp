@@ -78,7 +78,7 @@ class ResizeNearestNeighborV2AscendCTilingImpl {
 public:
     explicit ResizeNearestNeighborV2AscendCTilingImpl(gert::TilingContext* context) : context_(context) {};
 
-    ge::graphStatus Init(const ResizeNearestNeighborV2CompileInfo* compileInfo);
+    ge::graphStatus Init();
     ge::graphStatus DoTiling();
 
 private:
@@ -169,13 +169,13 @@ private:
 
 ge::graphStatus ResizeNearestNeighborV2AscendCTilingImpl::CheckFormatMatchDims() {
     OP_CHECK_IF(alignCorners_ && halfPixelCenters_,
-                    VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(),
+                    OP_LOGE(context_->GetNodeName(),
                     "alignCorners and halfPixelCenters is all true, not support"),
                     return ge::GRAPH_FAILED);
     condition_ = alignCorners_ ? NUM_2 : 0;
     if ((format_ == FORMAT_NCHW) || (format_ == FORMAT_NHWC) || (format_ == FORMAT_ND)) {
       OP_CHECK_IF(xShape_.GetDimNum() != DIM_LEN_4D || yShape_.GetDimNum() != DIM_LEN_4D,
-                      VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(),
+                      OP_LOGE(context_->GetNodeName(),
                                                       "format dismatch dims. format:%s, shape:%s.",
                                                       ops::ToString(format_).c_str(), ops::ToString(xShape_).c_str()),
                       return ge::GRAPH_FAILED);
@@ -184,7 +184,7 @@ ge::graphStatus ResizeNearestNeighborV2AscendCTilingImpl::CheckFormatMatchDims()
     const int64_t inputSize = xShape_.GetShapeSize();
     const int64_t outSize = yShape_.GetShapeSize();
     OP_CHECK_IF(inputSize == 0 || outSize == 0,
-                    VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(),
+                    OP_LOGE(context_->GetNodeName(),
                                                     "input or output size is zero"),
                     return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
@@ -452,7 +452,7 @@ void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingSmallC() {
 
 int64_t ResizeNearestNeighborV2AscendCTilingImpl::CalTimes(int64_t a, int64_t b) const {
     OP_CHECK_IF(b == 0,
-        VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(), "b = 0 is not support"),
+        OP_LOGE(context_->GetNodeName(), "b = 0 is not support"),
         return -1);  
     int64_t c = a / b;
     if (a % b == 0) {
@@ -755,27 +755,27 @@ ge::graphStatus ResizeNearestNeighborV2AscendCTilingImpl::CheckInputSize()
     gert::Shape sizeShape = size->GetStorageShape();
     int32_t sizeDims = sizeShape.GetShapeSize();
     OP_CHECK_IF(sizeDims != NUM_2,
-        VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(), "size shape dims is not two"), return ge::GRAPH_FAILED);
+        OP_LOGE(context_->GetNodeName(), "size shape dims is not two"), return ge::GRAPH_FAILED);
     const gert::Tensor *sizeTensor = context_->GetInputTensor(DIM_1);
     OP_CHECK_NULL_WITH_CONTEXT(context_, sizeTensor);
     OP_CHECK_IF(sizeTensor->GetDataType() != ge::DT_INT32,
-        VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(), "size dtype only support int32"),
+        OP_LOGE(context_->GetNodeName(), "size dtype only support int32"),
         return ge::GRAPH_FAILED);
     std::vector<int64_t> sizeList(NUM_2);
     auto *tensorData = sizeTensor->GetData<int32_t>();
     OP_CHECK_IF(tensorData == nullptr,
-        VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(), "tensorData is nullptr"), return ge::GRAPH_FAILED);
+        OP_LOGE(context_->GetNodeName(), "tensorData is nullptr"), return ge::GRAPH_FAILED);
 
     for (int32_t i = 0; i < NUM_2; i++) {
         sizeList[i] = static_cast<int64_t>(*(tensorData + i));
     }
     OP_CHECK_IF((sizeList[0] != lenDesH_) || (sizeList[1] != lenDesW_),
-        VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(), "size not equal output h w"), return ge::GRAPH_FAILED);
+        OP_LOGE(context_->GetNodeName(), "size not equal output h w"), return ge::GRAPH_FAILED);
     OP_CHECK_IF(lenDesH_ <= 0 || lenDesW_ <= 0 || lenSrcH_ <= 0 || lenSrcW_ <= 0,
-        VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(), "input h w and output h w must greater than zero"),
+        OP_LOGE(context_->GetNodeName(), "input h w and output h w must greater than zero"),
         return ge::GRAPH_FAILED);
     OP_CHECK_IF(lenC_ <= 0 || lenN_ <= 0,
-        VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(), "n and c must greater than zero"),
+        OP_LOGE(context_->GetNodeName(), "n and c must greater than zero"),
         return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
@@ -824,10 +824,10 @@ ge::graphStatus ResizeNearestNeighborV2AscendCTilingImpl::GetDtypeInfo()
     dtypeSize_ = GetSizeByDataType(dtype_);
     auto outputDtypeSize = GetSizeByDataType(outputXDesc->GetDataType());
     OP_CHECK_IF(dtypeSize_ <= 0 || outputDtypeSize <= 0 || dtype_ != outputXDesc->GetDataType(),
-                    VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(), "Input or output dtype is invalid."),
+                    OP_LOGE(context_->GetNodeName(), "Input or output dtype is invalid."),
                     return ge::GRAPH_FAILED);
     OP_CHECK_IF(format_ != static_cast<ge::Format>(ge::GetPrimaryFormat(outputXDesc->GetStorageFormat())),
-                    VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(), "Input or output format is invalid."),
+                    OP_LOGE(context_->GetNodeName(), "Input or output format is invalid."),
                     return ge::GRAPH_FAILED);
 
     // Get xshape, yshape
@@ -841,7 +841,7 @@ ge::graphStatus ResizeNearestNeighborV2AscendCTilingImpl::GetDtypeInfo()
     return ge::GRAPH_SUCCESS;
 }
 
-ge::graphStatus ResizeNearestNeighborV2AscendCTilingImpl::Init(const ResizeNearestNeighborV2CompileInfo* compileInfo) {
+ge::graphStatus ResizeNearestNeighborV2AscendCTilingImpl::Init() {
     OP_LOGD(context_->GetNodeName(), "Enter ResizeNearestNeighborV2AscendCTilingImpl init.");
 
     //coreNum_ = compileInfo->core_num;
@@ -849,7 +849,7 @@ ge::graphStatus ResizeNearestNeighborV2AscendCTilingImpl::Init(const ResizeNeare
    // ubSize_ = compileInfo->ubSize;
     ubSize_ = 248*1024;
     OP_CHECK_IF(coreNum_ <= 0 || ubSize_ <= 0,
-                    VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(), "coreNum or ubSize is small than zero"),
+                    OP_LOGE(context_->GetNodeName(), "coreNum or ubSize is small than zero"),
                     return ge::GRAPH_FAILED);
     OP_LOGI(context_->GetNodeName(), "coreNum_ is %ld, ubSize_ is %ld", coreNum_, ubSize_);
     // Get attrs: alignCorners, halfPixelCenters, scales
@@ -869,7 +869,7 @@ ge::graphStatus ResizeNearestNeighborV2AscendCTilingImpl::Init(const ResizeNeare
 
     // Check input size
     OP_CHECK_IF(CheckInputSize() != ge::GRAPH_SUCCESS,
-        VECTOR_INNER_ERR_REPORT_TILIING(context_->GetNodeName(), "get input size failed"),
+        OP_LOGE(context_->GetNodeName(), "get input size failed"),
         return ge::GRAPH_FAILED);
 
     // compute new scales
@@ -900,12 +900,11 @@ ge::graphStatus ResizeNearestNeighborV2AscendCTilingImpl::DoTiling() {
     return ge::GRAPH_SUCCESS;
   }
 
-  ge::graphStatus Tiling4ResizeNearestNeighborV2ForAscendC(gert::TilingContext* context,
-                                                           const ResizeNearestNeighborV2CompileInfo* compileInfo) {
+  ge::graphStatus Tiling4ResizeNearestNeighborV2ForAscendC(gert::TilingContext* context) {
     OP_LOGD(context->GetNodeName(), "Start Tiling4ResizeNearestNeighborV2ForAscendC.");
 
     ResizeNearestNeighborV2AscendCTilingImpl tilingImpl = ResizeNearestNeighborV2AscendCTilingImpl(context);
-    if (tilingImpl.Init(compileInfo) != ge::GRAPH_SUCCESS) {
+    if (tilingImpl.Init() != ge::GRAPH_SUCCESS) {
         OP_LOGE(context->GetNodeName(), "Tiling4ResizeNearestNeighborV2ForAscendC init failed.");
         return ge::GRAPH_FAILED;
     }
