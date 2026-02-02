@@ -38,22 +38,22 @@
 
 ```Cpp
 aclnnStatus aclnnIm2colBackwardGetWorkspaceSize(
-  const aclTensor*   gradOutput, 
-  const aclIntArray* inputSize, 
-  const aclIntArray* kernelSize, 
-  const aclIntArray* dilation, 
-  const aclIntArray* padding, 
-  const aclIntArray* stride, 
-  aclTensor*         out, 
-  uint64_t*          workspaceSize, 
-  aclOpExecutor**    executor)
+  const aclTensor   *gradOutput, 
+  const aclIntArray *inputSize, 
+  const aclIntArray *kernelSize, 
+  const aclIntArray *dilation, 
+  const aclIntArray *padding, 
+  const aclIntArray *stride, 
+  aclTensor         *out, 
+  uint64_t          *workspaceSize, 
+  aclOpExecutor    **executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnIm2colBackward(
-  void*          workspace, 
+  void          *workspace, 
   uint64_t       workspaceSize, 
-  aclOpExecutor* executor, 
+  aclOpExecutor *executor, 
   aclrtStream    stream)
 ```
 
