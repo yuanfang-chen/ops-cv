@@ -24,6 +24,12 @@ class aclnnCIoUExecutor(BaseApi):
         gtBoxes[1] = torch.tensor(np.random.uniform(0, 640, size), dtype=dtype)
         gtBoxes[2] = torch.tensor(np.random.uniform(640, 1280, size), dtype=dtype)
         gtBoxes[3] = torch.tensor(np.random.uniform(640, 1280, size), dtype=dtype)
+        if self.device == "pyaclnn":
+            input_data.kwargs["bBoxes"] = bBoxes.npu()
+            input_data.kwargs["gtBoxes"] = gtBoxes.npu()
+        else:
+            input_data.kwargs["bBoxes"] = bBoxes.cpu()
+            input_data.kwargs["gtBoxes"] = gtBoxes.cpu()
 
     def __call__(self, input_data: InputDataset, with_output: bool = False):
         bBoxes = input_data.kwargs["bBoxes"]
@@ -35,8 +41,8 @@ class aclnnCIoUExecutor(BaseApi):
         return self.ciou(bBoxes, gtBoxes, trans, isCross, mode, atanSubFlag)
 
     def ciou(self, bBoxes, gtBoxes, trans, isCross, mode, atanSubFlag, eps=1e-9):
-        boxes1 = bBoxes.T
-        boxes2 = gtBoxes.T
+        box1 = bBoxes.T
+        box2 = gtBoxes.T
         if trans:
             (x1, y1, w1, h1), (x2, y2, w2, h2) = box1.chunk(4, -1), box2.chunk(4, -1)
             w1_, h1_, w2_, h2_ = w1 / 2, h1 / 2, w2 / 2, h2 / 2

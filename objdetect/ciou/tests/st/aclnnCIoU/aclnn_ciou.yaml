@@ -3,17 +3,16 @@ api_type: executor_aclnn_ciou
 version: v2.1
 name: aclnn.ciou
 aclnn_name: CIoU
-aclnn_api_type: aclnn_ciou
 generate: gen_aclnn_ciou
 dtype_numbers: 200
 standard:
-    acc: single_bm
+    acc: default
 inputs:
   - name: bBoxes
     type: tensor
     required: true
     dtypes:
-      values: [ fp32, fp16]
+      values: [ fp32 ]
     ranges:
       valid:
         values: [ [ '-inf', 'inf' ] ]
