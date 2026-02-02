@@ -75,6 +75,33 @@ private:
         return config_310b;
     }
 
+    OpAICoreConfig GetKirinCoreConfig() const
+    {
+        OpAICoreConfig config_kirin;
+        config_kirin.DynamicCompileStaticFlag(true)
+            .DynamicFormatFlag(true)
+            .DynamicRankSupportFlag(true)
+            .DynamicShapeSupportFlag(true)
+            .NeedCheckSupportFlag(false)
+            .PrecisionReduceFlag(true);
+        config_kirin.Input("x")
+            .ParamType(REQUIRED)
+            .DataType({ge::DT_FLOAT16, ge::DT_FLOAT})
+            .Format({ge::FORMAT_ND, ge::FORMAT_ND})
+            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND});
+        config_kirin.Input("grid")
+            .ParamType(REQUIRED)
+            .DataType({ge::DT_FLOAT16, ge::DT_FLOAT})
+            .Format({ge::FORMAT_ND, ge::FORMAT_ND})
+            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND});
+        config_kirin.Output("y")
+            .ParamType(REQUIRED)
+            .DataType({ge::DT_FLOAT16, ge::DT_FLOAT})
+            .Format({ge::FORMAT_ND, ge::FORMAT_ND})
+            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND});
+        return config_kirin;
+    }
+
 public:
     explicit GridSample(const char *name) : OpDef(name)
     {
@@ -115,13 +142,16 @@ public:
             .NeedCheckSupportFlag(false)
             .ExtendCfgInfo("opFile.value", "grid_sample_apt");;
         this->AICore().AddConfig("mc62cm12a", aicore95_config);
-        this->AICore().AddConfig("ascend910_95", aicore95_config);
+        this->AICore().AddConfig("ascend950", aicore95_config);
 
         OpAICoreConfig config_310p = Get310PCoreConfig();
         this->AICore().AddConfig("ascend310p", config_310p);
 
         OpAICoreConfig config_310b = Get310BCoreConfig();
         this->AICore().AddConfig("ascend310b", config_310b);
+
+        OpAICoreConfig config_kirin = GetKirinCoreConfig();
+        this->AICore().AddConfig("kirinx90", config_kirin);
     }
 };
 

@@ -32,8 +32,8 @@
 
 ```bash
 # 创建指定算子目录，如bash build.sh --genop_aicpu=examples/add_example
-# ${op_class}表示算子类型，如cv类。
-# ${op_name}表示算子名的小写下划线形式，如`AddExample`算子对应为add_example。
+# ${op_class}表示算子类型，如image类。
+# ${op_name}表示算子名的小写下划线形式，如`AddExample`算子对应为add_example，新增算子不允许与已有算子重名。
 bash build.sh --genop_aicpu=${op_class}/${op_name}
 ```
 
@@ -58,10 +58,22 @@ ${op_name}                              # 替换为实际算子名的小写下�
 │   └── ut                              # kernel/aclnn UT实现
 └── CMakeLists.txt                      # 算子cmakelist入口
 ```
-使用上述命令行创建算子工程后，若要手动删除新创建出的算子工程，需要同时删除与算子工程同目录CMakeLists.txt中新添加的add_subdirectory(${op_class})。
+若```${op_class}```为全新算子分类需额外在`CMakeLists`中添加`add_subdirectory(${op_class})`，否则无法正常编译。
+
+```
+if(ENABLE_EXPERIMENTAL)
+  # genop新增experimental算子分类
+  # add_subdirectory(${op_class})
+  add_subdirectory(experimental/image)
+else()
+  # genop新增非experimental算子分类
+  # add_subdirectory(${op_class})
+  add_subdirectory(image)
+endif()
+```
 
 ## 算子定义
-算子定义需要完成两个交付件：`README.md` `${op_name}.json`
+算子定义需要完成两个交付件：`README.md` ```${op_name}.json```
 
 **交付件1：README.md**
 
@@ -88,7 +100,7 @@ graph LR
 ```
 ### 代码实现
 
-Kernel一共需要两个交付件：`${op_name}_aicpu.cpp` `${op_name}_aicpu.h`
+Kernel一共需要两个交付件：```${op_name}_aicpu.cpp``` ```${op_name}_aicpu.h```
 
 **交付件1：${op_name}_aicpu.h**
 
@@ -190,9 +202,13 @@ REGISTER_CPU_KERNEL(kAddExample, AddExampleCpuKernel);
     以`AddExample`算子为例，假设开发交付件在`examples`目录，完整代码参见[add_example](../../../examples/add_example_aicpu)目录。
 
     ```bash
-    # 编译指定算子，如--ops=add_example
-    bash build.sh --pkg --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op_list}
+    # 编译指定算子，如bash build.sh --pkg --ops=add_example
+    bash build.sh --pkg --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op_list} [--experimental]
     ```
+   - --soc：\$\{soc\_version\}表示NPU型号。Atlas A2系列产品使用"ascend910b"（默认），Atlas A3系列产品使用"ascend910_93"，Ascend 950PR/Ascend 950DT产品使用"ascend950"。
+   - --vendor_name（可选）：\$\{vendor\_name\}表示构建的自定义算子包名，默认名为custom。
+   - --ops（可选）：\$\{op\_list\}表示待编译算子，不指定时默认编译所有算子。格式形如"--ops=add_example"。
+   - --experimental（可选）：若编译的算子为贡献算子，需配置--experimental。
    
     若提示如下信息，说明编译成功：
     
@@ -206,11 +222,11 @@ REGISTER_CPU_KERNEL(kAddExample, AddExampleCpuKernel);
     # 安装run包
     ./build_out/cann-ops-cv-${vendor_name}_linux-${arch}.run
     ```
-    自定义算子包安装在`${ASCEND_HOME_PATH}/opp/vendors`路径中，`${ASCEND_HOME_PATH}`表示CANN软件安装目录，可提前在环境变量中配置。
+    自定义算子包安装在```${ASCEND_HOME_PATH}/opp/vendors```路径中，```${ASCEND_HOME_PATH}```表示CANN软件安装目录，可提前在环境变量中配置。
 
 4. **（可选）卸载自定义算子包**
 
-   自定义算子包安装后在`${ASCEND_HOME_PATH}/opp/vendors/${vendor_name}_cv/scripts`目录下会生成`uninstall.sh`脚本，通过执行该脚本可卸载自定义算子包，具体命令如下：
+   自定义算子包安装后在```${ASCEND_HOME_PATH}/opp/vendors/${vendor_name}_cv/scripts```目录下会生成`uninstall.sh`脚本，通过执行该脚本可卸载自定义算子包，具体命令如下：
     ```bash
     bash ${ASCEND_HOME_PATH}/opp/vendors/${vendor_name}_cv/scripts/uninstall.sh
     ```

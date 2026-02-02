@@ -25,7 +25,7 @@ class GridSampler3DPortrait {
 public:
     __aicore__ inline GridSampler3DPortrait(){};
     __aicore__ inline void Init(
-        GM_ADDR input, GM_ADDR gird, GM_ADDR output, GM_ADDR workspace, const GridSampleTilingData *tilingData);
+        GM_ADDR input, GM_ADDR gird, GM_ADDR output, GM_ADDR workspace, const GridSampleTilingData *tilingData, TPipe pipeIn);
     __aicore__ inline void Process();
 
 private:
@@ -252,8 +252,9 @@ __aicore__ inline void GridSampler3DPortrait<T>::ParseTilingData(const GridSampl
 
 template <typename T>
 __aicore__ inline void GridSampler3DPortrait<T>::Init(
-    GM_ADDR input, GM_ADDR gird, GM_ADDR output, GM_ADDR workspace, const GridSampleTilingData *tilingData)
+    GM_ADDR input, GM_ADDR gird, GM_ADDR output, GM_ADDR workspace, const GridSampleTilingData *tilingData, TPipe pipeIn)
 {
+    pipe = pipeIn;
     blockIDX = GetBlockIdx();
 
     // 初始化tiling
@@ -354,8 +355,8 @@ __aicore__ inline void GridSampler3DPortrait<T>::ClipCoordinates(
     Adds(inputZIntTmpUb, iZIntUb, 0, CAL_D_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
     Cast(iXFpUb, inputXIntTmpUb, RoundMode::CAST_NONE, CAL_D_H_W_BLOCK);
-    Cast(iYFpUb, inputYIntTmpUb, RoundMode::CAST_NONE, CAL_D_H_W_BLOCK);
-    Cast(iZFpUb, inputZIntTmpUb, RoundMode::CAST_NONE, CAL_D_H_W_BLOCK);
+    Cast(iYFpUb, iYIntUb, RoundMode::CAST_NONE, CAL_D_H_W_BLOCK);
+    Cast(iZFpUb, iZIntUb, RoundMode::CAST_NONE, CAL_D_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
     LocalTensor<uint8_t> maskUb = maskBuf_.Get<uint8_t>(MASK_UB_SIZE * 5);
@@ -918,8 +919,13 @@ __aicore__ inline void GridSampler3DPortrait<T>::PerLoopCompute(int32_t nIdx, in
 
     ComputeWeightAndBilinear(nIdx, dhwIdx, calDHWElems, gridFp32Local, inputX1FpLocal);
     if constexpr (IsSameType<T, half>::value) {
+        event_t eventMTE3ToMTE2 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_MTE2));
+        SetFlag<HardEvent::MTE3_MTE2>(eventMTE3ToMTE2);
+        WaitFlag<HardEvent::MTE3_MTE2>(eventMTE3ToMTE2);
         CopyOutFp16(nIdx, dhwIdx, calDHWElems);
-        PipeBarrier<PIPE_ALL>();
+        event_t eventMTE3ToV = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_V));
+        SetFlag<HardEvent::MTE3_V>(eventMTE3ToV);
+        WaitFlag<HardEvent::MTE3_V>(eventMTE3ToV);
     }
 }
 

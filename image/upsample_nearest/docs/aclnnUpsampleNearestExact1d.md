@@ -1,16 +1,23 @@
 # aclnnUpsampleNearestExact1d
 
+[📄 查看源码](https://gitcode.com/cann/ops-cv/tree/master/image/upsample_nearest)
+
 ## 产品支持情况
 
 |产品             |  是否支持  |
 |:-------------------------|:----------:|
+|  <term>Ascend 950PR/Ascend 950DT</term>   |     ×    |
 |  <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>   |     √    |
 |  <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>     |     √    |
+|  <term>Atlas 200I/500 A2 推理产品</term>    |     ×    |
+|  <term>Atlas 推理系列产品</term>    |     √    |
+|  <term>Atlas 训练系列产品</term>    |     ×    |
+
 
 ## 功能说明
 
-- **算子功能**：对由多个输入通道组成的输入信号应用最近邻插值算法进行上采样。如果输入shape为（N，C，L），则输出shape为（N，C，outputSize）。
-- **计算公式**：
+- 接口功能：对由多个输入通道组成的输入信号应用最近邻插值算法进行上采样。如果输入shape为（N，C，L），则输出shape为（N，C，outputSize）。
+- 计算公式：
   
   $$
   out(N, C, l) = self(N, C, min(floor((l + 0.5) * scales),  L-1))
@@ -77,7 +84,7 @@ aclnnStatus aclnnUpsampleNearestExact1d(
       <td>outputSize</td>
       <td>输入</td>
       <td>表示指定`out`在L维度上的空间大小。</td>
-      <td>size为1，取值不等于零。</li></ul></td>
+      <td>size为1，取值大于零。</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -97,7 +104,7 @@ aclnnStatus aclnnUpsampleNearestExact1d(
       <td>out</td>
       <td>输出</td>
       <td>公式中的输出`out`，表示采样后的输出张量。</td>
-      <td><ul><li>不支持空Tensor。</li><li>数据类型和数据格式需要与入参`self`的数据类型和数据格式保持一致。</li></ul></td>
+      <td><ul><li>不支持空Tensor。</li><li>数据类型和数据格式需要与入参`self`保持一致。</li></ul></td>
       <td>FLOAT32、FLOAT16、BFLOAT16</td>
       <td>NCL、ND</td>
       <td>3</td>
@@ -126,9 +133,16 @@ aclnnStatus aclnnUpsampleNearestExact1d(
   </tbody>
   </table>
 
+  - <term>Atlas 推理系列产品</term>：
+  
+    入参`self`和出参`out`的数据类型不支持BFLOAT16。
+
 - **返回值**：
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
+
+  第一段接口完成入参校验，出现以下场景时报错：
+
   <table style="undefined;table-layout: fixed;width: 1170px"><colgroup>
   <col style="width: 268px">
   <col style="width: 140px">
@@ -148,14 +162,18 @@ aclnnStatus aclnnUpsampleNearestExact1d(
       <td>如果传入参数是必选输入，输出或者必选属性，且是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="2">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="2">161002</td>
+      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="3">161002</td>
       <td>self、out的数据类型不在支持的范围之内。</td>
+    </tr>
+    <tr>
+      <td>self和out的数据类型不一致。</td>
     </tr>
     <tr>
       <td>self的shape不是3维。</td>
     </tr>
   </tbody></table>
+
 
 ## aclnnUpsampleNearestExact1d
 
@@ -197,13 +215,16 @@ aclnnStatus aclnnUpsampleNearestExact1d(
 
 - **返回值**：
 
-  **aclnnStatus**：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
 
-- 参数outputSize与参数scales，在使用时二选一，即：
-  - 当入参scales的值小于等于0时，使用入参outputSize的参数值。
-  - 当入参scales的值大于0时，使用入参scales参数值，且$outputSize=[floor(self\_L * scales)]$。
+- 参数self、outputSize、scales需要满足如下约束：
+
+  $$
+  outputSize = floor(self\_L * scales)
+  $$
+
 - 确定性计算：
   - aclnnUpsampleNearestExact1d默认确定性实现。
 

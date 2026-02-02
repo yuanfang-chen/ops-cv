@@ -66,6 +66,8 @@ public:
             .Format({ge::FORMAT_ND, ge::FORMAT_ND})
             .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND});
         this->AICore().AddConfig("ascend310p", config310p);
+        this->AICore().AddConfig("kirinx90", config310p);
+
         OpAICoreConfig regbaseConfig;
         regbaseConfig.Input("x")
             .ParamType(REQUIRED)
@@ -81,7 +83,7 @@ public:
             .DynamicRankSupportFlag(true)
             .DynamicShapeSupportFlag(true)
             .ExtendCfgInfo("opFile.value", "upsample_nearest3d_apt");
-        this->AICore().AddConfig("ascend910_95", regbaseConfig); 
+        this->AICore().AddConfig("ascend950", regbaseConfig); 
     }
 };
 

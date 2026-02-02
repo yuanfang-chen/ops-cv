@@ -1,15 +1,22 @@
 # aclnnUpsampleNearestExact2dBackward
 
+[📄 查看源码](https://gitcode.com/cann/ops-cv/tree/master/image/upsample_nearest_exact2d_grad)
+
 ## 产品支持情况
 
 |产品             |  是否支持  |
 |:-------------------------|:----------:|
+|  <term>Ascend 950PR/Ascend 950DT</term>   |     ×    |
 |  <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>   |     √    |
 |  <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>     |     √    |
+|  <term>Atlas 200I/500 A2 推理产品</term>    |     ×    |
+|  <term>Atlas 推理系列产品</term>    |     ×    |
+|  <term>Atlas 训练系列产品</term>    |     ×    |
+
 
 ## 功能说明
 
-- 算子功能：[aclnnUpsampleNearestExact2d](../../upsample_nearest/docs/aclnnUpsampleNearestExact2d.md)的反向传播。
+- 接口功能：[aclnnUpsampleNearestExact2d](../../upsample_nearest/docs/aclnnUpsampleNearestExact2d.md)的反向传播。
 - 计算公式：
   
   $$
@@ -18,7 +25,7 @@
   
 ## 函数原型
 
-- 每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnUpsampleNearestExact2dBackwardGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnUpsampleNearestExact2dBackward”接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnUpsampleNearestExact2dBackwardGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnUpsampleNearestExact2dBackward”接口执行计算。
 
 ```Cpp
 aclnnStatus aclnnUpsampleNearestExact2dBackwardGetWorkspaceSize(
@@ -120,7 +127,7 @@ aclnnStatus aclnnUpsampleNearestExact2dBackward(
       <td>out</td>
       <td>输出</td>
       <td>表示反向计算的输出张量，对应公式中的`gradInput`。</td>
-      <td><ul><li>支持空Tensor。</li><li>数据类型和数据格式与入参`gradOutput`的数据类型和数据格式保持一致。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型和数据格式与入参`gradOutput`保持一致。</li><li>shape的N轴、C轴与入参`gradOutput`保持一致。</li></ul></td>
       <td>FLOAT32、FLOAT16、BFLOAT16</td>
       <td>NCHW、ND</td>
       <td>4</td>
@@ -174,21 +181,24 @@ aclnnStatus aclnnUpsampleNearestExact2dBackward(
       <td>传入的gradOutput、inputSize或out是空指针。</td>
     </tr>
     <tr>
-      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="6">161002</td>
+      <td rowspan="7">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="7">161002</td>
       <td>gradOutput或out的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>gradOutput和out的数据类型不一致。</td>
+      <td>gradOutput与out的数据类型不一致。</td>
     </tr>
     <tr>
       <td>gradOutput的shape不是4维。</td>
     </tr>
     <tr>
-      <td>inputSize的H轴或W轴取值小于1。</td>
+      <td>inputSize的H维或W维取值小于1。</td>
     </tr>
     <tr>
       <td>scalesH或scalesW的取值小于0。</td>
+    </tr>
+    <tr>
+      <td>gradOutput与out的数据格式不满足约束。</td>
     </tr>
   </tbody></table>
 
@@ -233,14 +243,30 @@ aclnnStatus aclnnUpsampleNearestExact2dBackward(
 
 - **返回值：**
 
-  **aclnnStatus**：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
 
-- 输入数据缩放场景放大倍数必须小于等于50，即$outputSize[0]/输出shape的高度H$以及$outputSize[1]/输出shape的宽度W$必须小于等于50。
-- 参数outputSize的H轴和W轴与参数scalesH和参数scalesW，在使用时二选一，即：
-  - 当入参scalesH或入参scalesW的值小于等于0时，使用入参outputSize中对应轴的参数值。
-  - 当入参scalesH或入参scalesW的值大于0时，使用入参scalesH或入参scalesW的参数值，即outputSize对应轴的值为$floor(inputSize\_H * scalesH)$，或者$floor(inputSize\_W * scalesW)$。
+- 输入数据缩放场景放大倍数必须小于等于50，即：
+
+  $$
+  outputSize\_H / 输出shape的高度H <= 50
+  $$
+  
+  $$
+  outputSize\_W / 输出shape的宽度W <=50
+  $$
+
+- 参数inputSize、outputSize、scalesH、scalesW需要满足如下约束：
+
+  $$
+  outputSize\_H = floor(inputSize\_H * scalesH)
+  $$
+
+  $$
+  outputSize\_W = floor(inputSize\_W * scalesW)
+  $$
+
 - 确定性计算：
   - aclnnUpsampleNearestExact2dBackward默认非确定性实现，支持通过aclrtCtxSetSysParamOpt开启确定性。
 

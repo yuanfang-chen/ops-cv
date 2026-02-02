@@ -10,10 +10,12 @@
 # -----------------------------------------------------------------------------------------------------------
 
 set -e
-RELEASE_TARGETS=("ophost" "opapi" "opgraph" "opkernel" "opkernel_aicpu")
+RELEASE_TARGETS=("ophost" "opapi" "opgraph" "opkernel" "opkernel_aicpu" "onnxplugin")
 UT_TARGETS=("ophost_test" "opapi_test" "opgraph_test" "opkernel_test" "opkernel_aicpu_test")
 SUPPORT_COMPUTE_UNIT_SHORT=("ascend031" "ascend035" "ascend310b" "ascend310p" "ascend610lite" "ascend630"
-                            "ascend910_55" "ascend910_93" "ascend910_95" "ascend910b" "ascend910" "mc62cm12a" "kirinx90")
+                            "ascend910_55" "ascend910_93" "ascend950" "ascend910b" "ascend910" "mc62cm12a" "kirinx90")
+SUPPORT_COMPUTE_UNIT_SHORT_PRINT=("ascend910b" "ascend910_93" "ascend950" "ascend310p" "ascend910" "ascend310b" "ascend630"
+                                  "ascend610lite" "ascend031" "ascend035" "kirinx90" "mc62cm12a")
 
 # 所有支持的短选项
 SUPPORTED_SHORT_OPTS="hj:vO:uf:-:"
@@ -23,7 +25,7 @@ SUPPORTED_LONG_OPTS=(
   "help" "ops=" "soc=" "vendor_name=" "build-type=" "cov" "noexec" "aicpu" "opkernel" "opkernel_aicpu" "jit"
   "pkg" "asan" "valgrind" "make_clean" "static"
   "ophost" "opapi" "opgraph" "ophost_test" "opapi_test" "opgraph_test" "opkernel_test" "opkernel_aicpu_test"
-  "run_example" "genop=" "genop_aicpu=" "cann_3rd_lib_path"  "experimental" "mssanitizer" "oom"
+  "run_example" "genop=" "genop_aicpu=" "cann_3rd_lib_path"  "experimental" "mssanitizer" "oom" "onnxplugin"
 )
 
 in_array() {
@@ -268,6 +270,19 @@ usage() {
         echo "    bash build.sh --opgraph --build-type=Debug"
         return
         ;;
+      onnxplugin)
+        echo "ONNXPlugin Build Options:"
+        echo $dotted_line
+        echo "    --onnxplugin           Build onnxplugin library"
+        echo "    -j[n]                  Compile thread nums, default is 8, eg: -j8"
+        echo "    -O[n]                  Compile optimization options, support [O0 O1 O2 O3], eg:-O3"
+        echo "    --debug                Build with debug mode"
+        echo $dotted_line
+        echo "Examples:"
+        echo "    bash build.sh --onnxplugin -j16 -O3"
+        echo "    bash build.sh --onnxplugin --debug"
+        return
+        ;;
       ophost_test)
         echo "Ophost Test Options:"
         echo $dotted_line
@@ -366,6 +381,7 @@ usage() {
   echo "    --vendor_name Specify the custom operator package vendor name, like: --vendor_name=customize, default to customize-cv"
   echo "    --aicpu build aicpu task"
   echo "    --opgraph build op_graph_cv.so"
+  echo "    --onnxplugin build op_cv_onnx_plugin.so"
   echo "    --opapi build opapi_cv.so"
   echo "    --ophost build ophost_cv.so"
   echo "    --opkernel build binary kernel"
@@ -399,7 +415,7 @@ check_help_combinations() {
   for arg in "${args[@]}"; do
     case "$arg" in
       -u) has_u=true ;;
-      --ophost_test | --opapi_test | --opgraph_test | --ophost | --opapi | --opgraph)
+      --ophost_test | --opapi_test | --opgraph_test | --ophost | --opapi | --opgraph | --onnxplugin)
         has_test_command=true
         has_build_command=true
         ;;
@@ -430,6 +446,9 @@ check_help_combinations() {
 }
 
 check_param() {
+    if [[ "$ENABLE_RUN_EXAMPLE" == "TRUE" ]]; then
+      ENABLE_CUSTOM=FALSE
+    fi
   # --ops不能与--ophost，--opapi，--opgraph同时存在，如果带U则可以
   if [[ -n "$COMPILED_OPS" && "$ENABLE_TEST" == "FALSE" ]] && [[ "$OP_HOST" == "TRUE" || "$OP_API" == "TRUE" || "$OP_GRAPH" == "TRUE" ]]; then
     echo "[ERROR] --ops cannot be used with --ophost, --opapi, or --opgraph"
@@ -507,7 +526,7 @@ set_create_libs() {
     return
   fi
   if [[ "$ENABLE_PACKAGE" == "TRUE" && "$ENABLE_CUSTOM" != "TRUE" ]]; then
-    BUILD_LIBS=("ophost_${REPOSITORY_NAME}" "opapi_${REPOSITORY_NAME}" "opgraph_${REPOSITORY_NAME}")
+    BUILD_LIBS=("ophost_${REPOSITORY_NAME}" "opapi_${REPOSITORY_NAME}" "opgraph_${REPOSITORY_NAME}" "op_${REPOSITORY_NAME}_onnx_plugin")
     ENABLE_CREATE_LIB=TRUE
   else
     if [[ "$OP_HOST" == "TRUE" ]]; then
@@ -520,6 +539,10 @@ set_create_libs() {
     fi
     if [[ "$OP_GRAPH" == "TRUE" ]]; then
       BUILD_LIBS+=("opgraph_${REPOSITORY_NAME}")
+      ENABLE_CREATE_LIB=TRUE
+    fi
+    if [[ "$ONNX_PLUGIN" == "TRUE" ]]; then
+      BUILD_LIBS+=("op_${REPOSITORY_NAME}_onnx_plugin")
       ENABLE_CREATE_LIB=TRUE
     fi
     if [[ "$OP_KERNEL" == "TRUE" ]]; then
@@ -584,6 +607,28 @@ print_error() {
   echo
 }
 
+checkopts_run_example() {
+  ENABLE_RUN_EXAMPLE=TRUE
+  EXAMPLE_NAME="${!OPTIND}"
+  ((OPTIND++))
+  if [[ $OPTIND -le $# ]] && [[ "${!OPTIND}" != --* ]]; then
+    EXAMPLE_MODE="${!OPTIND}"
+    ((OPTIND++))
+  fi
+
+  if [[ $OPTIND -le $# ]] && [[ "${!OPTIND}" != --* ]]; then
+    PKG_MODE="${!OPTIND}"
+    ((OPTIND++))
+    if [[ $OPTIND -le $# ]] && [[ "${!OPTIND}" == --vendor_name* ]]; then
+      VENDOR="${!OPTIND}"
+      VENDOR="${VENDOR#*=}"
+      ((OPTIND++))
+    else
+      VENDOR="custom"
+    fi
+  fi
+}
+
 checkopts() {
   THREAD_NUM=$(grep -c ^processor /proc/cpuinfo)
   VERBOSE=""
@@ -621,6 +666,7 @@ checkopts() {
   OP_API=FALSE
   OP_HOST=FALSE
   OP_GRAPH=FALSE
+  ONNX_PLUGIN=FALSE
   OP_KERNEL=FALSE
   OP_KERNEL_AICPU=FALSE
   ENABLE_CREATE_LIB=FALSE
@@ -667,6 +713,7 @@ checkopts() {
           --ophost) SHOW_HELP="ophost" ;;
           --opapi) SHOW_HELP="opapi" ;;
           --opgraph) SHOW_HELP="opgraph" ;;
+          --onnxplugin) SHOW_HELP="onnxplugin" ;;
           --ophost_test) SHOW_HELP="ophost_test" ;;
           --opapi_test) SHOW_HELP="opapi_test" ;;
           --opgraph_test) SHOW_HELP="opgraph_test" ;;
@@ -746,7 +793,6 @@ checkopts() {
           ;;
         soc=*)
           COMPUTE_UNIT=${OPTARG#*=}
-          COMPUTE_UNIT=$(echo "$COMPUTE_UNIT" | sed 's/ascend950/ascend910_95/g')
           ;;
         vendor_name=*)
           VENDOR_NAME=${OPTARG#*=}
@@ -778,7 +824,9 @@ checkopts() {
           ENABLE_UT_EXEC=FALSE
           BUILD_TYPE="Debug"
           ;;
-        run_example) ENABLE_RUN_EXAMPLE=TRUE ;;
+        run_example)
+          checkopts_run_example "$@"
+          ;;
         experimental)
           ENABLE_EXPERIMENTAL=TRUE
           ENABLE_CUSTOM=TRUE
@@ -786,6 +834,7 @@ checkopts() {
         make_clean)
           clean_build
           clean_build_out
+          clean_third_party
           exit 0
           ;;
         *)
@@ -807,6 +856,8 @@ checkopts() {
             OP_API=TRUE
           elif [[ "$OPTARG" == "opgraph" ]]; then
             OP_GRAPH=TRUE
+          elif [[ "$OPTARG" == "onnxplugin" ]]; then
+            ONNX_PLUGIN=TRUE
           elif [[ "$OPTARG" == "opkernel" ]]; then
             OP_KERNEL=TRUE
           elif [[ "$OPTARG" == "opkernel_aicpu" ]]; then
@@ -824,19 +875,6 @@ checkopts() {
         ;;
     esac
   done
-
-  if [[ "$1" == "--run_example" ]]; then
-    EXAMPLE_NAME="$2"
-    EXAMPLE_MODE="$3"
-    if [[ -n "$4" ]]; then
-      PKG_MODE="$4"
-      VENDOR="custom"
-      if [[ -n "$5" ]]; then
-        VENDOR="$5"
-        VENDOR="${VENDOR#*=}"
-      fi
-    fi
-  fi
 
   check_param
   set_create_libs
@@ -982,9 +1020,6 @@ assemble_cmake_args() {
   fi
   if [[ -n $COMPUTE_UNIT ]]; then
     COMPUTE_UNIT=$(echo "$COMPUTE_UNIT" | tr '[:upper:]' '[:lower:]')
-    if [[ "$COMPUTE_UNIT" == "ascend950" ]]; then
-      COMPUTE_UNIT="ascend910_95"
-    fi
     found=0
     for support_unit in "${SUPPORT_COMPUTE_UNIT_SHORT[@]}"; do
       if [[ "$COMPUTE_UNIT" == "$support_unit" ]]; then
@@ -994,8 +1029,7 @@ assemble_cmake_args() {
       fi
     done
     if [[ $found -eq 0 ]]; then
-      echo "soc only support : ${SUPPORT_COMPUTE_UNIT_SHORT[@]}"
-
+      echo "soc only support : ${SUPPORT_COMPUTE_UNIT_SHORT_PRINT[@]}"
       exit 1
     fi
     echo "COMPUTE_UNIT: ${COMPUTE_UNIT}"
@@ -1013,6 +1047,14 @@ clean_build() {
 clean_build_out() {
   if [ -d "${BUILD_OUT_PATH}" ]; then
     rm -rf ${BUILD_OUT_PATH}/*
+  fi
+}
+
+clean_third_party() {
+  THIRD_PARTY_PATH=${BASE_PATH}/third_party
+  if [ -d "${THIRD_PARTY_PATH}" ]; then
+    rm -rf ${THIRD_PARTY_PATH}/abseil-cpp
+    rm -rf ${THIRD_PARTY_PATH}/ascend_protobuf
   fi
 }
 
@@ -1091,6 +1133,25 @@ build_binary() {
   echo "--------------- prepare build end ---------------"
 
   echo "--------------- binary build start ---------------"
+  local UNITS=(${COMPUTE_UNIT_SHORT//;/ })
+  if [[ ${#UNITS[@]} -eq 0 ]]; then
+    UNITS+=("ascend910b")
+  fi
+  for unit in "${UNITS[@]}"; do
+    remove_opc_cmd="rm -rf ${BUILD_PATH}/binary/${unit}/bin/opc_cmd"
+    ${remove_opc_cmd}
+    if grep -wq "prepare_binary_compile_${unit}" <<< "${all_targets}"; then
+      cmake --build . --target prepare_binary_compile_${unit} -- ${VERBOSE} -j 1
+      if [ $? -ne 0 ]; then
+        print_error "opc gen failed!" && exit 1
+      fi
+    fi
+    OPC_CMD_FILE="${BUILD_PATH}/binary/${unit}/bin/opc_cmd/opc_cmd.sh"
+    [[ -f "$OPC_CMD_FILE" ]] && opc_list_num=$(wc -l < "$OPC_CMD_FILE") || opc_list_num=0
+    CMAKE_ARGS="${CMAKE_ARGS} -DOPC_NUM_${unit}=${opc_list_num}"
+  done
+  cd "$BUILD_PATH" && cmake .. ${CMAKE_ARGS}
+
   local cur_path=$(pwd)
   mkdir -p ${cur_path}/op_impl/ai_core/tbe/op_tiling
   if [ ! -L op_impl/ai_core/tbe/op_tiling/liboptiling.so ]; then
@@ -1103,7 +1164,7 @@ build_binary() {
   fi
   export ASCEND_CUSTOM_OPP_PATH=${cur_path}
   if echo "${all_targets}" | grep -wq "binary"; then
-    cmake --build . --target binary -- ${VERBOSE} -j1 # TODO: fix -j1
+    cmake --build . --target binary -- ${VERBOSE} -j $THREAD_NUM
     if [ $? -ne 0 ]; then
       echo "[ERROR] Kernel compile failed!" && exit 1
     fi
@@ -1171,13 +1232,23 @@ build_example() {
 
   cd "${BUILD_PATH}"
   if [[ "${EXAMPLE_MODE}" == "eager" ]]; then
-    file=$(find ../ -path "*/${EXAMPLE_NAME}/examples/*" -name test_aclnn_*.cpp)
+    if [[ "$ENABLE_EXPERIMENTAL" == "TRUE" ]]; then
+      file=$(find ../experimental -path "*/${EXAMPLE_NAME}/examples/*" -name test_aclnn_*.cpp)
+    else
+      file=$(find ../ -path "*/${EXAMPLE_NAME}/examples/*" -name test_aclnn_*.cpp -not -path "*/experimental/*")
+      if [[ "$COMPUTE_UNIT" == "ascend950" ]]; then
+        file+=($(find ../ -path "*/${EXAMPLE_NAME}/examples/arch35/*" -name test_aclnn_*.cpp))
+      fi
+    fi
     if [ -z "$file" ]; then
       echo "ERROR: ${EXAMPLE_NAME} do not have eager examples"
       exit 1
     fi
 
     for f in $file; do
+      if [[ "${PKG_MODE}" == "cust" && "$f" == *add_example_aicpu* && "$f" == *opgen* ]]; then
+        continue
+      fi
       echo "Start compile and run examples file: $f"
       if [[ "${PKG_MODE}" == "" ]]; then
         g++ ${f} -I ${INCLUDE_PATH} -I ${ACLNN_INCLUDE_PATH} -L ${EAGER_LIBRARY_PATH} -lopapi_cv -lascendcl -lnnopbase -o test_aclnn_${EXAMPLE_NAME}
@@ -1209,7 +1280,14 @@ build_example() {
       fi
     done
   elif [[ "${EXAMPLE_MODE}" == "graph" ]]; then
-    file=$(find ../ -path "*/${EXAMPLE_NAME}/examples/*" -name test_geir_*.cpp)
+    if [[ "$ENABLE_EXPERIMENTAL" == "TRUE" ]]; then
+      file=$(find ../experimental -path "*/${EXAMPLE_NAME}/examples/*" -name test_geir_*.cpp)
+    else
+      file=$(find ../ -path "*/${EXAMPLE_NAME}/examples/*" -name test_geir_*.cpp -not -path "*/experimental/*")
+      if [[ "$COMPUTE_UNIT" == "ascend950" ]]; then
+        file+=($(find ../ -path "*/${EXAMPLE_NAME}/examples/arch35/*" -name test_geir_*.cpp))
+      fi
+    fi
     if [ -z "$file" ]; then
       echo "ERROR: ${EXAMPLE_NAME} do not have graph examples"
       exit 1
@@ -1248,6 +1326,7 @@ gen_op() {
 
   if [ -n "${python_cmd}" ]; then
     ${python_cmd} "${BASE_PATH}/scripts/opgen/opgen_standalone.py" -t ${GENOP_TYPE} -n ${GENOP_NAME} -p ${GENOP_BASE}
+    echo "Create the initial directory for ${GENOP_NAME} under ${GENOP_TYPE} success"
     return $?
   else
     echo "Please install Python to generate op project framework."

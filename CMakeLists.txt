@@ -12,6 +12,9 @@ cmake_minimum_required(VERSION 3.16)
 set(PKG_NAME cv)
 project(${PKG_NAME} VERSION 1.0.0)
 
+set(CMAKE_C_FLAGS_RELEASE "")
+set(CMAKE_CXX_FLAGS_RELEASE "")
+
 if(PROJECT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
   message(STATUS "compile project with library")
   option(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG "Build ops-cv with cann pkg" ON)
@@ -61,7 +64,8 @@ option(OP_KERNEL_AICPU_UT "Enable aicpu kernel ut" OFF)
 option(UT_TEST_ALL "Enable all ut" OFF)
 set(BUILD_MODE "" CACHE STRING "build mode -O0/O1/O2/O3")
 set(ASCEND_COMPUTE_UNIT "ascend910b" CACHE STRING "soc that need to be compiled")
-set(ASCEND_ALL_COMPUTE_UNIT "ascend031;ascend035;ascend310b;ascend310p;ascend610lite;ascend630;ascend910;ascend910b;ascend910_93;ascend910_95;mc62cm12a;kirinx90" CACHE STRING "all soc list")
+set(ASCEND_ALL_COMPUTE_UNIT "ascend031;ascend035;ascend310b;ascend310p;ascend610lite;ascend630;ascend910;ascend910b;ascend910_93;ascend950;mc62cm12a;kirinx90" CACHE STRING "all soc list")
+set(CANN_3RD_LIB_PATH ${PROJECT_SOURCE_DIR}/third_party CACHE STRING "cann third party lib path")
 set(ASCEND_OP_NAME "" CACHE STRING "operators that need to be compiled")
 set(VENDOR_NAME "custom" CACHE STRING "vendor name")
 
@@ -110,6 +114,9 @@ include(cmake/dependencies.cmake)
 include(cmake/variables.cmake)
 include(cmake/opbuild.cmake)
 include(cmake/third_party/eigen.cmake)
+include(cmake/third_party/abseil-cpp.cmake)
+include(cmake/third_party/ascend_protobuf.cmake)
+include(cmake/third_party/json.cmake)
 include(cmake/func.cmake)
 include(cmake/intf_pub_linux.cmake)
 include(${PROJECT_SOURCE_DIR}/cmake/ut.cmake)
@@ -126,13 +133,17 @@ if(ENABLE_EXPERIMENTAL)
 else()
   add_subdirectory(image)
   add_subdirectory(objdetect)
+  add_subdirectory(common/src/framework)
 endif()
 
 if(ENABLE_TEST)
   add_subdirectory(tests/ut)
 endif()
 
-if("${ASCEND_OP_NAME}" STREQUAL "add_example")
+if("${ASCEND_OP_NAME}" STREQUAL "add_example"
+   OR "${ASCEND_OP_NAME}" STREQUAL "add_example_aicpu"
+   OR "${ASCEND_OP_NAME}" STREQUAL "add_example;add_example_aicpu"
+   OR "${ASCEND_OP_NAME}" STREQUAL "add_example_aicpu;add_example")
   add_subdirectory(examples)
 endif()
 

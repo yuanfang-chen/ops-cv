@@ -59,24 +59,6 @@ END_TILING_DATA_DEF;
 
 REGISTER_TILING_DATA_CLASS(GridSample, GridSampleTilingData)
 
-
-BEGIN_TILING_DATA_DEF(GridSampler2dTilingDataSimt)
-TILING_DATA_FIELD_DEF(int64_t, coreNumVar);
-TILING_DATA_FIELD_DEF(int64_t, inN);
-TILING_DATA_FIELD_DEF(int64_t, inC);
-TILING_DATA_FIELD_DEF(int64_t, inH);
-TILING_DATA_FIELD_DEF(int64_t, inW);
-TILING_DATA_FIELD_DEF(int64_t, outH);
-TILING_DATA_FIELD_DEF(int64_t, outW);
-TILING_DATA_FIELD_DEF(int64_t, interpolationMode);
-TILING_DATA_FIELD_DEF(int64_t, paddingMode);
-TILING_DATA_FIELD_DEF(int64_t, alignCorners);
-TILING_DATA_FIELD_DEF(int64_t, channelLast);
-TILING_DATA_FIELD_DEF(int64_t, needCoreNum);
-TILING_DATA_FIELD_DEF(int64_t, blockNum);
-END_TILING_DATA_DEF;
-REGISTER_TILING_DATA_CLASS(GridSample_1000, GridSampler2dTilingDataSimt)
-
 enum class GridSampleDtypeKey : int32_t { FLOAT16 = 1, FLOAT32 = 2, BFLOAT16 = 3 };
 
 static const size_t DIM_NUM_4D = 4;
@@ -110,6 +92,8 @@ const static int64_t NUM_C32 = 32;
 const static int64_t MIN_HW_C32 = 8;
 const static int64_t TEMPLATE_C32 = 2;
 const static int64_t DOUBLE = 2;
+constexpr uint8_t SCHEDULE_MODE = 1;
+constexpr uint8_t BLOCK_NUM = 8;
 
 class GridSampleTiling : public Ops::Cv::OpTiling::TilingBaseClass {
 public:
@@ -156,6 +140,7 @@ protected:
     int64_t hwFactor{512};
     int64_t dimension{0};
     bool isDavid {false};
+    int64_t outputSize;
 
 private:
     GridSampleTilingData tilingData;

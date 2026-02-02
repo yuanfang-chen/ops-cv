@@ -47,7 +47,7 @@ TEST_F(UpsampleNearest3dTiling, Ascend910B_upsample_nearest3d_tiling_001)
         gert::TilingContextPara::OpAttr("scale_w", Ops::Cv::AnyValue::CreateFrom<float>(0.0))},
         &compileInfo);
     uint64_t expectTilingKey = 5140;
-    string expectTilingData = "0 1 128 128 128 256 256 256 4539628425446424576 1056964608 2048 1028 4 4 128 128 341 16 16368 1 1 1 48 ";
+    string expectTilingData = "0 1 128 128 128 256 256 256 4539628425446424576 1056964608 2048 1028 4 4 128 128 341 16 16368 1 1 1 48 0 ";
     std::vector<size_t> expectWorkspaces = {33554432};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -65,7 +65,7 @@ TEST_F(UpsampleNearest3dTiling, Ascend310P_upsample_nearest3d_tiling_002)
         gert::TilingContextPara::OpAttr("scale_w", Ops::Cv::AnyValue::CreateFrom<float>(0.0))},
         &compileInfo, socVersion);
     uint64_t expectTilingKey = 5140;
-    string expectTilingData = "0 1 128 128 128 256 256 256 4539628425446424576 1056964608 2048 1028 4 4 128 128 341 16 16368 1 1 1 48 ";
+    string expectTilingData = "0 1 128 128 128 256 256 256 4539628425446424576 1056964608 2048 1028 4 4 128 128 341 16 16368 1 1 1 48 0 ";
     std::vector<size_t> expectWorkspaces = {33554432};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -73,7 +73,7 @@ TEST_F(UpsampleNearest3dTiling, Ascend310P_upsample_nearest3d_tiling_002)
 TEST_F(UpsampleNearest3dTiling, upsample_nearest3d_tiling_001)
 {
     UpsampleNearest3dCompileInfo compileInfo = {48};
-    string socVersion = "Ascend910_95";
+    string socVersion = "Ascend950";
     gert::TilingContextPara tilingContextPara("UpsampleNearest3d",
         {{{{1, 1, 128, 128, 128}, {1, 1, 128, 128, 128}}, ge::DT_FLOAT, ge::FORMAT_ND}},
         {{{{1, 1, 256, 256, 256}, {1, 1, 256, 256, 256}}, ge::DT_FLOAT, ge::FORMAT_ND}},
@@ -87,10 +87,11 @@ TEST_F(UpsampleNearest3dTiling, upsample_nearest3d_tiling_001)
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
+
 TEST_F(UpsampleNearest3dTiling, upsample_nearest3d_tiling_002)
 {
     UpsampleNearest3dCompileInfo compileInfo = {64};
-    string socVersion = "Ascend910_95";
+    string socVersion = "Ascend950";
     gert::TilingContextPara tilingContextPara("UpsampleNearest3d",
         {{{{2,2,4,5,6}, {2,2,4,5,6}}, ge::DT_FLOAT, ge::FORMAT_ND}},
         {{{{2,2,4,5,6}, {2,2,4,5,6}}, ge::DT_FLOAT, ge::FORMAT_ND}},
@@ -108,7 +109,7 @@ TEST_F(UpsampleNearest3dTiling, upsample_nearest3d_tiling_002)
 TEST_F(UpsampleNearest3dTiling, upsample_nearest3d_tiling_004)
 {
     UpsampleNearest3dCompileInfo compileInfo = {64};
-    string socVersion = "Ascend910_95";
+    string socVersion = "Ascend950";
     gert::TilingContextPara tilingContextPara("UpsampleNearest3d",
         {{{{2,2,4,5,6}, {2,2,4,5,6}}, ge::DT_FLOAT, ge::FORMAT_ND}},
         {{{{2,2,8,8,7}, {2,2,8,8,7}}, ge::DT_FLOAT, ge::FORMAT_ND}},
@@ -122,10 +123,11 @@ TEST_F(UpsampleNearest3dTiling, upsample_nearest3d_tiling_004)
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
+
 TEST_F(UpsampleNearest3dTiling, upsample_nearest3d_tiling_005)
 {
     UpsampleNearest3dCompileInfo compileInfo = {64};
-    string socVersion = "Ascend910_95";
+    string socVersion = "Ascend950";
     gert::TilingContextPara tilingContextPara("UpsampleNearest3d",
         {{{{2,22,20,30,2}, {2,22,20,30,2}}, ge::DT_FLOAT, ge::FORMAT_ND}},
         {{{{2,22,40,20,8}, {2,22,40,20,8}}, ge::DT_FLOAT, ge::FORMAT_ND}},
@@ -139,10 +141,11 @@ TEST_F(UpsampleNearest3dTiling, upsample_nearest3d_tiling_005)
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
+
 TEST_F(UpsampleNearest3dTiling, upsample_nearest3d_tiling_006)
 {
     UpsampleNearest3dCompileInfo compileInfo = {64};
-    string socVersion = "Ascend910_95";
+    string socVersion = "Ascend950";
     gert::TilingContextPara tilingContextPara("UpsampleNearest3d",
         {{{{2,2,80,30,2}, {2,2,80,30,2}}, ge::DT_FLOAT, ge::FORMAT_ND}},
         {{{{2,2,60,200,200}, {2,2,60,200,200}}, ge::DT_FLOAT, ge::FORMAT_ND}},

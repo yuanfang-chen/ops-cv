@@ -1,25 +1,33 @@
 # aclnnUpsampleNearest1dBackward
 
+[📄 查看源码](https://gitcode.com/cann/ops-cv/tree/master/image/upsample_nearest2d_grad)
+
 ## 产品支持情况
 
 |产品             |  是否支持  |
 |:-------------------------|:----------:|
+|  <term>Ascend 950PR/Ascend 950DT</term>   |     √    |
 |  <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>   |     √    |
 |  <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>     |     √    |
+|  <term>Atlas 200I/500 A2 推理产品</term>    |     ×    |
+|  <term>Atlas 推理系列产品</term>    |     √    |
+|  <term>Atlas 训练系列产品</term>    |     √    |
+
+
 
 ## 功能说明
 
-- 算子功能：[aclnnUpsampleNearest1dV2](../../upsample_nearest3d/docs/aclnnUpsampleNearest1dV2.md)的反向传播。<!--[aclnnUpsampleNearest1d](../../upsample_nearest3d/aclnnUpsampleNearest1d.md)的反向传播。-->
+- 接口功能：[aclnnUpsampleNearest1dV2](../../upsample_nearest3d/docs/aclnnUpsampleNearest1dV2.md)的反向传播。
 
 - 计算公式：
 
   $$
-  out(N, C, L) += gradOut( N, C, ceil ( scales * L )) 
+  out(N, C, L) += gradOut( N, C, ceil ( scales * L ))
   $$
 
 ## 函数原型
 
-每个算子分为[两段式接口](./../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnUpsampleNearest1dBackwardGetWorkspaceSize”接口获取入参并根据计算流程计算所需workspace大小，再调用“aclnnUpsampleNearest1dBackward”接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnUpsampleNearest1dBackwardGetWorkspaceSize”接口获取入参并根据计算流程计算所需workspace大小，再调用“aclnnUpsampleNearest1dBackward”接口执行计算。
 
 ```Cpp
 aclnnStatus aclnnUpsampleNearest1dBackwardGetWorkspaceSize(
@@ -102,7 +110,7 @@ aclnnStatus aclnnUpsampleNearest1dBackward(
       <td>scales</td>
       <td>输入</td>
       <td>表示输出`out`的L维度乘数，对应公式中的'scales'。</td>
-      <td>-</li></ul></td>
+      <td>-</td>
       <td>DOUBLE</td>
       <td>-</td>
       <td>-</td>
@@ -112,7 +120,7 @@ aclnnStatus aclnnUpsampleNearest1dBackward(
       <td>out</td>
       <td>输出</td>
       <td>表示反向计算的输出张量，对应公式中的'out'。</td>
-      <td><ul><li>不支持空Tensor。</li><li>数据类型与`gradOut`的数据类型一致。</li><li>输入必须是3维。</li></ul></td>
+      <td><ul><li>L轴不支持空Tensor。</li><li>数据类型与`gradOut`保持一致。</li><li>输入必须是3维。</li></ul></td>
       <td>FLOAT32、FLOAT16、BFLOAT16、DOUBLE</td>
       <td>NCL、ND</td>
       <td>3</td>
@@ -141,6 +149,8 @@ aclnnStatus aclnnUpsampleNearest1dBackward(
   </tbody>
   </table>
 
+  - <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：入参`gradOut`和出参`out`的数据类型仅支持FLOAT16。
+  
 - **返回值：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
@@ -170,7 +180,7 @@ aclnnStatus aclnnUpsampleNearest1dBackward(
       <td rowspan="11">161002</td>
     </tr>
     <tr>
-      <td>gradOut的数据类型和数据格式不在支持的范围之内。</td>
+      <td>gradOut的数据类型不在支持的范围之内。</td>
     </tr>
     <tr><td>gradOut和out的数据类型不一致。</td>
     </tr>
@@ -181,10 +191,6 @@ aclnnStatus aclnnUpsampleNearest1dBackward(
     <tr><td>outputSize的某个元素值小于1。</td>
     </tr>
     <tr><td>inputSize的size不等于3。</td>
-    </tr>
-    <tr><td>inputSize的某个元素值小于1。</td>
-    </tr>
-    <tr><td>gradOut与inputSize在N、C维度上的size不同。</td>
     </tr>
     <tr><td>gradOut在L维度上的size与outputSize[0]不同。</td>
     </tr>
@@ -238,9 +244,12 @@ aclnnStatus aclnnUpsampleNearest1dBackward(
 
 ## 约束说明
 
-- 参数outputSize与参数scales，在使用时二选一，即：
-  - 当入参scales的值小于等于0时，使用入参outputSize的参数值。
-  - 当入参scales的值大于0时，使用入参scales参数值，且$outputSize=[floor(inputSize\_L * scales)]$。
+- 参数inputSize、outputSize、scales需要满足如下约束：
+
+  $$
+  outputSize = floor(inputSize\_L * scales)
+  $$
+
 - 确定性计算：
   - aclnnUpsampleNearest1dBackward默认确定性实现。
 

@@ -29,7 +29,7 @@
         <block name="OpsCvInc"/>
     </block_info>
     <dir_info value="ops_cv" install_path="ops_cv" install_type="all">
-        <path value="share" install_mod="550"/>
+        <path value="share" install_mod="750"/>
         <path value="share/info" install_mod="750"/>
         <path value="share/info/ops_cv" install_mod="550"/>
         <path value="share/info/ops_cv/script" install_mod="550"/>
@@ -54,5 +54,7 @@
         <path value="opp/built-in/op_graph/lib" install_mod="550"/>
         <path value="opp/built-in/op_graph/lib/linux" install_mod="550"/>
         <path value="opp/built-in/op_graph/lib/linux/$(ARCH)" install_mod="550"/>
+        <path value="opp/built-in/framework" install_mod="550"/>
+        <path value="opp/built-in/framework/onnx" install_mod="550"/>
     </dir_info>
 </config>

@@ -1,15 +1,22 @@
 # aclnnGridSampler2D
 
+[📄 查看源码](https://gitcode.com/cann/ops-cv/tree/master/image/grid_sample)
+
 ## 产品支持情况
 
 |产品             |  是否支持  |
 |:-------------------------|:----------:|
+|  <term>Ascend 950PR/Ascend 950DT</term>   |     √    |
 |  <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>   |     √    |
 |  <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>     |     √    |
+|  <term>Atlas 200I/500 A2 推理产品</term>    |     √    |
+|  <term>Atlas 推理系列产品</term>    |     √    |
+|  <term>Atlas 训练系列产品</term>    |     √    |
+
 
 ## 功能说明
 
-- 算子功能：提供一个输入Tensor以及一个对应的grid网格，然后根据grid中每个位置提供的坐标信息，将input中对应位置的像素值填充到网格指定的位置，得到最终的输出。
+- 接口功能：提供一个输入Tensor以及一个对应的grid网格，然后根据grid中每个位置提供的坐标信息，将input中对应位置的像素值填充到网格指定的位置，得到最终的输出。
 - 计算公式：
   
   输入input、grid网格、输出output的尺寸如下：
@@ -20,7 +27,7 @@
   output: (N, C, H_{out}, W_{out})
   $$
 
-  其中input、grid、output中的N是一致的，input和output中的C是一致的，grid和output中的$H_{out}$、$W_{out}$是一致的，grid最后一维大小为2，表示input像素位置信息为(x, y)，一般会将x和y的取值范围归一化到[-1, 1]之间，(-1, 1)表示左上角坐标，(1, 1)表示右下角坐标。
+  其中input、grid、output中的N是一致的，input和output中的C是一致的，grid和output中的$H_{out}$、$W_{out}$是一致的，grid最后一维大小为2，表示input像素位置信息为(x, y)，会将x和y的取值范围归一化到[-1, 1]之间，(-1, 1)表示左上角坐标，(1, 1)表示右下角坐标。
   - 对于超出范围的坐标，会根据paddingMode进行不同处理：
 
     - paddingMode=0，表示对越界位置用0填充。
@@ -29,9 +36,9 @@
 
   - 对input采样时，会根据interpolationMode进行不同处理：
 
-    - interpolationMode=0，如果(x, y)没有input对应坐标，则取(x, y)周围四个坐标的加权平均值。
+    - interpolationMode=0，表示取(x, y)周围四个坐标的加权平均值。
     - interpolationMode=1，表示取input中距离(x, y)最近的坐标值。
-    - interpolationMode=2，如果(x, y)没有input对应坐标，则取(x, y)周围十六个坐标的加权平均值。
+    - interpolationMode=2，表示取(x, y)周围十六个坐标的加权平均值。
 
 ## 函数原型
 
@@ -87,8 +94,8 @@ aclnnStatus aclnnGridSampler2D(
       <td>input</td>
       <td>输入</td>
       <td>进行插值计算的输入张量，对应公式中描述的`input`。</td>
-      <td><ul><li>支持空Tensor。</li><li>支持shape为(N, C, <em style='font-size: 14px'>H</em><em style='font-size: 8px'>in</em>, <em style='font-size: 14px'>W</em><em style='font-size: 8px'>in</em>)。H*W的最大值只支持INT32上界。`input`的shape最后两维的维度值不能为0。</li></ul></td>
-      <td>FLOAT32、FLOAT16、DOUBLE</td>
+      <td><ul><li>支持空Tensor。</li><li>支持shape为(N, C, <em style='font-size: 14px'>H</em><em style='font-size: 8px'>in</em>, <em style='font-size: 14px'>W</em><em style='font-size: 8px'>in</em>)。H*W < INT32的最大值。`input`的shape最后两维的维度值不能为0。</li></ul></td>
+      <td>FLOAT32、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>4</td>
       <td>√</td>
@@ -98,7 +105,7 @@ aclnnStatus aclnnGridSampler2D(
       <td>输入</td>
       <td>采样的网络，对应公式中描述的`grid`。</td>
       <td><ul><li>支持空Tensor。</li><li>数据类型与入参`input`的数据类型一致。</li><li>支持shape为(N, <em style='font-size: 14px'>H</em><em style='font-size: 8px'>out</em>, <em style='font-size: 14px'>W</em><em style='font-size: 8px'>out</em>, 2)，且N与入参`input`的shape中的N一致。</li></ul></td>
-      <td>FLOAT32、FLOAT16、DOUBLE</td>
+      <td>FLOAT32、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>4</td>
       <td>√</td>
@@ -107,7 +114,7 @@ aclnnStatus aclnnGridSampler2D(
       <td>interpolationMode</td>
       <td>输入</td>
       <td>表示插值模式，对应公式描述中的`interpolationMode`。</td>
-     <td>支持0：bilinear（双线性插值）、1：nearest（最邻近插值）、2：bicubic（双三次插值）三种模式。</td>
+      <td>支持0：bilinear（双线性插值）、1：nearest（最邻近插值）、2：bicubic（双三次插值）三种模式。</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -117,7 +124,7 @@ aclnnStatus aclnnGridSampler2D(
       <td>paddingMode</td>
       <td>输入</td>
       <td>表示填充模式，即当(x, y)取值超过输入特征图采样范围时，返回一个特定值。对应公式描述中的`paddingMode`。</td>
-      <td>支持0：zeros、1：border、2：reflection三种模式。</li></ul></td>
+      <td>支持0：zeros、1：border、2：reflection三种模式。</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -138,7 +145,7 @@ aclnnStatus aclnnGridSampler2D(
       <td>输出</td>
       <td>插值计算的最终输出结果，对应公式中描述的`output`。</td>
       <td><ul><li>支持空Tensor。</li><li>数据类型与input的数据类型一致。</li><li>支持shape为(N, C, <em style='font-size: 14px'>H</em><em style='font-size: 8px'>out</em>, <em style='font-size: 14px'>W</em><em style='font-size: 8px'>out</em>)，且N、C与input的shape中的N、C一致，<em style='font-size: 14px'>H</em><em style='font-size: 8px'>out</em>、<em style='font-size: 14px'>W</em><em style='font-size: 8px'>out</em>与grid的shape中的<em style='font-size: 14px'>H</em><em style='font-size: 8px'>out</em>、<em style='font-size: 14px'>W</em><em style='font-size: 8px'>out</em>一致。</li></ul></td>
-      <td>FLOAT32、FLOAT16、DOUBLE</td>
+      <td>FLOAT32、FLOAT16、DOUBLE、BFLOAT16</td>
       <td>ND</td>
       <td>4</td>
       <td>√</td>
@@ -166,9 +173,27 @@ aclnnStatus aclnnGridSampler2D(
   </tbody>
   </table>
 
+  - <term>Atlas 训练系列产品</term>：
+    - 入参`interpolationMode`不支持插值模式2：bicubic（双三次插值）。
+    - 参数`input`、`grid`、`out`的数据类型不支持BFLOAT16。
   - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：
-  
-    入参`interpolationMode`，仅当input数据类型为FLOAT32或者FLOAT16时支持2：bicubic（双三次插值）。
+    - 入参`interpolationMode`，仅当input数据类型为FLOAT32或者FLOAT16时支持2：bicubic（双三次插值）。
+    - 参数`input`、`grid`、`out`的数据类型不支持BFLOAT16。
+  - <term>Atlas 200I/500 A2 推理产品</term>：
+    
+    当接口运行在AI Core时，需要满足如下条件：
+    - 入参`interpolationMode`为bilinear。
+    - 入参`paddingMode`为zero。
+    - 入参`dtype`为FLOAT16。
+    - 参数`input`的shape需要满足C维的值为32。
+  - <term>Atlas 推理系列产品</term>：
+    
+    当接口运行在AI Core时，需要满足如下条件：
+    - 入参`interpolationMode`为bilinear。
+    - 入参`paddingMode`为zero。
+    - 入参`dtype`为FLOAT32。
+    - 参数`input`的shape需要满足C维的值为32或者C*H*W < 20480。
+    - 参数`input`的数据格式不支持NHWC。
 
 - **返回值：**
 
@@ -264,11 +289,14 @@ aclnnStatus aclnnGridSampler2D(
 - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：
   - 如果grid存在超出[-1, 1]范围的数据，使用bicubic插值时，小值域数据计算可能存在误差，精度可能产生偏差。
   - 使用bilinear或者bicubic插值时，针对FLOAT16数据类型，需要使用workspace内存。
+- <term>Atlas 训练系列产品</term>：使用bilinear插值时，针对FLOAT16数据类型，需要使用workspace内存。
 - 确定性计算：
   - aclnnGridSampler2D默认确定性实现。
 
 ## 调用示例
+
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
+
 ```Cpp
 #include <iostream>
 #include <vector>
@@ -378,20 +406,20 @@ int main()
     // 调用aclnnGridSampler2D第一段接口
     ret = aclnnGridSampler2DGetWorkspaceSize(
         input, grid, interpolationMode, paddingMode, alignCorners, out, &workspaceSize, &executor);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnGridSampler2DGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnGridSampler2DGetWorkspaceSize failed. ERROR: %d.\n[ERROR msg]%s", ret, aclGetRecentErrMsg()); return ret);
     // 根据第一段接口计算出的workspaceSize申请device内存
     void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
-        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
+        CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d.\n[ERROR msg]%s", ret, aclGetRecentErrMsg()); return ret);
     }
     // 调用aclnnGridSampler2D第二段接口
     ret = aclnnGridSampler2D(workspaceAddr, workspaceSize, executor, stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnGridSampler2D failed. ERROR: %d\n", ret); return ret);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnGridSampler2D failed. ERROR: %d.\n[ERROR msg]%s", ret, aclGetRecentErrMsg()); return ret);
 
     // 4. （固定写法）同步等待任务执行结束
     ret = aclrtSynchronizeStream(stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d.\n[ERROR msg]%s", ret, aclGetRecentErrMsg()); return ret);
 
     // 5. 获取输出的值，将device侧内存上的结果复制至host侧，需要根据具体API的接口定义修改
     auto size = GetShapeSize(outShape);
@@ -399,7 +427,7 @@ int main()
     ret = aclrtMemcpy(
         resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr, size * sizeof(resultData[0]),
         ACL_MEMCPY_DEVICE_TO_HOST);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy resultData from device to host failed. ERROR: %d\n", ret);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy resultData from device to host failed. ERROR: %d.\n[ERROR msg]%s", ret, aclGetRecentErrMsg());
               return ret);
     for (int64_t i = 0; i < size; i++) {
         LOG_PRINT("resultData[%ld] is: %f\n", i, resultData[i]);

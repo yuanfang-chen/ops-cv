@@ -36,6 +36,26 @@
   </tr>
   <tr>
     <td>image</td>
+    <td><a href="../../image/deformable_offsets/README.md">deformable_offsets</a></td>
+    <td>&check;</td>
+    <td>&check;</td>
+    <td>&cross;</td>
+    <td>&check;</td>
+    <td>AI Core</td>
+    <td>用于计算变形卷积（Deformable Convolution）输出的函数。通过引入偏移参数 offsets ，使得卷积核在输入特征图上的位置可以动态调整，从而适配不规则的集合变化。  </td>
+  </tr>
+  <tr>
+    <td>image</td>
+    <td><a href="../../image/deformable_offsets_grad/README.md">deformable_offsets_grad</a></td>
+    <td>&check;</td>
+    <td>&check;</td>
+    <td>&cross;</td>
+    <td>&check;</td>
+    <td>AI Core</td>
+    <td>DeformableOffsets 算子的目的是根据 offsets（ kernel 采样点的偏移值）来收集用于卷积的特征采样点，并对其进行重组，方便 Conv2d 算子进行卷积计算。而 DeformableOffsetsGrad 即为这一过程的反向。  </td>
+  </tr>
+  <tr>
+    <td>image</td>
     <td><a href="../../image/grid_sample/README.md">grid_sample</a></td>
     <td>&check;</td>
     <td>&check;</td>
@@ -112,7 +132,7 @@
     <td>&check;</td>
     <td>&cross;</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>使用双线性插值调整图像大小到指定的大小。</td>
   </tr>
   <tr>
     <td>image</td>
@@ -122,7 +142,7 @@
     <td>&check;</td>
     <td>&cross;</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>ResizeBilinearV2的反向传播。</td>
   </tr>
   <tr>
     <td>image</td>
@@ -346,13 +366,73 @@
   </tr>
   <tr>
     <td>objdetect</td>
-    <td><a href="../../objdetect/iou_v2/README.md">iou_v2</a></td>
+    <td><a href="../../objdetect/mrgba_custom/doc/aclnnMrgbaCustom.md">mrgba_custom</a></td>
     <td>&check;</td>
     <td>&check;</td>
     <td>&cross;</td>
     <td>&check;</td>
     <td>AI Core</td>
+    <td>完成张量rgb和张量alpha的透明度乘法计算。</td>
+  </tr>
+  <tr>
+    <td>objdetect</td>
+    <td><a href="../../objdetect/blend_images_custom/doc/aclnnBlendImagesCustom.md">blend_images_custom</a></td>
+    <td>&check;</td>
+    <td>&check;</td>
+    <td>&cross;</td>
+    <td>&check;</td>
+    <td>AI Core</td>
+    <td>完成张量rgb、frame和alpha的透明度乘法计算。</td>
+  </tr>
+  <tr>
+    <td>objdetect</td>
+    <td><a href="../../objdetect/background_replace/doc/aclnnBackgroundReplace.md">background_replace</a></td>
+    <td>&check;</td>
+    <td>&check;</td>
+    <td>&cross;</td>
+    <td>&check;</td>
+    <td>AI Core</td>
+    <td>将输入的新的背景图片与已有图片进行融合，通过掩码的方式将背景替换为新的背景。</td>
+  </tr>
+  <tr>
+    <td>objdetect</td>
+    <td><a href="../../objdetect/iou_v2/README.md">iou_v2</a></td>
+    <td>&check;</td>
+    <td>&check;</td>
+    <td>&check;</td>
+    <td>&check;</td>
+    <td>AI Core</td>
     <td>计算两个矩阵的重叠面积占两个矩阵总面积的比例，设预测框的左上角坐标为（X1，Y1），右下角坐标为（X2，Y2），真实框的左上角坐标为（X3，Y3），右下角坐标为（X4，Y4）。</td>
+  </tr>
+  <tr>
+    <td>objdetect</td>
+    <td><a href="../../objdetect/non_max_suppression_v6/README.md">non_max_suppression_v6</a></td>
+    <td>&cross;</td>
+    <td>&cross;</td>
+    <td>&check;</td>
+    <td>&check;</td>
+    <td>AI Core</td>
+    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+  </tr>
+  <tr>
+    <td>objdetect</td>
+    <td><a href="../../objdetect/roi_align/README.md">roi_align</a></td>
+    <td>&cross;</td>
+    <td>&cross;</td>
+    <td>&check;</td>
+    <td>&check;</td>
+    <td>AI Core</td>
+    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+  </tr>
+  <tr>
+    <td>objdetect</td>
+    <td><a href="../../objdetect/roi_align_grad/README.md">roi_align_grad</a></td>
+    <td>&cross;</td>
+    <td>&cross;</td>
+    <td>&check;</td>
+    <td>&cross;</td>
+    <td>AI Core</td>
+    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
   </tr>
   <tr>
     <td>objdetect</td>
@@ -386,5 +466,3 @@
   </tr>
 </tbody>
 </table>
-
-
