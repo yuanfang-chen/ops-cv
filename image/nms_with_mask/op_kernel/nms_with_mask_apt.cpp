@@ -19,14 +19,14 @@
  * \brief nms_with_mask
  */
 
-#include "arch35/nms_with_mask_regbase_base.h"
+#include "arch35/nms_with_mask_regbase_multiprocess.h"
 #include "arch35/nms_with_mask_regbase_serial.h"
-#include "kernel_operator.h"
 
 using namespace AscendC;
 using namespace NMSWithMaskOp;
 
-#define TILING_KEY_FOR_REGBASE 10000
+#define TILING_KEY_FOR_MULTICORE 10000
+#define TILING_KEY_FOR_SINGLECORE 10001
 
 extern "C" __global__ __aicore__ void nms_with_mask(
     GM_ADDR box_scores, GM_ADDR selected_boxes, GM_ADDR selected_idx, 
@@ -42,8 +42,12 @@ extern "C" __global__ __aicore__ void nms_with_mask(
     }
     GET_TILING_DATA(tilingData, tiling);
     TPipe pipe;
-    if (TILING_KEY_IS(TILING_KEY_FOR_REGBASE)) {
-        // NMSWithMaskRegbase<DTYPE_BOX_SCORES> op(&pipe);
+    if (TILING_KEY_IS(TILING_KEY_FOR_MULTICORE)) {
+        NMSWithMaskRegbaseMultiProcess<DTYPE_BOX_SCORES> op(&pipe);
+        op.Init(box_scores, selected_boxes, selected_idx, selected_mask, workspace, tilingData);
+        op.Process();
+        return;
+    } else if (TILING_KEY_IS(TILING_KEY_FOR_SINGLECORE)) {
         NMSWithMaskRegbaseSerial<DTYPE_BOX_SCORES> op(&pipe);
         op.Init(box_scores, selected_boxes, selected_idx, selected_mask, workspace, tilingData);
         op.Process();
