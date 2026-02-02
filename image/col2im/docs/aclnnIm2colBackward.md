@@ -24,7 +24,7 @@
 
   其中：
   - $C×\prod(kernel\_size)$ 是每个块内的值的数量（一个块有$\prod(kernel\_size)$ 个空间位置，每个空间位置都包含一个$C$ 通道向量），而$L$是这些块的总数：
-  
+
     $$
     L=\prod_d⌊{\frac{spatial\_size[d]+2×padding[d]−dilation[d]×(kernel\_size[d]−1)−1}{stride[d]}+1}⌋
     $$
@@ -38,23 +38,23 @@
 
 ```Cpp
 aclnnStatus aclnnIm2colBackwardGetWorkspaceSize(
-  const aclTensor* gradOutput, 
+  const aclTensor*   gradOutput, 
   const aclIntArray* inputSize, 
   const aclIntArray* kernelSize, 
   const aclIntArray* dilation, 
   const aclIntArray* padding, 
   const aclIntArray* stride, 
-  aclTensor* out, 
-  uint64_t* workspaceSize, 
-  aclOpExecutor** executor)
+  aclTensor*         out, 
+  uint64_t*          workspaceSize, 
+  aclOpExecutor**    executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnIm2colBackward(
-  void* workspace, 
-  uint64_t workspaceSize, 
+  void*          workspace, 
+  uint64_t       workspaceSize, 
   aclOpExecutor* executor, 
-  aclrtStream stream)
+  aclrtStream    stream)
 ```
 
 ## aclnnIm2colBackwardGetWorkspaceSize
