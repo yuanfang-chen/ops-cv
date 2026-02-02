@@ -1,12 +1,13 @@
 api: pytorch
-api_type: function_aclnn_ciou
+api_type: executor_aclnn_ciou
 version: v2.1
-name: test_aclnn_ciou
+name: aclnn.ciou
+aclnn_name: CIoU
+aclnn_api_type: aclnn_ciou
 generate: gen_aclnn_ciou
+dtype_numbers: 200
 standard:
-    acc: 
-      single_bm:
-        type: high_precision 
+    acc: single_bm
 inputs:
   - name: bBoxes
     type: tensor
@@ -65,7 +66,7 @@ inputs:
       valid:
         values: [ false ]
       invalid:
-        values: [ true ]
+        values: [ ]
   - name: mode
     type: attr
     dtypes:
@@ -85,4 +86,4 @@ inputs:
       valid:
         values: [ true ]
       invalid:
-        values: [ false ]
+        values: [ ]

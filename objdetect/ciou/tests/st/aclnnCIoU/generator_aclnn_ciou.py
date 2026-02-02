@@ -27,3 +27,4 @@ class DefaultGenerator(CaseGenerator):
         case_config.inputs[BBOXES_INDEX].shape[0] = 4
         case_config.inputs[BBOXES_INDEX].shape[1] = random.randint(1, 4096)
         case_config.inputs[GTBOXES_INDEX].shape = case_config.inputs[BBOXES_INDEX].shape
+        return case_config

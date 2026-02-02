@@ -1,15 +1,29 @@
 # Copyright (c) Huawei Technologies Co., Ltd. 2023. All rights reserved.
+import math
+import numpy as np
 import torch
 from atk.configs.dataset_config import InputDataset
 from atk.configs.results_config import TaskResult
 from atk.tasks.api_execute import register
 from atk.tasks.api_execute.base_api import BaseApi
 from atk.tasks.dataset.base_dataset import OpsDataset
-import numpy as np
-
 
 @register("function_aclnn_ciou")
 class aclnnCIoUExecutor(BaseApi):
+    def init_by_input_data(self, input_data: InputDataset, with_output: bool = False):
+        np.random.seed(42)
+        bBoxes = input_data.kwargs["bBoxes"]
+        gtBoxes = input_data.kwargs["gtBoxes"]
+        dtype = input_data.kwargs["bBoxes"].dtype
+        size = input_data.kwargs["bBoxes"].shape[1]
+        bBoxes[0] = torch.tensor(np.random.uniform(0, 640, size), dtype=dtype)
+        bBoxes[1] = torch.tensor(np.random.uniform(0, 640, size), dtype=dtype)
+        bBoxes[2] = torch.tensor(np.random.uniform(640, 1280, size), dtype=dtype)
+        bBoxes[3] = torch.tensor(np.random.uniform(640, 1280, size), dtype=dtype)
+        gtBoxes[0] = torch.tensor(np.random.uniform(0, 640, size), dtype=dtype)
+        gtBoxes[1] = torch.tensor(np.random.uniform(0, 640, size), dtype=dtype)
+        gtBoxes[2] = torch.tensor(np.random.uniform(640, 1280, size), dtype=dtype)
+        gtBoxes[3] = torch.tensor(np.random.uniform(640, 1280, size), dtype=dtype)
 
     def __call__(self, input_data: InputDataset, with_output: bool = False):
         bBoxes = input_data.kwargs["bBoxes"]
@@ -50,4 +64,5 @@ class aclnnCIoUExecutor(BaseApi):
         v = (4 / math.pi ** 2) * (atanSub).pow(2)
         with torch.no_grad():
             alpha = v / (v - iou + (1 + eps))
-        return iou - (rho2 / c2 + v * alpha), atanSub
+        overlap = iou - (rho2 / c2 + v * alpha)
+        return overlap.T, atanSub.T
