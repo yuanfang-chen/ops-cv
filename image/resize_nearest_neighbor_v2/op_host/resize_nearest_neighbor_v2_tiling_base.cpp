@@ -408,8 +408,11 @@ bool ResizeNearestNeighborV2AscendCTilingImpl::IsMatchTiling_NHWC_UB2UB()
     OP_CHECK_IF((originalScaleH_ != 0.0f) || (originalScaleW_ != 0.0f),
                     OP_LOGI(context_->GetNodeName(), "originalScaleH or originalScaleW is not 0.0f"),
                     return false);
-    OP_CHECK_IF((lenCAlign_ * lenSrcW_ * dtypeSize_ < MIN_C_SIZE * NUM_2),
-                    OP_LOGI(context_->GetNodeName(), "c is small"),
+    OP_CHECK_IF((lenCAlign_ * lenSrcW_ * dtypeSize_ < MIN_C_SIZE * NUM_2) && (lenCAlign_ == lenC_),
+                    OP_LOGI(context_->GetNodeName(), "c is align and small"),
+                    return false);
+    OP_CHECK_IF((lenC_ * dtypeSize_ < MIN_C_SIZE) && (lenCAlign_ != lenC_),
+                    OP_LOGI(context_->GetNodeName(), "c is not align and small"),
                     return false);
     int64_t needUb = (lenSrcW_ + lenDesW_) * lenCAlign_ * dtypeSize_ * NUM_2;
     OP_CHECK_IF(needUb > ubSize_,

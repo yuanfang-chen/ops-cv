@@ -126,7 +126,7 @@ __aicore__ inline void ResizeNearestNeighborV2NHWC<T, isAllW>::Init(
     xUb_ = tilingData->splitFactorTailDesW; // hFactorSize_*wcAlign_*sizeof(T);
     yUb_ = tilingData->splitFactorDesW;
     ctimes_ = CeilDivision(lenCAlign_, vfLen_);
-    repeatParams_.blockCout = srcWSize_;
+    repeatParams_.blockCount = srcWSize_;
     repeatParams_.blockLen = lenCAlign_ * sizeof(T) / 32;
     repeatParams_.srcGap = 0;
     repeatParams_.dstGap = lenCAlign_ * (wScale_ -1) * sizeof(T) / 32;
@@ -219,7 +219,7 @@ __aicore__ inline void ResizeNearestNeighborV2NHWC<T, isAllW>::DataCopyOut(Local
         copyParams_.blockLen = lenC_ * sizeof(T);
         copyParams_.srcStride = 0;
         copyParams_.dstStride = 0;
-        loopParams.loop2Size = 0;
+        loopParams.loop2Size = 1;
         loopParams.loop1Size = oncehSize;
         loopParams.loop2SrcStride = 0;
         loopParams.loop2DstStride = 0;
