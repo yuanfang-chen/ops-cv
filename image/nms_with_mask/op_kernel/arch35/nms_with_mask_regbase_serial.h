@@ -22,62 +22,11 @@
 #ifndef NMS_WITH_MASK_REGBASE_SERIAL_H_
 #define NMS_WITH_MASK_REGBASE_SERIAL_H_
 
-#include "kernel_operator.h"
-#include "kernel_utils.h"
-#include <cmath>
+#include "nms_with_mask_regbase_base.h"
 
 using namespace AscendC;
 
 namespace NMSWithMaskOp {
-// 基础配置及函数
-constexpr static int64_t BUFFER_NUM = 1;
-constexpr static int64_t INPUT_DIM_NUM = 2;
-constexpr static int64_t ELEMENT_NUM = 5;
-constexpr static int64_t BIT_PER_BYTE = 8;
-constexpr static int64_t ALIGNED_NUM_B16 = 16;
-constexpr static int64_t ALIGNED_NUM_B32 = 8;
-constexpr static int64_t ALIGNED_UB_BYTES = 32;
-constexpr static int32_t INDEX_X1 = 0;
-constexpr static int32_t INDEX_Y1 = 1;
-constexpr static int32_t INDEX_X2 = 2;
-constexpr static int32_t INDEX_Y2 = 3;
-static constexpr MultiCopyConfig copyConfig = {false, 0, 0, false};
-
-constexpr static MicroAPI::CastTrait castTraitB16ToB32 = {
-    MicroAPI::RegLayout::ZERO, MicroAPI::SatMode::UNKNOWN, MicroAPI::MaskMergeMode::ZEROING, RoundMode::UNKNOWN};
-constexpr static MicroAPI::CastTrait castTraitInt8ToInt32 = {
-    MicroAPI::RegLayout::ZERO, MicroAPI::SatMode::UNKNOWN, MicroAPI::MaskMergeMode::ZEROING, RoundMode::UNKNOWN};
-
-
-template <typename T, bool isBroadcast>
-__aicore__ inline void CopyInReg(MicroAPI::RegTensor<float>& vregIn, MicroAPI::RegTensor<T>& vregInB16, __ubuf__ T* inAddr, MicroAPI::MaskReg& mask)
-{
-    if constexpr (sizeof(T) == sizeof(float)) {
-        if constexpr (isBroadcast) {
-            MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_BRC_B32>(vregIn, inAddr);
-        } else {
-            MicroAPI::DataCopy<T>(vregIn, inAddr);
-        }
-    } else {
-        if constexpr (isBroadcast) {
-            MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_BRC_B16>(vregInB16, inAddr);
-        } else {
-            MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_UNPACK_B16>(vregInB16, inAddr);
-        }
-        MicroAPI::Cast<float, T, castTraitB16ToB32>(vregIn, vregInB16, mask);
-    }
-}
-
-template <typename T, bool isBroadcast>
-__aicore__ inline void CopyInReg(MicroAPI::RegTensor<float>& vregIn, __ubuf__ T* inAddr, MicroAPI::MaskReg& mask)
-{
-    if constexpr (isBroadcast) {
-        MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_BRC_B32>(vregIn, inAddr);
-    } else {
-        MicroAPI::DataCopy<T>(vregIn, inAddr);
-    }
-}
-
 template <typename T>
 class NMSWithMaskRegbaseSerial
 {
@@ -207,25 +156,19 @@ __aicore__ inline void NMSWithMaskRegbaseSerial<T>::Init(
 template <typename T>
 __aicore__ inline void NMSWithMaskRegbaseSerial<T>::Process()
 {
-    if (blockIdx_ >= usedCoreNum_) {    // 单核计算
+    if (blockIdx_ >= usedCoreNum_) {    // 单核计算，tiling传过来的usedCoreNum_为1
         return;
     }
-
-    if (blockIdx_ == 0) {
-        for (int64_t dstGroupIdx = 0; dstGroupIdx < groupNum_; dstGroupIdx++) {
-            int32_t dstCount = dstGroupIdx + 1 == groupNum_ ? tailGroupSize_ : groupSize_;
-            // 拷贝selectedBoxes，初始化UB上的dstSelMask，生成selectedIndices
-            // selectedBoxesQueIn_入队/出队/释放，selectedBoxesQueOut_入队，dstSelMaskQueIn_入队，
-            CopyIn(dstGroupIdx, dstCount);
-            for (int64_t refGroupIdx = 0; refGroupIdx <= dstGroupIdx; refGroupIdx++) {
-                int32_t refCount = refGroupIdx + 1 == groupNum_ ? tailGroupSize_ : groupSize_;
-                CopyInMask(refGroupIdx, dstGroupIdx, refCount, dstCount);
-                ComputeMask(refGroupIdx, dstGroupIdx, refCount, dstCount);
-            }
-            CopyOut(dstGroupIdx, dstCount);
+    for (int64_t dstGroupIdx = 0; dstGroupIdx < groupNum_; dstGroupIdx++) {
+        int32_t dstCount = dstGroupIdx + 1 == groupNum_ ? tailGroupSize_ : groupSize_;
+        CopyIn(dstGroupIdx, dstCount);
+        for (int64_t refGroupIdx = 0; refGroupIdx <= dstGroupIdx; refGroupIdx++) {
+            int32_t refCount = refGroupIdx + 1 == groupNum_ ? tailGroupSize_ : groupSize_;
+            CopyInMask(refGroupIdx, dstGroupIdx, refCount, dstCount);
+            ComputeMask(refGroupIdx, dstGroupIdx, refCount, dstCount);
         }
+        CopyOut(dstGroupIdx, dstCount);
     }
-    
 }
 
 template <typename T>
@@ -453,7 +396,7 @@ __aicore__ inline void NMSWithMaskRegbaseSerial<T>::ComputeMaskVf(
             CopyInReg<T, true>(refX1, vregInB16, refLocalAddr + refIdx + INDEX_Y1 * refCountAligned, pregAll);
             CopyInReg<T, true>(refY2, vregInB16, refLocalAddr + refIdx + INDEX_X2 * refCountAligned, pregAll);
             CopyInReg<T, true>(refX2, vregInB16, refLocalAddr + refIdx + INDEX_Y2 * refCountAligned, pregAll);
-            CopyInReg<float, true>(refArea, refAreaAddr + refIdx, pregAll);
+            CopyInRegToFP32<float, true>(refArea, refAreaAddr + refIdx, pregAll);
 
             uint32_t trilEleNum = refIdx + 1;
             uint32_t dstCountU32 = static_cast<uint32_t>(dstCount);
