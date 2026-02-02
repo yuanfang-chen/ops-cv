@@ -4,9 +4,12 @@
 
 |产品             |  是否支持  |
 |:-------------------------|:----------:|
+|  <term>Ascend 950PR/Ascend 950DT</term>   |     ×    |
 |  <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>   |     √    |
 |  <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>     |     √    |
-
+|  <term>Atlas 200I/500 A2 推理产品</term>    |     ×    |
+|  <term>Atlas 推理系列产品</term>    |     ×    |
+|  <term>Atlas 训练系列产品</term>    |     ×    |
 ## 功能说明
 
 - 算子功能：从批处理输入张量中提取滑动局部块，将滑动局部块数组合并为一个大张量。
@@ -18,6 +21,7 @@
 
   其中：
   - $C×\prod(kernel_size)$ 是每个块内的值的数量（一个块有$\prod(kernel_size)$ 个空间位置，每个空间位置都包含一个$C$ 通道向量），而$L$是这些块的总数：
+
     $$
     L=\prod_d⌊{\frac{spatial\_size[d]+2×padding[d]−dilation[d]×(kernel\_size[d]−1)−1}{stride[d]}+1}⌋
     $$
@@ -46,49 +50,49 @@
     <tr>
       <td>gradOutput</td>
       <td>输入</td>
-      <td>反向输入，对应公式中的`output`。</td>
+      <td>反向输入，对应公式中的output。</td>
       <td>BFLOAT16、FLOAT16、FLOAT</td>
       <td>5HD</td>
     </tr>
     <tr>
       <td>inputSize</td>
       <td>属性</td>
-      <td>输入张量的形状，对应公式中的`spatial_size`。</td>
+      <td>输入张量的形状，对应公式中的spatial_size。</td>
       <td>INT64</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>kernelSize</td>
       <td>属性</td>
-      <td>卷积核的大小，对应公式中的`kernel_size`。</td>
+      <td>卷积核的大小，对应公式中的kernel_size。</td>
       <td>INT64</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>dilation</td>
       <td>属性</td>
-      <td>膨胀参数，对应公式中的`dilation`。</td>
+      <td>膨胀参数，对应公式中的dilation。</td>
       <td>INT64</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>padding</td>
       <td>属性</td>
-      <td>卷积的填充大小，对应公式中的`padding`。</td>
+      <td>卷积的填充大小，对应公式中的padding。</td>
       <td>INT64</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>stride</td>
       <td>属性</td>
-      <td>卷积的步长，对应公式中的`stride`。</td>
+      <td>卷积的步长，对应公式中的stride。</td>
       <td>INT64</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>out</td>
       <td>输出</td>
-      <td>梯度计算结果，对应公式中的`input`。数据类型和数据格式需要与`gradOutput`的数据类型和数据格式一致。</td>
+      <td>梯度计算结果，对应公式中的input。数据类型和数据格式需要与`gradOutput`的数据类型和数据格式一致。</td>
       <td>BFLOAT16、FLOAT16、FLOAT</td>
       <td>5HD</td>
     </tr>
