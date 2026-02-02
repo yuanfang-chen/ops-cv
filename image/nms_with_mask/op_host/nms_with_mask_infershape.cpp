@@ -50,7 +50,19 @@ static graphStatus InferShape4NMSWithMask(gert::InferShapeContext* context) {
     return ge::GRAPH_SUCCESS;
 }
 
-IMPL_OP_INFERSHAPE(NMSWithMask).InferShape(InferShape4NMSWithMask);
+static graphStatus InferDataType4NMSWithMask(gert::InferDataTypeContext* context) {
+    OP_LOGD(context->GetNodeName(), "NMSWithMask InferDataType begin");
+    auto inputDtype = context->GetInputDataType(0);
+    context->SetOutputDataType(0, inputDtype);
+    context->SetOutputDataType(1, ge::DT_INT32);
+    context->SetOutputDataType(2, ge::DT_UINT8);
+    OP_LOGD(context->GetNodeName(), "NMSWithMask InferDataType end");
+    return ge::GRAPH_SUCCESS;
+}
+
+IMPL_OP_INFERSHAPE(NMSWithMask)
+    .InferShape(InferShape4NMSWithMask)
+    .InferDataType(InferDataType4NMSWithMask);
 // ---------------- NMSWithMask Op END---------------------
 }  //  namespace ops
 
