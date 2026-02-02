@@ -104,7 +104,7 @@ __aicore__ inline void TILING_KEY_DATA_COPY_NHWC_JH<T>::ComputeJhCutHw0(
         DataCopyPad(inputUb[howo * lenC], inputGm_[inputOffset], copyParams, padParams);
     }
     xQue_.EnQue(inputUb);
-    int64_t outputOffset = nBlockOffset + loopParams.no * tilingData_->alignCorners + hwBlockOffset * lenC +
+    int64_t outputOffset = nBlockOffset + loopParams.no * tilingData_->lenDstHwcNum + hwBlockOffset * lenC +
                            loopParams.hw * tilingData_->wcLoop * tilingData_->lenC;
     LocalTensor<T> outputUb = xQue_.DeQue<T>();
     copyParams.blockCount = loopParams.nLoopOnce;

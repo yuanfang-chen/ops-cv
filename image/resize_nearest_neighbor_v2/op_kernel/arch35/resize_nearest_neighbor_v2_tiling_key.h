@@ -23,6 +23,7 @@
 #define TPL_SCH_MODE_SIMT_COMMON 3
 #define TPL_SCH_MODE_SIMT_INPUT_EQ_OUTPUT 4
 #define TPL_SCH_MODE_SIMT_INPUT_EQ_ONE 5
+#define TPL_SCH_MODE_GATHER 6
 
 #define TPL_FORMAT_NCHW 0
 #define TPL_FORMAT_NHWC 1
@@ -46,7 +47,8 @@
         TPL_SCH_MODE_DATA_COPY_AGGR_C,                                                                          \
         TPL_SCH_MODE_SIMT_COMMON,                                                                               \
         TPL_SCH_MODE_SIMT_INPUT_EQ_OUTPUT,                                                                      \
-        TPL_SCH_MODE_SIMT_INPUT_EQ_ONE),                                                                        \
+        TPL_SCH_MODE_SIMT_INPUT_EQ_ONE                                                                          \
+        TPL_SCH_MODE_GATHER),                                                                                   \
         ASCENDC_TPL_UINT_DECL(format, ASCENDC_TPL_2_BW, ASCENDC_TPL_UI_LIST, TPL_FORMAT_NCHW, TPL_FORMAT_NHWC, TPL_FORMAT_ND), \
         ASCENDC_TPL_UINT_DECL(                                                                                  \
             alignCorners, ASCENDC_TPL_1_BW, ASCENDC_TPL_UI_LIST, TPL_ALIGN_CORNERS_0, TPL_ALIGN_CORNERS_1),     \
@@ -57,8 +59,25 @@
             TPL_HALF_PIXEL_CENTERS_1),                                                                          \
         ASCENDC_TPL_UINT_DECL(idxInt32, ASCENDC_TPL_1_BW, ASCENDC_TPL_UI_LIST, TPL_IDX_INT32_0, TPL_IDX_INT32_1)
 
-#define RESIZE_NEAREST_NEIGHBOR_V2_TPL_KEY_SEL()                                                           \
-    ASCENDC_TPL_UINT_SEL(schId, ASCENDC_TPL_UI_RANGE, 1, 0, TPL_SCH_MODE_SIMT_INPUT_EQ_ONE),               \
+#define RESIZE_NEAREST_NEIGHBOR_V2_NHWC_TPL_KEY_SEL()                                                      \
+    ASCENDC_TPL_UINT_SEL(schId, ASCENDC_TPL_UI_RANGE, 1, 0, TPL_SCH_MODE_DATA_COPY_AGGR_C),                \
+        ASCENDC_TPL_UINT_SEL(format, ASCENDC_TPL_UI_LIST, TPL_FORMAT_NHWC),                                \
+        ASCENDC_TPL_UINT_SEL(alignCorners, ASCENDC_TPL_UI_LIST, TPL_ALIGN_CORNERS_0, TPL_ALIGN_CORNERS_1), \
+        ASCENDC_TPL_UINT_SEL(halfPixelCenters, ASCENDC_TPL_UI_LIST, TPL_HALF_PIXEL_CENTERS_0,              \
+                             TPL_HALF_PIXEL_CENTERS_1),                                                    \
+        ASCENDC_TPL_UINT_SEL(idxInt32, ASCENDC_TPL_UI_LIST, TPL_IDX_INT32_0)
+
+#define RESIZE_NEAREST_NEIGHBOR_V2_GATHER_TPL_KEY_SEL()                                                    \
+    ASCENDC_TPL_UINT_SEL(schId, ASCENDC_TPL_UI_LIST, TPL_SCH_MODE_GATHER),                                 \
+        ASCENDC_TPL_UINT_SEL(format, ASCENDC_TPL_UI_LIST, TPL_FORMAT_NCHW, TPL_FORMAT_NHWC, TPL_FORMAT_ND),\
+        ASCENDC_TPL_UINT_SEL(alignCorners, ASCENDC_TPL_UI_LIST, TPL_ALIGN_CORNERS_0, TPL_ALIGN_CORNERS_1), \
+        ASCENDC_TPL_UINT_SEL(halfPixelCenters, ASCENDC_TPL_UI_LIST, TPL_HALF_PIXEL_CENTERS_0,              \
+                             TPL_HALF_PIXEL_CENTERS_1),                                                    \
+        ASCENDC_TPL_UINT_SEL(idxInt32, ASCENDC_TPL_UI_LIST, TPL_IDX_INT32_0)
+
+#define RESIZE_NEAREST_NEIGHBOR_V2_SIMT_TPL_KEY_SEL()                                                      \
+    ASCENDC_TPL_UINT_SEL(schId, ASCENDC_TPL_UI_RANGE, 1, TPL_SCH_MODE_SIMT_COMMON,                         \
+                         TPL_SCH_MODE_SIMT_INPUT_EQ_ONE),                                                  \
         ASCENDC_TPL_UINT_SEL(format, ASCENDC_TPL_UI_LIST, TPL_FORMAT_NCHW, TPL_FORMAT_NHWC, TPL_FORMAT_ND),\
         ASCENDC_TPL_UINT_SEL(alignCorners, ASCENDC_TPL_UI_LIST, TPL_ALIGN_CORNERS_0, TPL_ALIGN_CORNERS_1), \
         ASCENDC_TPL_UINT_SEL(                                                                              \
@@ -66,6 +85,8 @@
         ASCENDC_TPL_UINT_SEL(idxInt32, ASCENDC_TPL_UI_LIST, TPL_IDX_INT32_0, TPL_IDX_INT32_1)
 
 ASCENDC_TPL_ARGS_DECL(ResizeNearestNeighborV2, RESIZE_NEAREST_NEIGHBOR_V2_TPL_KEY_DECL());
-ASCENDC_TPL_SEL(ASCENDC_TPL_ARGS_SEL(RESIZE_NEAREST_NEIGHBOR_V2_TPL_KEY_SEL()));
+ASCENDC_TPL_SEL(ASCENDC_TPL_ARGS_SEL(RESIZE_NEAREST_NEIGHBOR_V2_NHWC_TPL_KEY_SEL()),
+    ASCENDC_TPL_ARGS_SEL(RESIZE_NEAREST_NEIGHBOR_V2_GATHER_TPL_KEY_SEL()),
+    ASCENDC_TPL_ARGS_SEL(RESIZE_NEAREST_NEIGHBOR_V2_SIMT_TPL_KEY_SEL()));
 
 #endif

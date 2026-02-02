@@ -18,6 +18,7 @@
 #include "./arch35/resize_nearest_neighbor_v2_data_copy_jh.h"
 #include "./arch35/resize_nearest_neighbor_v2_data_copy_small_c.h"
 #include "./arch35/resize_nearest_neighbor_v2_tiling_key.h"
+#include "./arch35/resize_nearest_neighbor_v2_gather.h"
 
 using namespace AscendC;
 
@@ -57,6 +58,13 @@ __global__ __aicore__ void resize_nearest_neighbor_v2(
         op.Process();
         return;
     }
+
+    if constexpr (schId == TPL_SCH_MODE_GATHER) {
+ 	    ResizeNearestNeighborV2::ResizeNearestNeighborV2Gather<DTYPE_X> op;
+	    op.Init(x, size, y, userWS, &tilingData);
+	    op.Process();
+	    return;
+	}
 
     if constexpr (idxInt32) {
         ResizeNearestNeighborV2::
