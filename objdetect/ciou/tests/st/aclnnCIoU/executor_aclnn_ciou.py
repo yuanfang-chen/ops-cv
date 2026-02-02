@@ -8,7 +8,7 @@ from atk.tasks.api_execute import register
 from atk.tasks.api_execute.base_api import BaseApi
 from atk.tasks.dataset.base_dataset import OpsDataset
 
-@register("function_aclnn_ciou")
+@register("executor_aclnn_ciou")
 class aclnnCIoUExecutor(BaseApi):
     def init_by_input_data(self, input_data: InputDataset, with_output: bool = False):
         np.random.seed(42)
