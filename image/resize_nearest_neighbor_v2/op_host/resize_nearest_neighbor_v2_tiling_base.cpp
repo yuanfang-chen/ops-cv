@@ -405,7 +405,10 @@ bool ResizeNearestNeighborV2AscendCTilingImpl::IsMatchTiling_NHWC_UB2UB()
     OP_CHECK_IF((remainW != 0) || (remainH != 0),
                     OP_LOGI(context_->GetNodeName(), "remainW and remainH must be zero"),
                     return false);
-    OP_CHECK_IF((lenC_ * dtypeSize_ < MIN_C_SIZE),
+    OP_CHECK_IF((originalScaleH_ != 0.0f) || (originalScaleW_ != 0.0f),
+                    OP_LOGI(context_->GetNodeName(), "originalScaleH or originalScaleW is not 0.0f"),
+                    return false);
+    OP_CHECK_IF((lenCAlign_ * lenSrcW_ * dtypeSize_ < MIN_C_SIZE * NUM_2),
                     OP_LOGI(context_->GetNodeName(), "c is small"),
                     return false);
     int64_t needUb = (lenSrcW_ + lenDesW_) * lenCAlign_ * dtypeSize_ * NUM_2;
@@ -531,12 +534,12 @@ void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingUB2UB() {
     splitFactorDesW_ = dtypeSize_ * lenDesW_ * lenCAlign_; // 输出ub
     int64_t yUb = NUM_2 * splitFactorDesW_;
     int64_t xUb = NUM_2 * lenSrcW_ * lenCAlign_ * dtypeSize_;
-    splitFactorTailDesW_ = lenSrcW_ * lenCAlign_ * dtypeSize_;
+    splitFactorTailDesW_ = lenSrcW_ * lenCAlign_ * dtypeSize_; // 输入ub
     if (schId_ == SCHEDULE_ID_NHWC_W_OUT_ALL) {
         splitFactorDesH_ = (ubSize_ - yUb * scaleHInt) / xUb;
         splitFactorDesW_ = splitFactorDesW_ * scaleHInt;
     } else {
-        splitFactorDesH_ = (ubSize_ - yUb) / xUb;
+        splitFactorDesH_ = (ubSize_ - yUb) / xUb; // h的ub切分factor
     }
     splitFactorTailDesW_ = splitFactorDesH_ * splitFactorTailDesW_;
     if (condition_ == 1) {

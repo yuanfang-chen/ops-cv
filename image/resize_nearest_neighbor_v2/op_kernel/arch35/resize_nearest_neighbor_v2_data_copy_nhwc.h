@@ -26,8 +26,6 @@ using AscendC::MicroAPI::CreateAddrReg;
 using AscendC::MicroAPI::RegTensor;
 using AscendC::MicroAPI::UpdateMask;
 
-constexpr int64_t ALL_W_OUT = 1;
-
 template <typename T, bool isAllW>
 class ResizeNearestNeighborV2NHWC {
 public:
@@ -40,7 +38,6 @@ private:
     __aicore__ inline void ComputeDataCopyUb(int64_t n, int64_t hLpoopTimes, int64_t hTail);
     __aicore__ inline void DataCopyOut(LocalTensor<T> &yLocal, int64_t n, int64_t hoStart, int64_t oncehSize);
     __aicore__ inline void DataCopyIn(int64_t n, int64_t hiStart, int64_t hiSize, LocalTensor<T> &xLocal);
-    __aicore__ inline void UbToUb(LocalTensor<T> &xLocal, LocalTensor<T> &yLocal);
     constexpr static int64_t bufferNum = 2;
 
 private:
@@ -54,6 +51,7 @@ private:
 
     DataCopyExtParams copyParams_{1, 1, 0, 0, 0};
     DataCopyPadExtParams<T> padParams_{false, 0, 0, 0};
+    DataCopyParams repeatParams_{1, 1, 0, 0};
 
     uint32_t vfLen_ = platform::GetVRegSize() / sizeof(T);
     uint16_t ctimes_ = 0;
@@ -126,7 +124,12 @@ __aicore__ inline void ResizeNearestNeighborV2NHWC<T, isAllW>::Init(
     hLoopTimesTB_ = tilingData->wcLoopTimesLast;
     hLoopTimesTT_ = tilingData->wcLoopTailLast;
     xUb_ = tilingData->splitFactorTailDesW; // hFactorSize_*wcAlign_*sizeof(T);
-    yUb_ = tilingData->splitFactorDesW ;
+    yUb_ = tilingData->splitFactorDesW;
+    ctimes_ = CeilDivision(lenCAlign_, vfLen_);
+    repeatParams_.blockCout = srcWSize_;
+    repeatParams_.blockLen = lenCAlign_ * sizeof(T) / 32;
+    repeatParams_.srcGap = 0;
+    repeatParams_.dstGap = lenCAlign_ * (wScale_ -1) * sizeof(T) / 32;
 
     /*
     lenC_ = 128;
@@ -227,44 +230,7 @@ __aicore__ inline void ResizeNearestNeighborV2NHWC<T, isAllW>::DataCopyOut(Local
         ResetLoopModePara(DataCopyMVType::UB_TO_OUT);
     }
 }
-template <typename T, bool isAllW>
-__aicore__ inline void ResizeNearestNeighborV2NHWC<T, isAllW>::UbToUb(LocalTensor<T> &xLocal, LocalTensor<T> &yLocal)
-{
-    auto xUbPtr = (__ubuf__ T*)xLocal.GetPhyAddr();
-    auto yUbPtr = (__ubuf__ T*)yLocal.GetPhyAddr();
-    uint32_t vfLen = vfLen_;
-    uint16_t wtimes = static_cast<uint16_t>(srcWSize_);
-    uint32_t lenC = lenCAlign_;
-    uint16_t ctimes = ctimes_;
-    uint16_t oWTimes = static_cast<uint16_t>(wScale_);
-    uint16_t hTimes = static_cast<uint16_t>(hScale_);
-    uint32_t lenCOut = lenC * oWTimes;
-    __VEC_SCOPE__
-    {
-        AscendC::MicroAPI::RegTensor<T> cReg;
-        AscendC::MicroAPI::MaskReg preg;
-        for (uint16_t w = 0; w < wtimes; w++) {
-            uint32_t sizeC = lenC;
-            for (uint16_t c = 0; c < ctimes; c++) {
-                preg = UpdateMask<T>(sizeC);
-                AddrReg inOffset = CreateAddrReg<T>(w, lenC, c, vfLen);
-                AscendC::MicroAPI::DataCopy(cReg, xUbPtr, inOffset);
-                AddrReg outOffset = CreateAddrReg<T>(w, lenCOut, c, vfLen);
-                if constexpr(isAllW) {// 可以一次放下
-                    for (uint16_t hh =0; hh < hTimes; hh++) {
-                        for (uint16_t ow=0; ow < oWTimes; ow++) {
-                          AscendC::MicroAPI::DataCopy(yUbPtr+hh*dstWcAlign_+ ow*lenC, cReg, outOffset, preg);
-                        }
-                    }
-                } else {
-                    for (uint16_t ow=0; ow < oWTimes; ow++) {
-                        AscendC::MicroAPI::DataCopy(yUbPtr+ow*lenC, cReg, outOffset, preg);
-                    }
-                }
-            }
-        }
-    }
-}
+
 template <typename T, bool isAllW>
 __aicore__ inline void ResizeNearestNeighborV2NHWC<T, isAllW>::ComputeDataCopyUb(int64_t n, int64_t hLpoopTimes, int64_t hTail)
 {
@@ -279,7 +245,17 @@ __aicore__ inline void ResizeNearestNeighborV2NHWC<T, isAllW>::ComputeDataCopyUb
         for (int32_t h =0; h < oncehSize; h++) {
             int64_t hoStart = (hiStart + h) * hScale_; 
             LocalTensor<T> yLocal = outQue_.AllocTensor<T>();
-            UbToUb(xLocal, yLocal);
+            //UbToUb(xLocal, yLocal, h);
+            // 做w方向的放大
+            for (int64_t jj =0; jj < wScale_; jj++) {
+                AscendC::DataCopy(yLocal[jj*lenCAlign_], xLocal[h*wcAlign_], repeatParams_);
+            }
+            if constexpr(isAllW) {
+                // h反向的放大
+                for (int64_t gg=0; gg < (hScale_ - 1); gg++) {
+                    AscendC::DataCopy(yLocal[dstWcAlign_ + gg * dstWcAlign_], yLocal[0], dstWcAlign_);
+                }
+            }
             outQue_.EnQue<T>(yLocal);
             yLocal = outQue_.DeQue<T>();
             if constexpr(isAllW) {
