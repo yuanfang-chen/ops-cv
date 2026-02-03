@@ -10,6 +10,11 @@
 set(ASCEND_OP_NAME "" CACHE STRING "Ascend op names to compile")
 set(OP_TYPE "non_max_suppression_v3")
 
+if(DISABLE_AICPU)
+  message(STATUS "disable aicpu kernel ${OP_TYPE} skip.")
+  return()
+endif()
+
 if(ASCEND_OP_NAME)
   set(_ASCEND_OP_NAME_TMP "${ASCEND_OP_NAME}")
   separate_arguments(_ASCEND_OP_NAME_TMP)
