@@ -130,9 +130,9 @@ __aicore__ inline void ResizeNearestNeighborV2NHWC<T, cutNH>::Init(
     yUb_ = tilingData->splitFactorDesW;
     ctimes_ = CeilDivision(lenCAlign_, vfLen_);
     repeatParams_.blockCount = srcWSize_;
-    repeatParams_.blockLen = lenCAlign_ * sizeof(T) / 32;
+    repeatParams_.blockLen = (lenCAlign_ * sizeof(T)) / Ops::Base::GetUbBlockSize();
     repeatParams_.srcGap = 0;
-    repeatParams_.dstGap = lenCAlign_ * (wScale_ -1) * sizeof(T) / 32;
+    repeatParams_.dstGap = (lenCAlign_ * (wScale_ -1) * sizeof(T)) / Ops::Base::GetUbBlockSize();
 
     /*
     lenC_ = 128;
