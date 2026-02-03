@@ -16,7 +16,7 @@
 #include "cpu_attr_value.h"
 #include "cpu_tensor.h"
 #include "cpu_tensor_shape.h"
-#include "log.h"
+#include "opdev/op_log.h"
 #include "status.h"
 #include "allocator_utils.h"
 #include "utils/kernel_util.h"
@@ -43,7 +43,7 @@ uint32_t NonMaxSuppressionV3CpuKernel::GetInputAndCheck(const CpuKernelContext &
   KERNEL_LOG_DEBUG("Input dim size of boxes is %d(boxes_rank) ", boxes_rank);
 
   if (boxes_rank != 2 || boxes_shape->GetDimSize(1) != 4) {
-    KERNEL_LOG_ERROR(
+    OP_LOGE(kNonMaxSuppressionV3,
         "The input dim size of boxes must be 2-D and must have 4 columns, "
         "while %d, %ld",
         boxes_rank, boxes_shape->GetDimSize(1));
@@ -102,7 +102,7 @@ uint32_t NonMaxSuppressionV3CpuKernel::GetInputAndCheck(const CpuKernelContext &
 
   boxes_scores_dtype_ = static_cast<DataType>(boxes_->GetDataType());
   if (boxes_scores_dtype_ != DT_FLOAT16 && boxes_scores_dtype_ != DT_FLOAT) {
-    KERNEL_LOG_ERROR(
+    OP_LOGE(kNonMaxSuppressionV3,
         "The dtype of input[0]boxes and scores must be float16 or float32.");
     return KERNEL_STATUS_PARAM_INVALID;
   }
@@ -110,7 +110,7 @@ uint32_t NonMaxSuppressionV3CpuKernel::GetInputAndCheck(const CpuKernelContext &
   threshold_dtype_ =
       static_cast<DataType>(iou_threshold_tensor_->GetDataType());
   if (threshold_dtype_ != DT_FLOAT16 && threshold_dtype_ != DT_FLOAT) {
-    KERNEL_LOG_ERROR("The dtype of input[3]iou_threshold must be float16 or float32.");
+    OP_LOGE(kNonMaxSuppressionV3, "The dtype of input[3]iou_threshold must be float16 or float32.");
     return KERNEL_STATUS_PARAM_INVALID;
   }
 
@@ -164,13 +164,13 @@ uint32_t NonMaxSuppressionV3CpuKernel::DoCompute() {
 
   std::unique_ptr<int32_t[]> indices_data(new (std::nothrow) int32_t[max_output_size_]);
   if (indices_data == nullptr) {
-    KERNEL_LOG_ERROR(
+    OP_LOGE(kNonMaxSuppressionV3,
         "DoCompute: new indices_data failed");
     return KERNEL_STATUS_INNER_ERROR;
   }
   if (iou_threshold < static_cast<T>(0.0) ||
       iou_threshold > static_cast<T>(1.0)) {
-    KERNEL_LOG_ERROR(
+    OP_LOGE(kNonMaxSuppressionV3,
         "DoCompute: input[3]iou_threshold must be in the "
         "range [0, 1].");
     return KERNEL_STATUS_PARAM_INVALID;
