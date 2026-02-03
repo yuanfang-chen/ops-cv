@@ -105,7 +105,7 @@ __aicore__ inline void ResizeNearestNeighborV2NHWC<T, cutNH>::Init(
     dstHwcNum_=tilingData->dstHwcNum;
     dstWSize_ = tilingData->lenDesW;
     srcWSize_ = tilingData->lenSrcW;
-    srcHSize_ = tilingData->srcHSize;
+    srcHSize_ = tilingData->lenSrcH;
     hScale_ = static_cast<int64_t>(tilingData_->scaleH);
     wScale_ = static_cast<int64_t>(tilingData_->scaleW);
 
