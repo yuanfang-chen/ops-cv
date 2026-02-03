@@ -71,7 +71,7 @@ static bool GetSizeForResizeNearestNeighborV2(
         }
         case ge::DT_INT64: {
             OP_CHECK_IF(
-                !GetSizeValueFor2D<int64_t>(context, sizeTensor, outSize),
+                !GetSizeValue<int64_t>(context, sizeTensor, outSize),
                 OP_LOGE(context->GetNodeName(), "Get size const for int64 failed!"), return false);
             break;
         }
