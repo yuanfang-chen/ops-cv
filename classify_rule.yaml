@@ -137,6 +137,7 @@ aicpu@ops-cv:
       kernel_style: null
     unrelease:
       test_code:
+        - ops/ops-cv/CMakeLists.txt
         - ops/ops-cv/classify_rule.yaml
         - ops/ops-cv/experimental/
         - ops/ops-cv/examples/
