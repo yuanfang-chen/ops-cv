@@ -108,6 +108,31 @@ function(add_opapi_modules)
   endif()
 endfunction()
 
+# judge aicpu kernel skipped
+function(skip_aicpu_kernel op_type ascend_op_name)
+  set(SKIP_FLAG FALSE PARENT_SCOPE)
+
+  if(DISABLE_AICPU)
+    message(STATUS "disable aicpu kernel ${op_type}, skip it.")
+    set(SKIP_FLAG TRUE PARENT_SCOPE)
+    return()
+  endif()
+
+  if(DEFINED ${ascend_op_name} AND NOT "${ascend_op_name}" STREQUAL "")
+    set(_ascend_op_name_tmp "${ascend_op_name}")
+    separate_arguments(_ascend_op_name_tmp)
+
+    list(FIND _ascend_op_name_tmp "${op_type}" _index)
+    if(_index EQUAL -1)
+      message(STATUS "[${op_type}] skipped, not in ascend_op_name list: ${ascend_op_name}")
+      set(SKIP_FLAG TRUE PARENT_SCOPE)
+      return()
+    else()
+      message(STATUS "[${op_type}] selected, in ascend_op_name list: ${ascend_op_name}")
+    endif()
+  endif()
+endfunction()
+
 function(add_aicpu_kernel_modules)
   message(STATUS "add_aicpu_kernel_modules")
   if(NOT TARGET ${OPHOST_NAME}_aicpu_obj)
@@ -558,12 +583,12 @@ endfunction()
 # ######################################################################################################################
 # add compile options, e.g.: -g -O0
 # ######################################################################################################################
-function(add_ops_compile_options OP_TYPE)
-  cmake_parse_arguments(OP_COMPILE "" "OP_TYPE" "COMPUTE_UNIT;OPTIONS" ${ARGN})
+function(add_ops_compile_options op_type)
+  cmake_parse_arguments(OP_COMPILE "" "op_type" "COMPUTE_UNIT;OPTIONS" ${ARGN})
   execute_process(
     COMMAND
       ${ASCEND_PYTHON_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/util/ascendc_gen_options.py
-      ${ASCEND_AUTOGEN_PATH}/${CUSTOM_COMPILE_OPTIONS} ${OP_TYPE} ${OP_COMPILE_COMPUTE_UNIT} ${OP_COMPILE_OPTIONS}
+      ${ASCEND_AUTOGEN_PATH}/${CUSTOM_COMPILE_OPTIONS} ${op_type} ${OP_COMPILE_COMPUTE_UNIT} ${OP_COMPILE_OPTIONS}
     RESULT_VARIABLE EXEC_RESULT
     OUTPUT_VARIABLE EXEC_INFO
     ERROR_VARIABLE EXEC_ERROR
