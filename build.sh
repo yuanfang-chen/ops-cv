@@ -1058,6 +1058,7 @@ clean_third_party() {
   fi
 }
 
+
 build_static_lib() {
   echo $dotted_line
   echo "Start to build static lib."
