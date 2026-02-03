@@ -376,11 +376,9 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
     uint64_t loopTail = 0;
     // printf("1=====mPerTime=%d\n", mPerTime);
     // 32字节对齐
-    
     mPerTime = mPerTime / blockSizeNum * blockSizeNum;
     // printf("2=====mPerTime align low 32=%d\n", mPerTime);
     uint64_t tailAvergingRowsW = tilingData.get_tailAvergingRowsW();
-    
     if (mPerTime >= tailAvergingRowsW) {
         mPerTime = tailAvergingRowsW;
     }
@@ -466,7 +464,7 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
     // printf("=====outputWorkSpaceSize=%d\n", outputWorkSpaceSize);
     // printf("=====middleRatioSize=%d\n", middleRatioSize);
     // printf("=====total=%d\n", middleRatioSize + inputWorkSpaceSize + outputWorkSpaceSize);
-    workspaces[0] = middleRatioSize + inputWorkSpaceSize + outputWorkSpaceSize + WORK_SPACE_SIZE + 1024 * 1024;
+    workspaces[0] = (middleRatioSize + inputWorkSpaceSize + outputWorkSpaceSize) * 2 + WORK_SPACE_SIZE + 1024 * 1024;
 
     return true;
 }
