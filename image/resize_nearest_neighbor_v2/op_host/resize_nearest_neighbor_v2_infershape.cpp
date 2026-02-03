@@ -32,27 +32,119 @@ static constexpr size_t OUT_Y = 0;
 static constexpr size_t SIZE_NUM_2D = 2;
 static const int64_t OUTPUT_DIM_NUM = 4;
 static constexpr size_t IDX_DEPENDCY = 1;
-static ge::graphStatus InferShape4Resize2DWithConstSize(gert::InferShapeContext* context) {
-  OP_LOGD(context->GetNodeName(), "begin to do InferShape4Resize2DWithConstSize");
-  const gert::Shape* x_shape = context->GetInputShape(IN_X);
-  OP_CHECK_NULL_WITH_CONTEXT(context, x_shape);
-  gert::Shape* y_shape = context->GetOutputShape(OUT_Y);
-  OP_CHECK_NULL_WITH_CONTEXT(context, y_shape);
-  const gert::Tensor* size_tensor = context->GetInputTensor(IN_SIZE);
-  OP_CHECK_NULL_WITH_CONTEXT(context, size_tensor);
+struct OutInfo {
+    int64_t outputH{0};
+    int64_t outputW{0};
+};
 
-  OutInfo out_size;
+template <typename T>
+static bool GetSizeValue(
+    const gert::InferShapeContext* context, const gert::Tensor* sizeTensor, OutInfo& outSize)
+{
+    const T* sizeValue = sizeTensor->GetData<T>();
+    const size_t sizeNum = sizeTensor->GetShapeSize();
+    OP_CHECK_IF(
+        sizeNum != SIZE_NUM_2D, OP_LOGE(context->GetNodeName(), "The size number must be 2, but is %d", sizeNum),
+        return false);
+
+    outSize.outputH = static_cast<int64_t>(sizeValue[0]);
+    outSize.outputW = static_cast<int64_t>(sizeValue[1]);
+    return true;
+}
+
+static bool GetSizeForResizeNearestNeighborV2(
+    const gert::InferShapeContext* context, const gert::Tensor* sizeTensor, OutInfo& outSize)
+{
+    if (!Ops::Cv::IsConstTensor(sizeTensor)) {
+        OP_LOGW(context->GetNodeName(), "the input is not const tensor, outSize will be -1.");
+        outSize.outputH = ge::UNKNOWN_DIM;
+        outSize.outputW = ge::UNKNOWN_DIM;
+        return true;
+    }
+    ge::DataType sizeDtype = sizeTensor->GetDataType();
+    switch (sizeDtype) {
+        case ge::DT_INT32: {
+            OP_CHECK_IF(
+                !GetSizeValue<int32_t>(context, sizeTensor, outSize),
+                OP_LOGE(context->GetNodeName(), "Get size const for int32 failed!"), return false);
+            break;
+        }
+        case ge::DT_INT64: {
+            OP_CHECK_IF(
+                !GetSizeValueFor2D<int64_t>(context, sizeTensor, outSize),
+                OP_LOGE(context->GetNodeName(), "Get size const for int64 failed!"), return false);
+            break;
+        }
+        default:
+            OP_LOGE_WITH_INVALID_INPUT_DTYPE(
+                context->GetNodeName(), "size", Ops::Base::ToString(sizeDtype).c_str(), "[int32, int64]");
+            return false;
+    }
+    return true;
+}
+
+static bool ResizeInfershapeFor2D(
+    const gert::InferShapeContext* context, const gert::Shape* xShape, const ge::Format inputFormat,
+    const OutInfo& outInfo, gert::Shape* yShape)
+{
+    OP_LOGD(context->GetNodeName(), "Begin to do ResizeInfershape");
+    OP_LOGD(context->GetNodeName(), "input x shape = %s", Ops::Base::ToString(*xShape).c_str());
+    OP_LOGD(context->GetNodeName(), "input x format = %s", Ops::Base::ToString(inputFormat).c_str());
+    OP_CHECK_IF(
+        inputFormat != FORMAT_NHWC && inputFormat != FORMAT_NCHW,
+        OP_LOGE(
+            context->GetNodeName(), "input format only support [NHWC,NCHW], but is %s",
+            Ops::Base::ToString(inputFormat).c_str()),
+        return false);
+
+    // -2 infer shape
+    if (Ops::Base::IsUnknownRank(*xShape)) {
+        OP_LOGD(context->GetNodeName(), "xShape is UnknownRank, set output_shape to (-1, -1, -1, -1)");
+        Ops::Base::SetUnknownShape(OUTPUT_DIM_NUM, *yShape);
+    } else {
+        constexpr size_t outputLen = OUTPUT_DIM_NUM;
+        const size_t inputDimSize = xShape->GetDimNum();
+        OP_CHECK_IF(
+            inputDimSize != outputLen,
+            OP_LOGE(
+                context->GetNodeName(), "input shape only support 4D, but is %s",
+                Ops::Base::ToString(*xShape).c_str()),
+            return false);
+
+        *yShape = *xShape;
+    }
+
+    const size_t imageHidx = inputFormat == FORMAT_NHWC ? 1 : 2;
+    const size_t imageWidx = inputFormat == FORMAT_NHWC ? 2 : 3;
+    yShape->SetDim(imageHidx, outInfo.outputH);
+    yShape->SetDim(imageWidx, outInfo.outputW);
+
+    OP_LOGD(context->GetNodeName(), "output y = %s", Ops::Base::ToString(*yShape).c_str());
+    OP_LOGD(context->GetNodeName(), "End to do InferShape4ResizeNearestNeighborV2");
+    return true;
+}
+
+static ge::graphStatus InferShape4ResizeNearestNeighborV2(gert::InferShapeContext* context) {
+  OP_LOGD(context->GetNodeName(), "begin to do InferShape4ResizeNearestNeighborV2");
+  const gert::Shape* xShape = context->GetInputShape(IN_X);
+  OP_CHECK_NULL_WITH_CONTEXT(context, xShape);
+  gert::Shape* yShape = context->GetOutputShape(OUT_Y);
+  OP_CHECK_NULL_WITH_CONTEXT(context, yShape);
+  const gert::Tensor* sizeTensor = context->GetInputTensor(IN_SIZE);
+  OP_CHECK_NULL_WITH_CONTEXT(context, sizeTensor);
+
+  OutInfo outSize;
   OP_LOGD(context->GetNodeName(), "begin to get size from input %ld.", IN_SIZE);
-  OP_CHECK_IF(!GetSizeFor2D(context, size_tensor, out_size),
-           VECTOR_INFER_SHAPE_INNER_ERR_REPORT(context->GetNodeName(), "Get size const failed!"),
-           return ge::GRAPH_FAILED);
+  OP_CHECK_IF(!GetSizeForResizeNearestNeighborV2(context, sizeTensor, outSize),
+              OP_LOGE(context->GetNodeName(), "Get size const failed!"),
+              return ge::GRAPH_FAILED);
 
-  auto x_rutime_desc = context->GetInputDesc(IN_X);
-  OP_CHECK_NULL_WITH_CONTEXT(context, x_rutime_desc);
-  ge::Format input_format = x_rutime_desc->GetOriginFormat();
-  OP_CHECK_IF(!ResizeInfershapeFor2D(context, x_shape, input_format, out_size, y_shape),
-           VECTOR_INFER_SHAPE_INNER_ERR_REPORT(context->GetNodeName(), "Do ResizeInfershape failed!"),
-           return ge::GRAPH_FAILED);
+  auto xInputDesc = context->GetInputDesc(IN_X);
+  OP_CHECK_NULL_WITH_CONTEXT(context, xInputDesc);
+  ge::Format inputFormat = xInputDesc->GetOriginFormat();
+  OP_CHECK_IF(!ResizeInfershapeFor2D(context, xShape, inputFormat, outSize, yShape),
+              OP_LOGE(context->GetNodeName(), "Do ResizeInfershape failed!"),
+              return ge::GRAPH_FAILED);
 
   OP_LOGD(context->GetNodeName(), "Do InferShape4Resize2DWithConstSize success");
 
@@ -66,7 +158,7 @@ static graphStatus InferDtype4ResizeNearestNeighborV2(gert::InferDataTypeContext
     return GRAPH_SUCCESS;
 }
 
-IMPL_OP_INFERSHAPE(ResizeNearestNeighborV2).InferShape(InferShape4Resize2DWithConstSize)
+IMPL_OP_INFERSHAPE(ResizeNearestNeighborV2).InferShape(InferShape4ResizeNearestNeighborV2)
                                            .InputsDataDependency({IN_SIZE})
                                            .InferDataType(InferDtype4ResizeNearestNeighborV2);
 
