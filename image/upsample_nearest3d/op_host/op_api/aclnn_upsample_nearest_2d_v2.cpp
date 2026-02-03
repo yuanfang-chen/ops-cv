@@ -9,7 +9,7 @@
  */
 #include "aclnn_upsample_nearest_2d_v2.h"
 #include <iomanip>
-#include "image/resize_nearest_neighbor_v2/op_host/op_api/resize_nearest_neighbor_v2.h"
+#include "image/resize_nearest_neighbor_v2/op_api/resize_nearest_neighbor_v2.h"
 #include "image/upsample_nearest/op_host/op_api/upsample_nearest_exact2d.h"
 #include "upsample_nearest_3d.h"
 #include "level0/squeeze.h"
