@@ -422,6 +422,12 @@ aclnnStatus aclnnUpsampleBilinear2dBackwardV2GetWorkspaceSize(const aclTensor *g
             auto viewCopyResult = l0op::ViewCopy(outCast, out, uniqueExecutor.get());
             CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
         }
+    } else if (IsRegBase()) {
+        aclnnStatus status =
+            DoResizeBilinearV2Grad(inputSize, alignCorners, gradOutContiguous, outTransdata, out, uniqueExecutor.get());
+        if (status != ACLNN_SUCCESS) {
+            return status;
+        }
     }
 
     // 固定写法，获取计算过程中需要使用的workspace大小
