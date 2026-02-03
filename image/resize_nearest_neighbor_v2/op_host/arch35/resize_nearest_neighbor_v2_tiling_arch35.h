@@ -21,14 +21,13 @@
 #ifndef CANN_OPS_BUILT_IN_OP_TILING_RUNTIME_RESIZE_NEAREST_NEIGHBOR_V2_ASCENDC_H_
 #define CANN_OPS_BUILT_IN_OP_TILING_RUNTIME_RESIZE_NEAREST_NEIGHBOR_V2_ASCENDC_H_
 
-#include "register/op_impl_registry.h"
 #include "register/tilingdata_base.h"
 #include "tiling/tiling_api.h"
-#include "tiling/platform/platform_ascendc.h"
 
 namespace optiling {
 struct ResizeNearestNeighborV2CompileInfo {
     int64_t coreNum;
+    int64_t ubSize;
 };
 BEGIN_TILING_DATA_DEF(ResizeNearestNeighborV2TilingData)
  TILING_DATA_FIELD_DEF(int64_t, realCoreNum);
@@ -71,8 +70,6 @@ BEGIN_TILING_DATA_DEF(ResizeNearestNeighborV2TilingData)
 END_TILING_DATA_DEF;
 
 REGISTER_TILING_DATA_CLASS(ResizeNearestNeighborV2, ResizeNearestNeighborV2TilingData)
-
-ge::graphStatus Tiling4ResizeNearestNeighborV2ForAscendC(gert::TilingContext* context);
 } // namespace optiling
 
 #endif  // CANN_OPS_BUILT_IN_OP_TILING_RUNTIME_RESIZE_NEAREST_NEIGHBOR_V2_ASCENDC_H_

@@ -18,18 +18,14 @@
  * \file resize_nearest_neighbor_v2_tiling.cc
  * \brief resize_nearest_neighbor_v2_tiling
  */
-#include <iostream>
-#include <cmath>
-#include "tiling/platform/platform_ascendc.h"
-#include "op_common/op_host/util/platform_util.h"
-#include "tiling_base/tiling_base.h"
+#include "resize_nearest_neighbor_v2_tiling_arch35.h"
 #include "tiling_base/tiling_util.h"
-#include "tiling_base/tiling_templates_registry.h"
-#include "resize_nearest_neighbor_v2_tiling_base.h"
+#include "register/op_impl_registry.h"
+#include "log/log.h"
+#include "util/math_util.h"
 #include "image/resize_nearest_neighbor_v2/op_kernel/arch35/resize_nearest_neighbor_v2_tiling_key.h"
 
 namespace optiling {
-
 constexpr size_t ATTR_ALIGN_CORERS_IDX = 0;
 constexpr size_t ATTR_HALF_PIXEL_CENTERS_IDX = 1;
 constexpr size_t ATTR_SCALES_IDX = 2;
@@ -76,30 +72,6 @@ constexpr int64_t INPUT_IDX_SIZE = 1;
 constexpr int64_t IDX_DST_H = 0;
 constexpr int64_t IDX_DST_W = 1;
 
-
-inline static int64_t CeilDiv(int64_t value, int64_t factor)
-{
-    if (factor == 0) {
-        return factor;
-    }
-    return (value + factor - 1) / factor ; 
-}
-
-inline static int64_t FloorDiv(int64_t value, int64_t factor)
-{
-    if (factor == 0) {
-        return factor;
-    }
-    return value / factor ; 
-}
-inline static int64_t CeilAlign(int64_t value, int64_t factor)
-{
-    if (factor == 0) {
-        return factor;
-    }
-    int64_t divData =  (value + factor - 1) / factor ;
-    return divData * factor;
-}
 class ResizeNearestNeighborV2AscendCTilingImpl {
 public:
     explicit ResizeNearestNeighborV2AscendCTilingImpl(gert::TilingContext* context) : context_(context) {};
@@ -308,19 +280,19 @@ int64_t ResizeNearestNeighborV2AscendCTilingImpl::CalcSrcLenByDesLen(int64_t des
 int64_t ResizeNearestNeighborV2AscendCTilingImpl::CalcUnitWCountPerUB(int64_t unitDesWBytes) {
     int64_t procUnitSrcWCount = CalcSrcLenByDesLen(unitDesWBytes / dtypeSize_, scaleW_);
     int64_t srcWBytesAlignBlockSize = (procUnitSrcWCount > lenSrcW_) ?
-                                      CeilAlign(lenSrcW_ * dtypeSize_, ONE_BLOCK_SIZE) :
-                                      CeilAlign(procUnitSrcWCount * dtypeSize_, ONE_BLOCK_SIZE);
+                                      Ops::Base::CeilAlign(lenSrcW_ * dtypeSize_, ONE_BLOCK_SIZE) :
+                                      Ops::Base::CeilAlign(procUnitSrcWCount * dtypeSize_, ONE_BLOCK_SIZE);
     // 输出H轴先只切1
     int64_t unitSrcHCount = CalcSrcLenByDesLen(1, scaleH_);
     // UB内预留搬入块所需空间
     int64_t unitSrcBytes = srcWBytesAlignBlockSize * unitSrcHCount * dtypeSize_;
     // UB内预留坐标计算所需空间
-    int64_t unitLocationBytes = CeilAlign(static_cast<int64_t>(1 * GetSizeByDataType(ge::DT_FLOAT)),  ONE_BLOCK_SIZE);
+    int64_t unitLocationBytes = Ops::Base::CeilAlign(static_cast<int64_t>(1 * GetSizeByDataType(ge::DT_FLOAT)),  ONE_BLOCK_SIZE);
     int64_t unitWTotalBytes = unitDesWBytes + unitSrcBytes + unitLocationBytes;
     OP_LOGI(context_->GetNodeName(), "CalcUnitWCountPerUB: srcWFactor: %ld, srcHFactor: %ld, \
             unitDesWBytes: %ld, unitSrcBytes: %ld, unitLocationBytes: %ld",
             procUnitSrcWCount, unitSrcHCount, unitDesWBytes, unitSrcBytes, unitLocationBytes);
-    return FloorDiv((ubSize_ - ONE_BLOCK_SIZE) / NUM_2, unitWTotalBytes);
+    return Ops::Base::FloorDiv((ubSize_ - ONE_BLOCK_SIZE) / NUM_2, unitWTotalBytes);
 }
 
 void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingGatherWLessThanUnitProc(int64_t unitDesWBytes) {
@@ -336,7 +308,7 @@ void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingGatherWLessThanUnitProc(i
         splitCountDesW_ = 1;
         splitFactorDesW_ = lenDesW_;
         splitFactorTailDesW_ = splitFactorDesW_;
-        splitCountDesH_ = CeilDiv(lenDesH_, unitWCountPerUB);
+        splitCountDesH_ = Ops::Base::CeilDiv(lenDesH_, unitWCountPerUB);
         splitFactorDesH_ = unitWCountPerUB;
         splitFactorTailDesH_ = lenDesH_ - splitFactorDesH_ * (splitCountDesH_ - 1);
     }
@@ -353,7 +325,7 @@ void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingGatherWMoreThanUnitProc(i
             unitDesWBytes += UNIT_PROC_BYTES;
         } else {
             isExceedWSize = true;
-            unitDesWBytes = CeilAlign(lenDesW_ * dtypeSize_, ONE_BLOCK_SIZE);
+            unitDesWBytes = Ops::Base::CeilAlign(lenDesW_ * dtypeSize_, ONE_BLOCK_SIZE);
         }
         unitWCountPerUB = CalcUnitWCountPerUB(unitDesWBytes);
     }
@@ -363,11 +335,11 @@ void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingGatherWMoreThanUnitProc(i
         splitFactorDesW_ = lenDesW_;
         splitFactorTailDesW_ = splitFactorDesW_;
     } else {
-        splitCountDesW_ = CeilDiv(lenDesW_, unitDesWBytes / dtypeSize_);
+        splitCountDesW_ = Ops::Base::CeilDiv(lenDesW_, unitDesWBytes / dtypeSize_);
         splitFactorDesW_ = unitDesWBytes / dtypeSize_;
         splitFactorTailDesW_ = lenDesW_ - splitFactorDesW_ * (splitCountDesW_ - 1);
     }
-    splitCountDesH_ = CeilDiv(lenDesH_, unitWCountPerUB);
+    splitCountDesH_ = Ops::Base::CeilDiv(lenDesH_, unitWCountPerUB);
     splitFactorDesH_ = (unitWCountPerUB > lenDesH_) ? lenDesH_ : unitWCountPerUB;
     splitFactorTailDesH_ = lenDesH_ - splitFactorDesH_ * (splitCountDesH_ - 1);
 }
@@ -384,7 +356,7 @@ void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingStrategyGather() {
     splitBlockTailFactor_ = numPerCore;
     splitBlockFactor_ = splitBlockFullCount_ == 0 ? 0 : numPerCore + 1;
 
-    int64_t unitDesWBytes = CeilAlign(lenDesW_ * dtypeSize_, ONE_BLOCK_SIZE);
+    int64_t unitDesWBytes = Ops::Base::CeilAlign(lenDesW_ * dtypeSize_, ONE_BLOCK_SIZE);
     if (unitDesWBytes <= UNIT_PROC_BYTES) {
         DoTilingGatherWLessThanUnitProc(unitDesWBytes);
     } else {
@@ -392,43 +364,44 @@ void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingStrategyGather() {
         DoTilingGatherWMoreThanUnitProc(unitDesWBytes);
     }
 }
+
 bool ResizeNearestNeighborV2AscendCTilingImpl::IsMatchTiling_NHWC_UB2UB()
 {
     OP_CHECK_IF((format_ != ge::FORMAT_NHWC),
-                  OP_LOGI(context_->GetNodeName(), "format is not eligible"),
-                  return false);
+                 OP_LOGI(context_->GetNodeName(), "format is not eligible"),
+                 return false);
     OP_CHECK_IF((alignCorners_ != 0) || (halfPixelCenters_ != 0),
-                    OP_LOGI(context_->GetNodeName(), "alignCorners and halfPixelCenters not false"),
-                    return false);
+                 OP_LOGI(context_->GetNodeName(), "alignCorners and halfPixelCenters not false"),
+                 return false);
     OP_CHECK_IF((lenDesW_ <= lenSrcW_) || (lenDesH_ < lenSrcH_),
-                    OP_LOGI(context_->GetNodeName(), "It must be an enlarged scene"),
-                    return false);
+                 OP_LOGI(context_->GetNodeName(), "It must be an enlarged scene"),
+                 return false);
     int64_t remainW = lenDesW_ % lenSrcW_;
     int64_t remainH = lenDesH_ % lenSrcH_;
     OP_CHECK_IF((remainW != 0) || (remainH != 0),
-                    OP_LOGI(context_->GetNodeName(), "remainW and remainH must be zero"),
-                    return false);
+                 OP_LOGI(context_->GetNodeName(), "remainW and remainH must be zero"),
+                 return false);
     OP_CHECK_IF((originalScaleH_ != 0.0f) || (originalScaleW_ != 0.0f),
-                    OP_LOGI(context_->GetNodeName(), "originalScaleH or originalScaleW is not 0.0f"),
-                    return false);
+                 OP_LOGI(context_->GetNodeName(), "originalScaleH or originalScaleW is not 0.0f"),
+                 return false);
     OP_CHECK_IF((lenCAlign_ * lenSrcW_ * dtypeSize_ < MIN_C_SIZE * NUM_2) && (lenCAlign_ == lenC_),
-                    OP_LOGI(context_->GetNodeName(), "c is align and small"),
-                    return false);
+                 OP_LOGI(context_->GetNodeName(), "c is align and small"),
+                 return false);
     OP_CHECK_IF((lenC_ * dtypeSize_ < MIN_C_SIZE) && (lenCAlign_ != lenC_),
-                    OP_LOGI(context_->GetNodeName(), "c is not align and small"),
-                    return false);
+                 OP_LOGI(context_->GetNodeName(), "c is not align and small"),
+                 return false);
     int64_t needUb = (lenSrcW_ + lenDesW_) * lenCAlign_ * dtypeSize_ * NUM_2;
     OP_CHECK_IF(needUb > ubSize_,
-                  OP_LOGI(context_->GetNodeName(), "ub is not enough"),
-                  return false);
+                OP_LOGI(context_->GetNodeName(), "ub is not enough"),
+                return false);
     int64_t xSize = xShape_.GetShapeSize();
     int64_t ySize = yShape_.GetShapeSize();
     OP_CHECK_IF(xSize >= UINT32_MAX || ySize >= UINT32_MAX,
-                  OP_LOGI(context_->GetNodeName(), "input or output size is too large"),
-                  return false);
+                OP_LOGI(context_->GetNodeName(), "input or output size is too large"),
+                return false);
     OP_CHECK_IF(isAlign_ && (lenDesW_ * lenC_ * dtypeSize_ < MIN_WC_SIZE),
-                  OP_LOGI(context_->GetNodeName(), "w is too small"),
-                  return false);
+                OP_LOGI(context_->GetNodeName(), "w is too small"),
+                return false);
     return true;
 }
 
@@ -538,13 +511,13 @@ void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingUb2UbCutNH() {
 
     splitFactorTailDesW_ = splitFactorDesH_ * splitFactorTailDesW_; // 输入ub
 
-    wcLoopTimesBefore_ = CeilDiv(splitBlockFactor_, splitFactorDesH_);
+    wcLoopTimesBefore_ = Ops::Base::CeilDiv(splitBlockFactor_, splitFactorDesH_);
     if (splitBlockFactor_ % splitFactorDesH_ == 0) {
         wcLoopTailBefore_ = splitFactorDesH_;
     } else {
         wcLoopTailBefore_ = splitBlockFactor_ % splitFactorDesH_;
     }
-    wcLoopTimesLast_ = CeilDiv(splitBlockFactorTail_, splitFactorDesH_);
+    wcLoopTimesLast_ = Ops::Base::CeilDiv(splitBlockFactorTail_, splitFactorDesH_);
     if (splitBlockFactorTail_ % splitFactorDesH_ == 0) {
         wcLoopTailLast_ = splitFactorDesH_;
     } else {
@@ -588,13 +561,13 @@ void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingUb2Ub() {
     if (condition_ == 1) {
         nLoopTimesBefore_ = lenN_;
         nLoopTimesLast_ = lenN_;
-        wcLoopTimesBefore_ = CeilDiv(splitBlockFactor_, splitFactorDesH_);
+        wcLoopTimesBefore_ = Ops::Base::CeilDiv(splitBlockFactor_, splitFactorDesH_);
         if (splitBlockFactor_ % splitFactorDesH_ == 0) {
             wcLoopTailBefore_ = splitFactorDesH_;
         } else {
             wcLoopTailBefore_ = splitBlockFactor_ % splitFactorDesH_;
         }
-        wcLoopTimesLast_ = CeilDiv(splitFactorTailDesH_, splitFactorDesH_);
+        wcLoopTimesLast_ = Ops::Base::CeilDiv(splitFactorTailDesH_, splitFactorDesH_);
         if (splitFactorTailDesH_ % splitFactorDesH_ == 0) {
             wcLoopTailLast_ = splitFactorDesH_;
         } else {
@@ -603,7 +576,7 @@ void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingUb2Ub() {
     } else {
         nLoopTimesBefore_ = splitBlockFactor_;
         nLoopTimesLast_ = splitBlockFactorTail_;
-        wcLoopTimesBefore_ = CeilDiv(lenSrcH_, splitFactorDesH_);
+        wcLoopTimesBefore_ = Ops::Base::CeilDiv(lenSrcH_, splitFactorDesH_);
         if (lenSrcH_ % splitFactorDesH_ == 0) {
             wcLoopTailBefore_ = splitFactorDesH_;
         } else {
@@ -735,7 +708,7 @@ void ResizeNearestNeighborV2AscendCTilingImpl::TilingStrategy()
         }
         default: {
             realCoreNum_ = (yShape_.GetShapeSize() < coreNum_) ? yShape_.GetShapeSize() : coreNum_;
-            splitBlockFactor_ = FloorDiv(yShape_.GetShapeSize(), realCoreNum_);
+            splitBlockFactor_ = Ops::Base::FloorDiv(yShape_.GetShapeSize(), realCoreNum_);
             splitBlockTailFactor_ = yShape_.GetShapeSize() - splitBlockFactor_ * realCoreNum_;
             break;
         }
@@ -925,14 +898,19 @@ ge::graphStatus ResizeNearestNeighborV2AscendCTilingImpl::GetDtypeInfo()
 
 ge::graphStatus ResizeNearestNeighborV2AscendCTilingImpl::Init() {
     OP_LOGD(context_->GetNodeName(), "Enter ResizeNearestNeighborV2AscendCTilingImpl init.");
-
-    //coreNum_ = compileInfo->core_num;
-    coreNum_ = 4; // !!!!!!! 后续删除，目前写死4核
-   // ubSize_ = compileInfo->ubSize;
-    ubSize_ = 248*1024;
-    OP_CHECK_IF(coreNum_ <= 0 || ubSize_ <= 0,
-                    OP_LOGE(context_->GetNodeName(), "coreNum or ubSize is small than zero"),
-                    return ge::GRAPH_FAILED);
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(context_->GetPlatformInfo());
+    coreNum_ = ascendcPlatform.GetCoreNumAiv();
+    OP_CHECK_IF(
+        coreNum_ <= 0,
+        OP_LOGE(context_, "coreNum must greater than zero, but is %ld", coreNum),
+        return ge::GRAPH_FAILED);
+    uint64_t ubSize = 0;
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
+    OP_CHECK_IF(
+        ubSize <= 0UL,
+        OP_LOGE(context_, "ubSize must greater than zero, but is %lu", ubSize),
+        return ge::GRAPH_FAILED);
+    ubSize_ = static_cast<int64_t>(ubSize);
     OP_LOGI(context_->GetNodeName(), "coreNum_ is %ld, ubSize_ is %ld", coreNum_, ubSize_);
     // Get attrs: alignCorners, halfPixelCenters, scales
     OP_CHECK_IF((GetAttrInfo() != ge::GRAPH_SUCCESS), OP_LOGE(context_->GetNodeName(), "GetAttrInfo failed."),
@@ -980,21 +958,42 @@ ge::graphStatus ResizeNearestNeighborV2AscendCTilingImpl::DoTiling() {
     workspaces[0] = WORKSPACE_SIZE;
     OP_LOGD(context_->GetNodeName(), "Exit ResizeNearestNeighborV2AscendCTilingImpl DoTiling.");
     return ge::GRAPH_SUCCESS;
-  }
+}
 
-  ge::graphStatus Tiling4ResizeNearestNeighborV2ForAscendC(gert::TilingContext* context) {
-    OP_LOGD(context->GetNodeName(), "Start Tiling4ResizeNearestNeighborV2ForAscendC.");
-
+ge::graphStatus Tiling4ResizeNearestNeighborV2(gert::TilingContext* context) {
+    OP_LOGD(context->GetNodeName(), "Start Tiling4ResizeNearestNeighborV2.");
     ResizeNearestNeighborV2AscendCTilingImpl tilingImpl = ResizeNearestNeighborV2AscendCTilingImpl(context);
     if (tilingImpl.Init() != ge::GRAPH_SUCCESS) {
-        OP_LOGE(context->GetNodeName(), "Tiling4ResizeNearestNeighborV2ForAscendC init failed.");
+        OP_LOGE(context->GetNodeName(), "Tiling4ResizeNearestNeighborV2 init failed.");
         return ge::GRAPH_FAILED;
     }
 
     if (tilingImpl.DoTiling() != ge::GRAPH_SUCCESS) {
-        OP_LOGE(context->GetNodeName(), "Tiling4ResizeNearestNeighborV2ForAscendC do tiling failed.");
+        OP_LOGE(context->GetNodeName(), "Tiling4ResizeNearestNeighborV2 do tiling failed.");
         return ge::GRAPH_FAILED;
     }
     return ge::GRAPH_SUCCESS;
 }
+
+static ge::graphStatus TilingPrepare4ResizeNearestNeighborV2(gert::TilingParseContext* context)
+{
+    OP_LOGD(context->GetNodeName(), "Start TilingPrepare4ResizeNearestNeighborV2.");
+    auto compileInfo = context->GetCompiledInfo<ResizeNearestNeighborV2CompileInfo>();
+    auto platformInfo = context->GetPlatformInfo();
+    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
+    compileInfo->coreNum = ascendcPlatform.GetCoreNumAiv();
+    OP_CHECK_IF(
+        (compileInfo->coreNum <= 0), OP_LOGE(context->GetNodeName(), "core num invalid."), return ge::GRAPH_FAILED);
+    uint64_t ubSize = 0;
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
+    compileInfo->ubSize = static_cast<int64_t>(ubSize);
+    OP_CHECK_IF(
+        (compileInfo->ubSize <= 0), OP_LOGE(context->GetNodeName(), "ub size invalid."), return ge::GRAPH_FAILED);
+    return ge::GRAPH_SUCCESS;
+}
+// register tiling interface of the ResizeBilinearV2 op.
+IMPL_OP_OPTILING(ResizeNearestNeighborV2)
+    .Tiling(Tiling4ResizeNearestNeighborV2)
+    .TilingParse<ResizeNearestNeighborV2CompileInfo>(TilingPrepare4ResizeNearestNeighborV2);
 }
