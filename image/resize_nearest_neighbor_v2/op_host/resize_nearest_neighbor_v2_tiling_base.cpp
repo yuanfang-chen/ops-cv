@@ -56,6 +56,7 @@ constexpr uint64_t SCHEDULE_ID_SIMT_INPUT_EQ_OUTPUT = 4;
 constexpr uint64_t SCHEDULE_ID_SIMT_INPUT_EQ_ONE = 5;
 constexpr uint64_t SCHEDULE_ID_NHWC_W_OUT_ALL = 7;
 constexpr uint64_t SCHEDULE_ID_NHWC_NOT_W_OUT_ALL = 8;
+constexpr uint64_t SCHEDULE_ID_NHWC_CORE_NH = 9;
 constexpr float ENLARGE_SCALE_THRESHOLD = 4;
 constexpr float REDUCE_SCALE_THRESHOLD = 0.25;
 constexpr int64_t ONE_BLOCK_SIZE = 32;
@@ -128,7 +129,8 @@ private:
     void DoTilingSmallC();
     void DoTilingBigC();
     void DoTilingJHC();
-    void DoTilingUB2UB();
+    void DoTilingUb2Ub();
+    void DoTilingUb2UbCutNH();
 
 private:
     uint64_t schId_ = 0;
@@ -513,7 +515,41 @@ void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingBigC() {
     wcLoopTailLast_ = splitBlockFactor_ * dstHwcNum_;
 }
 
-void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingUB2UB() {
+void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingUb2UbCutNH() {
+    scaleH_ = static_cast<float>(lenDesH_ / lenSrcH_);
+    scaleW_ = static_cast<float>(lenDesW_ / lenSrcW_);
+    int64_t nh = lenN_ * lenSrcH_;
+    // nh合并分核
+    splitBlockFactor_ = (nh + coreNum_ - 1) / coreNum_;
+    realCoreNum_ = (nh + splitBlockFactor_ - 1) / splitBlockFactor_;
+    splitBlockFactorTail_ = nh - (realCoreNum_ - 1) * splitBlockFactor_;
+    condition_ = 1;
+
+    splitFactorDesW_ = dtypeSize_ * lenDesW_ * lenCAlign_; // 输出ub
+    int64_t yUb = NUM_2 * splitFactorDesW_;
+    int64_t xUb = NUM_2 * lenSrcW_ * lenCAlign_ * dtypeSize_;
+    splitFactorTailDesW_ = lenSrcW_ * lenCAlign_ * dtypeSize_;
+
+    splitFactorDesH_ = (ubSize_ - yUb) / xUb; // h的ub切分factor
+
+    splitFactorTailDesW_ = splitFactorDesH_ * splitFactorTailDesW_; // 输入ub
+
+    wcLoopTimesBefore_ = CeilDiv(splitBlockFactor_, splitFactorDesH_);
+    if (splitBlockFactor_ % splitFactorDesH_ == 0) {
+        wcLoopTailBefore_ = splitFactorDesH_;
+    } else {
+        wcLoopTailBefore_ = splitBlockFactor_ % splitFactorDesH_;
+    }
+    wcLoopTimesLast_ = CeilDiv(splitBlockFactorTail_, splitFactorDesH_);
+    if (splitBlockFactorTail_ % splitFactorDesH_ == 0) {
+        wcLoopTailLast_ = splitFactorDesH_;
+    } else {
+        wcLoopTailLast_ = splitBlockFactor_ % splitFactorDesH_;
+    }
+    return;
+}
+
+void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingUb2Ub() {
     int64_t scaleHInt = lenDesH_ / lenSrcH_;
     scaleH_ = static_cast<float>(scaleHInt);
     scaleW_ = static_cast<float>(lenDesW_ / lenSrcW_);
@@ -527,7 +563,7 @@ void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingUB2UB() {
         int64_t hBlockFactor = (lenSrcH_ + coreNum_ - 1) / coreNum_;
         int64_t hCoreNum = (lenSrcH_ + hBlockFactor - 1) / hBlockFactor;
         int64_t hBlockFactorTail = lenSrcH_ - (hCoreNum - 1) * hBlockFactor;
-        if (hCoreNum == coreNum_ && hBlockFactor > 1) {
+        if ((hCoreNum == coreNum_ && hBlockFactor > 1) || (hCoreNum > hCoreNum && splitBlockFactor_ == 1)) {
             condition_ = 1;
             realCoreNum_ = hCoreNum;
             splitBlockFactor_ = hBlockFactor;
@@ -572,6 +608,7 @@ void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingUB2UB() {
         wcLoopTimesLast_ = wcLoopTimesBefore_;
         wcLoopTailLast_ = wcLoopTailBefore_;
     }
+    return;
 }
 
 void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingJHC() {
@@ -635,6 +672,13 @@ void ResizeNearestNeighborV2AscendCTilingImpl::MatchTilingStrategyAndSetTilingKe
         } else {
             schId_ = SCHEDULE_ID_NHWC_NOT_W_OUT_ALL;
         }
+        int64_t nFactor = (lenN_ + coreNum_ - 1) / coreNum_;
+        int64_t nCoreNum = (lenN_ + nFactor - 1) / nFactor;
+        int64_t hFactor = (lenSrcH_ + coreNum_ - 1) / coreNum_;
+        int64_t hCoreNum = (lenSrcH_ + hFactor - 1) / hFactor;
+        if (nCoreNum < coreNum_ && hCoreNum < coreNum_) {
+            schId_ = SCHEDULE_ID_NHWC_CORE_NH;
+        }
     } else if (IsMatchTiling_NHWC()) {
         if(isAlign_ && ((lenN_ * lenCAlign_ < maxUbNum_) || (lenC_ * dtypeSize_ < UNIT_PROC_BYTES))) {
             schId_ = SCHEDULE_ID_DATA_COPY_JH_C;
@@ -676,9 +720,13 @@ void ResizeNearestNeighborV2AscendCTilingImpl::TilingStrategy()
             DoTilingJHC();
             break;
         }
+        case SCHEDULE_ID_NHWC_CORE_NH: {
+            DoTilingUb2UbCutNH();
+            break;
+        }
         case SCHEDULE_ID_NHWC_W_OUT_ALL:
         case SCHEDULE_ID_NHWC_NOT_W_OUT_ALL: {
-            DoTilingUB2UB();
+            DoTilingUb2Ub();
             break;
         }
         default: {

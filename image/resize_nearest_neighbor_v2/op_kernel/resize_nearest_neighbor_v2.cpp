@@ -59,13 +59,22 @@ __global__ __aicore__ void resize_nearest_neighbor_v2(
         return;
     }
     if constexpr (schId == TPL_SCH_MODE_DATA_COPY_NHWC_0) {
-        ResizeNearestNeighborV2::ResizeNearestNeighborV2NHWC<DTYPE_X, true> op;
+        // n或者h分核，输入对应的1,w,c,输出是xo,wo,c可以一次放下，一次搬出
+        ResizeNearestNeighborV2::ResizeNearestNeighborV2NHWC<DTYPE_X, 1> op;
         op.Init(x, size, y, &tilingData);
         op.Process();
         return;
     }
     if constexpr (schId == TPL_SCH_MODE_DATA_COPY_NHWC_1) {
-        ResizeNearestNeighborV2::ResizeNearestNeighborV2NHWC<DTYPE_X, false> op;
+        // n或者h分核，输入对应的1,w,c,输出是xo,wo,c一次放不下，需循环搬出
+        ResizeNearestNeighborV2::ResizeNearestNeighborV2NHWC<DTYPE_X, 0> op;
+        op.Init(x, size, y, &tilingData);
+        op.Process();
+        return;
+    }
+    if constexpr (schId == TPL_SCH_MODE_DATA_COPY_NHWC_2) {
+        // nh合轴分核
+        ResizeNearestNeighborV2::ResizeNearestNeighborV2NHWC<DTYPE_X, 2> op;
         op.Init(x, size, y, &tilingData);
         op.Process();
         return;

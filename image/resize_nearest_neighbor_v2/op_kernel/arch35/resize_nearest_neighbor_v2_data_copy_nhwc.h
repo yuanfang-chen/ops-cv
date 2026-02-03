@@ -26,7 +26,7 @@ using AscendC::MicroAPI::CreateAddrReg;
 using AscendC::MicroAPI::RegTensor;
 using AscendC::MicroAPI::UpdateMask;
 
-template <typename T, bool isAllW>
+template <typename T, int cutNH>
 class ResizeNearestNeighborV2NHWC {
 public:
     __aicore__ inline ResizeNearestNeighborV2NHWC(){};
@@ -38,6 +38,8 @@ private:
     __aicore__ inline void ComputeDataCopyUb(int64_t n, int64_t hLpoopTimes, int64_t hTail);
     __aicore__ inline void DataCopyOut(LocalTensor<T> &yLocal, int64_t n, int64_t hoStart, int64_t oncehSize);
     __aicore__ inline void DataCopyIn(int64_t n, int64_t hiStart, int64_t hiSize, LocalTensor<T> &xLocal);
+    __aicore__ inline void DataCopyOutNH(LocalTensor<T> &xLocal, int64_t oncehSize, int64_t idxStart);
+    __aicore__ inline void DataCopyOutNorH(LocalTensor<T> &xLocal, int64_t oncehSize, int64_t hiStart, int64_t n);
     constexpr static int64_t bufferNum = 2;
 
 private:
@@ -53,14 +55,14 @@ private:
     DataCopyPadExtParams<T> padParams_{false, 0, 0, 0};
     DataCopyParams repeatParams_{1, 1, 0, 0};
 
-    uint32_t vfLen_ = platform::GetVRegSize() / sizeof(T);
+    uint32_t vfLen_ = Ops::Base::GetVRegSize() / sizeof(T); //platform::GetVRegSize() / sizeof(T);
     uint16_t ctimes_ = 0;
     int64_t lenC_ = 0;
     int64_t lenCAlign_ = 0;
     int64_t dstHwcNum_= 0;
     int64_t dstWSize_ = 0;
     int64_t srcWSize_ = 0;
-
+    int64_t srcHSize_ = 0;
     int64_t hScale_ = 0;
     int64_t wScale_ = 0;
 
@@ -87,8 +89,8 @@ private:
     int64_t yUb_ = 0;
 };
 
-template <typename T, bool isAllW>
-__aicore__ inline void ResizeNearestNeighborV2NHWC<T, isAllW>::Init(
+template <typename T, int cutNH>
+__aicore__ inline void ResizeNearestNeighborV2NHWC<T, cutNH>::Init(
     GM_ADDR x, GM_ADDR size, GM_ADDR y, const ResizeNearestNeighborV2TilingData *tilingData)
 {
     blockIdx_ = GetBlockIdx();
@@ -103,7 +105,7 @@ __aicore__ inline void ResizeNearestNeighborV2NHWC<T, isAllW>::Init(
     dstHwcNum_=tilingData->dstHwcNum;
     dstWSize_ = tilingData->lenDesW;
     srcWSize_ = tilingData->lenSrcW;
-
+    srcHSize_ = tilingData->srcHSize;
     hScale_ = static_cast<int64_t>(tilingData_->scaleH);
     wScale_ = static_cast<int64_t>(tilingData_->scaleW);
 
@@ -166,15 +168,15 @@ __aicore__ inline void ResizeNearestNeighborV2NHWC<T, isAllW>::Init(
     pipe.InitBuffer(inQue_, bufferNum, xUb_); //输入的ub大小 splitFactorTailDesW_
     pipe.InitBuffer(outQue_, bufferNum, yUb_); // 输出的ub大小
 }
-template <typename T, bool isAllW>
-__aicore__ inline void ResizeNearestNeighborV2NHWC<T, isAllW>::DataCopyIn(int64_t n, int64_t hiStart, int64_t hiSize, LocalTensor<T> &xLocal)
+template <typename T, int cutNH>
+__aicore__ inline void ResizeNearestNeighborV2NHWC<T, cutNH>::DataCopyIn(int64_t n, int64_t hiStart, int64_t hiSize, LocalTensor<T> &xLocal)
 {
     int64_t srcOffset = 0;
     if (condition_ == 0) {
-            srcOffset = (blockIdx_ *nLoopTimesBefore_ + n) * hwcNum_ + hiStart * wcNum_;
-        } else {
-            srcOffset = n * hwcNum_ + hiStart * wcNum_;
-        }
+        srcOffset = (blockIdx_ *nLoopTimesBefore_ + n) * hwcNum_ + hiStart * wcNum_;
+    } else {
+        srcOffset = n * hwcNum_ + hiStart * wcNum_;
+    }
     if (lenCAlign_ == lenC_) {
         copyParams_.blockCount = 1;
         copyParams_.blockLen = hiSize * wcNum_ * sizeof(T);
@@ -198,8 +200,8 @@ __aicore__ inline void ResizeNearestNeighborV2NHWC<T, isAllW>::DataCopyIn(int64_
         ResetLoopModePara(DataCopyMVType::OUT_TO_UB);
     }
 }
-template <typename T, bool isAllW>
-__aicore__ inline void ResizeNearestNeighborV2NHWC<T, isAllW>::DataCopyOut(LocalTensor<T> &yLocal, int64_t n, int64_t hoStart, int64_t oncehSize)
+template <typename T, int cutNH>
+__aicore__ inline void ResizeNearestNeighborV2NHWC<T, cutNH>::DataCopyOut(LocalTensor<T> &yLocal, int64_t n, int64_t hoStart, int64_t oncehSize)
 {
     int64_t outOffset = 0;
     if (condition_ == 1) {
@@ -230,62 +232,114 @@ __aicore__ inline void ResizeNearestNeighborV2NHWC<T, isAllW>::DataCopyOut(Local
         ResetLoopModePara(DataCopyMVType::UB_TO_OUT);
     }
 }
+template <typename T, int cutNH>
+__aicore__ inline void ResizeNearestNeighborV2NHWC<T, cutNH>::DataCopyOutNorH(LocalTensor<T> &xLocal, int64_t oncehSize, int64_t hiStart, int64_t n)
+{
+    for (int32_t h=0; h < oncehSize; h++) {
+        int64_t hoStart = (hiStart + h) * hScale_; 
+        LocalTensor<T> yLocal = outQue_.AllocTensor<T>();
+        // 做w方向的放大
+        for (int64_t jj =0; jj < wScale_; jj++) {
+            AscendC::DataCopy(yLocal[jj*lenCAlign_], xLocal[h*wcAlign_], repeatParams_);
+        }
+        if constexpr(cutNH == 1) {
+            // h反向的放大
+            for (int64_t gg=0; gg < (hScale_ - 1); gg++) {
+                AscendC::DataCopy(yLocal[dstWcAlign_ + gg * dstWcAlign_], yLocal[0], dstWcAlign_);
+            }
+        }
+        outQue_.EnQue<T>(yLocal);
+        yLocal = outQue_.DeQue<T>();
+        if constexpr(cutNH == 1) {
+            DataCopyOut(yLocal, n, hoStart, hScale_); // 一个输入h对应的输出h ub可以一次放的下
+            outQue_.FreeTensor(yLocal);
+        } 
+        if constexpr(cutNH == 0) {
+            for (int64_t ii =0; ii < hScale_; ii++) {
+                DataCopyOut(yLocal, n, hoStart+ii, 1); // 一个输入h对应的输出h ub一次放不下，要分多次搬出
+            }
+            outQue_.FreeTensor(yLocal);
+        }
+    }
+}
+template <typename T, int cutNH>
+__aicore__ inline void ResizeNearestNeighborV2NHWC<T, cutNH>::DataCopyOutNH(LocalTensor<T> &xLocal, int64_t oncehSize, int64_t idxStart)
+{
+    for (int32_t h=0; h < oncehSize; h++) {
+        LocalTensor<T> yLocal = outQue_.AllocTensor<T>();
+        // 做w方向的放大
+        for (int64_t jj =0; jj < wScale_; jj++) {
+            AscendC::DataCopy(yLocal[jj*lenCAlign_], xLocal[h*wcAlign_], repeatParams_);
+        }
+        outQue_.EnQue<T>(yLocal);
+        yLocal = outQue_.DeQue<T>();
+        int64_t offset = idxStart + h;
+        int64_t ni = offset / srcHSize_;
+        int64_t hiIn = offset % srcHSize_;
+        int64_t hoStart = hiIn * hScale_;
 
-template <typename T, bool isAllW>
-__aicore__ inline void ResizeNearestNeighborV2NHWC<T, isAllW>::ComputeDataCopyUb(int64_t n, int64_t hLpoopTimes, int64_t hTail)
+        for (int64_t ii =0; ii < hScale_; ii++) {
+            DataCopyOut(yLocal, ni, hoStart+ii, 1); // 一个输入h对应的输出h ub一次放不下，要分多次搬出
+        }
+        outQue_.FreeTensor(yLocal);
+    }
+}
+template <typename T, int cutNH>
+__aicore__ inline void ResizeNearestNeighborV2NHWC<T, cutNH>::ComputeDataCopyUb(int64_t n, int64_t hLpoopTimes, int64_t hTail)
 {
     for (int64_t hi = 0; hi < hLpoopTimes; hi++) {//按照输入切分
         int64_t oncehSize = hi == hLpoopTimes - 1 ? hTail : hFactorSize_;
-        int64_t hiStart = blockIdx_ * splitBlockFactor_ * condition_ + hi * hFactorSize_;
-
+        int64_t hiStart = 0;
+        int64_t niStart = 0;
+        int64_t idxStart = 0;
+        if constexpr(cutNH == 2) {
+            int64_t idxStart = blockIdx_ * splitBlockFactor_ + hi * hFactorSize_;
+            niStart = idxStart / srcHSize_;
+            hiStart = idxStart % srcHSize_;
+        } else {
+            hiStart = blockIdx_ * splitBlockFactor_ * condition_ + hi * hFactorSize_;
+        }
         LocalTensor<T> xLocal = inQue_.AllocTensor<T>();
-        DataCopyIn(n, hiStart, oncehSize, xLocal);
+        if constexpr(cutNH == 2) {
+            DataCopyIn(niStart, hiStart, oncehSize, xLocal);
+        } else {
+            DataCopyIn(n, hiStart, oncehSize, xLocal);
+        }
         inQue_.EnQue<T>(xLocal);
         xLocal = inQue_.DeQue<T>();
-        for (int32_t h =0; h < oncehSize; h++) {
-            int64_t hoStart = (hiStart + h) * hScale_; 
-            LocalTensor<T> yLocal = outQue_.AllocTensor<T>();
-            //UbToUb(xLocal, yLocal, h);
-            // 做w方向的放大
-            for (int64_t jj =0; jj < wScale_; jj++) {
-                AscendC::DataCopy(yLocal[jj*lenCAlign_], xLocal[h*wcAlign_], repeatParams_);
-            }
-            if constexpr(isAllW) {
-                // h反向的放大
-                for (int64_t gg=0; gg < (hScale_ - 1); gg++) {
-                    AscendC::DataCopy(yLocal[dstWcAlign_ + gg * dstWcAlign_], yLocal[0], dstWcAlign_);
-                }
-            }
-            outQue_.EnQue<T>(yLocal);
-            yLocal = outQue_.DeQue<T>();
-            if constexpr(isAllW) {
-                DataCopyOut(yLocal, n, hoStart, hScale_); // 一个输入h对应的输出h ub可以一次放的下
-                outQue_.FreeTensor(yLocal);
-            } else {
-                for (int64_t ii =0; ii < hScale_; ii++) {
-                    DataCopyOut(yLocal, n, hoStart+ii, 1); // 一个输入h对应的输出h ub一次放不下，要分多次搬出
-                }
-                outQue_.FreeTensor(yLocal);
-            }
+        if constexpr(cutNH == 2) {
+            DataCopyOutNH(xLocal, oncehSize, idxStart);
+        } else {
+            DataCopyOutNorH(xLocal, oncehSize, hiStart, n);
         }
         inQue_.FreeTensor(xLocal);
     }
 }
-template <typename T, bool isAllW>
-__aicore__ inline void ResizeNearestNeighborV2NHWC<T, isAllW>::Process()
+template <typename T, int cutNH>
+__aicore__ inline void ResizeNearestNeighborV2NHWC<T, cutNH>::Process()
 {
     // 兩种分核方式 n 和 h ，谁可以分满核就分谁，优先分n，
     if (blockIdx_ >= realCoreNum_) {
         return;
     }
-    // n分核为
-    if (blockIdx_ < realCoreNum_ - 1) {
-        for (int64_t n = 0; n < nLoopTimesBefore_; n++) {// 前面的核处理多少个n，h分核时直接等于N
-            ComputeDataCopyUb(n, hLoopTimesBB_, hLoopTimesBT_);// h做ub切分，hLoopTimesBB_是h方向循环次数，hLoopTimesBT_是尾快处理多少个h
+    if constexpr(cutNH == 2) {
+        //nh合轴分核
+        if (blockIdx_ < realCoreNum_ - 1) {
+            ComputeDataCopyUb(0, hLoopTimesBB_, hLoopTimesBT_);
+
+        } else {
+            ComputeDataCopyUb(0, hLoopTimesTB_, hLoopTimesTT_);
         }
     } else {
-        for (int64_t n = 0; n < nLoopTimesLast_; n++) {// 尾核处理多少个n，h分核时直接等于N
-            ComputeDataCopyUb(n, hLoopTimesTB_, hLoopTimesTT_);
+        // n分核或者h分核
+        if (blockIdx_ < realCoreNum_ - 1) {
+            for (int64_t n = 0; n < nLoopTimesBefore_; n++) {// 前面的核处理多少个n，h分核时直接等于N
+                ComputeDataCopyUb(n, hLoopTimesBB_, hLoopTimesBT_);// h做ub切分，hLoopTimesBB_是h方向循环次数，hLoopTimesBT_是尾快处理多少个h
+            }
+        } else {
+            for (int64_t n = 0; n < nLoopTimesLast_; n++) {// 尾核处理多少个n，h分核时直接等于N
+                ComputeDataCopyUb(n, hLoopTimesTB_, hLoopTimesTT_);
+            }
         }
     }
 }
