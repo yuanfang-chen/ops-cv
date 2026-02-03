@@ -436,8 +436,8 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
     uint64_t loopTailTail = 0;
     if (matmulBlockTail > mPerTime) {
         loopTailTimes = matmulBlockTail / mPerTime;
-        loopTailTail = matmulBlockTail - loopTimes * mPerTime;
-    } else if (matmulBlockTail > 0){
+        loopTailTail = matmulBlockTail - loopTailTimes * mPerTime;
+    } else if (matmulBlockTail > 0) {
         loopTailTimes = 1;
         loopTailTail = 0;
     }
