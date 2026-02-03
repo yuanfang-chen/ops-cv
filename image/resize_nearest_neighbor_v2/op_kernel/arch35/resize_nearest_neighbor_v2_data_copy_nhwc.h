@@ -293,7 +293,7 @@ __aicore__ inline void ResizeNearestNeighborV2NHWC<T, cutNH>::ComputeDataCopyUb(
         int64_t niStart = 0;
         int64_t idxStart = 0;
         if constexpr(cutNH == 2) {
-            int64_t idxStart = blockIdx_ * splitBlockFactor_ + hi * hFactorSize_;
+            idxStart = blockIdx_ * splitBlockFactor_ + hi * hFactorSize_;
             niStart = idxStart / srcHSize_;
             hiStart = idxStart % srcHSize_;
         } else {

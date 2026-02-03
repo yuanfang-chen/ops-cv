@@ -64,6 +64,7 @@ constexpr int64_t UNIT_PROC_BYTES = 256;
 constexpr int64_t TEMPLATE02_C_DIM_LOWER = 64;
 constexpr float HALF_PIXEL = 0.5;
 constexpr int64_t MIN_C_SIZE = 128;
+constexpr int64_t MIN_WC_SIZE = 4096; // 实测暂定数据，特化的nhwc ub内组合模版，如果w很小，比不上纯copy
 constexpr int32_t DIM_1 = 1;
 constexpr int64_t NUM_2 = 2;
 constexpr int64_t NUM_3 = 3;
@@ -425,6 +426,9 @@ bool ResizeNearestNeighborV2AscendCTilingImpl::IsMatchTiling_NHWC_UB2UB()
     OP_CHECK_IF(xSize >= UINT32_MAX || ySize >= UINT32_MAX,
                   OP_LOGI(context_->GetNodeName(), "input or output size is too large"),
                   return false);
+    OP_CHECK_IF(isAlign_ && (lenDesW_ * lenC_ * dtypeSize_ < MIN_WC_SIZE),
+                  OP_LOGI(context_->GetNodeName(), "w is too small"),
+                  return false);
     return true;
 }
 
@@ -563,7 +567,7 @@ void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingUb2Ub() {
         int64_t hBlockFactor = (lenSrcH_ + coreNum_ - 1) / coreNum_;
         int64_t hCoreNum = (lenSrcH_ + hBlockFactor - 1) / hBlockFactor;
         int64_t hBlockFactorTail = lenSrcH_ - (hCoreNum - 1) * hBlockFactor;
-        if ((hCoreNum == coreNum_ && hBlockFactor > 1) || (hCoreNum > hCoreNum && splitBlockFactor_ == 1)) {
+        if ((hCoreNum == coreNum_ && hBlockFactor > 1) || (hCoreNum > realCoreNum_ && splitBlockFactor_ == 1)) {
             condition_ = 1;
             realCoreNum_ = hCoreNum;
             splitBlockFactor_ = hBlockFactor;
