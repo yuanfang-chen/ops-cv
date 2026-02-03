@@ -13,6 +13,7 @@
 #include "securec.h"
 
 #include "fwk_adpt_struct.h"
+#include "log/log.h"
 #include "log.h"
 #include "status.h"
 
@@ -25,13 +26,14 @@ uint32_t CpuKernelAllocatorUtils::ParamCheck(
     const std::vector<int64_t> &dims, const void *data_ptr,
     Tensor *&output_result_tensor) {
   if (dims.empty()) {
-    KERNEL_LOG_ERROR("UpdateOutputDataTensor dims size == 0.");
+    OP_LOGE("allocator", "UpdateOutputDataTensor dims size == 0.");
     return KERNEL_STATUS_PARAM_INVALID;
   }
-  KERNEL_CHECK_NULLPTR(output_result_tensor, KERNEL_STATUS_PARAM_INVALID,
-                       "output_result_tensor nullptr");
-  KERNEL_CHECK_NULLPTR(data_ptr, KERNEL_STATUS_PARAM_INVALID,
-                       "data_ptr nullptr");
+  OP_CHECK_IF((output_result_tensor == nullptr),
+    OP_LOGE("allocator", "output_result_tensor nullptr"), KERNEL_STATUS_PARAM_INVALID);
+
+  OP_CHECK_IF((data_ptr == nullptr),
+    OP_LOGE("allocator", "data_ptr nullptr"), KERNEL_STATUS_PARAM_INVALID);
   return KERNEL_STATUS_OK;
 }
 
@@ -60,8 +62,8 @@ uint32_t CpuKernelAllocatorUtils::UpdateOutputDataTensor(
                                 shape_buff_size, KERNEL_STATUS_PARAM_INVALID);
 
   void *output_shape_ptr = malloc(shape_buff_size);
-  KERNEL_CHECK_NULLPTR(output_shape_ptr, KERNEL_STATUS_PARAM_INVALID,
-                       "malloc error, size[%ld]!", shape_buff_size);
+  OP_CHECK_IF((output_shape_ptr == nullptr),
+    OP_LOGE("allocator", "malloc error, size[%ld]!", shape_buff_size), KERNEL_STATUS_PARAM_INVALID);
 
   int32_t ret = memcpy_s(output_shape_ptr, shape_buff_size, dims.data(),
                          shape_buff_size);

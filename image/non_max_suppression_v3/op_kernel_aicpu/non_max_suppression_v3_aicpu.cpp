@@ -16,7 +16,7 @@
 #include "cpu_attr_value.h"
 #include "cpu_tensor.h"
 #include "cpu_tensor_shape.h"
-#include "log.h"
+#include "log/log.h"
 #include "status.h"
 #include "allocator_utils.h"
 #include "utils/kernel_util.h"
@@ -29,21 +29,20 @@ constexpr uint32_t Two = 2;
 
 namespace aicpu {
 uint32_t NonMaxSuppressionV3CpuKernel::GetInputAndCheck(const CpuKernelContext &ctx) {
-  KERNEL_LOG_INFO("GetInputAndCheck start.");
+  OP_LOGI(kNonMaxSuppressionV3, "GetInputAndCheck start.");
   // get input tensors
   // get boxes with size [num_boxes, 4]
   boxes_ = ctx.Input(kFirstInputIndex);
-  KERNEL_CHECK_FALSE((boxes_ != nullptr), KERNEL_STATUS_PARAM_INVALID,
-                     "GetInputAndCheck: get "
-                     "input:0 boxes failed.");
+  OP_CHECK_IF((boxes_ == nullptr), OP_LOGE_WITHOUT_REPORT(kNonMaxSuppressionV3,
+    "get input:0 boxes failed"), KERNEL_STATUS_PARAM_INVALID);
   std::shared_ptr<TensorShape> boxes_shape = boxes_->GetTensorShape();
-  KERNEL_CHECK_FALSE((boxes_shape != nullptr), KERNEL_STATUS_PARAM_INVALID,
-                     "The boxes_shape couldn't be null.");
+  OP_CHECK_IF((boxes_shape == nullptr), OP_LOGE_WITHOUT_REPORT(kNonMaxSuppressionV3,
+    "The boxes_shape couldn't be null"), KERNEL_STATUS_PARAM_INVALID);
   int32_t boxes_rank = boxes_shape->GetDims();
-  KERNEL_LOG_DEBUG("Input dim size of boxes is %d(boxes_rank) ", boxes_rank);
+  OP_LOGD(kNonMaxSuppressionV3, "Input dim size of boxes is %d(boxes_rank) ", boxes_rank);
 
   if (boxes_rank != 2 || boxes_shape->GetDimSize(1) != 4) {
-    KERNEL_LOG_ERROR(
+    OP_LOGE_WITHOUT_REPORT(kNonMaxSuppressionV3,
         "The input dim size of boxes must be 2-D and must have 4 columns, "
         "while %d, %ld",
         boxes_rank, boxes_shape->GetDimSize(1));
@@ -54,55 +53,44 @@ uint32_t NonMaxSuppressionV3CpuKernel::GetInputAndCheck(const CpuKernelContext &
   offset_ = (offset_ptr == nullptr) ? 0 : (offset_ptr->GetInt());
   // get scores with size [num_boxes]
   scores_ = ctx.Input(kSecondInputIndex);
-  KERNEL_CHECK_FALSE((scores_ != nullptr), KERNEL_STATUS_PARAM_INVALID,
-                     "GetInputAndCheck: get "
-                     "input:1 scores failed.");
+  OP_CHECK_IF((scores_ == nullptr), OP_LOGE_WITHOUT_REPORT(kNonMaxSuppressionV3,
+    "get input:1 scores failed."), KERNEL_STATUS_PARAM_INVALID);
   std::shared_ptr<TensorShape> scores_shape = scores_->GetTensorShape();
-  KERNEL_CHECK_FALSE((scores_shape != nullptr), KERNEL_STATUS_PARAM_INVALID,
-                     "The scores_shape couldn't be null.");
+  OP_CHECK_IF((scores_shape == nullptr), OP_LOGE_WITHOUT_REPORT(kNonMaxSuppressionV3,
+    "The scores_shape couldn't be null."), KERNEL_STATUS_PARAM_INVALID);
   int32_t scores_rank = scores_shape->GetDims();
-  KERNEL_LOG_DEBUG("Input dim size of scores is %d(scores_rank) ", scores_rank);
-  KERNEL_CHECK_FALSE((scores_rank == 1), KERNEL_STATUS_PARAM_INVALID,
-                     "The input dim size of scores must be 1-D, while %d.",
-                     scores_rank);
-  KERNEL_CHECK_FALSE(
-    (scores_shape->GetDimSize(0) == num_boxes_), KERNEL_STATUS_PARAM_INVALID, "The len of scores must be equal to the number of boxes, while dims[%ld], num_boxes_[%ld].",
-                     scores_shape->GetDimSize(0), num_boxes_);
-
+  OP_LOGD(kNonMaxSuppressionV3, "Input dim size of scores is %d(scores_rank) ", scores_rank);
+  OP_CHECK_IF((scores_rank != 1), OP_LOGE_WITHOUT_REPORT(kNonMaxSuppressionV3,
+    "The input dim size of scores must be 1-D, while %d.", scores_rank), KERNEL_STATUS_PARAM_INVALID);
+  OP_CHECK_IF((scores_shape->GetDimSize(0) != num_boxes_), OP_LOGE_WITHOUT_REPORT(kNonMaxSuppressionV3,
+    "The len of scores must be equal to the number of boxes, while dims[%ld], num_boxes_[%ld].",
+    scores_shape->GetDimSize(0), num_boxes_), KERNEL_STATUS_PARAM_INVALID);
   // get max_output_size : scalar
   Tensor *max_output_size_tensor = ctx.Input(kThirdInputIndex);
-  KERNEL_CHECK_FALSE((max_output_size_tensor != nullptr),
-                     KERNEL_STATUS_PARAM_INVALID,
-                     "GetInputAndCheck: get "
-                     "input:2 max_output_size failed.");
+  OP_CHECK_IF((max_output_size_tensor == nullptr), OP_LOGE_WITHOUT_REPORT(kNonMaxSuppressionV3,
+    "get input:2 max_output_size failed."), KERNEL_STATUS_PARAM_INVALID);
   max_output_size_ = *static_cast<int32_t *>(max_output_size_tensor->GetData());
-  KERNEL_CHECK_FALSE((max_output_size_ >= 0), KERNEL_STATUS_PARAM_INVALID,
-                     "max_output_size must be non-negative, but are [%d]",
-                     max_output_size_);
+  OP_CHECK_IF(!(max_output_size_ >= 0), OP_LOGE_WITHOUT_REPORT(kNonMaxSuppressionV3,
+    "max_output_size must be non-negative, but are [%d]", max_output_size_), KERNEL_STATUS_PARAM_INVALID);
 
   // get iou_threshold : scalar
   iou_threshold_tensor_ = ctx.Input(kFourthInputIndex);
-  KERNEL_CHECK_FALSE((iou_threshold_tensor_ != nullptr),
-                     KERNEL_STATUS_PARAM_INVALID,
-                     "GetInputAndCheck: get "
-                     "input:3 iou_threshold failed.");
+  OP_CHECK_IF((iou_threshold_tensor_ == nullptr), OP_LOGE_WITHOUT_REPORT(kNonMaxSuppressionV3,
+    "get input:3 iou_threshold failed."), KERNEL_STATUS_PARAM_INVALID);
 
   // get score_threshold: scalar
   score_threshold_tensor_ = ctx.Input(kFifthInputIndex);
-  KERNEL_CHECK_FALSE((score_threshold_tensor_ != nullptr),
-                     KERNEL_STATUS_PARAM_INVALID,
-                     "GetInputAndCheck: get "
-                     "input:4 score_threshold failed.");
+  OP_CHECK_IF((score_threshold_tensor_ == nullptr), OP_LOGE_WITHOUT_REPORT(kNonMaxSuppressionV3,
+    "get input:4 score_threshold failed."), KERNEL_STATUS_PARAM_INVALID);
 
   // get output tensors
   output_indices_ = ctx.Output(kFirstOutputIndex);
-  KERNEL_CHECK_FALSE((output_indices_ != nullptr), KERNEL_STATUS_PARAM_INVALID,
-                     "GetInputAndCheck: get "
-                     "output:0 output_indices failed.");
+  OP_CHECK_IF((output_indices_ == nullptr), OP_LOGE_WITHOUT_REPORT(kNonMaxSuppressionV3,
+    "get output:0 output_indices failed."), KERNEL_STATUS_PARAM_INVALID);
 
   boxes_scores_dtype_ = static_cast<DataType>(boxes_->GetDataType());
   if (boxes_scores_dtype_ != DT_FLOAT16 && boxes_scores_dtype_ != DT_FLOAT) {
-    KERNEL_LOG_ERROR(
+    OP_LOGE_WITHOUT_REPORT(kNonMaxSuppressionV3,
         "The dtype of input[0]boxes and scores must be float16 or float32.");
     return KERNEL_STATUS_PARAM_INVALID;
   }
@@ -110,11 +98,11 @@ uint32_t NonMaxSuppressionV3CpuKernel::GetInputAndCheck(const CpuKernelContext &
   threshold_dtype_ =
       static_cast<DataType>(iou_threshold_tensor_->GetDataType());
   if (threshold_dtype_ != DT_FLOAT16 && threshold_dtype_ != DT_FLOAT) {
-    KERNEL_LOG_ERROR("The dtype of input[3]iou_threshold must be float16 or float32.");
+    OP_LOGE_WITHOUT_REPORT(kNonMaxSuppressionV3, "The dtype of input[3]iou_threshold must be float16 or float32.");
     return KERNEL_STATUS_PARAM_INVALID;
   }
 
-  KERNEL_LOG_INFO("GetInputAndCheck end.");
+  OP_LOGI(kNonMaxSuppressionV3, "GetInputAndCheck end.");
   return KERNEL_STATUS_OK;
 }
 
@@ -149,7 +137,7 @@ inline float NonMaxSuppressionV3CpuKernel::IOUSimilarity(const T *box_1, const T
 
 template <typename T, typename T_threshold>
 uint32_t NonMaxSuppressionV3CpuKernel::DoCompute() {
-  KERNEL_LOG_INFO("DoCompute start!!");
+  OP_LOGI(kNonMaxSuppressionV3, "DoCompute start!!");
 
   Eigen::TensorMap<Eigen::Tensor<T, Two, Eigen::RowMajor>> boxes_map(
       reinterpret_cast<T *>(boxes_->GetData()), num_boxes_, 4);
@@ -164,13 +152,13 @@ uint32_t NonMaxSuppressionV3CpuKernel::DoCompute() {
 
   std::unique_ptr<int32_t[]> indices_data(new (std::nothrow) int32_t[max_output_size_]);
   if (indices_data == nullptr) {
-    KERNEL_LOG_ERROR(
+    OP_LOGE_WITHOUT_REPORT(kNonMaxSuppressionV3,
         "DoCompute: new indices_data failed");
     return KERNEL_STATUS_INNER_ERROR;
   }
   if (iou_threshold < static_cast<T>(0.0) ||
       iou_threshold > static_cast<T>(1.0)) {
-    KERNEL_LOG_ERROR(
+    OP_LOGE_WITHOUT_REPORT(kNonMaxSuppressionV3,
         "DoCompute: input[3]iou_threshold must be in the "
         "range [0, 1].");
     return KERNEL_STATUS_PARAM_INVALID;
@@ -248,20 +236,19 @@ uint32_t NonMaxSuppressionV3CpuKernel::DoCompute() {
 
   int64_t num_valid_outputs = static_cast<int64_t>(indices_data_size);
   std::vector<int64_t> output_shape = {num_valid_outputs};
-  KERNEL_LOG_INFO("The num of selected indices is %ld", num_valid_outputs);
+  OP_LOGI(kNonMaxSuppressionV3, "The num of selected indices is %ld", num_valid_outputs);
   auto ret = CpuKernelAllocatorUtils::UpdateOutputDataTensor(
       output_shape, DT_INT32, indices_data.get(),
       num_valid_outputs * sizeof(int32_t), output_indices_);
-  KERNEL_CHECK_FALSE(
-      (ret == KERNEL_STATUS_OK), KERNEL_STATUS_INNER_ERROR,
-      "UpdateOutputDataTensor failed.")
+  OP_CHECK_IF((ret != KERNEL_STATUS_OK), OP_LOGE_WITHOUT_REPORT(kNonMaxSuppressionV3,
+    "UpdateOutputDataTensor failed."), KERNEL_STATUS_INNER_ERROR);
 
-  KERNEL_LOG_INFO("DoCompute end!!");
+  OP_LOGI(kNonMaxSuppressionV3, "DoCompute end!!");
   return KERNEL_STATUS_OK;
 }
 
 uint32_t NonMaxSuppressionV3CpuKernel::Compute(CpuKernelContext &ctx) {
-  KERNEL_LOG_INFO("NonMaxSuppressionV3 kernel in.");
+  OP_LOGI(kNonMaxSuppressionV3, "NonMaxSuppressionV3 kernel in.");
   uint32_t res = GetInputAndCheck(ctx);
   if (res != KERNEL_STATUS_OK) {
     return res;
@@ -279,10 +266,10 @@ uint32_t NonMaxSuppressionV3CpuKernel::Compute(CpuKernelContext &ctx) {
     res = DoCompute<float, float>();
   }
 
-  KERNEL_CHECK_FALSE((res == KERNEL_STATUS_OK), res,
-                     "Compute failed.");
+  OP_CHECK_IF((res != KERNEL_STATUS_OK), OP_LOGE_WITHOUT_REPORT(kNonMaxSuppressionV3,
+    "Compute failed."), res);
 
-  KERNEL_LOG_INFO("Compute end!!");
+  OP_LOGI(kNonMaxSuppressionV3, "Compute end!!");
   return KERNEL_STATUS_OK;
 }
 
