@@ -16,8 +16,9 @@
 #ifndef CANN_RESIZE_NEAREST_NEIGHBOR_V2_NHWC_H
 #define CANN_RESIZE_NEAREST_NEIGHBOR_V2_NHWC_H
 
+#include "op_kernel/platform_util.h"
 #include "kernel_operator.h"
-#include "kernel_tiling/kernel_tiling.h"
+#include "op_kernel/math_util.h"
 
 namespace ResizeNearestNeighborV2 {
 using namespace AscendC;
