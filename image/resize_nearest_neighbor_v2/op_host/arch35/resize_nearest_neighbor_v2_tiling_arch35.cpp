@@ -902,7 +902,7 @@ ge::graphStatus ResizeNearestNeighborV2AscendCTilingImpl::Init() {
     coreNum_ = ascendcPlatform.GetCoreNumAiv();
     OP_CHECK_IF(
         coreNum_ <= 0,
-        OP_LOGE(context_, "coreNum must greater than zero, but is %ld", coreNum),
+        OP_LOGE(context_, "coreNum must greater than zero, but is %ld", coreNum_),
         return ge::GRAPH_FAILED);
     uint64_t ubSize = 0;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
