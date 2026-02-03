@@ -31,7 +31,7 @@ uint32_t CropAndResizeMsCpuKernel::GetMethodAndAttr(const CpuKernelContext &ctx)
                        "Get attr:[method] failed.");
 
   method_ = method->GetString();
-  KERNEL_LOG_INFO("CropAndResize method: [%s]", method_.c_str());
+  OP_LOGI(kCropAndResize, "CropAndResize method: [%s]", method_.c_str());
   KERNEL_CHECK_FALSE(((method_ == kMethodBiliner) || (method_ == kMethodBilinerV2) || (method_ == kMethodNearest)),
                      KERNEL_STATUS_PARAM_INVALID, "Invalid attr[method]: [%s], must be in [%s, %s, %s]",
                      method_.c_str(), kMethodBiliner.c_str(), kMethodBilinerV2.c_str(), kMethodNearest.c_str());

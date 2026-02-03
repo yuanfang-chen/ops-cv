@@ -20,7 +20,7 @@
 #include "cpu_kernel.h"
 #include "cpu_kernel_utils.h"
 #include "cpu_types.h"
-#include "log.h"
+#include "log/log.h"
 #include "status.h"
 #include "utils/eigen_tensor.h"
 
@@ -238,7 +238,7 @@ class CropAndResizeMsCpuKernel : public CpuKernel {
     int64_t cropHeight = crop_size_vec(0);
     int64_t cropWidth = crop_size_vec(1);
     if (!(cropHeight > 0 && cropWidth > 0)) {
-      KERNEL_LOG_ERROR(
+      OP_LOGE("CropAndResize",
           "The value of cropHeight: [%ld] and cropWidth: [%ld] should > 0",
           cropHeight, cropWidth);
       return KERNEL_STATUS_PARAM_INVALID;
@@ -253,9 +253,8 @@ class CropAndResizeMsCpuKernel : public CpuKernel {
     for (int64_t b = 0; b < numBoxes; ++b) {
       if (!(box_index_t(b) >= 0 &&
             box_index_t(b) < static_cast<int>(batch_size))) {
-        KERNEL_LOG_ERROR("Invalid box_index[%ld] value: [%d],"
-                         "should be in [0, %ld)!",
-                         b, box_index_t(b), batch_size);
+        OP_LOGE("CropAndResize", "Invalid box_index[%ld] value: [%d], should be in [0, %ld)!",
+          b, box_index_t(b), batch_size);
         return KERNEL_STATUS_PARAM_INVALID;
       }
     }

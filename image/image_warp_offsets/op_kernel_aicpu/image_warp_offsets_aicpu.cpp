@@ -17,7 +17,7 @@
 
 #include "cpu_kernel_utils.h"
 #include "kernel_util.h"
-#include "log.h"
+#include "log/log.h"
 #include "status.h"
 
 using namespace std;
@@ -85,7 +85,7 @@ uint32_t ImageWarpOffsetsCpuKernel::DoCompute(const CpuKernelContext &ctx) {
                   kImageWarpOffsets, " op input[1] value[", i_n, "][", i_i,"][", i_h, "][", i_w, "]=[",
                   input1(i_n, i_i, i_h, i_w), "] should < [", in_hxwxc, "], image size is [", input0_shape[1],
                   " x ", input0_shape[2], " x ", input0_shape[3], "]");
-              KERNEL_LOG_ERROR("%s", err_msg.c_str());
+              OP_LOGE(kImageWarpOffsets, "%s", err_msg.c_str());
               return;
             }
             int64_t in_index = static_cast<int64_t>(input1(i_n, i_i, i_h, i_w));
@@ -111,7 +111,7 @@ uint32_t ImageWarpOffsetsCpuKernel::DoCompute(const CpuKernelContext &ctx) {
   if (work_ret != KERNEL_STATUS_OK) {
     return work_ret;
   }
-  KERNEL_LOG_DEBUG("%s op success.", kImageWarpOffsets);
+  OP_LOGD(kImageWarpOffsets, "%s op success.", kImageWarpOffsets);
   return KERNEL_STATUS_OK;
 }
 
@@ -134,7 +134,7 @@ uint32_t ImageWarpOffsetsCpuKernel::CheckParam(const CpuKernelContext &ctx,
                        "%s tensor shape is nullptr.", err_header.c_str());
   auto param_dim_sizes = param_shape->GetDimSizes();
   if (param_dim_sizes.size() != rank) {
-    KERNEL_LOG_ERROR("%s shape rank should be [%ld], but got shape[%s].",
+    OP_LOGE(kImageWarpOffsets, "%s shape rank should be [%ld], but got shape[%s].",
                      err_header.c_str(), rank,
                      VectorToString(param_dim_sizes).c_str());
     return KERNEL_STATUS_PARAM_INVALID;
@@ -148,7 +148,7 @@ uint32_t ImageWarpOffsetsCpuKernel::CheckParam(const CpuKernelContext &ctx,
   DataType param_data_type = param->GetDataType();
   int64_t data_size = param->CalcDataSizeByShape();
   if (data_size < 0) {
-    KERNEL_LOG_ERROR("%s shape[%s] or data type[%s] is invalid.",
+    OP_LOGE(kImageWarpOffsets, "%s shape[%s] or data type[%s] is invalid.",
                      err_header.c_str(),
                      VectorToString(param_dim_sizes).c_str(),
                      DTypeStr(param_data_type).c_str());
@@ -161,7 +161,7 @@ uint32_t ImageWarpOffsetsCpuKernel::CheckShapes(const CpuKernelContext &ctx) con
   auto input0_shape =
       ctx.Input(kFirstInputIndex)->GetTensorShape()->GetDimSizes();
   if (input0_shape.back() != kImageChannels) {
-    KERNEL_LOG_ERROR(
+    OP_LOGE(kImageWarpOffsets,
         "%s op input[0] shape last dim should be [%ld], but got "
         "shape[%s].",
         kImageWarpOffsets, kImageChannels,
@@ -171,7 +171,7 @@ uint32_t ImageWarpOffsetsCpuKernel::CheckShapes(const CpuKernelContext &ctx) con
   auto input1_shape =
       ctx.Input(kSecondInputIndex)->GetTensorShape()->GetDimSizes();
   if (input1_shape[1] != kPointsNum) {
-    KERNEL_LOG_ERROR(
+    OP_LOGE(kImageWarpOffsets,
         "%s op input[1] shape second dim should be [%ld], but got "
         "shape[%s].",
         kImageWarpOffsets, kPointsNum, VectorToString(input1_shape).c_str());
@@ -188,7 +188,7 @@ uint32_t ImageWarpOffsetsCpuKernel::CheckShapes(const CpuKernelContext &ctx) con
                      (input1_shape[3] != output_shape[3]);
 
   if (shape_check) {
-    KERNEL_LOG_ERROR(
+    OP_LOGE(kImageWarpOffsets,
         "%s op input[0] shape[%s], input[1] shape[%s], output[0] "
         "shape[%s] is mismatch.",
         kImageWarpOffsets, VectorToString(input0_shape).c_str(),
@@ -220,24 +220,24 @@ uint32_t ImageWarpOffsetsCpuKernel::CheckParams(const CpuKernelContext &ctx) con
 }
 
 uint32_t ImageWarpOffsetsCpuKernel::Compute(CpuKernelContext &ctx) {
-  KERNEL_LOG_DEBUG("%s op start.", kImageWarpOffsets);
+  OP_LOGD(kImageWarpOffsets, "%s op start.", kImageWarpOffsets);
   auto input0 = ctx.Input(kFirstInputIndex);
   KERNEL_CHECK_NULLPTR(input0, KERNEL_STATUS_PARAM_INVALID,
                        "%s input[0] tensor is nullptr.", kImageWarpOffsets);
   DataType input0_data_type = input0->GetDataType();
-  KERNEL_LOG_DEBUG("%s op input[0] data type is [%s].", kImageWarpOffsets,
+  OP_LOGD(kImageWarpOffsets, "%s op input[0] data type is [%s].", kImageWarpOffsets,
                    DTypeStr(input0_data_type).c_str());
   auto input1 = ctx.Input(kSecondInputIndex);
   KERNEL_CHECK_NULLPTR(input1, KERNEL_STATUS_PARAM_INVALID,
                        "%s input[1] tensor is nullptr.", kImageWarpOffsets);
   DataType input1_data_type = input1->GetDataType();
-  KERNEL_LOG_DEBUG("%s op input[1] data type is [%s].", kImageWarpOffsets,
+  OP_LOGD(kImageWarpOffsets, "%s op input[1] data type is [%s].", kImageWarpOffsets,
                    DTypeStr(input1_data_type).c_str());
   auto output = ctx.Output(kFirstOutputIndex);
   KERNEL_CHECK_NULLPTR(output, KERNEL_STATUS_PARAM_INVALID,
                        "%s output[0] tensor is nullptr.", kImageWarpOffsets);
   DataType output_data_type = output->GetDataType();
-  KERNEL_LOG_DEBUG("%s op output[0] data type is [%s].", kImageWarpOffsets,
+  OP_LOGD(kImageWarpOffsets, "%s op output[0] data type is [%s].", kImageWarpOffsets,
                    DTypeStr(output_data_type).c_str());
   string kernel_name = ConcatString("(", DTypeStr(input0_data_type), ",",
                                     DTypeStr(input1_data_type), ",",
@@ -250,13 +250,12 @@ uint32_t ImageWarpOffsetsCpuKernel::Compute(CpuKernelContext &ctx) {
     }
     auto kernel = it->second;
     ret = kernel(ctx);
-    KERNEL_LOG_DEBUG("%s op end.", kImageWarpOffsets);
+    OP_LOGD(kImageWarpOffsets, "%s op end.", kImageWarpOffsets);
     return ret;
   }
 
-  KERNEL_LOG_ERROR("%s op only support data type [%s], but got [%s].",
-                   kImageWarpOffsets, VectorToString(kernels_name_).c_str(),
-                   kernel_name.c_str());
+  OP_LOGE(kImageWarpOffsets, "%s op only support data type [%s], but got [%s].",
+    kImageWarpOffsets, VectorToString(kernels_name_).c_str(), kernel_name.c_str());
   return KERNEL_STATUS_PARAM_INVALID;
 }
 
