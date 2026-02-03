@@ -386,7 +386,28 @@ aclnnStatus aclnnUpsampleBilinear2dBackwardV2GetWorkspaceSize(const aclTensor *g
     CHECK_RET(out_contiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
     bool check_scale = true;
     check_scale = ComputeCheckScale(gradOut, outputSize, inputSize, scalesH, scalesW);
-    if (!CheckIOSizesIsSame(gradOut, inputSize) &&
+    if (IsRegBase) {
+        if (!CheckIOSizesIsSame(gradOut, inputSize)) {
+            bool halfPixelCenters = !alignCorners;
+            op::Shape imageShape;
+            imageShape.SetDimNum(DIM_LIMIT);
+            for (size_t i = 0; i < DIM_LIMIT; ++i) {
+                imageShape.SetDim(i, (*inputSize)[i]);
+            }
+
+            auto originalImage =
+                uniqueExecutor.get()->AllocTensor(imageShape, out->GetDataType(), out->GetViewFormat());
+            CHECK_RET(originalImage != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+            const float scalesList[] = {static_cast<float>(scalesH), static_cast<float>(scalesW)};
+            auto scales = uniqueExecutor->AllocFloatArray(scalesList, DIM_TWO);
+            CHECK_RET(scales != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+            outTransdata = l0op::ResizeBilinearV2Grad(
+                gradOutContiguous, originalImage, alignCorners, halfPixelCenters, scales, uniqueExecutor.get());
+            CHECK_RET(outTransdata != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        }
+    } else if (!CheckIOSizesIsSame(gradOut, inputSize) &&
         (!(curArch == NpuArch::DAV_2201) || !check_scale ||
             !CheckMinScale(gradOut, inputSize, scalesH, scalesW))) {
         aclnnStatus status =
