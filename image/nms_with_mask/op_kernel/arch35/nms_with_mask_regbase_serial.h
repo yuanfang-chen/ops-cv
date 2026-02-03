@@ -434,7 +434,7 @@ __aicore__ inline void NMSWithMaskRegbaseSerial<T>::ComputeMaskVf(
                 MicroAPI::Compare<float, CMPMODE::GT>(pregIou0, intersection, sumArea, preg0);
                 
                 // Cast uint8 -> uint32
-                MicroAPI::LocalMemBar<MicroAPI::MemType::VEC_STORE, MicroAPI::MemType::VEC_LOAD>();
+                // MicroAPI::LocalMemBar<MicroAPI::MemType::VEC_STORE, MicroAPI::MemType::VEC_LOAD>();
                 MicroAPI::DataCopy<uint8_t, MicroAPI::LoadDist::DIST_UNPACK4_B8>((MicroAPI::RegTensor<uint8_t>&)dstTensor, dstMaskAddr + dstBlockIdx * vlSize);
                 if constexpr(isDiagonal) {
                     MicroAPI::MaskNot(triuMask, trilMask, pregAll);
@@ -445,7 +445,7 @@ __aicore__ inline void NMSWithMaskRegbaseSerial<T>::ComputeMaskVf(
                 }
                 MicroAPI::Select<uint32_t>(outTensor, vregZerosUint32, dstTensor, pregIou0);
                 // Cast uint32 -> uint8
-                MicroAPI::LocalMemBar<MicroAPI::MemType::VEC_STORE, MicroAPI::MemType::VEC_LOAD>();
+                // MicroAPI::LocalMemBar<MicroAPI::MemType::VEC_STORE, MicroAPI::MemType::VEC_LOAD>();
                 MicroAPI::DataCopy<uint8_t, MicroAPI::StoreDist::DIST_PACK4_B32>(dstMaskAddr + dstBlockIdx * vlSize, (MicroAPI::RegTensor<uint8_t>&)outTensor, preg0);
             }
         }
