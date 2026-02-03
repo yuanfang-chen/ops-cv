@@ -13,9 +13,9 @@ set -e
 RELEASE_TARGETS=("ophost" "opapi" "opgraph" "opkernel" "opkernel_aicpu" "onnxplugin")
 UT_TARGETS=("ophost_test" "opapi_test" "opgraph_test" "opkernel_test" "opkernel_aicpu_test")
 SUPPORT_COMPUTE_UNIT_SHORT=("ascend031" "ascend035" "ascend310b" "ascend310p" "ascend610lite" "ascend630"
-                            "ascend910_55" "ascend910_93" "ascend950" "ascend910b" "ascend910" "mc62cm12a" "kirinx90")
+                            "ascend910_55" "ascend910_93" "ascend950" "ascend910b" "ascend910" "mc62cm12a" "kirinx90" "kirin9030")
 SUPPORT_COMPUTE_UNIT_SHORT_PRINT=("ascend910b" "ascend910_93" "ascend950" "ascend310p" "ascend910" "ascend310b" "ascend630"
-                                  "ascend610lite" "ascend031" "ascend035" "kirinx90" "mc62cm12a")
+                                  "ascend610lite" "ascend031" "ascend035" "kirinx90"  "kirin9030" "mc62cm12a")
 
 # 所有支持的短选项
 SUPPORTED_SHORT_OPTS="hj:vO:uf:-:"
@@ -585,19 +585,19 @@ set_ut_mode() {
   fi
 
   if [[ "$UT_TEST_ALL" == "TRUE" ]] || [[ "$OP_HOST_UT" == "TRUE" ]]; then
-    UT_TARGES+=("${REPOSITORY_NAME}_op_host_ut")
+    UT_TARGETS+=("${REPOSITORY_NAME}_op_host_ut")
   fi
   if [[ "$UT_TEST_ALL" == "TRUE" ]] || [[ "$OP_GRAPH_UT" == "TRUE" ]]; then
-    UT_TARGES+=("${REPOSITORY_NAME}_op_graph_ut")
+    UT_TARGETS+=("${REPOSITORY_NAME}_op_graph_ut")
   fi
   if [[ "$UT_TEST_ALL" == "TRUE" ]] || [[ "$OP_API_UT" == "TRUE" ]]; then
-    UT_TARGES+=("${REPOSITORY_NAME}_op_api_ut")
+    UT_TARGETS+=("${REPOSITORY_NAME}_op_api_ut")
   fi
   if [[ "$UT_TEST_ALL" == "TRUE" ]] || [[ "$OP_KERNEL_UT" == "TRUE" ]]; then
-    UT_TARGES+=("${REPOSITORY_NAME}_op_kernel_ut")
+    UT_TARGETS+=("${REPOSITORY_NAME}_op_kernel_ut")
   fi
   if [[ "$UT_TEST_ALL" == "TRUE" ]] || [[ "$OP_KERNEL_AICPU_UT" == "TRUE" ]]; then
-    UT_TARGES+=("${REPOSITORY_NAME}_aicpu_op_kernel_ut")
+    UT_TARGETS+=("${REPOSITORY_NAME}_aicpu_op_kernel_ut")
   fi
 }
 
@@ -633,7 +633,7 @@ checkopts_run_example() {
 }
 
 checkopts() {
-  THREAD_NUM=$(grep -c ^processor /proc/cpuinfo)
+  THREAD_NUM=8
   VERBOSE=""
   BUILD_MODE=""
   COMPILED_OPS=""
@@ -675,7 +675,7 @@ checkopts() {
   ENABLE_CREATE_LIB=FALSE
   ENABLE_RUN_EXAMPLE=FALSE
   BUILD_LIBS=()
-  UT_TARGES=()
+  UT_TARGETS=()
 
   ENABLE_GENOP=FALSE
   ENABLE_GENOP_AICPU=FALSE
@@ -1215,7 +1215,7 @@ build_ut() {
 
   cd "${BUILD_PATH}" && cmake ${CMAKE_ARGS} ..
 
-  for lib in "${UT_TARGES[@]}"; do
+  for lib in "${UT_TARGETS[@]}"; do
     `find . -name "${lib}*" -type f -delete`
     cmake --build . --target ${lib} -- ${VERBOSE} -j $THREAD_NUM
   done
@@ -1429,7 +1429,10 @@ package_static() {
 
 main() {
   checkopts "$@"
-  THREAD_NUM=8
+  if [ "$THREAD_NUM" -gt "$CORE_NUMS" ]; then
+    echo "compile thread num:$THREAD_NUM over core num:$CORE_NUMS, adjust to core num"
+    THREAD_NUM=$CORE_NUMS
+  fi
   assemble_cmake_args
   echo "CMAKE_ARGS: ${CMAKE_ARGS}"
   if [ "$ENABLE_CREATE_LIB" == "TRUE" ]; then
