@@ -27,17 +27,6 @@
 #include "register/op_impl_registry.h"
 
 namespace optiling {
-// struct NMSWithMaskRegbaseTilingData {
-//   int32_t boxesNum = 0;
-//   float iouThreshold = 0.0f;
-//   int32_t usedCoreNum = 0;
-//   int32_t groupSize = 1024;
-//   int32_t groupNum = 0;
-//   int32_t blockNum = 0;
-//   int32_t headCoreNum = 0;
-//   int32_t blockPerHead = 0;
-// };
-
 BEGIN_TILING_DATA_DEF(NMSWithMaskRegbaseTilingData)
 
 TILING_DATA_FIELD_DEF(int64_t, boxesNum);
@@ -52,7 +41,6 @@ TILING_DATA_FIELD_DEF(float, magicNum);
 
 END_TILING_DATA_DEF;
 
-// REGISTER_TILING_DATA_CLASS(NMSWithMask, NMSWithMaskTilingDataBase)
 REGISTER_TILING_DATA_CLASS(NMSWithMask, NMSWithMaskRegbaseTilingData)
 
 class NMSWithMaskRegbaseTiling
@@ -64,6 +52,8 @@ public:
 protected:
     ge::graphStatus CheckDtype();
     ge::graphStatus CheckShape();
+    ge::graphStatus CheckInputShape();
+    ge::graphStatus CheckOutputShape();
     ge::graphStatus SetTilingData();
 
 private:
