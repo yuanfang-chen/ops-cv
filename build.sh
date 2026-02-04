@@ -1,6 +1,6 @@
 #!/bin/bash
 # -----------------------------------------------------------------------------------------------------------
-# Copyright (c) 2025 Huawei Technologies Co., Ltd.
+# Copyright (c) 2025-2026 Huawei Technologies Co., Ltd.
 # This program is free software, you can redistribute it and/or modify it under the terms and conditions of
 # CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -914,6 +914,10 @@ parse_changed_files() {
   cat $CHANGED_FILES
   echo $dotted_line
 
+  if [[ "$ENABLE_PACKAGE" == "TRUE" ]]; then
+    return
+  fi
+
   local related_ut=`python3 scripts/ci/parse_changed_files.py $CHANGED_FILES`
   COMPILED_OPS=`python3 scripts/ci/parse_changed_ops.py $CHANGED_FILES`
   echo "related ut "$related_ut
@@ -950,6 +954,12 @@ parse_changed_files() {
     echo "OP_KERNEL_UT is triggered!"
     OP_KERNEL_UT=TRUE
     OP_KERNEL=TRUE
+    ENABLE_CUSTOM=TRUE
+  fi
+  if [[ "$related_ut" =~ "OP_KERNEL_AICPU_UT" ]]; then
+    echo "OP_KERNEL_AICPU_UT is triggered!"
+    OP_KERNEL_AICPU_UT=TRUE
+    OP_KERNEL_AICPU=TRUE
     ENABLE_CUSTOM=TRUE
   fi
 }
