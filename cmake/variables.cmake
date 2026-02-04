@@ -19,9 +19,6 @@ set(ONNX_PLUGIN_NAME op_${PKG_NAME}_onnx_plugin)
 if(NOT CANN_3RD_LIB_PATH)
   set(CANN_3RD_LIB_PATH ${PROJECT_SOURCE_DIR}/third_party)
 endif()
-if(NOT CANN_3RD_PKG_PATH)
-  set(CANN_3RD_PKG_PATH ${PROJECT_SOURCE_DIR}/third_party/pkg)
-endif()
 
 set(OP_CATEGORY_LIST "image" "objdetect" "examples")
 
