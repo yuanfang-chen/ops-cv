@@ -90,7 +90,7 @@ static bool CheckDtypeValid(
     return true;
 }
 
-static bool CheckAttr(bool isCross, const char* mode, bool atanSubFlag)
+static bool CheckAttr(bool isCross, const char* mode)
 {
     // 检查self和other能否做数据类型推导
     OP_CHECK(
@@ -100,10 +100,6 @@ static bool CheckAttr(bool isCross, const char* mode, bool atanSubFlag)
     OP_CHECK(
         strcmp(mode, "iou") == 0 || strcmp(mode, "iof") == 0,
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "mode should be iou or iof, but get %s.", mode), return false);
-    OP_CHECK(
-        atanSubFlag == true,
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "atanSubFlag should currently only support true, but get %d.", atanSubFlag),
-        return false);
     return true;
 }
 
@@ -154,7 +150,7 @@ static bool CheckShape(
 }
 
 static aclnnStatus CheckParams(
-    const aclTensor* bBoxes, const aclTensor* gtBoxes, bool trans, bool isCross, const char* mode, bool atanSubFlag,
+    const aclTensor* bBoxes, const aclTensor* gtBoxes, bool trans, bool isCross, const char* mode,
     aclTensor* overlap, aclTensor* atanSub)
 {
     // 1. 检查参数是否为空指针
@@ -164,7 +160,7 @@ static aclnnStatus CheckParams(
     CHECK_RET(CheckDtypeValid(bBoxes, gtBoxes, overlap, atanSub), ACLNN_ERR_PARAM_INVALID);
 
     // 3. 检查属性
-    CHECK_RET(CheckAttr(isCross, mode, atanSubFlag), ACLNN_ERR_PARAM_INVALID);
+    CHECK_RET(CheckAttr(isCross, mode), ACLNN_ERR_PARAM_INVALID);
 
     // 4. 检查输出输出shape
     CHECK_RET(CheckShape(bBoxes, gtBoxes, isCross, overlap, atanSub), ACLNN_ERR_PARAM_INVALID);
@@ -173,10 +169,10 @@ static aclnnStatus CheckParams(
 }
 
 aclnnStatus aclnnCIoUGetWorkspaceSize(
-    const aclTensor* bBoxes, const aclTensor* gtBoxes, bool trans, bool isCross, const char* mode, bool atanSubFlag,
+    const aclTensor* bBoxes, const aclTensor* gtBoxes, bool trans, bool isCross, const char* mode,
     aclTensor* overlap, aclTensor* atanSub, uint64_t* workspaceSize, aclOpExecutor** executor)
 {
-    L2_DFX_PHASE_1(aclnnCIoU, DFX_IN(bBoxes, gtBoxes, trans, isCross, mode, atanSubFlag), DFX_OUT(overlap, atanSub));
+    L2_DFX_PHASE_1(aclnnCIoU, DFX_IN(bBoxes, gtBoxes, trans, isCross, mode), DFX_OUT(overlap, atanSub));
     // 固定写法，创建OpExecutor
     auto uniqueExecutor = CREATE_EXECUTOR();
     CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
@@ -184,7 +180,7 @@ aclnnStatus aclnnCIoUGetWorkspaceSize(
     // 固定写法，参数检查
     auto ret = CheckSocValid();
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
-    ret = CheckParams(bBoxes, gtBoxes, trans, isCross, mode, atanSubFlag, overlap, atanSub);
+    ret = CheckParams(bBoxes, gtBoxes, trans, isCross, mode, overlap, atanSub);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
     if (bBoxes->IsEmpty() || gtBoxes->IsEmpty()) {
@@ -204,7 +200,7 @@ aclnnStatus aclnnCIoUGetWorkspaceSize(
 
     // 进行计算
     std::tuple<aclTensor*, aclTensor*> CIoUOut =
-        l0op::CIoU(bBoxesContiguous, gtBoxesContiguous, trans, isCross, mode, atanSubFlag, uniqueExecutor.get());
+        l0op::CIoU(bBoxesContiguous, gtBoxesContiguous, trans, isCross, mode, true, uniqueExecutor.get());
     CHECK_RET(CheckTupleNullptr(CIoUOut), ACLNN_ERR_INNER_NULLPTR);
 
     // 固定写法，将计算结果拷贝到输出overlap上，overlap可能是非连续的tensor

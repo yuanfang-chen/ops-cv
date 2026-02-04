@@ -32,7 +32,6 @@ extern "C"
      * @param [in] trans: host侧的bool类型，用于指定矩形框的格式, true指代"xywh", false指代"xyxy"。
      * @param [in] isCross:host侧的bool类型，用于指定bBoxes与gtBoxes之间是否进行交叉运算。
      * @param [in] mode: host侧的char*类型，用于指定计算方式"iou"或"iof"。
-     * @param [in] atanSubFlag:host侧的bool类型，用于指定是否输出atanSub。
      * @param [out] overlap: npu device侧的aclTensor，数据类型支持FLOAT32，FLOAT16，
      * 数据类型、数据格式、tensor shape需要与bBoxes保持一致。
      * @param [out] atanSub: npu device侧的aclTensor，数据类型支持FLOAT32，FLOAT16，
@@ -42,7 +41,7 @@ extern "C"
      * @return aclnnStatus: 返回状态码。
      */
     ACLNN_API aclnnStatus aclnnCIoUGetWorkspaceSize(const aclTensor *bBoxes, const aclTensor *gtBoxes,
-                                                    bool trans, bool isCross, const char *mode, bool atanSubFlag,
+                                                    bool trans, bool isCross, const char *mode,
                                                     aclTensor *overlap, aclTensor *atanSub,
                                                     uint64_t *workspaceSize, aclOpExecutor **executor);
 
