@@ -12,7 +12,7 @@ inputs:
     type: tensor
     required: true
     dtypes:
-      values: [ fp32 ]
+      values: [ fp32, fp16 ]
     ranges:
       valid:
         values: [ [ '-inf', 'inf' ] ]
@@ -74,15 +74,5 @@ inputs:
     ranges:
       valid:
         values: [ "iou", "iof" ]
-      invalid:
-        values: [ ]
-  - name: atanSubFlag
-    type: attr
-    required: true
-    dtypes:
-      values: [ bool ]
-    ranges:
-      valid:
-        values: [ true ]
       invalid:
         values: [ ]
