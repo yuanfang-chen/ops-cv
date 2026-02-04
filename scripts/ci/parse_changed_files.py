@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------------------------------------
-# Copyright (c) 2025 Huawei Technologies Co., Ltd.
+# Copyright (c) 2025-2026 Huawei Technologies Co., Ltd.
 # This program is free software, you can redistribute it and/or modify it under the terms and conditions of 
 # CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -17,6 +17,7 @@ OP_API_UT = "OP_API_UT"
 OP_HOST_UT = "OP_HOST_UT"
 OP_GRAPH_UT = "OP_GRAPH_UT"
 OP_KERNEL_UT = "OP_KERNEL_UT"
+OP_KERNEL_AICPU_UT = "OP_KERNEL_AICPU_UT"
 ALL_UT = "ALL_UT"
 
 NEW_OPS_PATH = ["image", "objdetect"]   # 添加更多算子路径
@@ -25,11 +26,12 @@ COMM_FILES = ["tests", "common"]
 
 class FileChangeInfo:
     def __init__(self, op_api_changed_files=None, op_host_changed_files=None, op_graph_changed_files=None,
-                 op_kernel_changed_files=None, comm_changed_files=None):
+                 op_kernel_changed_files=None, op_kernel_aicpu_changed_files=None, comm_changed_files=None):
         self.op_api_changed_files = [] if op_api_changed_files is None else op_api_changed_files
         self.op_host_changed_files = [] if op_host_changed_files is None else op_host_changed_files
         self.op_graph_changed_files = [] if op_graph_changed_files is None else op_graph_changed_files
         self.op_kernel_changed_files = [] if op_kernel_changed_files is None else op_kernel_changed_files
+        self.op_kernel_aicpu_changed_files = op_kernel_aicpu_changed_files or []
         self.comm_changed_files = [] if comm_changed_files is None else comm_changed_files
 
 
@@ -49,16 +51,20 @@ def get_file_change_info_from_ci(changed_file_info_from_ci):
         op_host_changed_files = []
         op_graph_changed_files = []
         op_kernel_changed_files = []
+        op_kernel_aicpu_changed_files = []
         comm_changed_files = []
 
         host_pattern = re.compile(rf"({'|'.join(NEW_OPS_PATH)})/.*/op_host/.*\.(cc|cpp|h)$")
         api_pattern = re.compile(rf"({'|'.join(NEW_OPS_PATH)})/.*/op_api/.*\.(cc|cpp|h)$")
         kernel_pattern = re.compile(rf"({'|'.join(NEW_OPS_PATH)})/.*/op_kernel/.*\.(cc|cpp|h)$")
+        kernel_aicpu_pattern = re.compile(rf"({'|'.join(NEW_OPS_PATH)})/.*/op_kernel_aicpu/.*\.(cc|cpp|h)$")
         graph_pattern = re.compile(rf"({'|'.join(NEW_OPS_PATH)})/.*/op_graph/.*\.(cc|cpp|h)$")
         host_test_pattern = re.compile(rf"({'|'.join(NEW_OPS_PATH)})/.*/tests/ut/op_host/.*\.(cc|cpp|txt)$")
         api_test_pattern = re.compile(rf"({'|'.join(NEW_OPS_PATH)})/.*/tests/ut/op_api/.*\.(cc|cpp|txt|py)$")
         graph_test_pattern = re.compile(rf"({'|'.join(NEW_OPS_PATH)})/.*/tests/ut/op_graph/.*\.(cc|cpp|txt)$")
         kernel_test_pattern = re.compile(rf"({'|'.join(NEW_OPS_PATH)})/.*/tests/ut/op_kernel/.*\.(cc|cpp|txt)$")
+        kernel_aicpu_test_pattern = re.compile(
+            rf"({'|'.join(NEW_OPS_PATH)})/.*/tests/ut/op_kernel_aicpu/.*\.(cc|cpp|txt)$")
         comm_files_pattern = re.compile(rf"^({'|'.join(COMM_FILES)})")
 
         for line in lines:
@@ -74,6 +80,8 @@ def get_file_change_info_from_ci(changed_file_info_from_ci):
                 op_host_changed_files.append(line)
             elif kernel_pattern.match(line) or kernel_test_pattern.match(line):
                 op_kernel_changed_files.append(line)
+            elif kernel_aicpu_pattern.match(line) or kernel_aicpu_test_pattern.match(line):
+                op_kernel_aicpu_changed_files.append(line)
             elif graph_pattern.match(line) or graph_test_pattern.match(line):
                 op_graph_changed_files.append(line)
             elif comm_files_pattern.match(line):
@@ -82,6 +90,7 @@ def get_file_change_info_from_ci(changed_file_info_from_ci):
                           op_api_changed_files=op_api_changed_files,
                           op_graph_changed_files=op_graph_changed_files, 
                           op_kernel_changed_files=op_kernel_changed_files,
+                          op_kernel_aicpu_changed_files=op_kernel_aicpu_changed_files,
                           comm_changed_files=comm_changed_files)
 
 
@@ -101,6 +110,8 @@ def get_change_relate_ut_dir_list(changed_file_info_from_ci):
             relate_ut.add(OP_GRAPH_UT)
         if len(file_change_info.op_kernel_changed_files) > 0:
             relate_ut.add(OP_KERNEL_UT)
+        if len(file_change_info.op_kernel_aicpu_changed_files) > 0:
+            relate_ut.add(OP_KERNEL_AICPU_UT)
         if len(file_change_info.comm_changed_files) > 0:
             relate_ut.add(ALL_UT)
         return relate_ut
@@ -114,4 +125,5 @@ def get_change_relate_ut_dir_list(changed_file_info_from_ci):
 
 
 if __name__ == '__main__':
-    logging.info(get_change_relate_ut_dir_list(sys.argv[1]))
+    # print 会将内容发送到 stdout，从而能被 Shell 脚本反引号``捕获, logging.info默认不会
+    print(get_change_relate_ut_dir_list(sys.argv[1])) 
