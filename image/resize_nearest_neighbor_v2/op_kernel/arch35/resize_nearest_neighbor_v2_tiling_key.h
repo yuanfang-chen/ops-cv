@@ -23,7 +23,7 @@
 #define TPL_SCH_MODE_SIMT_COMMON 3
 #define TPL_SCH_MODE_SIMT_INPUT_EQ_OUTPUT 4
 #define TPL_SCH_MODE_SIMT_INPUT_EQ_ONE 5
-#define TPL_SCH_MODE_DATA_COPY_NHWC_0 6
+#define TPL_SCH_MODE_DATA_COPY_ALL_W_OUT 6
 #define TPL_SCH_MODE_DATA_COPY_NHWC_1 7
 #define TPL_SCH_MODE_DATA_COPY_NHWC_2 8
 
@@ -50,9 +50,9 @@
         TPL_SCH_MODE_SIMT_COMMON,                                                                                  \
         TPL_SCH_MODE_SIMT_INPUT_EQ_OUTPUT,                                                                         \
         TPL_SCH_MODE_SIMT_INPUT_EQ_ONE,                                                                            \
-        TPL_SCH_MODE_DATA_COPY_NHWC_0,                                                                             \
-        TPL_SCH_MODE_DATA_COPY_NHWC_1,                                                                             \
-        TPL_SCH_MODE_DATA_COPY_NHWC_2),                                                                            \
+        TPL_SCH_MODE_DATA_COPY_ALL_W_OUT,                                                                          \
+        TPL_SCH_MODE_DATA_COPY_NOT_ALL_W_OUT,                                                                      \
+        TPL_SCH_MODE_DATA_COPY_CUT_NH),                                                                            \
         ASCENDC_TPL_UINT_DECL(format, ASCENDC_TPL_2_BW, ASCENDC_TPL_UI_LIST, TPL_FORMAT_NCHW,                      \
             TPL_FORMAT_NHWC, TPL_FORMAT_ND),                                                                       \
         ASCENDC_TPL_UINT_DECL(                                                                                     \

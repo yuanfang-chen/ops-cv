@@ -103,6 +103,7 @@ private:
     void DoTilingBigC();
     void DoTilingJHC();
     void DoTilingUb2Ub();
+    void ComputeHCut();
     void DoTilingUb2UbCutNH();
 
 private:
@@ -254,7 +255,6 @@ bool ResizeNearestNeighborV2AscendCTilingImpl::IsMatchTilingStrategy03() const {
         (scaleH_ > ENLARGE_SCALE_THRESHOLD) || (scaleH_ < REDUCE_SCALE_THRESHOLD)) {
         return false;
     }
-
     return true;
 }
 
@@ -459,9 +459,9 @@ void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingSmallC() {
 }
 
 int64_t ResizeNearestNeighborV2AscendCTilingImpl::CalTimes(int64_t a, int64_t b) const {
-    OP_CHECK_IF(b == 0,
-        OP_LOGE(context_->GetNodeName(), "b = 0 is not support"),
-        return -1);  
+    if (b == 0) {
+        return 0;
+    }  
     int64_t c = a / b;
     if (a % b == 0) {
         c = c -1;
@@ -526,6 +526,23 @@ void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingUb2UbCutNH() {
     return;
 }
 
+void ResizeNearestNeighborV2AscendCTilingImpl::ComputeHCut() {
+    nLoopTimesBefore_ = lenN_;
+    nLoopTimesLast_ = lenN_;
+    wcLoopTimesBefore_ = Ops::Base::CeilDiv(splitBlockFactor_, splitFactorDesH_);
+    if (splitBlockFactor_ % splitFactorDesH_ == 0) {
+        wcLoopTailBefore_ = splitFactorDesH_;
+    } else {
+        wcLoopTailBefore_ = splitBlockFactor_ % splitFactorDesH_;
+    }
+    wcLoopTimesLast_ = Ops::Base::CeilDiv(splitFactorTailDesH_, splitFactorDesH_);
+    if (splitFactorTailDesH_ % splitFactorDesH_ == 0) {
+        wcLoopTailLast_ = splitFactorDesH_;
+    } else {
+        wcLoopTailLast_ = splitFactorTailDesH_ % splitFactorDesH_;
+    }
+}
+
 void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingUb2Ub() {
     int64_t scaleHInt = lenDesH_ / lenSrcH_;
     scaleH_ = static_cast<float>(scaleHInt);
@@ -559,20 +576,7 @@ void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingUb2Ub() {
     }
     splitFactorTailDesW_ = splitFactorDesH_ * splitFactorTailDesW_;
     if (condition_ == 1) {
-        nLoopTimesBefore_ = lenN_;
-        nLoopTimesLast_ = lenN_;
-        wcLoopTimesBefore_ = Ops::Base::CeilDiv(splitBlockFactor_, splitFactorDesH_);
-        if (splitBlockFactor_ % splitFactorDesH_ == 0) {
-            wcLoopTailBefore_ = splitFactorDesH_;
-        } else {
-            wcLoopTailBefore_ = splitBlockFactor_ % splitFactorDesH_;
-        }
-        wcLoopTimesLast_ = Ops::Base::CeilDiv(splitFactorTailDesH_, splitFactorDesH_);
-        if (splitFactorTailDesH_ % splitFactorDesH_ == 0) {
-            wcLoopTailLast_ = splitFactorDesH_;
-        } else {
-            wcLoopTailLast_ = splitFactorTailDesH_ % splitFactorDesH_;
-        }
+        ComputeHCut();
     } else {
         nLoopTimesBefore_ = splitBlockFactor_;
         nLoopTimesLast_ = splitBlockFactorTail_;
@@ -639,7 +643,6 @@ void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingJHC() {
 void ResizeNearestNeighborV2AscendCTilingImpl::MatchTilingStrategyAndSetTilingKey() {
     if (IsMatchTiling_NHWC_UB2UB()) {
         idxUseInt32_ = static_cast<uint64_t>(1);
-        //isAlginC_ = static_cast<uint64_t>(isAlign_);
         int64_t inputUb = lenSrcW_ * lenCAlign_ * dtypeSize_ * NUM_2;
         int64_t outHNum = lenDesH_ / lenSrcH_;
         int64_t outUb = outHNum * lenDesW_ * lenCAlign_ * dtypeSize_ * NUM_2;
@@ -667,7 +670,6 @@ void ResizeNearestNeighborV2AscendCTilingImpl::MatchTilingStrategyAndSetTilingKe
         format_ = ge::FORMAT_NHWC;
         alignCorners_ = static_cast<int64_t>(0);
         halfPixelCenters_ = static_cast<int64_t>(0);
-        //isAlginC_ = static_cast<uint64_t>(0);
         idxUseInt32_ = static_cast<uint64_t>(0);
     } else {
         idxUseInt32_ = xShape_.GetShapeSize() < UINT32_MAX && yShape_.GetShapeSize() < UINT32_MAX;
