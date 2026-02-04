@@ -25,6 +25,9 @@ constexpr uint32_t INPUT_GRADOUT_IDX = 0;
 constexpr uint32_t INPUT_OUTPUTSIZE_IDX = 1;
 constexpr uint32_t DIM_NUM_2D = 2;
 constexpr uint32_t DIM_NUM_3D = 3;
+constexpr uint32_t DIM_NUM_4D = 4;
+constexpr uint32_t N_DIM = 0;
+constexpr uint32_t C_DIM = 1;
 constexpr uint64_t ATTR_0 = 0;
 constexpr uint64_t ATTR_1 = 1;
 constexpr uint64_t ATTR_2 = 2;
@@ -245,8 +248,8 @@ ge::graphStatus Col2imTiling::GetInputTensorInfo()
     auto &gradOutShape = gradOut->GetOriginShape();
     auto gradOutDimNum = gradOutShape.GetDimNum();
     OP_CHECK_IF(
-        gradOutDimNum != DIM_NUM_2D && gradOutDimNum != DIM_NUM_3D, 
-        OP_LOGE(context, "The dim num of gradOut shoule be 2 or 3, but this is %ld.", gradOutDimNum),
+        gradOutDimNum != DIM_NUM_4D,
+        OP_LOGE(context, "The dim num of gradOut shoule be 4, but this is %ld.", gradOutDimNum),
         return ge::GRAPH_FAILED);
 
     // 获取outputSize
@@ -274,10 +277,8 @@ ge::graphStatus Col2imTiling::GetInputTensorInfo()
 
     // 获取所需处理的数据量totalLength以及colH、colW
     totalLength = 1;
-    if(gradOutDimNum == 3){
-        totalLength *= gradOutShape[0];
-    }
-    totalLength *= gradOutShape[gradOutDimNum-2] / kernelSizeH / kernelSizeW;
+    totalLength *= gradOutShape[N_DIM];
+    totalLength *= gradOutShape[C_DIM];
     totalLength *= outputSizeH * outputSizeW;
 
     colH = (outputSizeH + 2 * paddingH - dilationH * (kernelSizeH - 1) - 1) / strideH + 1;
