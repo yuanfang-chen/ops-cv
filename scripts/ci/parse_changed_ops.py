@@ -84,4 +84,4 @@ def get_change_ops_list(changed_file_info_from_ci):
 
 
 if __name__ == '__main__':
-    logging.info(get_change_ops_list(sys.argv[1]))
+    print(get_change_ops_list(sys.argv[1])) #print 会将内容发送到 stdout，从而能被 Shell 脚本反引号``捕获, logging.info默认不会
