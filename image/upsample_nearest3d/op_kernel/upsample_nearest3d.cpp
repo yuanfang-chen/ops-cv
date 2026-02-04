@@ -22,6 +22,7 @@
 
 using namespace UpsampleNearest3d;
 
+
 template <int D_T_X, int D_T_Y>
 __global__ __aicore__ void upsample_nearest3d(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
