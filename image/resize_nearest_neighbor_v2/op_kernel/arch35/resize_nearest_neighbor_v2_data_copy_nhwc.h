@@ -73,7 +73,6 @@ private:
     int64_t wcNum_ = 0;
     int64_t hwcNum_= 0;
     
-
     int64_t condition_ = 0; // h 分核为1, n分核为0
     int64_t splitBlockFactor_ = 0;
     int64_t nLoopTimesBefore_ = 0;
