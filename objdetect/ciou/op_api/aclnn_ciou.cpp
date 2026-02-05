@@ -51,7 +51,7 @@ static bool CheckNotNull(
 static aclnnStatus CheckSocValid()
 {
     if (!IsRegBase()) {
-        OP_LOGE(ACLNN_ERR_RUNTIME_ERROR, "support for %s is not implemented", op::ToString(socVersion).GetString());
+        OP_LOGE(ACLNN_ERR_RUNTIME_ERROR, "support for current soc is not implemented");
         return ACLNN_ERR_RUNTIME_ERROR;
     }
     return ACLNN_SUCCESS;
