@@ -40,7 +40,7 @@ TEST_F(l2_ciou_test, ascend910_95_success_case_0)
     auto overlap = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     auto atanSub = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     SetPlatformSocVersion(SocVersion::ASCEND950);
-    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou", true), OUTPUT(overlap, atanSub));
+    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou"), OUTPUT(overlap, atanSub));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
@@ -52,7 +52,7 @@ TEST_F(l2_ciou_test, ascend910_95_success_case_1)
     auto overlap = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     auto atanSub = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     SetPlatformSocVersion(SocVersion::ASCEND950);
-    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou", true), OUTPUT(overlap, atanSub));
+    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou"), OUTPUT(overlap, atanSub));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_SUCCESS);
@@ -65,7 +65,7 @@ TEST_F(l2_ciou_test, ascend910_95_case_nullptr_bboxes)
     auto overlap = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     auto atanSub = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     SetPlatformSocVersion(SocVersion::ASCEND950);
-    auto ut = OP_API_UT(aclnnCIoU, INPUT((aclTensor*)nullptr, gtBoxes, false, false, "iou", true), OUTPUT(overlap, atanSub));
+    auto ut = OP_API_UT(aclnnCIoU, INPUT((aclTensor*)nullptr, gtBoxes, false, false, "iou"), OUTPUT(overlap, atanSub));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
@@ -77,7 +77,7 @@ TEST_F(l2_ciou_test, ascend910_95_case_nullptr_gtboxes)
     auto overlap = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     auto atanSub = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     SetPlatformSocVersion(SocVersion::ASCEND950);
-    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, (aclTensor*)nullptr, false, false, "iou", true), OUTPUT(overlap, atanSub));
+    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, (aclTensor*)nullptr, false, false, "iou"), OUTPUT(overlap, atanSub));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
@@ -89,7 +89,7 @@ TEST_F(l2_ciou_test, ascend910_95_case_nullptr_overlap)
     auto gtBoxes = TensorDesc({4, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     auto atanSub = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     SetPlatformSocVersion(SocVersion::ASCEND950);
-    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou", true), OUTPUT((aclTensor*)nullptr, atanSub));
+    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou"), OUTPUT((aclTensor*)nullptr, atanSub));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
@@ -101,7 +101,7 @@ TEST_F(l2_ciou_test, ascend910_95_case_nullptr_atansub)
     auto gtBoxes = TensorDesc({4, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     auto overlap = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     SetPlatformSocVersion(SocVersion::ASCEND950);
-    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou", true), OUTPUT(overlap, (aclTensor*)nullptr));
+    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou"), OUTPUT(overlap, (aclTensor*)nullptr));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
@@ -115,7 +115,7 @@ TEST_F(l2_ciou_test, ascend910_95_case_dtype_invalid_0)
     auto overlap = TensorDesc({1, 20}, ACL_INT64, ACL_FORMAT_ND);
     auto atanSub = TensorDesc({1, 20}, ACL_INT64, ACL_FORMAT_ND);
     SetPlatformSocVersion(SocVersion::ASCEND950);
-    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou", true), OUTPUT(overlap, atanSub));
+    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou"), OUTPUT(overlap, atanSub));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
@@ -129,7 +129,7 @@ TEST_F(l2_ciou_test, ascend910_95_case_dtype_invalid_1)
     auto overlap = TensorDesc({1, 20}, ACL_BF16, ACL_FORMAT_ND);
     auto atanSub = TensorDesc({1, 20}, ACL_BF16, ACL_FORMAT_ND);
     SetPlatformSocVersion(SocVersion::ASCEND950);
-    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou", true), OUTPUT(overlap, atanSub));
+    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou"), OUTPUT(overlap, atanSub));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
@@ -143,7 +143,7 @@ TEST_F(l2_ciou_test, ascend910_95_case_dtype_invalid_2)
     auto overlap = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     auto atanSub = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     SetPlatformSocVersion(SocVersion::ASCEND950);
-    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou", true), OUTPUT(overlap, atanSub));
+    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou"), OUTPUT(overlap, atanSub));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
@@ -157,7 +157,7 @@ TEST_F(l2_ciou_test, ascend910_95_case_dtype_invalid_3)
     auto overlap = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     auto atanSub = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     SetPlatformSocVersion(SocVersion::ASCEND950);
-    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou", true), OUTPUT(overlap, atanSub));
+    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou"), OUTPUT(overlap, atanSub));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
@@ -171,7 +171,7 @@ TEST_F(l2_ciou_test, ascend910_95_case_format_invalid_0)
     auto overlap = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     auto atanSub = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     SetPlatformSocVersion(SocVersion::ASCEND950);
-    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou", true), OUTPUT(overlap, atanSub));
+    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou"), OUTPUT(overlap, atanSub));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
@@ -185,7 +185,7 @@ TEST_F(l2_ciou_test, ascend910_95_case_format_invalid_1)
     auto overlap = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     auto atanSub = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     SetPlatformSocVersion(SocVersion::ASCEND950);
-    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou", true), OUTPUT(overlap, atanSub));
+    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou"), OUTPUT(overlap, atanSub));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
@@ -199,7 +199,7 @@ TEST_F(l2_ciou_test, ascend910_95_case_format_invalid_2)
     auto overlap = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_FRACTAL_NZ);
     auto atanSub = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     SetPlatformSocVersion(SocVersion::ASCEND950);
-    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou", true), OUTPUT(overlap, atanSub));
+    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou"), OUTPUT(overlap, atanSub));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
@@ -213,7 +213,7 @@ TEST_F(l2_ciou_test, ascend910_95_case_format_invalid_3)
     auto overlap = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_NCHW);
     auto atanSub = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_NCHW);
     SetPlatformSocVersion(SocVersion::ASCEND950);
-    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou", true), OUTPUT(overlap, atanSub));
+    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou"), OUTPUT(overlap, atanSub));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
@@ -227,7 +227,7 @@ TEST_F(l2_ciou_test, ascend910_95_case_shape_invalid_0)
     auto overlap = TensorDesc({4, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     auto atanSub = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     SetPlatformSocVersion(SocVersion::ASCEND950);
-    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou", true), OUTPUT(overlap, atanSub));
+    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou"), OUTPUT(overlap, atanSub));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
@@ -241,7 +241,7 @@ TEST_F(l2_ciou_test, ascend910_95_case_shape_invalid_1)
     auto overlap = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     auto atanSub = TensorDesc({4, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     SetPlatformSocVersion(SocVersion::ASCEND950);
-    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou", true), OUTPUT(overlap, atanSub));
+    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou"), OUTPUT(overlap, atanSub));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
@@ -255,7 +255,7 @@ TEST_F(l2_ciou_test, ascend910_95_case_shape_invalid_2)
     auto overlap = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     auto atanSub = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     SetPlatformSocVersion(SocVersion::ASCEND950);
-    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou", true), OUTPUT(overlap, atanSub));
+    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou"), OUTPUT(overlap, atanSub));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
@@ -269,7 +269,7 @@ TEST_F(l2_ciou_test, ascend910_95_case_shape_invalid_3)
     auto overlap = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     auto atanSub = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     SetPlatformSocVersion(SocVersion::ASCEND950);
-    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou", true), OUTPUT(overlap, atanSub));
+    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou"), OUTPUT(overlap, atanSub));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
@@ -283,7 +283,7 @@ TEST_F(l2_ciou_test, ascend910_95_case_shape_invalid_4)
     auto overlap = TensorDesc({1, 10}, ACL_FLOAT, ACL_FORMAT_ND);
     auto atanSub = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     SetPlatformSocVersion(SocVersion::ASCEND950);
-    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou", true), OUTPUT(overlap, atanSub));
+    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou"), OUTPUT(overlap, atanSub));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
@@ -297,7 +297,7 @@ TEST_F(l2_ciou_test, ascend910_95_case_shape_invalid_5)
     auto overlap = TensorDesc({2, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     auto atanSub = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     SetPlatformSocVersion(SocVersion::ASCEND950);
-    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou", true), OUTPUT(overlap, atanSub));
+    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou"), OUTPUT(overlap, atanSub));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
@@ -311,7 +311,7 @@ TEST_F(l2_ciou_test, ascend910_95_case_shape_invalid_6)
     auto overlap = TensorDesc({20}, ACL_FLOAT, ACL_FORMAT_ND);
     auto atanSub = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     SetPlatformSocVersion(SocVersion::ASCEND950);
-    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou", true), OUTPUT(overlap, atanSub));
+    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou"), OUTPUT(overlap, atanSub));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
@@ -325,7 +325,7 @@ TEST_F(l2_ciou_test, ascend910_95_case_attr_invalid_0)
     auto overlap = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     auto atanSub = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     SetPlatformSocVersion(SocVersion::ASCEND950);
-    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, true, "iou", true), OUTPUT(overlap, atanSub));
+    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, true, "iou"), OUTPUT(overlap, atanSub));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
@@ -353,7 +353,7 @@ TEST_F(l2_ciou_test, ascend910_95_case_attr_invalid_2)
     auto overlap = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     auto atanSub = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     SetPlatformSocVersion(SocVersion::ASCEND950);
-    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iouf", true), OUTPUT(overlap, atanSub));
+    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iouf"), OUTPUT(overlap, atanSub));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
