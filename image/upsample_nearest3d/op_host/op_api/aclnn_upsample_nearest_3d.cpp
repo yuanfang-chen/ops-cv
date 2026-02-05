@@ -22,8 +22,8 @@
 #include "opdev/op_log.h"
 #include "opdev/tensor_view_utils.h"
 #include "opdev/make_op_executor.h"
-#include "common/level2_base.h"
-#include "common/aclnn_check.h"
+#include "op_api/level2_base.h"
+#include "op_api/aclnn_check.h"
 #include "aclnn_upsample_nearest_3d.h"
 
 using namespace op;

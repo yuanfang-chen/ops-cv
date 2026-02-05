@@ -17,11 +17,11 @@
 
 #include "platform/platform_info.h"
 #include "register/op_def_registry.h"
-#include "tiling_base/tiling_base.h"
+#include "ophost/tiling_base.h"
 #include "tiling/tiling_api.h"
 #include "log/log.h"
 #include "util/math_util.h"
-#include "tiling_base/tiling_templates_registry.h"
+#include "ophost/tiling_templates_registry.h"
 
 namespace optiling {
 
