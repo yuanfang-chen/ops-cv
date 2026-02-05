@@ -11,10 +11,10 @@ image@ops-cv:
   src:
     release:
       huawei_style:
-        - ops/ops-cv/common/src/tiling_base/
+        - ops/ops-cv/common/src/op_host/
         - ops/ops-cv/common/inc/external/
         - ops/ops-cv/common/inc/common/
-        - ops/ops-cv/common/inc/tiling_base/
+        - ops/ops-cv/common/inc/op_host/
         - ops/ops-cv/common/inc/torch_extension/
         - ops/ops-cv/image/
         - ops/ops-cv/image/deformable_offsets_grad/op_host/arch35/

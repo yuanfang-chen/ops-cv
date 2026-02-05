@@ -27,11 +27,11 @@
 #include "util/math_util.h"
 #include "tiling/platform/platform_ascendc.h"
 #include "platform/platform_infos_def.h"
-#include "tiling_base/tiling_base.h"
+#include "ophost/tiling_base.h"
 #include "op_common/op_host/util/platform_util.h"
-#include "tiling_base/tiling_templates_registry.h"
-#include "tiling_base/tiling_key.h"
-#include "tiling_base/tiling_util.h"
+#include "ophost/tiling_templates_registry.h"
+#include "ophost/tiling_key.h"
+#include "ophost/tiling_util.h"
 #include "../../op_kernel/arch35/aipp_struct.h"
 
 using namespace std;
