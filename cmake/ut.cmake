@@ -152,7 +152,7 @@ if(UT_TEST_ALL OR OP_KERNEL_AICPU_UT)
     target_sources(${AICPU_OP_KERNEL_MODULE_NAME}_common_obj PRIVATE ${OP_KERNEL_UT_COMMON_SRC})
     target_include_directories(${AICPU_OP_KERNEL_MODULE_NAME}_common_obj PRIVATE
         ${GTEST_INCLUDE}
-        ${PROJECT_SOURCE_DIR}/common/inc/common
+        ${PROJECT_SOURCE_DIR}/common/inc/op_api
         ${ASCEND_DIR}/pkg_inc/base
         ${AICPU_INC_DIRS}
     )
