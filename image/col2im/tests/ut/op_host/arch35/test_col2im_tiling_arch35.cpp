@@ -11,46 +11,51 @@
 #include <gtest/gtest.h>
 #include <iostream>
 #include <vector>
-#include "../../../op_host/grid_sampler3_d_grad_tiling.h"
+#include "../../../op_host/arch35/col2im_tiling_arch35.h"
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
 
-class GridSampler3DGradTiling : public testing::Test {
+class Col2imTiling : public testing::Test {
 protected:
     static void SetUpTestCase()
     {
-        std::cout << "GridSampler3DGradTiling SetUp" << std::endl;
+        std::cout << "Col2imTiling SetUp" << std::endl;
     }
 
     static void TearDownTestCase()
     {
-        std::cout << "GridSampler3DGradTiling TearDown" << std::endl;
+        std::cout << "Col2imTiling TearDown" << std::endl;
     }
 };
 
-struct GridSampler3DGradCompileInfo {
+struct Col2imCompileInfo {
     uint32_t coreNum = 0;
     uint64_t ubSizePlatForm = 0;
-    bool isDavid{false};
 };
 
-TEST_F(GridSampler3DGradTiling, grid_sampler3_d_grad_tiling_test_float32_case1)
+TEST_F(Col2imTiling, col2im_tiling_test_float32_case1)
 {
-    gert::StorageShape grad = {{2, 8, 8, 8, 3}, {2, 8, 8, 8, 3}};
-    gert::StorageShape x = {{2, 16, 16, 16, 3}, {2, 16, 16, 16, 3}};
-    gert::StorageShape grid = {{2, 8, 8, 8, 3}, {2, 8, 8, 8, 3}};
-    gert::StorageShape dx = {{2, 16, 16, 16, 3}, {2, 16, 16, 16, 3}};
-    gert::StorageShape dgrid = {{2, 8, 8, 8, 3}, {2, 8, 8, 8, 3}};
-    GridSampler3DGradCompileInfo compileInfo = {48, 196608, false};
-    gert::TilingContextPara tilingContextPara("GridSampler3DGrad",
-                                                {{grad, ge::DT_FLOAT, ge::FORMAT_ND}, 
-                                                {x, ge::DT_FLOAT, ge::FORMAT_ND},
-                                                {grid, ge::DT_FLOAT, ge::FORMAT_ND}},
-                                                {{dx, ge::DT_FLOAT, ge::FORMAT_ND},
-                                                {dgrid, ge::DT_FLOAT, ge::FORMAT_ND}},
-                                                {gert::TilingContextPara::OpAttr("interpolation_mode", Ops::Cv::AnyValue::CreateFrom<string>("bilinear")),
-                                                gert::TilingContextPara::OpAttr("padding_mode", Ops::Cv::AnyValue::CreateFrom<string>("zeros")),
-                                                gert::TilingContextPara::OpAttr("align_corners", Ops::Cv::AnyValue::CreateFrom<bool>(true))},
+    int n = 8;
+    int c = 64;
+    int h_col = 22;
+    int w_col = 1;
+    int w_k = 5;
+    int h_k = 1;
+    int h = 20;
+    int w = 21;
+
+    gert::StorageShape gradOutShape = {{n, c, w_k*h_k, w_col*h_col}, {n, c, w_k*h_k, w_col*h_col}};
+    gert::StorageShape inputSizeShape = {{2}, {2}};
+    gert::StorageShape gradInShape = {{n, c, h, w}, {n, c, h, w}};
+    Col2imCompileInfo compileInfo = {40, 196608};
+    gert::TilingContextPara tilingContextPara("Col2im",
+                                                {{gradOutShape, ge::DT_FLOAT, ge::FORMAT_ND}, 
+                                                {inputSizeShape, ge::DT_INT32, ge::FORMAT_ND},},
+                                                {{dx, ge::DT_FLOAT, ge::FORMAT_ND},},
+                                                {gert::InfershapeContextPara::OpAttr("kernel_size", Ops::Cv::AnyValue::CreateFrom<std::vector<int64_t>>({1, 5})),
+                                                       gert::InfershapeContextPara::OpAttr("dilation", Ops::Cv::AnyValue::CreateFrom<std::vector<int64_t>>({2, 7})),
+                                                       gert::InfershapeContextPara::OpAttr("padding", Ops::Cv::AnyValue::CreateFrom<std::vector<int64_t>>({1, 5})),
+                                                       gert::InfershapeContextPara::OpAttr("stride", Ops::Cv::AnyValue::CreateFrom<std::vector<int64_t>>({1, 7}))},
                                                 &compileInfo);
     uint64_t expectTilingKey = 1;
     string expectTilingData = "12884901890 68719476752 34359738384 34359738376 0 206158430209 68719476757 1099511627777 0 ";

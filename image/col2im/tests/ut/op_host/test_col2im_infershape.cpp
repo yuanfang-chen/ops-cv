@@ -33,22 +33,25 @@ protected:
 
 TEST_F(col2im, col2im_infershape_fp16)
 {
-    int n = 3;
-    int c = 4;
-    int d = 3;
-    int h_in = 4;
-    int w_in = 5;
-    int h_out = 5;
-    int w_out = 6;
+    int n = 8;
+    int c = 64;
+    int h_col = 22;
+    int w_col = 1;
+    int w_k = 5;
+    int h_k = 1;
+    int h = 20;
+    int w = 21;
+    // int w_out = 6;
 
+    std::vector<int64_t> inputSizeValues = {h, w};
     gert::InfershapeContextPara infershapeContextPara("Col2im",
-                                                      {{{{n, c, d, h_out, w_out}, {n, c, d, h_out, w_out}}, ge::DT_FLOAT16, ge::FORMAT_ND},
-                                                      {{{n, c, d, h_in, w_in}, {n, c, d, h_in, w_in}}, ge::DT_FLOAT16, ge::FORMAT_ND},},
+                                                      {{{{n, c, w_k*h_k, w_col*h_col}, {n, c, w_k*h_k, w_col*h_col}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+                                                      {{{2}, {2}}, ge::INT32, ge::FORMAT_ND},},
                                                       {{{{}, {}}, ge::DT_FLOAT16, ge::FORMAT_ND},},
-                                                      {gert::InfershapeContextPara::OpAttr("kernel_size", Ops::Cv::AnyValue::CreateFrom<std::vector<int64_t>>({1, 1})),
-                                                       gert::InfershapeContextPara::OpAttr("dilation", Ops::Cv::AnyValue::CreateFrom<std::vector<int64_t>>({1, 1})),
-                                                       gert::InfershapeContextPara::OpAttr("padding", Ops::Cv::AnyValue::CreateFrom<std::vector<int64_t>>({1, 1})),
-                                                       gert::InfershapeContextPara::OpAttr("stride", Ops::Cv::AnyValue::CreateFrom<std::vector<int64_t>>({1, 1}))});
-    std::vector<std::vector<int64_t>> expectOutputShape = {{n, c, d, h_in, w_in}, {n, d, h_out, w_out, 3},};
+                                                      {gert::InfershapeContextPara::OpAttr("kernel_size", Ops::Cv::AnyValue::CreateFrom<std::vector<int64_t>>({1, 5})),
+                                                       gert::InfershapeContextPara::OpAttr("dilation", Ops::Cv::AnyValue::CreateFrom<std::vector<int64_t>>({2, 7})),
+                                                       gert::InfershapeContextPara::OpAttr("padding", Ops::Cv::AnyValue::CreateFrom<std::vector<int64_t>>({1, 5})),
+                                                       gert::InfershapeContextPara::OpAttr("stride", Ops::Cv::AnyValue::CreateFrom<std::vector<int64_t>>({1, 7}))});
+    std::vector<std::vector<int64_t>> expectOutputShape = {{n, c, h, w},};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
