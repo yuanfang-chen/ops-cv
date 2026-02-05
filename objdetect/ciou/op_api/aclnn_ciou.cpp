@@ -50,14 +50,9 @@ static bool CheckNotNull(
 
 static aclnnStatus CheckSocValid()
 {
-    SocVersion socVersion = GetCurrentPlatformInfo().GetSocVersion();
-    switch (socVersion) {
-        case SocVersion::ASCEND950:
-            break;
-        default: {
-            OP_LOGE(ACLNN_ERR_RUNTIME_ERROR, "support for %s is not implemented", op::ToString(socVersion).GetString());
-            return ACLNN_ERR_RUNTIME_ERROR;
-        }
+    if (!IsRegBase()) {
+        OP_LOGE(ACLNN_ERR_RUNTIME_ERROR, "support for %s is not implemented", op::ToString(socVersion).GetString());
+        return ACLNN_ERR_RUNTIME_ERROR;
     }
     return ACLNN_SUCCESS;
 }
