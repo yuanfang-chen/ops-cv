@@ -33,19 +33,19 @@ __simt_vf__ LAUNCH_BOUND(512) inline void Col2imCompute(
         int64_t kernel_extent_w = (kernelsize_w - 1) * dilation_width + 1;
         int64_t kernel_extent_h = (kernelsize_h - 1) * dilation_height + 1;
         // 计算所需的起始与结束位置
-        const int64_t w_grad_out_start = 0;
+        int64_t w_grad_out_start = 0;
         if (w_im >= kernel_extent_w) {
             w_grad_out_start = (w_im - kernel_extent_w) / stride_width + 1;
         }
-        const int64_t w_grad_out_end = w_im / stride_width + 1;
+        int64_t w_grad_out_end = w_im / stride_width + 1;
         if (w_grad_out_end > width_grad_out) {
             w_grad_out_end = width_grad_out;
         }
-        const int64_t h_grad_out_start = 0;
+        int64_t h_grad_out_start = 0;
         if (h_im >= kernel_extent_h) {
             h_grad_out_start = (h_im - kernel_extent_h) / stride_height + 1;
         }
-        const int64_t h_grad_out_end = h_im / stride_height + 1;
+        int64_t h_grad_out_end = h_im / stride_height + 1;
         if (h_grad_out_end > height_grad_out) {
             h_grad_out_end = height_grad_out;
         }
