@@ -24,8 +24,8 @@
 #define TPL_SCH_MODE_SIMT_INPUT_EQ_OUTPUT 4
 #define TPL_SCH_MODE_SIMT_INPUT_EQ_ONE 5
 #define TPL_SCH_MODE_DATA_COPY_ALL_W_OUT 6
-#define TPL_SCH_MODE_DATA_COPY_NHWC_1 7
-#define TPL_SCH_MODE_DATA_COPY_NHWC_2 8
+#define TPL_SCH_MODE_DATA_COPY_NOT_ALL_W_OUT 7
+#define TPL_SCH_MODE_DATA_COPY_CUT_NH 8
 
 #define TPL_FORMAT_NCHW 0
 #define TPL_FORMAT_NHWC 1
@@ -83,8 +83,8 @@
         ASCENDC_TPL_UINT_SEL(idxInt32, ASCENDC_TPL_UI_LIST, TPL_IDX_INT32_0)
 
 #define RESIZE_NEAREST_NEIGHBOR_V2_NHWC_TPL_KEY_SEL()                                                              \
-    ASCENDC_TPL_UINT_SEL(schId, ASCENDC_TPL_UI_LIST, TPL_SCH_MODE_DATA_COPY_NHWC_0,                                \
-        TPL_SCH_MODE_DATA_COPY_NHWC_1, TPL_SCH_MODE_DATA_COPY_NHWC_2),                                             \
+    ASCENDC_TPL_UINT_SEL(schId, ASCENDC_TPL_UI_LIST, TPL_SCH_MODE_DATA_COPY_ALL_W_OUT,                             \
+        TPL_SCH_MODE_DATA_COPY_NOT_ALL_W_OUT, TPL_SCH_MODE_DATA_COPY_CUT_NH),                                      \
         ASCENDC_TPL_UINT_SEL(format, ASCENDC_TPL_UI_LIST, TPL_FORMAT_NHWC),                                        \
         ASCENDC_TPL_UINT_SEL(alignCorners, ASCENDC_TPL_UI_LIST, TPL_ALIGN_CORNERS_0),                              \
         ASCENDC_TPL_UINT_SEL(                                                                                      \
