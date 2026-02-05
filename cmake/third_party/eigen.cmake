@@ -18,10 +18,27 @@ if (EXISTS "${CANN_3RD_LIB_PATH}/eigen/CMakeLists.txt" AND NOT FORCE_REBUILD_CAN
   set(SOURCE_DIR "${CANN_3RD_LIB_PATH}/eigen")
 else()
   set(REQ_URL "https://gitcode.com/cann-src-third-party/eigen/releases/download/3.4.0/eigen-3.4.0.tar.gz")
+  set(EIGEN_ARCHIVE ${CANN_3RD_LIB_PATH}/pkg/eigen-3.4.0.tar.gz)
+  file(MAKE_DIRECTORY ${EIGEN_DOWNLOAD_PATH})
+
+  # Search in CANN_3RD_LIB_PATH and move to pkg if found
+  if(EXISTS ${CANN_3RD_LIB_PATH}/eigen-3.4.0.tar.gz AND NOT EXISTS ${EIGEN_ARCHIVE})
+      message(STATUS "Found egien archive in ${CANN_3RD_LIB_PATH}, moving to pkg")
+      file(RENAME ${CANN_3RD_LIB_PATH}/eigen-3.4.0.tar.gz ${EIGEN_ARCHIVE})
+  endif()
+
+  if(EXISTS ${EIGEN_ARCHIVE})
+      message(STATUS "Found egien archive at ${EIGEN_ARCHIVE}")
+      set(EIGEN_URL "file://${EIGEN_ARCHIVE}")
+  else()
+      message(STATUS "Downloading ${MAKESELF_NAME} from ${MAKESELF_DOWNLOAD_URL}")
+      set(EIGEN_URL ${REQ_URL})
+  endif()
+
   include(ExternalProject)
   ExternalProject_Add(external_eigen_cv
     TLS_VERIFY        OFF
-    URL               ${REQ_URL}
+    URL               ${EIGEN_URL}
     DOWNLOAD_DIR      ${EIGEN_DOWNLOAD_PATH}
     SOURCE_DIR        ${CANN_3RD_LIB_PATH}/eigen
     PREFIX            third_party
