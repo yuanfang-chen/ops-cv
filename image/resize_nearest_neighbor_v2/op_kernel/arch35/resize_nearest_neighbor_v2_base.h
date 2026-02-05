@@ -15,7 +15,6 @@
 #ifndef RESIZE_NEAREAST_NEIGHBOR_V2_BASE_H
 #define RESIZE_NEAREAST_NEIGHBOR_V2_BASE_H
 
-#include "../inc/platform.h"
 #include "kernel_operator.h"
 
 namespace ResizeNearestNeighborV2 {
