@@ -55,7 +55,8 @@ ge::graphStatus ResizeBicubicV2InferShape(gert::InferShapeContext* context)
         const int32_t* sizeValue = sizeTensor->GetData<int32_t>();
         auto sizeNum = sizeTensor->GetShapeSize();
         OP_CHECK_IF(
-            sizeNum != IN_SIZE_NUM, OP_LOGE(nodeName, "the element number of size should be 2"), return GRAPH_FAILED);
+            sizeNum != IN_SIZE_NUM, OP_LOGE(nodeName, "the element number of size should be 2, but is %ld", sizeNum),
+                return GRAPH_FAILED);
         outH = sizeValue[0];
         outW = sizeValue[1];
         OP_CHECK_IF(
