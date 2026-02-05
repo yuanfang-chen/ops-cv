@@ -339,7 +339,7 @@ TEST_F(l2_ciou_test, ascend910_95_case_attr_invalid_1)
     auto overlap = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     auto atanSub = TensorDesc({1, 20}, ACL_FLOAT, ACL_FORMAT_ND);
     SetPlatformSocVersion(SocVersion::ASCEND950);
-    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, false, "iou"), OUTPUT(overlap, atanSub));
+    auto ut = OP_API_UT(aclnnCIoU, INPUT(bBoxes, gtBoxes, false, true, "iou"), OUTPUT(overlap, atanSub));
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
