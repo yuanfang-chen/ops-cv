@@ -37,10 +37,9 @@ class aclnnCIoUExecutor(BaseApi):
         trans = input_data.kwargs["trans"]
         isCross = input_data.kwargs["isCross"]
         mode = input_data.kwargs["mode"]
-        atanSubFlag = input_data.kwargs["atanSubFlag"]
-        return self.ciou(bBoxes, gtBoxes, trans, isCross, mode, atanSubFlag)
+        return self.ciou(bBoxes, gtBoxes, trans, isCross, mode)
 
-    def ciou(self, bBoxes, gtBoxes, trans, isCross, mode, atanSubFlag, eps=1e-9):
+    def ciou(self, bBoxes, gtBoxes, trans, isCross, mode, eps=1e-9):
         box1 = bBoxes.T
         box2 = gtBoxes.T
         if trans:
