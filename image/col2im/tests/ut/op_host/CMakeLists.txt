@@ -8,15 +8,18 @@
 # ============================================================================
 
 file(GLOB CURRENT_DIRS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/*)
-if(UT_TEST_ALL OR OP_HOST_UT)
-endif()
+# if(UT_TEST_ALL OR OP_HOST_UT)
+# endif()
 
-if(NOT (UT_TEST_ALL OR OP_API_UT))
-    list(REMOVE_ITEM CURRENT_DIRS op_api)
-endif()
+# if(NOT (UT_TEST_ALL OR OP_API_UT))
+#     list(REMOVE_ITEM CURRENT_DIRS op_api)
+# endif()
 
 foreach(SUB_DIR ${CURRENT_DIRS})
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${SUB_DIR}/CMakeLists.txt")
         add_subdirectory(${SUB_DIR})
     endif()
 endforeach()
+
+if(OP_API_UT OR (UT_TEST_ALL AND NOT AICPU_ONLY))
+endif()
