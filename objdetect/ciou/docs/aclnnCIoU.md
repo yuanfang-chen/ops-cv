@@ -13,14 +13,13 @@
 
 ## 功能说明
 
-用于边界框回归的损失函数，在IoU的基础上同时考虑了中心点距离、宽高比和重叠面积，以更全面地衡量预测框与真实框之间的差异。
+* 接口功能：用于边界框回归的损失函数，在IoU的基础上同时考虑了中心点距离、宽高比和重叠面积，以更全面地衡量预测框与真实框之间的差异。
+* 计算公式：
 
 $$
-
 CIoU = IoU - \frac{\rho^2(b^p, b^g)}{c^2} - \alpha v \\
 v = \frac{4}{\pi^2}(arctan(\frac{w^g}{h^g} - \frac{w^p}{g^g})) \\
 \alpha = \frac{v}{1 - IoU + v} \\
-
 $$
 
 ## 函数原型
@@ -53,7 +52,7 @@ aclnnStatus aclnnCIoU(
 
 - **参数说明**
 
-  <table style="undefined;table-layout: fixed; width: 1191px"><colgroup>
+  <table style="undefined;table-layout: fixed; width: 1499px"><colgroup>
   <col style="width: 161px">
   <col style="width: 121px">
   <col style="width: 287px">
@@ -61,7 +60,7 @@ aclnnStatus aclnnCIoU(
   <col style="width: 252px">
   <col style="width: 128px">
   <col style="width: 149px">
-  <col style="width: 121px">
+  <col style="width: 141px">
   </colgroup>
   <thead>
     <tr>
@@ -172,7 +171,7 @@ aclnnStatus aclnnCIoU(
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
    第一段接口完成入参校验，出现以下场景时报错：
-  <table style="undefined;table-layout: fixed; width: 1123px"><colgroup>
+  <table style="undefined;table-layout: fixed; width: 1148px"><colgroup>
   <col style="width: 170px">
   <col style="width: 134px">
   <col style="width: 844px">
@@ -222,7 +221,7 @@ aclnnStatus aclnnCIoU(
 
 - **参数说明**
 
-    <table style="undefined;table-layout: fixed; width: 1117px"><colgroup>
+    <table style="undefined;table-layout: fixed; width: 1155px"><colgroup>
   <col style="width: 319px">
   <col style="width: 144px">
   <col style="width: 671px">
