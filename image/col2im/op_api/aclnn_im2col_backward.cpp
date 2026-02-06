@@ -274,24 +274,7 @@ aclnnStatus aclnnIm2colBackwardGetWorkspaceSize(const aclTensor *gradOutput, con
         outCompute =
             l0op::Col2im(gradOutputContiguous, inputSize, kernelSize, dilation, padding, stride, uniqueExecutor.get());
         CHECK_RET(outCompute != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
     } else {
-        // bool isNeedSqueeze = (gradOutput->GetViewShape().GetDimNum() == NEED_SQUEEZE);
-
-        // auto gradOutputUnsqueeze =
-        //     isNeedSqueeze ? l0op::UnsqueezeNd(gradOutputContiguous, static_cast<int64_t>(0), uniqueExecutor.get())
-        //                 : gradOutputContiguous;
-        // CHECK_RET(gradOutputUnsqueeze != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-        // const int64_t newShape[] = {gradOutputUnsqueeze->GetViewShape().GetDim(0),
-        //     gradOutputUnsqueeze->GetViewShape().GetDim(1) / ((*kernelSize)[0] * (*kernelSize)[1]),
-        //     (*kernelSize)[0] * (*kernelSize)[1],
-        //     gradOutputUnsqueeze->GetViewShape().GetDim(2)};
-
-        // auto gradOutputReshape = l0op::Reshape(
-        //     gradOutputUnsqueeze, uniqueExecutor.get()->AllocIntArray(newShape, GRAD_DIM), uniqueExecutor.get());
-        // CHECK_RET(gradOutputReshape != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
         auto gradOutputReFormat = l0op::ReFormat(gradOutputReshape, op::Format::FORMAT_NCHW);
         CHECK_RET(gradOutputReFormat != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
@@ -305,17 +288,6 @@ aclnnStatus aclnnIm2colBackwardGetWorkspaceSize(const aclTensor *gradOutput, con
 
         outCompute = l0op::TransDataSpecial(col2imOut, op::Format::FORMAT_NCHW, 0, uniqueExecutor.get());
         CHECK_RET(outCompute != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-        // auto outSqueeze =
-        //     isNeedSqueeze ? l0op::SqueezeNd(outTransData, static_cast<int64_t>(0), uniqueExecutor.get()) : outTransData;
-        // CHECK_RET(outSqueeze != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-        // auto outView =
-        //     uniqueExecutor.get()->CreateView(outSqueeze, outSqueeze->GetViewShape(), outSqueeze->GetViewOffset());
-        // CHECK_RET(outView != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-        // outCompute = l0op::ReFormat(outView, out->GetViewFormat());
-        // CHECK_RET(outCompute != nullptr, ACLNN_ERR_INNER_NULLPTR);
     }
     auto outSqueeze =
         isNeedSqueeze ? l0op::SqueezeNd(outCompute, static_cast<int64_t>(0), uniqueExecutor.get()) : outCompute;
