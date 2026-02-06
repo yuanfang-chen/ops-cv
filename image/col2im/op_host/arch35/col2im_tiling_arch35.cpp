@@ -41,10 +41,11 @@ constexpr int64_t FIRST_IDX_IN_VECTOR = 0;
 constexpr int64_t SECOND_IDX_IN_VECTOR = 1;
 
 template <typename T>
-ge::graphStatus CopyData2Array(const gert::Tensor* listTensor, int64_t listSize, int64_t dataList[])
+ge::graphStatus CopyData2Array(gert::TilingContext* context, const gert::Tensor* listTensor, int64_t listSize, int64_t dataList[])
 {
     const T* listDataPtr = listTensor->GetData<T>();
     if (listDataPtr == nullptr) {
+        OP_LOGD(context->GetNodeName(), "listTensor->GetData<T>() is nullptr.");
         return ge::GRAPH_FAILED;
     }
 
@@ -61,6 +62,7 @@ ge::graphStatus GetConstInputData(
 {
     auto listTensor = context->GetInputTensor(idxInput);
     if (listTensor == nullptr) {
+        OP_LOGD(context->GetNodeName(), "listTensor is nullptr.");
         return ge::GRAPH_FAILED;
     }
     auto inputSizeDesc = context->GetInputDesc(INPUT_OUTPUTSIZE_IDX);
@@ -73,10 +75,10 @@ ge::graphStatus GetConstInputData(
     dataListLength = listSize;
 
     if (listDataType == ge::DT_INT32) {
-        return CopyData2Array<int32_t>(listTensor, listSize, dataList);
+        return CopyData2Array<int32_t>(context, listTensor, listSize, dataList);
     }
     if (listDataType == ge::DT_INT64) {
-        return CopyData2Array<int64_t>(listTensor, listSize, dataList);
+        return CopyData2Array<int64_t>(context, listTensor, listSize, dataList);
     }
 
     return ge::GRAPH_FAILED;
