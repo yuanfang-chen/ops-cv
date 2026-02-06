@@ -19,7 +19,7 @@ $$
 \begin{align}
 CIoU &= IoU - \frac{\rho^2(b^p, b^g)}{c^2} - \alpha v \\
 v &= \frac{4}{\pi^2}(arctan(\frac{w^g}{h^g} - \frac{w^p}{g^g})) \\
-\alpha &= \frac{v}{1 - IoU + v}
+\alpha &= \frac{v}{1 - IoU + v} \\
 \end{align}
 $$
 
@@ -120,17 +120,7 @@ aclnnStatus aclnnCIoU(
       <td>输入</td>
       <td>用于选择计算方式"iou"或"iof"。</td>
       <td>-</td>
-      <td>STRING</td>
-      <td>ND</td>
-      <td>-</td>
-      <td>-</td>
-    </tr>
-    <tr>
-      <td>atanSubFlag</td>
-      <td>输入</td>
-      <td>用于指定是否输出atanSub</td>
-      <td>true：输出atanSub<br>false：不输出atanSub</td>
-      <td>BOOL</td>
+      <td>CHAR*</td>
       <td>ND</td>
       <td>-</td>
       <td>-</td>
