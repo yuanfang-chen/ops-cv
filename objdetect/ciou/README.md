@@ -16,11 +16,9 @@
 用于边界框回归的损失函数，在IoU的基础上同时考虑了中心点距离、宽高比和重叠面积，以更全面地衡量预测框与真实框之间的差异。
 
 $$
-\begin{align}
-CIoU &= IoU - \frac{\rho^2(b^p, b^g)}{c^2} - \alpha v \\
-v &= \frac{4}{\pi^2}(arctan(\frac{w^g}{h^g} - \frac{w^p}{g^g})) \\
-\alpha &= \frac{v}{1 - IoU + v}\\
-\end{align}
+CIoU = IoU - \frac{\rho^2(b^p, b^g)}{c^2} - \alpha v \\
+v = \frac{4}{\pi^2}(arctan(\frac{w^g}{h^g} - \frac{w^p}{g^g})) \\
+\alpha = \frac{v}{1 - IoU + v} \\
 $$
 
 ## 参数说明
