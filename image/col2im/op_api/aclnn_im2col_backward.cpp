@@ -272,7 +272,7 @@ aclnnStatus aclnnIm2colBackwardGetWorkspaceSize(const aclTensor *gradOutput, con
     const aclTensor* outCompute = nullptr;
     if (IsRegBase()) {
         outCompute =
-            l0op::Col2im(gradOutputContiguous, inputSize, kernelSize, dilation, padding, stride, uniqueExecutor.get());
+            l0op::Col2im(gradOutputReshape, inputSize, kernelSize, dilation, padding, stride, uniqueExecutor.get());
         CHECK_RET(outCompute != nullptr, ACLNN_ERR_INNER_NULLPTR);
     } else {
         auto gradOutputReFormat = l0op::ReFormat(gradOutputReshape, op::Format::FORMAT_NCHW);
