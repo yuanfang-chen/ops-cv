@@ -367,7 +367,7 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
 
     uint64_t ubEnable = static_cast<uint64_t>(ubSize) - UB_FREE - radioMatrixWorkspaceSize;
     // 单核workSpace大小
-    uint64_t workspaceEnablePerCore = 1024 * 1024 * 15;
+    uint64_t workspaceEnablePerCore = (1024 * 1024 * 16) / 20;
     // 每次搬入搬出的数据量
     uint64_t mPerTime = ubEnable / (4 * singleCoreKAlign + 4 * slide_size);
     // 搬入搬出循环次数
@@ -399,7 +399,6 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
     printf("=====outputNum=%d\n", outputNum);
     uint64_t inputUbSize = inputNum * 4;
     uint64_t outputUbSize = outputNum * 4;
-    uint64_t sizeCastPerTime = (inputUbSize + outputUbSize) * needCoreNum;
     
     // workSpace块的大小
     uint64_t matmulBlockPerTime = (workspaceEnablePerCore - radioMatrixWorkspaceSize) / (4 * (singleCoreKAlign + slide_size));
