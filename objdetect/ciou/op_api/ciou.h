@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -13,12 +13,11 @@
 
 #include "opdev/op_executor.h"
 
-namespace l0op
-{
-    // used in aclnnCIou
-    const std::tuple<aclTensor*, aclTensor*> CIoU(const aclTensor *bBoxes, const aclTensor *gtBoxes,
-                                                  bool trans, bool isCross, const char *mode,
-                                                  bool atanSubFlag, aclOpExecutor *executor);
-} // l0op
+namespace l0op {
+// used in aclnnCIou
+const std::tuple<aclTensor*, aclTensor*> CIoU(
+    const aclTensor* bBoxes, const aclTensor* gtBoxes, bool trans, bool isCross, const char* mode, bool atanSubFlag,
+    aclOpExecutor* executor);
+} // namespace l0op
 
 #endif // OP_API_INC_LEVEL0_CIOU_V2_H_

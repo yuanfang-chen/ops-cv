@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -150,8 +150,8 @@ static bool CheckShape(
 }
 
 static aclnnStatus CheckParams(
-    const aclTensor* bBoxes, const aclTensor* gtBoxes, bool trans, bool isCross, const char* mode,
-    aclTensor* overlap, aclTensor* atanSub)
+    const aclTensor* bBoxes, const aclTensor* gtBoxes, bool trans, bool isCross, const char* mode, aclTensor* overlap,
+    aclTensor* atanSub)
 {
     // 1. 检查参数是否为空指针
     CHECK_RET(CheckNotNull(bBoxes, gtBoxes, overlap, atanSub), ACLNN_ERR_PARAM_NULLPTR);
@@ -169,8 +169,8 @@ static aclnnStatus CheckParams(
 }
 
 aclnnStatus aclnnCIoUGetWorkspaceSize(
-    const aclTensor* bBoxes, const aclTensor* gtBoxes, bool trans, bool isCross, const char* mode,
-    aclTensor* overlap, aclTensor* atanSub, uint64_t* workspaceSize, aclOpExecutor** executor)
+    const aclTensor* bBoxes, const aclTensor* gtBoxes, bool trans, bool isCross, const char* mode, aclTensor* overlap,
+    aclTensor* atanSub, uint64_t* workspaceSize, aclOpExecutor** executor)
 {
     L2_DFX_PHASE_1(aclnnCIoU, DFX_IN(bBoxes, gtBoxes, trans, isCross, mode), DFX_OUT(overlap, atanSub));
     // 固定写法，创建OpExecutor

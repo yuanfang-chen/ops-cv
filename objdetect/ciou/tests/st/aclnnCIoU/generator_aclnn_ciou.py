@@ -1,4 +1,4 @@
-# Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+# Copyright (c) Huawei Technologies Co., Ltd. 2026. All rights reserved.
 import random
 from typing import Union, List
 from atk.case_generator.generator.generate_types import GENERATOR_REGISTRY
