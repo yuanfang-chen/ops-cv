@@ -51,7 +51,7 @@ $$
       <td>gtboxes</td>
       <td>输入</td>
       <td>真值矩形框。</td>
-      <td>FLOAT32、FLOAT16、BFLOAT16</td>
+      <td>FLOAT32、FLOAT16</td>
       <td>ND</td>
     </tr>
     <tr>
