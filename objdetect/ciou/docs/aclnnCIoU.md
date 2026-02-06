@@ -215,9 +215,6 @@ aclnnStatus aclnnCIoU(
     <tr>
       <td>mode不是"iou"或"iof"。</td>
     </tr>
-    <tr>
-      <td>atanSub不是true。</td>
-    </tr>
   </tbody>
   </table>
 
