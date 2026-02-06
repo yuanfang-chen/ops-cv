@@ -5,10 +5,16 @@
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
 | <term>Ascend 950PR/Ascend 950DT</term>                             |    √     |
+| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    ×     |
+| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    ×     |
+| <term>Atlas 200I/500 A2 推理产品</term>                      |    ×     |
+| <term>Atlas 推理系列产品</term>                             |    ×     |
+| <term>Atlas 训练系列产品</term>                              |    ×     |
 
 ## 功能说明
 
 用于边界框回归的损失函数，在IoU的基础上同时考虑了中心点距离、宽高比和重叠面积，以更全面地衡量预测框与真实框之间的差异。
+
 $$
 \begin{align}
 CIoU &= IoU - \frac{\rho^2(b^p, b^g)}{c^2} - \alpha v \\
@@ -22,23 +28,25 @@ $$
 每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnCIoUGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnCIoU”接口执行计算。
 
 ```cpp
-aclnnStatus aclnnCIoUGetWorkspaceSize(const aclTensor *bBoxes,
-                                      const aclTensor *gtBoxes,
-                                      bool trans,
-                                      bool isCross,
-                                      const char *mode,
-                                      bool atanSubFlag,
-                                      aclTensor *overlap,
-                                      aclTensor *atanSub,
-                                      uint64_t *workspaceSize,
-                                      aclOpExecutor **executor);
+aclnnStatus aclnnCIoUGetWorkspaceSize(
+  const aclTensor   *bBoxes,
+  const aclTensor   *gtBoxes,
+  bool               trans,
+  bool               isCross,
+  const char        *mode,
+  bool               atanSubFlag,
+  aclTensor         *overlap,
+  aclTensor         *atanSub,
+  uint64_t          *workspaceSize,
+  aclOpExecutor     **executor);
 ```
 
 ```cpp
-aclnnStatus aclnnCIoU(void *workspace,
-                      uint64_t workspaceSize,
-                      aclOpExecutor *executor,
-                      aclrtStream stream);
+aclnnStatus aclnnCIoU(
+  void              *workspace,
+  uint64_t           workspaceSize,
+  aclOpExecutor     *executor,
+  aclrtStream        stream);
 ```
 
 ## aclnnCIoUGetWorkspaceSize
@@ -46,14 +54,14 @@ aclnnStatus aclnnCIoU(void *workspace,
 - **参数说明**
 
   <table style="undefined;table-layout: fixed; width: 1191px"><colgroup>
-  <col style="width: 100px">
-  <col style="width: 90px">
-  <col style="width: 183px">
-  <col style="width: 250px">
-  <col style="width: 120px">
-  <col style="width: 90px">
-  <col style="width: 122px">
-  <col style="width: 100px">
+  <col style="width: 161px">
+  <col style="width: 121px">
+  <col style="width: 287px">
+  <col style="width: 260px">
+  <col style="width: 252px">
+  <col style="width: 128px">
+  <col style="width: 149px">
+  <col style="width: 121px">
   </colgroup>
   <thead>
     <tr>
@@ -70,8 +78,8 @@ aclnnStatus aclnnCIoU(void *workspace,
     <tr>
       <td>bBoxes</td>
       <td>输入</td>
-      <td>预测矩形框</td>
-      <td>形状为[4, M]的二维Tensor</td>
+      <td>预测矩形框。</td>
+      <td>形状为[4, M]的二维Tensor。</td>
       <td>FLOAT、FLOAT16</td>
       <td>ND</td>
       <td>2</td>
@@ -80,8 +88,8 @@ aclnnStatus aclnnCIoU(void *workspace,
     <tr>
       <td>gtBoxes</td>
       <td>输入</td>
-      <td>真值矩形框</td>
-      <td>形状为[4, N]的二维Tensor</td>
+      <td>真值矩形框。</td>
+      <td>形状为[4, N]的二维Tensor。</td>
       <td>FLOAT、FLOAT16</td>
       <td>ND</td>
       <td>2</td>
@@ -90,8 +98,8 @@ aclnnStatus aclnnCIoU(void *workspace,
     <tr>
       <td>trans</td>
       <td>输入</td>
-      <td>用于指定矩形框的格式</td>
-      <td>true：指定输入的格式为[x, y, w, h]<br>false：指定输入的格式为[x0, y0, x1, y1]</td>
+      <td>用于指定矩形框的格式。</td>
+      <td>true：指定输入的格式为[x, y, w, h]；<br>false：指定输入的格式为[x0, y0, x1, y1]。</td>
       <td>BOOL</td>
       <td>-</td>
       <td>-</td>
@@ -100,8 +108,8 @@ aclnnStatus aclnnCIoU(void *workspace,
     <tr>
       <td>isCross</td>
       <td>输入</td>
-      <td>用于指定bBoxes与gtBoxes之间是否进行交叉运算</td>
-      <td>true：输出的shape为[M, N]<br>false：输出的shape为[1, N]</td>
+      <td>用于指定bBoxes与gtBoxes之间是否进行交叉运算。</td>
+      <td>true：输出的shape为[M, N]；<br>false：输出的shape为[1, N]。</td>
       <td>BOOL</td>
       <td>-</td>
       <td>-</td>
@@ -110,7 +118,7 @@ aclnnStatus aclnnCIoU(void *workspace,
     <tr>
       <td>mode</td>
       <td>输入</td>
-      <td>用于选择计算方式"iou"或"iof"</td>
+      <td>用于选择计算方式"iou"或"iof"。</td>
       <td>-</td>
       <td>STRING</td>
       <td>ND</td>
@@ -130,7 +138,7 @@ aclnnStatus aclnnCIoU(void *workspace,
     <tr>
       <td>overlap</td>
       <td>输出</td>
-      <td>根据两个输入计算得到的交并比或前景交叉比</td>
+      <td>根据两个输入计算得到的交并比或前景交叉比。</td>
       <td>-</td>
       <td>FLOAT、FLOAT16</td>
       <td>ND</td>
@@ -140,7 +148,7 @@ aclnnStatus aclnnCIoU(void *workspace,
     <tr>
       <td>atanSub</td>
       <td>输出</td>
-      <td>计算过程中两个arctan的差值</td>
+      <td>计算过程中两个arctan的差值。</td>
       <td>-</td>
       <td>FLOAT、FLOAT16</td>
       <td>ND</td>
@@ -175,9 +183,9 @@ aclnnStatus aclnnCIoU(void *workspace,
 
    第一段接口完成入参校验，出现以下场景时报错：
   <table style="undefined;table-layout: fixed; width: 1123px"><colgroup>
-  <col style="width: 303px">
-  <col style="width: 216px">
-  <col style="width: 604px">
+  <col style="width: 170px">
+  <col style="width: 134px">
+  <col style="width: 844px">
   </colgroup>
   <thead>
     <tr>
@@ -194,7 +202,7 @@ aclnnStatus aclnnCIoU(void *workspace,
     <tr>
       <td rowspan="9">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="9">161002</td>
-      <td>bBoxes、gtBoxes、overlap、atanSub不是二维</td>
+      <td>bBoxes、gtBoxes、overlap、atanSub不是二维。</td>
     </tr>
     <tr>
       <td>bBoxes、gtBoxes、overlap、atanSub的数据类型不一致。</td>
@@ -228,9 +236,9 @@ aclnnStatus aclnnCIoU(void *workspace,
 - **参数说明**
 
     <table style="undefined;table-layout: fixed; width: 1117px"><colgroup>
-  <col style="width: 301px">
-  <col style="width: 216px">
-  <col style="width: 600px">
+  <col style="width: 319px">
+  <col style="width: 144px">
+  <col style="width: 671px">
   </colgroup>
   <thead>
     <tr>
@@ -247,7 +255,7 @@ aclnnStatus aclnnCIoU(void *workspace,
     <tr>
       <td>workspaceSize</td>
       <td>输入</td>
-      <td>在Device侧申请的workspace大小，由第一段接口aclnnCatGetWorkspaceSize获取。</td>
+      <td>在Device侧申请的workspace大小，由第一段接口aclnnCIoUGetWorkspaceSize获取。</td>
     </tr>
     <tr>
       <td>executor</td>

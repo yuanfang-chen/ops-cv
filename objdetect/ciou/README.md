@@ -5,10 +5,16 @@
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
 | <term>Ascend 950PR/Ascend 950DT</term>                             |    √     |
+| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    ×     |
+| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    ×     |
+| <term>Atlas 200I/500 A2 推理产品</term>                      |    ×     |
+| <term>Atlas 推理系列产品</term>                             |    ×     |
+| <term>Atlas 训练系列产品</term>                              |    ×     |
 
 ## 功能说明
 
 用于边界框回归的损失函数，在IoU的基础上同时考虑了中心点距离、宽高比和重叠面积，以更全面地衡量预测框与真实框之间的差异。
+
 $$
 \begin{align}
 CIoU &= IoU - \frac{\rho^2(b^p, b^g)}{c^2} - \alpha v \\
@@ -20,14 +26,14 @@ $$
 ## 参数说明
 
 <table style="undefined;table-layout: fixed; width: 1191px"><colgroup>
-  <col style="width: 100px">
-  <col style="width: 90px">
-  <col style="width: 183px">
-  <col style="width: 250px">
-  <col style="width: 120px">
-  <col style="width: 90px">
-  <col style="width: 122px">
-  <col style="width: 100px">
+  <col style="width: 161px">
+  <col style="width: 121px">
+  <col style="width: 287px">
+  <col style="width: 260px">
+  <col style="width: 252px">
+  <col style="width: 128px">
+  <col style="width: 149px">
+  <col style="width: 121px">
   </colgroup>
   <thead>
     <tr>
@@ -44,8 +50,8 @@ $$
     <tr>
       <td>bBoxes</td>
       <td>输入</td>
-      <td>预测矩形框</td>
-      <td>形状为[4, M]的二维Tensor</td>
+      <td>预测矩形框。</td>
+      <td>形状为[4, M]的二维Tensor。</td>
       <td>FLOAT、FLOAT16</td>
       <td>ND</td>
       <td>2</td>
@@ -54,8 +60,8 @@ $$
     <tr>
       <td>gtBoxes</td>
       <td>输入</td>
-      <td>真值矩形框</td>
-      <td>形状为[4, N]的二维Tensor</td>
+      <td>真值矩形框。</td>
+      <td>形状为[4, N]的二维Tensor。</td>
       <td>FLOAT、FLOAT16</td>
       <td>ND</td>
       <td>2</td>
@@ -64,8 +70,8 @@ $$
     <tr>
       <td>trans</td>
       <td>输入</td>
-      <td>用于指定矩形框的格式</td>
-      <td>true：指定输入的格式为[x, y, w, h]<br>false：指定输入的格式为[x0, y0, x1, y1]</td>
+      <td>用于指定矩形框的格式。</td>
+      <td>true：指定输入的格式为[x, y, w, h]；<br>false：指定输入的格式为[x0, y0, x1, y1]。</td>
       <td>BOOL</td>
       <td>-</td>
       <td>-</td>
@@ -74,8 +80,8 @@ $$
     <tr>
       <td>isCross</td>
       <td>输入</td>
-      <td>用于指定bBoxes与gtBoxes之间是否进行交叉运算</td>
-      <td>true：输出的shape为[M, N]<br>false：输出的shape为[1, N]</td>
+      <td>用于指定bBoxes与gtBoxes之间是否进行交叉运算。</td>
+      <td>true：输出的shape为[M, N]；<br>false：输出的shape为[1, N]。</td>
       <td>BOOL</td>
       <td>-</td>
       <td>-</td>
@@ -84,7 +90,7 @@ $$
     <tr>
       <td>mode</td>
       <td>输入</td>
-      <td>用于选择计算方式"iou"或"iof"</td>
+      <td>用于选择计算方式"iou"或"iof"。</td>
       <td>-</td>
       <td>STRING</td>
       <td>ND</td>
@@ -92,19 +98,9 @@ $$
       <td>-</td>
     </tr>
     <tr>
-      <td>atanSubFlag</td>
-      <td>输入</td>
-      <td>用于指定是否输出atanSub</td>
-      <td>true：输出atanSub<br>false：不输出atanSub</td>
-      <td>BOOL</td>
-      <td>ND</td>
-      <td>-</td>
-      <td>-</td>
-    </tr>
-    <tr>
       <td>overlap</td>
       <td>输出</td>
-      <td>根据两个输入计算得到的交并比或前景交叉比</td>
+      <td>根据两个输入计算得到的交并比或前景交叉比。</td>
       <td>-</td>
       <td>FLOAT、FLOAT16</td>
       <td>ND</td>
@@ -114,7 +110,7 @@ $$
     <tr>
       <td>atanSub</td>
       <td>输出</td>
-      <td>计算过程中两个arctan的差值</td>
+      <td>计算过程中两个arctan的差值。</td>
       <td>-</td>
       <td>FLOAT、FLOAT16</td>
       <td>ND</td>
@@ -148,7 +144,6 @@ $$
 - 若输入格式为[x0, y0, x1, y1]，(x0, y0)和(x1, y1)分别表示矩形框的左上角和右下角，需满足x1 > x0, y1 > y0。
 - M和N需要一致。
 - `isCross`目前仅支持`false`。
-- `atanSubFlag`目前仅支持`true`。
 
 ## 调用说明
 
