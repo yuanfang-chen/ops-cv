@@ -71,7 +71,7 @@ class ResizeNearestNeighborV2AscendCTilingImpl {
 public:
     explicit ResizeNearestNeighborV2AscendCTilingImpl(gert::TilingContext* context) : context_(context) {};
 
-    ge::graphStatus Init(const ResizeNearestNeighborV2CompileInfo* compileInfo);
+    ge::graphStatus Init();
     ge::graphStatus DoTiling();
 
 private:
@@ -963,7 +963,7 @@ ge::graphStatus ResizeNearestNeighborV2AscendCTilingImpl::DoTiling() {
     OP_LOGD(context->GetNodeName(), "Start Tiling4ResizeNearestNeighborV2ForAscendC.");
 
     ResizeNearestNeighborV2AscendCTilingImpl tilingImpl = ResizeNearestNeighborV2AscendCTilingImpl(context);
-    if (tilingImpl.Init(compileInfo) != ge::GRAPH_SUCCESS) {
+    if (tilingImpl.Init() != ge::GRAPH_SUCCESS) {
         OP_LOGE(context->GetNodeName(), "Tiling4ResizeNearestNeighborV2ForAscendC init failed.");
         return ge::GRAPH_FAILED;
     }
