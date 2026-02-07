@@ -276,6 +276,10 @@ ge::graphStatus UpsampleLinear1dTiling::RunBigKernelTiling(const uint8_t modeNum
     if (!getWorkSpace(needCoreNum, ubSize, modeNum)) {
         return ge::GRAPH_FAILED;
     }
+
+    if (!FloatEqual(realScale_w, 1.0) || mode == MODE_LINEAR) {
+        getTCubeTiling_w();
+    }
     tilingContext->SetBlockDim(needCoreNum);
     FillTilingData();
     return ge::GRAPH_SUCCESS;
@@ -293,7 +297,7 @@ uint32_t UpsampleLinear1dTiling::GetNeedCoreNum(const uint32_t coreNumPlatFormIn
             singleCoreK_w = input_shapes[W_INDEX];
         }
         needCoreNumW = GetNeedCoreNumW(coreNumPlatFormInfo, NUM_TWO, slide_size_w);
-        getTCubeTiling_w();
+        // getTCubeTiling_w();
     }
 
     if (mode == MODE_BILINEAR && (!FloatEqual(realScale_h, 1.0) || FloatEqual(realScale_w, 1.0))) {
@@ -320,8 +324,8 @@ void UpsampleLinear1dTiling::getTCubeTiling_w()
     mmTiling_w.SetOrgShape(input_shapes[N_INDEX] * input_shapes[C_INDEX] * input_shapes[H_INDEX],
         output_shapes[W_INDEX],
         input_shapes[W_INDEX]);
-    mmTiling_w.SetShape(
-        input_shapes[N_INDEX] * input_shapes[C_INDEX] * input_shapes[H_INDEX], slide_size_w, singleCoreK_w);
+    uint64_t matmulBlockPerTime = tilingData.get_matmulBlockPerTime();
+    mmTiling_w.SetShape(matmulBlockPerTime, slide_size_w, singleCoreK_w);
     if (mmTiling_w.GetTiling(tilingData.matmulTiling_w) == -1) {
         return;
     }
