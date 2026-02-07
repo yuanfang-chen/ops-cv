@@ -277,7 +277,7 @@ ge::graphStatus UpsampleLinear1dTiling::RunBigKernelTiling(const uint8_t modeNum
         return ge::GRAPH_FAILED;
     }
 
-    if (!FloatEqual(realScale_w, 1.0) || mode == MODE_LINEAR) {
+    if (!FloatEqual(realScale_w, 1.0) || modeNum == MODE_LINEAR) {
         getTCubeTiling_w();
     }
     tilingContext->SetBlockDim(needCoreNum);
