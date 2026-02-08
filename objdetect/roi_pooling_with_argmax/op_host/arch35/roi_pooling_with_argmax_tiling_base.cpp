@@ -13,13 +13,19 @@
  * \brief Ascend950(arch35) tiling base impl
  */
 
+#include "roi_pooling_with_argmax_tiling_base.h"
+#include "../../op_kernel/arch35/roi_pooling_with_argmax_tiling_key.h"
+
+#include "log/log.h"
+#include "util/math_util.h"
+#include "tiling_base/tiling_util.h"
+#include <cmath>
+
 #include "exe_graph/runtime/storage_shape.h"
 #include "tiling_base/tiling_templates_registry.h"
-#include "log/log.h"
 #include "op_tiling_util.h"
 #include "graph/utils/op_desc_utils.h"
 #include "tiling/platform/platform_ascendc.h"
-#include "roi_pooling_with_argmax_tiling_base.h"
 
 using namespace AscendC;
 using namespace ge;
@@ -46,7 +52,7 @@ const int32_t ATTR_INDEX_4 = 4;
 ge::graphStatus RoiPoolingWithArgmaxBaseTiling::GetPlatformInfo() {
     auto platformPtr = context_->GetPlatformInfo();
     if (platformPtr == nullptr) {
-        auto compileInfoPtr = reinterpret_cast<const RoiPoolingWithArgmaxCompileInfo*>(context_->GetCompileInfo());
+        auto compileInfoPtr = static_cast<const RoiPoolingWithArgmaxCompileInfo*>(context_->GetCompileInfo());
         OP_CHECK_IF(compileInfoPtr == nullptr, OP_LOGE(context_, "compile info is null"), return ge::GRAPH_FAILED);
         coreNum = compileInfoPtr->core_num;
         ubSize = compileInfoPtr->ub_max_size;
