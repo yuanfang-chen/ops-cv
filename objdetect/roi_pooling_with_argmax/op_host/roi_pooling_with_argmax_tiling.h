@@ -16,12 +16,10 @@
 #ifndef AIR_CXX_RUNTIME_V2_OP_IMPL_ROI_POOL_WITH_ARGMAX_TILING_H_
 #define AIR_CXX_RUNTIME_V2_OP_IMPL_ROI_POOL_WITH_ARGMAX_TILING_H_
  
-#include "register/op_def_registry.h"
+#include "register/tilingdata_base.h"
 #include "tiling/tiling_api.h"
 #include "tiling_base/tiling_base.h"
-#include "log/log.h"
-#include "runtime/runtime2_util.h"
-#include "register/op_compile_info_base.h"
+#include "op_tiling_util.h"
 
 namespace optiling {
 
