@@ -36,16 +36,16 @@ static constexpr size_t OUTPUT_DIM3 = 3;
 
 ge::graphStatus InferShape4RoiPoolingWithArgmax(gert::InferShapeContext* context) {
   auto x_shape = context->GetInputShape(INPUT_FEATURES_IDX);
-  OPS_CHECK_NULL_WITH_CONTEXT(context, x_shape);
+  OP_CHECK_NULL_WITH_CONTEXT(context, x_shape);
   auto rois_shape = context->GetInputShape(INPUT_ROIS_IDX);
-  OPS_CHECK_NULL_WITH_CONTEXT(context, rois_shape);
+  OP_CHECK_NULL_WITH_CONTEXT(context, rois_shape);
   auto output_shape = context->GetOutputShape(OUTPUT_Y_IDX);
-  OPS_CHECK_NULL_WITH_CONTEXT(context, output_shape);
+  OP_CHECK_NULL_WITH_CONTEXT(context, output_shape);
   auto argmax_shape = context->GetOutputShape(OUTPUT_ARGMAX_IDX);
-  OPS_CHECK_NULL_WITH_CONTEXT(context, argmax_shape);
+  OP_CHECK_NULL_WITH_CONTEXT(context, argmax_shape);
 
   const gert::RuntimeAttrs* attrs = context->GetAttrs();
-  OPS_CHECK_NULL_WITH_CONTEXT(context, attrs);
+  OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
   const int64_t* pool_h_ptr = attrs->GetAttrPointer<int64_t>(ATTR_POOLED_HEIGHT_IDX);
   const int64_t* pool_w_ptr = attrs->GetAttrPointer<int64_t>(ATTR_POOLED_WIDTH_IDX);
 

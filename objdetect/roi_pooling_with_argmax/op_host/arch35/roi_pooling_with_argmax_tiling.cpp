@@ -18,8 +18,6 @@
 #include "register/op_impl_registry.h"
 #include "util/math_util.h"
 #include "log/log.h"
-#include "op_tiling_util.h"
-#include "runtime2_util.h"
 #include "tiling/platform/platform_ascendc.h"
 #include "tiling_base/tiling_templates_registry.h"
 
@@ -32,42 +30,18 @@ ge::graphStatus Tiling4RoiPoolingWithArgmax(gert::TilingContext* context) {
 }
 
 ge::graphStatus TilingPrepare4RoiPoolingWithArgmax(gert::TilingParseContext* context) {
-  auto compile_info = GetCompileInfoPtr<RoiPoolingWithArgmaxCompileInfo>(context);
-  OPS_CHECK_NULL_WITH_CONTEXT(context, compile_info);
-  compile_info->isAscendC = IsAscendCImpl(context);
-  if (compile_info->isAscendC) {
-    fe::PlatFormInfos* platformInfoPtr = context->GetPlatformInfo();
-    OP_CHECK_IF(platformInfoPtr == nullptr, OP_LOGE(context->GetNodeName(), "platformInfoPtr is null"),
-                return ge::GRAPH_FAILED);
-
-    auto compileInfoPtr = context->GetCompiledInfo<RoiPoolingWithArgmaxCompileInfo>();
-    OP_CHECK_IF(compileInfoPtr == nullptr, OP_LOGE(context->GetNodeName(), "compileInfoPtr is null"),
-                return ge::GRAPH_FAILED);
-
-    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
-    compileInfoPtr->core_num = ascendcPlatform.GetCoreNum();
-    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, compileInfoPtr->ub_max_size);
-    return ge::GRAPH_SUCCESS;
-  }
-  std::unique_ptr<nlohmann::json> parsed_object_cinfo = GetCompileInfoJson(context);
-  OPS_CHECK_NULL_WITH_CONTEXT(context, parsed_object_cinfo);
-  const nlohmann::json& vars = (*parsed_object_cinfo)["vars"];
-  OP_CHECK_IF(vars.empty(), OP_LOGE(context->GetNodeName(), "get vars failed."), return ge::GRAPH_FAILED);
-
-  OP_CHECK_IF(!ReadCompileItem(vars, "core_num", compile_info->core_num),
-              OP_LOGE(context->GetNodeName(), "get core_num from compile info faided."), return ge::GRAPH_FAILED);
-  uint32_t core_num_temp = 0;
-  OP_CHECK_IF(!GetTilingCoreNum(context, core_num_temp),
-              OP_LOGE(context->GetNodeName(), "get tiling core num failed."), return ge::GRAPH_FAILED);
-  compile_info->core_num = static_cast<int32_t>(core_num_temp);
-  OP_CHECK_IF(!ReadCompileItem(vars, "rois_data_each_block", compile_info->rois_data_each_block),
-              OP_LOGE(context->GetNodeName(), "get rois_data_each_block from compile info faided."),
+  OP_LOGD(context->GetNodeName(), "Start TilingPrepare4RoiPoolingWithArgmax.");
+  auto compileInfo = context->GetCompiledInfo<RoiPoolingWithArgmaxCompileInfo>();
+  auto platformInfo = context->GetPlatformInfo();
+  OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
+  auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
+  compileInfo->core_num = static_cast<int32_t>(ascendcPlatform.GetCoreNum());
+  OP_CHECK_IF((compileInfo->core_num <= 0), OP_LOGE(context->GetNodeName(), "core num invalid."),
               return ge::GRAPH_FAILED);
-  OP_CHECK_IF(!ReadCompileItem(vars, "each_repeat_block_number", compile_info->each_repeat_block_number),
-              OP_LOGE(context->GetNodeName(), "get each_repeat_block_number from compile info faided."),
-              return ge::GRAPH_FAILED);
-  OP_CHECK_IF(!ReadCompileItem(vars, "ub_max_size", compile_info->ub_max_size),
-              OP_LOGE(context->GetNodeName(), "get ub_max_size from compile info faided."),
+  uint64_t ubSize = 0;
+  ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
+  compileInfo->ub_max_size = ubSize;
+  OP_CHECK_IF((compileInfo->ub_max_size <= 0), OP_LOGE(context->GetNodeName(), "ub size invalid."),
               return ge::GRAPH_FAILED);
   return ge::GRAPH_SUCCESS;
 }
