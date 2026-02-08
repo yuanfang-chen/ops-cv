@@ -10,48 +10,22 @@
 
 /*!
  * \file roi_pooling_with_argmax_tiling.cpp
- * \brief
+ * \brief Ascend950(arch35) tiling entry and registration
  */
-#include "roi_pooling_with_argmax_tiling.h"
+
+#include "roi_pooling_with_argmax_tiling_base.h"
 #include "op_tiling_util.h"
 #include "runtime2_util.h"
 #include "log/log.h"
 #include "tiling/platform/platform_ascendc.h"
 #include "tiling_base/tiling_templates_registry.h"
 
-namespace {
-constexpr size_t INDEX_ROIS = 1;
-constexpr size_t INDEX_FM = 0;
-constexpr size_t INDEX_POOL_H = 0;
-constexpr size_t INDEX_POOL_W = 1;
-constexpr size_t INDEX_SPATIO_H = 2;
-constexpr size_t INDEX_SPATIO_W = 3;
-constexpr size_t INDEX_POOL_CHANNEL = 4;
-}  // namespace
-
 namespace optiling {
-static ge::graphStatus CheckParam(const gert::TilingContext* context,
-                                  const RoiPoolingWithArgmaxCompileInfo* compile_info) {
-  OPS_CHECK_NULL_WITH_CONTEXT(context, compile_info);
-  OP_CHECK_IF(compile_info->core_num == 0,
-              OP_LOGE(context->GetNodeName(), "core_num is 0"), return ge::GRAPH_FAILED);
-  OP_CHECK_IF(compile_info->rois_data_each_block == 0,
-              OP_LOGE(context->GetNodeName(), "rois_data_each_block is 0"), return ge::GRAPH_FAILED);
-  OP_CHECK_IF(compile_info->each_repeat_block_number == 0,
-              OP_LOGE(context->GetNodeName(), "each_repeat_block_number is 0"), return ge::GRAPH_FAILED);
-  OP_CHECK_IF(compile_info->ub_max_size == 0,
-              OP_LOGE(context->GetNodeName(), "ub_max_size is 0"), return ge::GRAPH_FAILED);
-  return ge::GRAPH_SUCCESS;
-}
 
 ge::graphStatus Tiling4RoiPoolingWithArgmax(gert::TilingContext* context) {
   auto compile_info = reinterpret_cast<const RoiPoolingWithArgmaxCompileInfo*>(context->GetCompileInfo());
-  if (compile_info->isAscendC) {
-    return Ops::Cv::OpTiling::TilingRegistry::GetInstance().DoTilingImpl(context);
-  }
-  OP_CHECK_IF(CheckParam(context, compile_info) != ge::GRAPH_SUCCESS,
-              OP_LOGE(context->GetNodeName(), "compile info is invalid"), return ge::GRAPH_FAILED);
-  return ge::GRAPH_SUCCESS;
+  OP_CHECK_NULL_WITH_CONTEXT(context, compile_info);
+  return Ops::Cv::OpTiling::TilingRegistry::GetInstance().DoTilingImpl(context);
 }
 
 ge::graphStatus TilingPrepare4RoiPoolingWithArgmax(gert::TilingParseContext* context) {
@@ -95,12 +69,7 @@ ge::graphStatus TilingPrepare4RoiPoolingWithArgmax(gert::TilingParseContext* con
   return ge::GRAPH_SUCCESS;
 }
 
-// Register Simt tiling class for AscendC branch (DoTilingImpl lookup)
-REGISTER_TILING_TEMPLATE("RoiPoolingWithArgmax", RoiPoolingWithArgmaxSimtTiling, 1000);
-
-// register tiling interface of the RoiPoolingWithArgmax op.
 IMPL_OP_OPTILING(RoiPoolingWithArgmax)
     .Tiling(Tiling4RoiPoolingWithArgmax)
     .TilingParse<RoiPoolingWithArgmaxCompileInfo>(TilingPrepare4RoiPoolingWithArgmax);
 }  // namespace optiling
-

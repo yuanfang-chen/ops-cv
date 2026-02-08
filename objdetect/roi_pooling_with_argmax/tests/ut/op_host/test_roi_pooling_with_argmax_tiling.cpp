@@ -15,7 +15,7 @@
 #include <iostream>
 #include <vector>
 #include <gtest/gtest.h>
-#include "../../../op_host/roi_pooling_with_argmax_tiling.h"
+#include "../../../op_host/arch35/roi_pooling_with_argmax_tiling_base.h"
 #include "tiling_case_executor.h"
 #include "tiling_context_faker.h"
 
