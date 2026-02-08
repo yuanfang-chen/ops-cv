@@ -12,8 +12,8 @@
  * \file roi_pooling_with_argmax_simt.h
  * \brief Ascend950(arch35) roi_pooling_with_argmax SIMT kernel impl
  * \note 与 resize_nearest_neighbor_v2_simt.h 对齐：无 parallel_for，Process() 直接调 Compute()，循环内用 GetThreadIdx/GetThreadNum 分工；
- *       TilingData 与 resize_nearest_neighbor_v2 一致：仅用直接成员 tilingData_->fmBatch 等（框架注入或
- *       kernel 侧 tiling_data.h 均为 plain struct，无 get_/set_）。
+ *       TilingData 与 resize_nearest_neighbor_v2 一致：仅用直接成员 tilingData_->fmBatch 等，类型由框架从
+ *       liboptiling.so 注入，无 kernel 侧 tiling_data 头文件。
  */
 
 #ifndef CANN_ROI_POOLING_WITH_ARGMAX_ARCH35_SIMT_H
@@ -25,9 +25,6 @@
 
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
-#if !defined(ROI_POOLING_WITH_ARGMAX_USE_GEN_HEADER)
-#include "roi_pooling_with_argmax_tiling_data.h"
-#endif
 
 #ifdef __CCE_KT_TEST__
 #define LAUNCH_BOUND(threads)
