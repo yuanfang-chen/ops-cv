@@ -68,9 +68,11 @@ ge::graphStatus GetConstInputData(
     auto inputSizeDesc = context->GetInputDesc(INPUT_OUTPUTSIZE_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputSizeDesc);
     auto listDataType = inputSizeDesc->GetDataType();
+    OP_CHECK_NULL_WITH_CONTEXT(context, listDataType);
     auto inputSizeShapePtr = context->GetInputShape(INPUT_OUTPUTSIZE_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context, inputSizeShapePtr);
     auto inputSizeShape = inputSizeShapePtr->GetStorageShape();
+    OP_CHECK_NULL_WITH_CONTEXT(context, inputSizeShape);
     int64_t listSize = static_cast<int64_t>(inputSizeShape.GetDim(0));
     dataListLength = listSize;
 
@@ -199,6 +201,7 @@ ge::graphStatus Col2imTiling::SetAttrParams()
 ge::graphStatus Col2imTiling::GetPlatformInfo()
 {
     fe::PlatFormInfos *platformInfoPtr = context->GetPlatformInfo();
+    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
     int64_t coreNum = ascendcPlatform.GetCoreNumAiv();
     OP_CHECK_IF(
@@ -247,7 +250,9 @@ ge::graphStatus Col2imTiling::GetInputTensorInfo()
     auto nodeName = context->GetNodeName();
 
     auto gradOut = context->GetDynamicInputTensor(INPUT_GRADOUT_IDX, 0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, gradOut);
     auto &gradOutShape = gradOut->GetOriginShape();
+    OP_CHECK_NULL_WITH_CONTEXT(context, gradOutShape);
     auto gradOutDimNum = gradOutShape.GetDimNum();
     OP_CHECK_IF(
         gradOutDimNum != DIM_NUM_4D,
@@ -289,6 +294,7 @@ ge::graphStatus Col2imTiling::GetInputTensorInfo()
     auto gradOutDesc = context->GetInputDesc(INPUT_GRADOUT_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context, gradOutDesc);
     gardInDType = gradOutDesc->GetDataType();
+    OP_CHECK_NULL_WITH_CONTEXT(context, gardInDType);
     OP_CHECK_IF(
         GetDataTypeKey(gardInDType) == false,
         OP_LOGE(context->GetNodeName(), "The dtype of input gradOut must be in [float32, float16, bfloat16]."),
@@ -326,6 +332,7 @@ ge::graphStatus Col2imTiling::DoTiling()
 
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     size_t* currentWorkspace = context->GetWorkspaceSizes(1);
+    OP_CHECK_NULL_WITH_CONTEXT(context, currentWorkspace);
     currentWorkspace[0] =
         ascendcPlatform.GetLibApiWorkSpaceSize(); // 设置总的workspace的数值大小，总的workspace空间由框架来申请并管理。
 
