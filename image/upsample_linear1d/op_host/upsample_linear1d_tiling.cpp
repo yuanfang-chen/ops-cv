@@ -459,7 +459,7 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
         remainderLoopTailTail = matmulBlockTail - remainderLoopTailTimes * mPerTime;
     } else if (matmulBlockTail > 0) {
         remainderLoopTailTimes = 0;
-        loopTailTail = matmulBlockTail;
+        remainderLoopTailTail = matmulBlockTail;
     }
 
     // 单独搬入搬出申请workSpace和ub大小，
@@ -488,6 +488,7 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
     tilingData.set_loopTailTail(loopTailTail);
     tilingData.set_matmulLoopTimes(matmulLoopTimes);
     tilingData.set_matmulBlockTail(matmulBlockTail);
+    printf("=====matmulBlockPerTime=%d\n", matmulBlockPerTime);
     tilingData.set_matmulBlockPerTime(matmulBlockPerTime);
     tilingData.set_singleCoreK(singleCoreKAlign);
 
@@ -517,7 +518,9 @@ void UpsampleLinear1dTiling::getShapes(const uint8_t mode)
     printf("----input_shape[2]=%d    output_shape[2]=%d \n", input_shape[2], output_shape[2]);
     output_shapes[DIM_TWO] = 1;
     output_shapes[DIM_THREE] = output_shape.GetDim(DIM_TWO);
-    
+    input_shapes[DIM_TWO] = 1;
+    input_shapes[DIM_THREE] = input_shape.GetDim(DIM_THREE);
+    printf("----input_shapes[3]=%d    output_shapes[3]=%d \n", input_shapes[3], output_shapes[3]);
     tilingData.set_input_shapes(input_shapes);
     tilingData.set_output_shapes(output_shapes);
 }
