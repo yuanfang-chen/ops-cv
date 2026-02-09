@@ -59,7 +59,7 @@ constexpr uint32_t PADDING_MODE_BORDER = 1;
 constexpr uint32_t PADDING_MODE_REFLECTION = 2;
 constexpr uint32_t ALIGN_CORNERS_FALSE = 0;
 constexpr uint32_t ALIGN_CORNERS_TRUE = 1;
-constexpr uint32_t VF_MAX_THREAD_NUM = 128;
+constexpr uint32_t VF_MAX_THREAD_NUM = 256;
 constexpr uint32_t GRID_LAST_NUM = 3;
 constexpr uint32_t DAVID_MAX_CORE_NUM = 56;
 

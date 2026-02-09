@@ -37,7 +37,7 @@ constexpr int32_t NEAREST = 1;
 constexpr int32_t BORDER = 1;
 constexpr int32_t REFLECTION = 2;
 constexpr float DEFAULT_FAULT_VALUE = -100.0f;
-constexpr uint32_t VF_MAX_THREAD_NUM = 128;
+constexpr uint32_t VF_MAX_THREAD_NUM = 256;
 
 template <typename T>
 class GridSampler3DGradSimt {
