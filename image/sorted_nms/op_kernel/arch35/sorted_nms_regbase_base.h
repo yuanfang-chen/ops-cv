@@ -390,6 +390,7 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::PostProcess()
             DataCacheCleanAndInvalid<int32_t, CacheLine::SINGLE_CACHE_LINE, DcciDst::CACHELINE_OUT>(tempMaskGm_);
             totalOutputCount = tempMaskGm_.GetValue(0);
         }
+        SyncAll<true>();
         if(totalOutputCount >= maxOutputSize_) break;
         int64_t remainGroups = groupNum_ - 1 - rowIdx;
         int64_t headCount = Ops::Base::CeilDiv(remainGroups, usedCoreNum_);
