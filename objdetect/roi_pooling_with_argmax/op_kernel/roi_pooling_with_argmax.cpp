@@ -14,28 +14,21 @@
  * \note 若编译报 undeclared 'tilingData'，在 GET_TILING_DATA 前增加：RoiPoolingWithArgmaxTilingData tilingData;
  */
 
-#include "kernel_operator.h"
-#include "kernel_tiling/kernel_tiling.h"
 #include "./arch35/roi_pooling_with_argmax_simt.h"
-#include "./arch35/roi_pooling_with_argmax_tiling_key.h"
-
-template <uint64_t schId>
-__global__ __aicore__ void roi_pooling_with_argmax(GM_ADDR x, GM_ADDR rois, GM_ADDR roi_actual_num, GM_ADDR y,
+using namespace AscendC;
+extern "C" __global__ __aicore__ void roi_pooling_with_argmax(GM_ADDR x, GM_ADDR rois, GM_ADDR roi_actual_num, GM_ADDR y,
                                                   GM_ADDR indices, GM_ADDR workspace, GM_ADDR tiling) {
-    if (workspace == nullptr) {
-        return;
-    }
-    SetSysWorkspace(workspace);
+
+    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     GM_ADDR userWS = GetUserWorkspace(workspace);
     if (userWS == nullptr) {
         return;
     }
 
     GET_TILING_DATA(tilingData, tiling);
-    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
-    if constexpr (schId == TPL_SCH_MODE_SIMT_INT32) {
-        RoiPoolingWithArgmax<DTYPE_X, int32_t> op(&tilingData);
-        op.Init(x, rois, roi_actual_num, y, indices);
-        op.Process();
+    if (TILING_KEY_IS(1)) {
+        Simt::VF_CALL<RoiPoolingWithArgmaxCompute<float> >(dim3{1024, 1, 1},
+        (__gm__ float*)x, (__gm__ float*)rois, (__gm__ float*)roi_actual_num, (__gm__ float*)y, (__gm__ int32_t*)indices,
+        static_cast<int32_t>(tilingData.threadNums), static_cast<int32_t>(tilingData.blockNums), tilingData);
     }
 }
