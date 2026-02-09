@@ -242,6 +242,8 @@ namespace optiling {
     // get platform info
     auto compileInfo = reinterpret_cast<const SortedNMSCompileInfo*>(tilingContext_->GetCompileInfo());
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, compileInfo);
+    tilingData_ = tilingContext_->GetTilingData<SortedNMSTilingData>();
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, tilingData_);
     vectorCoreNum_ = compileInfo->coreNum;
 
     // get iou_threshold
@@ -260,15 +262,15 @@ namespace optiling {
 
     OP_LOGD(tilingContext_, "set tiling data");
     // set tiling data
-    tilingData_.set_boxesNum(boxesNum_);
-    tilingData_.set_offset(offset_);
-    tilingData_.set_usedCoreNum(usedCoreNum_);
-    tilingData_.set_groupSize(groupSize_);
-    tilingData_.set_groupNum(groupNum_);
-    tilingData_.set_blockNum(blockNum_);
-    tilingData_.set_headCoreNum(headCoreNum_);
-    tilingData_.set_blockPerHead(blockPerHead_);
-    tilingData_.set_vectorCoreNum(vectorCoreNum_);
+    tilingData_->boxesNum = boxesNum_;
+    tilingData_->offset = offset_;
+    tilingData_->usedCoreNum = usedCoreNum_;
+    tilingData_->groupSize = groupSize_;
+    tilingData_->groupNum = groupNum_;
+    tilingData_->blockNum = blockNum_;
+    tilingData_->headCoreNum = headCoreNum_;
+    tilingData_->blockPerHead = blockPerHead_;
+    tilingData_->vectorCoreNum = vectorCoreNum_;
 
     OP_LOGD(tilingContext_, "set workspace size");
     // set workspace size
@@ -283,12 +285,10 @@ namespace optiling {
     // uint64_t tiling_key = 3UL;
     auto rawTilingData = tilingContext_->GetRawTilingData();
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, rawTilingData);
-    if (tilingData_.GetDataSize() > rawTilingData->GetCapacity()) {
-        OP_LOGE(tilingContext_->GetNodeName(), "Tiling data size larger than capacity!");
-        return ge::GRAPH_FAILED;
-    }
-    tilingData_.SaveToBuffer(rawTilingData->GetData(), rawTilingData->GetCapacity());
-    rawTilingData->SetDataSize(tilingData_.GetDataSize());
+    size_t tilingDataSize = sizeof(SortedNMSTilingData);
+    errno_t ret = memcpy_s(rawTilingData->GetData(), rawTilingData->GetCapacity(), reinterpret_cast<void*>(tilingData_), tilingDataSize);
+    OP_CHECK_IF(ret != EOK, OP_LOGE(tilingContext_, "Save tiling data to buffer failed!"), return ge::GRAPH_FAILED);
+    rawTilingData->SetDataSize(tilingDataSize);
     tilingContext_->SetTilingKey(TILING_KEY_FOR_REGBASE);
     tilingContext_->SetBlockDim(usedCoreNum_);
     tilingContext_->SetScheduleMode(SCHEDULE_MODE);
