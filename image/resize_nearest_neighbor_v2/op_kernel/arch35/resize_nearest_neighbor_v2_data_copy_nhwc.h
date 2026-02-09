@@ -36,7 +36,7 @@ public:
         GM_ADDR x, GM_ADDR size, GM_ADDR y, const ResizeNearestNeighborV2TilingData *tilingData);
     __aicore__ inline void Process();
 private:
-    __aicore__ inline void ComputeDataCopyUb(int64_t n, int64_t hLpoopTimes, int64_t hTail);
+    __aicore__ inline void ComputeDataCopyUb(int64_t n, int64_t hLoopTimes, int64_t hTail);
     __aicore__ inline void DataCopyOut(LocalTensor<T> &yLocal, int64_t n, int64_t hoStart, int64_t oncehSize);
     __aicore__ inline void DataCopyIn(int64_t n, int64_t hiStart, int64_t hiSize, LocalTensor<T> &xLocal);
     __aicore__ inline void DataCopyOutNH(LocalTensor<T> &xLocal, int64_t oncehSize, int64_t idxStart);
@@ -261,10 +261,10 @@ __aicore__ inline void ResizeNearestNeighborV2NHWC<T, cutNH>::DataCopyOutNH(Loca
 
 template <typename T, int cutNH>
 __aicore__ inline void ResizeNearestNeighborV2NHWC<T, cutNH>::ComputeDataCopyUb(int64_t n,
-    int64_t hLpoopTimes, int64_t hTail)
+    int64_t hLoopTimes, int64_t hTail)
 {
-    for (int64_t hi = 0; hi < hLpoopTimes; hi++) {//按照输入切分
-        int64_t oncehSize = hi == hLpoopTimes - 1 ? hTail : hFactorSize_;
+    for (int64_t hi = 0; hi < hLoopTimes; hi++) { // 按照输入切分
+        int64_t oncehSize = hi == hLoopTimes - 1 ? hTail : hFactorSize_;
         int64_t hiStart = 0;
         int64_t niStart = 0;
         int64_t idxStart = 0;
@@ -295,12 +295,12 @@ __aicore__ inline void ResizeNearestNeighborV2NHWC<T, cutNH>::ComputeDataCopyUb(
 template <typename T, int cutNH>
 __aicore__ inline void ResizeNearestNeighborV2NHWC<T, cutNH>::Process()
 {
-    // 兩种分核方式 n 和 h ，谁可以分满核就分谁，优先分n，
+    // 兩种分核方式 n 和 h,谁可以分满核就分谁,，优先分n
     if (blockIdx_ >= realCoreNum_) {
         return;
     }
     if constexpr(cutNH == 2) {
-        //nh合轴分核
+        // nh合轴分核
         if (blockIdx_ < realCoreNum_ - 1) {
             ComputeDataCopyUb(0, hLoopTimesBB_, hLoopTimesBT_);
 
@@ -310,11 +310,11 @@ __aicore__ inline void ResizeNearestNeighborV2NHWC<T, cutNH>::Process()
     } else {
         // n分核或者h分核
         if (blockIdx_ < realCoreNum_ - 1) {
-            for (int64_t n = 0; n < nLoopTimesBefore_; n++) {// 前面的核处理多少个n，h分核时直接等于N
-                ComputeDataCopyUb(n, hLoopTimesBB_, hLoopTimesBT_);// h做ub切分，hLoopTimesBB_是h方向循环次数，hLoopTimesBT_是尾快处理多少个h
+            for (int64_t n = 0; n < nLoopTimesBefore_; n++) { // 前面的核处理多少个n，h分核时直接等于N
+                ComputeDataCopyUb(n, hLoopTimesBB_, hLoopTimesBT_); // h做ub切分，hLoopTimesBB_是h方向循环次数，hLoopTimesBT_是尾快处理多少个h
             }
         } else {
-            for (int64_t n = 0; n < nLoopTimesLast_; n++) {// 尾核处理多少个n，h分核时直接等于N
+            for (int64_t n = 0; n < nLoopTimesLast_; n++) { // 尾核处理多少个n，h分核时直接等于N
                 ComputeDataCopyUb(n, hLoopTimesTB_, hLoopTimesTT_);
             }
         }
