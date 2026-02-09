@@ -427,6 +427,7 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
     // 尾块搬入搬出循环次数
     uint64_t loopTailTimes = 1;
     // 搬入搬出尾块大小
+
     uint64_t loopTailTail = 0;
     if (matmulBlockTail > mPerTime) {
         loopTailTimes = matmulBlockTail / mPerTime;
@@ -509,17 +510,13 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
 
 void UpsampleLinear1dTiling::getShapes(const uint8_t mode)
 {
-    for (int8_t i = 0; i < SHAPE_SIZE; i++) {
+    for (int8_t i = 0; i < 2; i++) {
         input_shapes[i] = input_shape.GetDim(i);
-        output_shapes[i] = input_shape.GetDim(i);
-        if (i > C_INDEX && mode == MODE_BILINEAR) {
-            output_shapes[i] = output_shape.GetDim(i);
-        } else {
-            output_shapes[DIM_TWO] = 1;
-            output_shapes[DIM_THREE] = output_shape.GetDim(DIM_TWO);
-        }
-        // printf("----input_shapes[%d]=%d    output_shapes[%d]=%d \n", i, input_shapes[i], i, output_shapes[i]);
+        output_shapes[i] = output_shape.GetDim(i);
     }
+    printf("----input_shape[2]=%d    output_shape[2]=%d \n", input_shape[2], output_shape[2]);
+    output_shapes[DIM_TWO] = 1;
+    output_shapes[DIM_THREE] = output_shape.GetDim(DIM_TWO);
     
     tilingData.set_input_shapes(input_shapes);
     tilingData.set_output_shapes(output_shapes);
