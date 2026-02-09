@@ -70,6 +70,10 @@ struct UpsampleLinear1dTilingData {
     uint64_t loopTailTimes;
     uint64_t loopTailTail;
     uint64_t singleCoreK;
+    uint64_t remainderMatmulLoopTimes;
+    uint64_t remainderMatmulBlockTail;
+    uint64_t remainderLoopTailTimes;
+    uint64_t remainderLoopTailTail;
 
     TCubeTiling matmulTiling_w;
     TCubeTiling matmulTiling_h;
@@ -129,6 +133,10 @@ struct UpsampleLinear1dTilingData {
     (tilingData).loopTailTimes = tilingDataPointer->loopTailTimes;                                 \
     (tilingData).loopTailTail = tilingDataPointer->loopTailTail;                               \
     (tilingData).singleCoreK = tilingDataPointer->singleCoreK;                               \
+    (tilingData).remainderMatmulLoopTimes = tilingDataPointer->remainderMatmulLoopTimes;                               \
+    (tilingData).remainderMatmulBlockTail = tilingDataPointer->remainderMatmulBlockTail;                                 \
+    (tilingData).remainderLoopTailTimes = tilingDataPointer->remainderLoopTailTimes;                               \
+    (tilingData).remainderLoopTailTail = tilingDataPointer->remainderLoopTailTail;                               \
     COPY_ARR((tilingData).input_shapes, tilingDataPointer->input_shapes, 4);             \
     COPY_ARR((tilingData).output_shapes, tilingDataPointer->output_shapes, 4);
 

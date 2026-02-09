@@ -368,7 +368,7 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
     tilingData.set_radio_matrix_size_w(slide_size_w * singleCoreK_w);
     tilingData.set_radio_matrix_size_h(slide_size_h * singleCoreK_h);
     tilingData.set_intermediate_matrix_size(intermediate_matrix_size);
-
+    int64_t input_h = input_shapes[0] * input_shapes[1] * input_shapes[2];
     uint64_t ubEnable = static_cast<uint64_t>(ubSize) - UB_FREE - radioMatrixWorkspaceSize;
     // 单核workSpace大小
     uint64_t workspaceEnablePerCore = (1024 * 1024 * 16) / 20;
@@ -381,49 +381,40 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
     printf("1=====mPerTime=%d\n", mPerTime);
     // 32字节对齐
     mPerTime = mPerTime / blockSizeNum * blockSizeNum;
-    printf("2=====mPerTime align low 32=%d\n", mPerTime);
+    // printf("2=====mPerTime align low 32=%d\n", mPerTime);
     uint64_t tailAvergingRowsW = tilingData.get_tailAvergingRowsW();
-    if (mPerTime >= tailAvergingRowsW) {
-        mPerTime = tailAvergingRowsW;
+    if (mPerTime >= input_h) {
+        mPerTime = input_h;
     }
     // else {
     //     loopTimes = tailAvergingRowsW / mPerTime;
     //     loopTail = tailAvergingRowsW - mPerTime * loopTimes;
     // }
    
-    // 单独搬入搬出申请workSpace和ub大小，
-    uint64_t mPerTimeUpAlign = (mPerTime + blockSizeNum - 1) / blockSizeNum * blockSizeNum;
-    printf("=====mPerTimeUpAlign=%d\n", mPerTimeUpAlign);
     
-    uint64_t inputNum = mPerTimeUpAlign * singleCoreKAlign;
-    uint64_t outputNum = mPerTimeUpAlign * slide_size;
-    printf("=====singleCoreKAlign=%d\n", singleCoreKAlign);
-    printf("=====slide_size=%d\n", slide_size);
-    printf("=====inputNum=%d\n", inputNum);
-    printf("=====outputNum=%d\n", outputNum);
-    uint64_t inputUbSize = inputNum * 4;
-    uint64_t outputUbSize = outputNum * 4;
     
     // workSpace块的大小
     uint64_t matmulBlockPerTime = (workspaceEnablePerCore - radioMatrixWorkspaceSize) / (4 * (singleCoreKAlign + slide_size));
     matmulBlockPerTime = matmulBlockPerTime / blockSizeNum * blockSizeNum;
     printf("=====matmulBlockPerTime=%d\n", matmulBlockPerTime);
 
+
+    
     // matmul循环次数
     uint64_t matmulLoopTimes = 1;
     uint64_t matmulBlockTail = 0;
     // 一次可以算完
-    if (matmulBlockPerTime > tailAvergingRowsW) {
+    if (matmulBlockPerTime > input_h) {
         matmulLoopTimes = 1;
-        matmulBlockPerTime = tailAvergingRowsW;
+        matmulBlockPerTime = input_h;
         matmulBlockTail = 0;
     } else {
-        matmulLoopTimes = tailAvergingRowsW / matmulBlockPerTime;
-        matmulBlockTail = tailAvergingRowsW - matmulLoopTimes * matmulBlockPerTime;
+        matmulLoopTimes = input_h / matmulBlockPerTime;
+        matmulBlockTail = input_h - matmulLoopTimes * matmulBlockPerTime;
     }
     printf("=====matmulLoopTimes=%d\n", matmulLoopTimes);
     printf("=====matmulBlockTail=%d\n", matmulBlockTail);
-    if (matmulBlockPerTime > mPerTime) {
+    if (matmulBlockPerTime >= mPerTime) {
         loopTimes = matmulBlockPerTime / mPerTime;
         loopTail = matmulBlockPerTime - loopTimes * mPerTime;
     } else {
@@ -444,6 +435,45 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
         loopTailTimes = 1;
         loopTailTail = 0;
     }
+
+    // matmul循环次数
+    uint64_t remainderMatmulLoopTimes = 1;
+    uint64_t remainderMatmulBlockTail = 0;
+    // 一次可以算完
+    if (matmulBlockPerTime > tailAvergingRowsW) {
+        remainderMatmulLoopTimes = 0;
+        remainderMatmulBlockTail = tailAvergingRowsW;
+    } else {
+        remainderMatmulLoopTimes = tailAvergingRowsW / matmulBlockPerTime;
+        remainderMatmulBlockTail = tailAvergingRowsW - remainderMatmulLoopTimes * matmulBlockPerTime;
+    }
+    printf("=====remainderMatmulLoopTimes=%d\n", remainderMatmulLoopTimes);
+    printf("=====remainderMatmulBlockTail=%d\n", remainderMatmulBlockTail);
+    // 尾块搬入搬出循环次数
+    uint64_t remainderLoopTailTimes = 1;
+    // 搬入搬出尾块大小
+    uint64_t remainderLoopTailTail = 0;
+    if (matmulBlockTail > mPerTime) {
+        remainderLoopTailTimes = matmulBlockTail / mPerTime;
+        remainderLoopTailTail = matmulBlockTail - remainderLoopTailTimes * mPerTime;
+    } else if (matmulBlockTail > 0) {
+        remainderLoopTailTimes = 0;
+        loopTailTail = matmulBlockTail;
+    }
+
+    // 单独搬入搬出申请workSpace和ub大小，
+    uint64_t mPerTimeUpAlign = (mPerTime + blockSizeNum - 1) / blockSizeNum * blockSizeNum;
+    printf("=====mPerTimeUpAlign=%d\n", mPerTimeUpAlign);
+    uint64_t inputNum = mPerTimeUpAlign * singleCoreKAlign;
+    uint64_t outputNum = mPerTimeUpAlign * slide_size;
+    printf("=====singleCoreKAlign=%d\n", singleCoreKAlign);
+    printf("=====slide_size=%d\n", slide_size);
+    printf("=====inputNum=%d\n", inputNum);
+    printf("=====outputNum=%d\n", outputNum);
+    uint64_t inputUbSize = inputNum * 4;
+    uint64_t outputUbSize = outputNum * 4;
+    
+    
     printf("=====loopTailTimes=%d\n", loopTailTimes);
     printf("=====loopTailTail=%d\n", loopTailTail);
     tilingData.set_inputUbSize(inputUbSize);
@@ -459,6 +489,11 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
     tilingData.set_matmulBlockTail(matmulBlockTail);
     tilingData.set_matmulBlockPerTime(matmulBlockPerTime);
     tilingData.set_singleCoreK(singleCoreKAlign);
+
+    tilingData.set_remainderMatmulLoopTimes(remainderMatmulLoopTimes);
+    tilingData.set_remainderMatmulBlockTail(remainderMatmulBlockTail);
+    tilingData.set_remainderLoopTailTimes(remainderLoopTailTimes);
+    tilingData.set_remainderLoopTailTail(remainderLoopTailTail);
 
     uint64_t inputWorkSpaceSize = matmulBlockPerTime * singleCoreKAlign * 4 * needCoreNum;
     uint64_t outputWorkSpaceSize = matmulBlockPerTime * slide_size * 4 * needCoreNum;

@@ -68,6 +68,12 @@ TILING_DATA_FIELD_DEF(uint64_t, loopTailTail);
 
 TILING_DATA_FIELD_DEF(uint64_t, matmulLoopTimes);
 TILING_DATA_FIELD_DEF(uint64_t, matmulBlockTail);
+
+TILING_DATA_FIELD_DEF(uint64_t, remainderMatmulLoopTimes);
+TILING_DATA_FIELD_DEF(uint64_t, remainderMatmulBlockTail);
+TILING_DATA_FIELD_DEF(uint64_t, remainderLoopTailTimes);
+TILING_DATA_FIELD_DEF(uint64_t, remainderLoopTailTail);
+
 TILING_DATA_FIELD_DEF(uint64_t, matmulBlockPerTime);
 TILING_DATA_FIELD_DEF(uint64_t, singleCoreK);
 
