@@ -29,13 +29,13 @@ ge::graphStatus Tiling4RoiPoolingWithArgmax(gert::TilingContext* context) {
   return Tiling4RoiPoolingWithArgmaxForAscendC(context, compileInfo);
 }
 
-ge::graphStatus TilingPrepare4RoiPoolingWithArgmax(gert::TilingParseContext* context) {
+static ge::graphStatus TilingPrepare4RoiPoolingWithArgmax(gert::TilingParseContext* context) {
   OP_LOGD(context->GetNodeName(), "Start TilingPrepare4RoiPoolingWithArgmax.");
   auto compileInfo = context->GetCompiledInfo<RoiPoolingWithArgmaxCompileInfo>();
   auto platformInfo = context->GetPlatformInfo();
   OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
   auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
-  compileInfo->core_num = static_cast<int32_t>(ascendcPlatform.GetCoreNum());
+  compileInfo->core_num = ascendcPlatform.GetCoreNumAiv();
   OP_CHECK_IF((compileInfo->core_num <= 0), OP_LOGE(context->GetNodeName(), "core num invalid."),
               return ge::GRAPH_FAILED);
   uint64_t ubSize = 0;
