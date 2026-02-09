@@ -27,6 +27,7 @@
 #include "kernel_utils.h"
 #include "op_kernel/math_util.h"
 #include "op_kernel/platform_util.h"
+#include "sorted_nms_tiling_data.h"
 #include <cmath>
 
 using namespace AscendC;
@@ -92,7 +93,7 @@ public:
     }
     __aicore__ inline void Init(
         GM_ADDR boxes, GM_ADDR sortedScores, GM_ADDR inputIndices, GM_ADDR maxOutputSize, GM_ADDR iouThreshold, 
-        GM_ADDR scoreThreshold, GM_ADDR selectedIndices, GM_ADDR workspace, const SortedNMSRegbaseTilingData &tilingData);
+        GM_ADDR scoreThreshold, GM_ADDR selectedIndices, GM_ADDR workspace, const SortedNMSTilingData &tilingData);
     __aicore__ inline void Process();
 
 private:
@@ -131,7 +132,7 @@ private:
         __ubuf__ uint8_t* refMaskAddr, __ubuf__ uint8_t* dstMaskAddr, 
         __ubuf__ int32_t* maskUbAddr, int32_t refCount, int32_t dstCount);
     
-    __aicore__ inline void ParseTilingData(const SortedNMSRegbaseTilingData &tilingData) {
+    __aicore__ inline void ParseTilingData(const SortedNMSTilingData &tilingData) {
         boxesNum_ = tilingData.boxesNum;
         usedCoreNum_ = tilingData.usedCoreNum;
         groupSize_ = tilingData.groupSize;
@@ -211,7 +212,7 @@ private:
 template<typename T, typename sortedScoresT>
 __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::Init(
     GM_ADDR boxes, GM_ADDR sortedScores, GM_ADDR inputIndices, GM_ADDR maxOutputSize, GM_ADDR iouThreshold, 
-    GM_ADDR scoreThreshold, GM_ADDR selectedIndices, GM_ADDR workspace, const SortedNMSRegbaseTilingData &tilingData)
+    GM_ADDR scoreThreshold, GM_ADDR selectedIndices, GM_ADDR selectedIndicesShape, GM_ADDR workspace, const SortedNMSTilingData &tilingData)
 {
     
     ParseTilingData(tilingData);
@@ -390,6 +391,7 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::PostProcess()
             DataCacheCleanAndInvalid<int32_t, CacheLine::SINGLE_CACHE_LINE, DcciDst::CACHELINE_OUT>(tempMaskGm_);
             totalOutputCount = tempMaskGm_.GetValue(0);
         }
+        SyncAll<true>();
         if(totalOutputCount >= maxOutputSize_) break;
         int64_t remainGroups = groupNum_ - 1 - rowIdx;
         int64_t headCount = Ops::Base::CeilDiv(remainGroups, usedCoreNum_);
