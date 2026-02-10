@@ -126,7 +126,7 @@ private:
 ge::graphStatus DeformableOffsetsGradAscendCTilingImpl::Init(const int64_t coreNum)
 {
     OP_LOGD(context_->GetNodeName(), "DeformableOffsetsGradTiling start");
-    maxCoreNum_ = static_cast<uint32_t>(coreNum);
+    maxCoreNum_ = static_cast<uint64_t>(coreNum);
     DeformableOffsetsGradOffset deformableOffsetsGradOffset;
     // input data Format
     auto primaryFormatPtr = context_->GetInputDesc(INPUT_X_INDEX);
