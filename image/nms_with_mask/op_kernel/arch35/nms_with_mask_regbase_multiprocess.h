@@ -23,6 +23,8 @@
 #define NMS_WITH_MASK_REGBASE_MULTIPROCESS_H_
 
 #include "nms_with_mask_regbase_base.h"
+#include "nms_with_mask_tiling_data.h"
+
 
 namespace NMSWithMaskOp {
 template<typename T>
