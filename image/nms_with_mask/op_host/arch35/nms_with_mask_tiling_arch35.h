@@ -25,24 +25,10 @@
 #include "tiling/tiling_api.h"
 #include "register/tilingdata_base.h"
 #include "register/op_impl_registry.h"
+#include "../../op_kernel/arch35/nms_with_mask_tiling_data.h"
+
 
 namespace optiling {
-BEGIN_TILING_DATA_DEF(NMSWithMaskRegbaseTilingData)
-
-TILING_DATA_FIELD_DEF(int64_t, boxesNum);
-TILING_DATA_FIELD_DEF(int64_t, usedCoreNum);
-TILING_DATA_FIELD_DEF(int64_t, groupSize);
-TILING_DATA_FIELD_DEF(int64_t, groupNum);
-TILING_DATA_FIELD_DEF(int64_t, blockNum);
-TILING_DATA_FIELD_DEF(int64_t, headCoreNum);
-TILING_DATA_FIELD_DEF(int64_t, blockPerHead);
-TILING_DATA_FIELD_DEF(float, iouThreshold);
-TILING_DATA_FIELD_DEF(float, magicNum);
-
-END_TILING_DATA_DEF;
-
-REGISTER_TILING_DATA_CLASS(NMSWithMask, NMSWithMaskRegbaseTilingData)
-
 class NMSWithMaskRegbaseTiling
 {
 public:
@@ -57,7 +43,8 @@ protected:
     ge::graphStatus SetTilingData();
 
 private:
-    NMSWithMaskRegbaseTilingData tilingData_;
+    // NMSWithMaskRegbaseTilingData tilingData_;
+    NMSWithMaskTilingData *tilingData_;
     gert::TilingContext* tilingContext_;
     ge::DataType inputDtype_;
     int32_t boxesNum_ = 0;
@@ -75,7 +62,7 @@ struct NMSWithMaskCompileInfo {
     int32_t max_boxes_num;
     int64_t coreNum;
     int64_t ubSize;
-    bool isAscendC = false;
+    // bool isAscendC = false;
 };
 
 } // namespace optiling
