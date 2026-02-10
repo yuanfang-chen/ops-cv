@@ -38,7 +38,8 @@ extern "C" __global__ __aicore__ void nms_with_mask(
     if (userWS == nullptr) {
         return;
     }
-    GET_TILING_DATA(tilingData, tiling);
+    REGISTER_TILING_DEFAULT(NMSWithMaskTilingData);
+    GET_TILING_DATA_WITH_STRUCT(NMSWithMaskTilingData, tilingData, tiling);
     TPipe pipe;
     if (TILING_KEY_IS(TILING_KEY_FOR_MULTICORE)) {
         NMSWithMaskRegbaseMultiProcess<DTYPE_BOX_SCORES> op(&pipe);
