@@ -433,8 +433,8 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
         loopTailTimes = matmulBlockTail / mPerTime;
         loopTailTail = matmulBlockTail - loopTailTimes * mPerTime;
     } else if (matmulBlockTail > 0) {
-        loopTailTimes = 1;
-        loopTailTail = 0;
+        loopTailTimes = 0;
+        loopTailTail = matmulBlockTail;
     }
 
     // matmul循环次数
@@ -454,12 +454,12 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
     uint64_t remainderLoopTailTimes = 1;
     // 搬入搬出尾块大小
     uint64_t remainderLoopTailTail = 0;
-    if (matmulBlockTail > mPerTime) {
-        remainderLoopTailTimes = matmulBlockTail / mPerTime;
-        remainderLoopTailTail = matmulBlockTail - remainderLoopTailTimes * mPerTime;
-    } else if (matmulBlockTail > 0) {
+    if (remainderMatmulBlockTail > mPerTime) {
+        remainderLoopTailTimes = remainderMatmulBlockTail / mPerTime;
+        remainderLoopTailTail = remainderMatmulBlockTail - remainderLoopTailTimes * mPerTime;
+    } else if (remainderMatmulBlockTail > 0) {
         remainderLoopTailTimes = 0;
-        remainderLoopTailTail = matmulBlockTail;
+        remainderLoopTailTail = remainderMatmulBlockTail;
     }
 
     // 单独搬入搬出申请workSpace和ub大小，
