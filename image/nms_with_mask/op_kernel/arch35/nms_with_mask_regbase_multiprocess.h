@@ -23,6 +23,8 @@
 #define NMS_WITH_MASK_REGBASE_MULTIPROCESS_H_
 
 #include "nms_with_mask_regbase_base.h"
+#include "nms_with_mask_tiling_data.h"
+
 
 namespace NMSWithMaskOp {
 template<typename T>
@@ -34,7 +36,7 @@ public:
     }
     __aicore__ inline void Init(
         GM_ADDR boxScores, GM_ADDR selectedBoxes, GM_ADDR selectedIdx, GM_ADDR selectedMask,
-        GM_ADDR workspace, const NMSWithMaskRegbaseTilingData &tilingData);
+        GM_ADDR workspace, const NMSWithMaskTilingData &tilingData);
     __aicore__ inline void Process();
 
 private:
@@ -68,7 +70,7 @@ private:
         __ubuf__ uint8_t* refMaskAddr, __ubuf__ uint8_t* dstMaskAddr, 
         __ubuf__ int32_t* maskUbAddr, int32_t refCount, int32_t dstCount);
     
-    __aicore__ inline void ParseTilingData(const NMSWithMaskRegbaseTilingData &tilingData) {
+    __aicore__ inline void ParseTilingData(const NMSWithMaskTilingData &tilingData) {
         boxesNum_ = tilingData.boxesNum;
         usedCoreNum_ = tilingData.usedCoreNum;
         groupSize_ = tilingData.groupSize;
@@ -140,7 +142,7 @@ private:
 template<typename T>
 __aicore__ inline void NMSWithMaskRegbaseMultiProcess<T>::Init(
     GM_ADDR boxScores, GM_ADDR selectedBoxes, GM_ADDR selectedIdx, GM_ADDR selectedMask,
-    GM_ADDR workspace, const NMSWithMaskRegbaseTilingData &tilingData)
+    GM_ADDR workspace, const NMSWithMaskTilingData &tilingData)
 {
     ParseTilingData(tilingData);
     boxScoresGmAddr_ = boxScores;
