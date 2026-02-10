@@ -13,8 +13,8 @@
  * \brief resize_nearest_neighbor_v2_data_copy_nhwc.h
  */
 
-#ifndef CANN_RESIZE_NEAREST_NEIGHBOR_V2_NHWC_H
-#define CANN_RESIZE_NEAREST_NEIGHBOR_V2_NHWC_H
+#ifndef RESIZE_NEAREST_NEIGHBOR_V2_DATA_COPY_NHWC_H
+#define RESIZE_NEAREST_NEIGHBOR_V2_DATA_COPY_NHWC_H
 
 #include "op_kernel/platform_util.h"
 #include "kernel_operator.h"
@@ -132,6 +132,7 @@ __aicore__ inline void ResizeNearestNeighborV2NHWC<T, cutNH>::Init(
     pipe.InitBuffer(inQue_, bufferNum, xUb_);
     pipe.InitBuffer(outQue_, bufferNum, yUb_);
 }
+
 template <typename T, int cutNH>
 __aicore__ inline void ResizeNearestNeighborV2NHWC<T, cutNH>::DataCopyIn(int64_t n, int64_t hiStart,
     int64_t hiSize, LocalTensor<T> &xLocal)
@@ -319,4 +320,4 @@ __aicore__ inline void ResizeNearestNeighborV2NHWC<T, cutNH>::Process()
 }
 }  // namespace ResizeNearestNeighborV2
 
-#endif  // CANN_RESIZE_NEAREST_NEIGHBOR_V2_NHWC_H
+#endif  // RESIZE_NEAREST_NEIGHBOR_V2_DATA_COPY_NHWC_H
