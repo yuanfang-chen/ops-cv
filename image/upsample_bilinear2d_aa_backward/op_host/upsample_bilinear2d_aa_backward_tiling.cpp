@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2025-2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -16,6 +16,7 @@
 #include "log/log.h"
 #include "register/op_impl_registry.h"
 #include "register/tilingdata_base.h"
+#include "tiling_base/tiling_util.h"
 #include "upsample_bilinear2d_aa_backward_tiling.h"
 
 namespace optiling {
@@ -130,6 +131,11 @@ ge::graphStatus UpsampleBilinear2dAABackwardTiling::Init() const
 
 ge::graphStatus UpsampleBilinear2dAABackwardTiling::RunBigKernelTiling()
 {
+    bool regBase = Ops::Cv::OpTiling::IsRegbaseSocVersion(tilingContext);
+    if (regBase) {
+        OP_LOGI(tilingContext->GetNodeName(), "enter Tiling4UpsampleBilinear2dAABackwardRegbase");
+        return Tiling4UpsampleBilinear2dAABackwardRegbase(tilingContext);
+    }
     // 获取输入矩阵
     auto srcTensor = tilingContext->GetInputTensor(0);
     if (srcTensor == nullptr) {
