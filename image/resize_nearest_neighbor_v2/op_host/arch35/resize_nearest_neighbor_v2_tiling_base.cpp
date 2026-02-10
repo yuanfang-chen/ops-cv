@@ -110,6 +110,8 @@ private:
     int64_t realCoreNum_ = 0;
     int64_t lenC_ = 0;
     int64_t lenN_ = 0;
+    int64_t lenCOut_ = 0;
+    int64_t lenNOut_ = 0;
     int64_t lenSrcH_ = 0;
     int64_t lenSrcW_ = 0;
     int64_t lenDesH_ = 0;
@@ -178,22 +180,24 @@ ge::graphStatus ResizeNearestNeighborV2AscendCTilingImpl::CheckFormatMatchDims()
     const int64_t inputSize = xShape_.GetShapeSize();
     const int64_t outSize = yShape_.GetShapeSize();
     OP_CHECK_IF(inputSize == 0 || outSize == 0,
-                    OP_LOGE(context_->GetNodeName(),
-                                                    "input or output size is zero"),
+                    OP_LOGE(context_->GetNodeName(), "input or output size is zero"),
                     return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
 void ResizeNearestNeighborV2AscendCTilingImpl::SetDimsByFormat() {
     lenN_ = xShape_.GetDim(N_DIM_IDX);
+    lenNOut_ = yShape_.GetDim(N_DIM_IDX);
     if ((format_ == ge::FORMAT_NCHW) || (format_ == ge::FORMAT_ND)) {
       lenC_ = xShape_.GetDim(C_DIM_IDX_NCHW);
+      lenCOut_ = yShape_.GetDim(C_DIM_IDX_NCHW);
       lenSrcH_ = xShape_.GetDim(H_DIM_IDX_NCHW);
       lenDesH_ = yShape_.GetDim(H_DIM_IDX_NCHW);
       lenSrcW_ = xShape_.GetDim(W_DIM_IDX_NCHW);
       lenDesW_ = yShape_.GetDim(W_DIM_IDX_NCHW);
     } else if (format_ == ge::FORMAT_NHWC) {
       lenC_ = xShape_.GetDim(C_DIM_IDX_NHWC);
+      lenCOut_ = yShape_.GetDim(C_DIM_IDX_NHWC);
       lenSrcH_ = xShape_.GetDim(H_DIM_IDX_NHWC);
       lenDesH_ = yShape_.GetDim(H_DIM_IDX_NHWC);
       lenSrcW_ = xShape_.GetDim(W_DIM_IDX_NHWC);
@@ -828,6 +832,9 @@ ge::graphStatus ResizeNearestNeighborV2AscendCTilingImpl::CheckInputSize()
         return ge::GRAPH_FAILED);
     OP_CHECK_IF(lenC_ <= 0 || lenN_ <= 0,
         OP_LOGE(context_->GetNodeName(), "n and c must greater than zero"),
+        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(lenCOut_ != lenC_ || lenNOut_ != lenN_,
+        OP_LOGE(context_->GetNodeName(), "out_shape n or c is not equal as input_shape n or c"),
         return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
