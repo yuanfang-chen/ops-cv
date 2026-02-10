@@ -47,8 +47,6 @@ constexpr uint64_t VF_MAX_THREAD_NUM = 256;
 constexpr uint64_t EXCEPTED_KERNEL_SIZE = 2;
 constexpr uint64_t SYS_WORK_SPACE_SIZE = static_cast<uint64_t>(16 * 1024 * 1024);
 constexpr uint64_t SCH_KEY = 1000; // 基础tilingkey为1000
-const std::map<ge::DataType> deformableOffsetDataTypeKeyMap = {
-    ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16};
 
 class DeformableOffsetsGradAscendCTilingImpl {
 public:
@@ -189,9 +187,9 @@ ge::graphStatus DeformableOffsetsGradAscendCTilingImpl::GetinputInfoAndCheck()
     auto inputDescPtr = context_->GetInputDesc(INPUT_OFFSET_INDEX);
     OP_CHECK_IF(
         inputDescPtr == nullptr, OP_LOGE(context_->GetNodeName(), "Get input offsets failed"), return ge::GRAPH_FAILED);
-    auto inputOffsetsDataType = inputDescPtr->GetDataType();
+    auto offsetsDType = inputDescPtr->GetDataType();
     OP_CHECK_IF(
-        deformableOffsetDataTypeKeyMap.count(inputOffsetsDataType) == 0,
+        (offsetsDType != ge::DT_FLOAT) && (offsetsDType != ge::DT_FLOAT16) && (offsetsDType != ge::DT_BF16),
         OP_LOGE(context_->GetNodeName(), "offsets not support data type"), return ge::GRAPH_FAILED);
     auto inputOffset = context_->GetInputShape(INPUT_OFFSET_INDEX);
     OP_CHECK_IF(
@@ -237,15 +235,17 @@ ge::graphStatus DeformableOffsetsGradAscendCTilingImpl::GetOutputInfoAndCheck(
     auto outputGradXDataType = outputGradXDescPtr->GetDataType();
     auto outputGradOffsetDescPtr = context_->GetOutputDesc(OUTPUT_GRAD_OFFSETS_INDEX);
     OP_CHECK_NULL_WITH_CONTEXT(context_, outputGradOffsetDescPtr);
-    auto outputGradOffsetsDataType = outputGradOffsetDescPtr->GetDataType();
+    auto outGradOffsetsType = outputGradOffsetDescPtr->GetDataType();
     auto outputGradOffsetsShapeInfoPtr = context_->GetOutputShape(OUTPUT_GRAD_OFFSETS_INDEX);
     OP_CHECK_NULL_WITH_CONTEXT(context_, outputGradOffsetsShapeInfoPtr);
     auto outputGradOffsetsShapeInfo = outputGradOffsetsShapeInfoPtr->GetStorageShape();
     OP_CHECK_IF(
-        deformableOffsetDataTypeKeyMap.count(outputGradOffsetsDataType) == 0 ||
-            deformableOffsetDataTypeKeyMap.count(outputGradXDataType) == 0,
+        (outGradOffsetsType != ge::DT_FLOAT) &&
+            (outGradOffsetsType != ge::DT_FLOAT16) && (outGradOffsetsType != ge::DT_BF16),
         OP_LOGE(context_->GetNodeName(), "Not support output data type"), return ge::GRAPH_FAILED);
-
+    OP_CHECK_IF(outGradOffsetsType != outputGradXDataType,
+        OP_LOGE(context_->GetNodeName(), "outGradOffset dtype not same as outputGradX dtype"),
+        return ge::GRAPH_FAILED);
     deformableOffsetsGradOffset.gradOffsetsBatchNum = outputGradOffsetsShapeInfo.GetDim(LIST_INDEX_0);
     deformableOffsetsGradOffset.gradOffsetsImgOutHeight = outputGradOffsetsShapeInfo.GetDim(LIST_INDEX_1);
     deformableOffsetsGradOffset.gradOffsetsImgOutWidth = outputGradOffsetsShapeInfo.GetDim(LIST_INDEX_2);
