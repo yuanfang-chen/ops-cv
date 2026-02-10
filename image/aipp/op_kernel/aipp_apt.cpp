@@ -13,10 +13,12 @@
  * \brief aipp kernel main
  */
 
-#include "arch35/aipp_kernel.h"
+#include "arch35/aipp_rgb.h"
+#include "arch35/aipp_yuv.h"
 #include "arch35/aipp_rgb_yuv.h"
 
 #define FORMAT_RGB_INDICE_UINT32 1
+#define FORMAT_YUV_INDICE_UINT32 2
 #define FORMAT_RGB_2_YUV_INDICE_UINT32 3
 
 using namespace Aipp_Kernel;
