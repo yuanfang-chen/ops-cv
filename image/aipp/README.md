@@ -14,10 +14,8 @@
 
 ## 功能说明
 
-- 算子功能：提供Aipp算子的CROP和Data Type Conversion功能。
-- 计算公式：
-
-  - 计算流程：
+- 算子功能：提供Aipp算子的CROP、Data Type Conversion、Color Space Matrix功能。
+- 计算流程：
     1. 根据传入的裁剪参数计算输入和输出的对应关系，对图片进行裁剪。
     2. 对数据进行归一化，计算公式如下。dst = (static_cast\<T\>(src - dtcParam.meanChn) - static_cast\<T\>(dtcParam.minChn)) * static_cast\<T\>(dtcParam.varReciChn)
 
@@ -44,7 +42,7 @@
       <td>输入</td>
       <td>原始图片，支持uint8数据类型，NCHW和NHWC Format。</td>
       <td>UINT8</td>
-      <td>NCHW、NHWC</td>
+      <td>NHWC</td>
     </tr>
     <tr>
       <td>params</td>
@@ -56,7 +54,7 @@
     <tr>
       <td>aipp_config_path</td>
       <td>可选属性</td>
-      <td><ul><li>存放计算参数的文件地址。</li><li>默认值为"./aipp.cfg"。</li></ul></td>
+      <td><li>存放计算参数的文件地址。</li><li>默认值为"./aipp.cfg"。</li></td>
       <td>STRING</td>
       <td>-</td>
     </tr>
@@ -89,16 +87,16 @@
   <tbody>
     <tr>
       <td>aipp_mode</td>
-      <td>可选属性</td>
+      <td>必选属性</td>
       <td>动态还是静态</td>
       <td>STRING</td>
       <td>-</td>
     </tr>
     <tr>
       <td>input_format</td>
-      <td>可选属性</td>
-      <td>图片类型（仅支持RGB888_U8）</td>
-      <td>UINT8</td>
+      <td>必选属性</td>
+      <td>图片类型（支持RGB888_U8/YUV420SP_U8）</td>
+      <td>STRING</td>
       <td>-</td>
     </tr>
     <tr>
