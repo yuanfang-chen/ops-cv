@@ -116,16 +116,6 @@ private:
     int32_t singleCoreK_h = 0;
 };
 
-inline bool FloatEqual(float a, float b)
-{
-    float closeTo0 = float(1e-6);
-    if (a > b) {
-        return a - b < closeTo0;
-    } else {
-        return b - a < closeTo0;
-    }
-};
-
 void UpsampleNearestExact2dGradTiling::setScale()
 {
     if (dim == H_INDEX) {

@@ -122,5 +122,15 @@ inline float compute_scale_value(int64_t in_size, int64_t out_size, const float*
     }
     return ZERO_FLOAT;
 }
+
+inline bool FloatEqual(float a, float b)
+{
+    float closeTo0 = float(1e-6);
+    if (a > b) {
+        return a - b < closeTo0;
+    } else {
+        return b - a < closeTo0;
+    }
+}
 } // namespace optiling
 #endif

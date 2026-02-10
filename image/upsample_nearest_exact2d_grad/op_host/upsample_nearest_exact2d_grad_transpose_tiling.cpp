@@ -94,16 +94,6 @@ private:
     bool isHAlign = false;
 };
 
-inline bool FloatEqual(float a, float b)
-{
-    float closeTo0 = float(1e-6);
-    if (a > b) {
-        return a - b < closeTo0;
-    } else {
-        return b - a < closeTo0;
-    }
-};
-
 void UpsampleNearestExact2dGradTransposeTiling::setScale()
 {
     const int64_t* output_size_array = reinterpret_cast<const int64_t*>(output_size->GetData());
@@ -273,7 +263,7 @@ bool UpsampleNearestExact2dGradTransposeTiling::isIntergerResize(int64_t input, 
         return false;
     }
     std::string opType(tilingContext->GetNodeType());
-    return input > 0 && output % input == 0 && FloatEqual(input / output, scale);
+    return input > 0 && output > 0 && output % input == 0 && FloatEqual(input / output, scale);
 }
 
 void UpsampleNearestExact2dGradTransposeTiling::FillTilingData()
