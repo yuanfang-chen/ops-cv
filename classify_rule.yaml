@@ -17,11 +17,6 @@ image@ops-cv:
         - ops/ops-cv/common/inc/tiling_base/
         - ops/ops-cv/common/inc/torch_extension/
         - ops/ops-cv/image/
-        - ops/ops-cv/image/deformable_offsets/op_host/arch35/
-        - ops/ops-cv/image/deformable_offsets/op_host/config/ascend950/
-        - ops/ops-cv/image/deformable_offsets/op_host/deformable_offsets_def.cpp
-        - ops/ops-cv/image/deformable_offsets/op_kernel/arch35/
-        - ops/ops-cv/image/deformable_offsets/op_kernel/deformable_offsets_apt.cpp
         - ops/ops-cv/image/deformable_offsets_grad/op_host/arch35/
         - ops/ops-cv/image/deformable_offsets_grad/op_host/config/ascend950/
         - ops/ops-cv/image/deformable_offsets_grad/op_kernel/arch35/
@@ -132,6 +127,7 @@ aicpu@ops-cv:
         - ops/ops-cv/common/stub/CMakeLists.txt
         - ops/ops-cv/common/stub/inc/framework
         - ops/ops-cv/common/src/common/allocator_utils.cpp
+        - ops/ops-cv/CMakeLists.txt
         - ops/ops-cv/common/CMakeLists.txt
       opensource_style: null
       kernel_style: null

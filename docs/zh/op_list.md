@@ -36,16 +36,6 @@
   </tr>
   <tr>
     <td>image</td>
-    <td><a href="../../image/deformable_offsets/README.md">deformable_offsets</a></td>
-    <td>&check;</td>
-    <td>&check;</td>
-    <td>&cross;</td>
-    <td>&check;</td>
-    <td>AI Core</td>
-    <td>用于计算变形卷积（Deformable Convolution）输出的函数。通过引入偏移参数 offsets ，使得卷积核在输入特征图上的位置可以动态调整，从而适配不规则的集合变化。  </td>
-  </tr>
-  <tr>
-    <td>image</td>
     <td><a href="../../image/deformable_offsets_grad/README.md">deformable_offsets_grad</a></td>
     <td>&check;</td>
     <td>&check;</td>
@@ -172,7 +162,7 @@
     <td>&check;</td>
     <td>&cross;</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>对由多个输入通道组成的输入信号应用最近邻插值算法进行上采样。</td>
   </tr>
     <tr>
     <td>image</td>
@@ -396,6 +386,17 @@
   </tr>
   <tr>
     <td>objdetect</td>
+    <td><a href="../../objdetect/ciou/README.md">ciou</a></td>
+    <td>&check;</td>
+    <td>&check;</td>
+    <td>&cross;</td>
+    <td>&check;</td>
+    <td>AI Core</td>
+    <td>用于边界框回归的损失函数，在IoU的基础上同时考虑了中心点距离、宽高比和重叠面积，以更全面地衡量预测框与真实框之间的差异。</td>
+  </tr>
+  <tr>
+  <tr>
+    <td>objdetect</td>
     <td><a href="../../objdetect/iou_v2/README.md">iou_v2</a></td>
     <td>&check;</td>
     <td>&check;</td>
@@ -463,6 +464,36 @@
     <td>&check;</td>
     <td>AI Core</td>
     <td>根据特征点所属的组，重组点云中的特征点。 </td>
+  </tr>
+  <tr>
+    <td>objdetect</td>
+    <td><a href="../../objdetect/background_replace/README.md">background_repalce</a></td>
+    <td>&check;</td>
+    <td>&check;</td>
+    <td>&check;</td>
+    <td>&check;</td>
+    <td>AI Core</td>
+    <td>将输入的新的背景图片与已有图片进行融合，通过掩码的方式将背景替换为新的背景。</td>
+  </tr>
+  <tr>
+    <td>objdetect</td>
+    <td><a href="../../objdetect/blend_images_custom/README.md">blend_images_custom</a></td>
+    <td>&check;</td>
+    <td>&check;</td>
+    <td>&check;</td>
+    <td>&check;</td>
+    <td>AI Core</td>
+    <td>完成张量rgb、frame和alpha的透明度乘法计算。 </td>
+  </tr>
+  <tr>
+    <td>objdetect</td>
+    <td><a href="../../objdetect/mrgba_custom/README.md">mrgba_custom</a></td>
+    <td>&check;</td>
+    <td>&check;</td>
+    <td>&check;</td>
+    <td>&check;</td>
+    <td>AI Core</td>
+    <td>完成张量rgb和张量alpha的透明度乘法计算。 </td>
   </tr>
 </tbody>
 </table>

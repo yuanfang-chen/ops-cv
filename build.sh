@@ -22,10 +22,10 @@ SUPPORTED_SHORT_OPTS="hj:vO:uf:-:"
 
 # 所有支持的长选项
 SUPPORTED_LONG_OPTS=(
-  "help" "ops=" "soc=" "vendor_name=" "build-type=" "cov" "noexec" "aicpu" "opkernel" "opkernel_aicpu" "jit"
+  "help" "ops=" "soc=" "vendor_name=" "build-type=" "cov" "noexec" "aicpu" "noaicpu" "opkernel" "opkernel_aicpu" "jit"
   "pkg" "asan" "valgrind" "make_clean" "static"
   "ophost" "opapi" "opgraph" "ophost_test" "opapi_test" "opgraph_test" "opkernel_test" "opkernel_aicpu_test"
-  "run_example" "genop=" "genop_aicpu=" "cann_3rd_lib_path"  "experimental" "mssanitizer" "oom" "onnxplugin"
+  "run_example" "genop=" "genop_aicpu=" "cann_3rd_lib_path"  "experimental" "mssanitizer" "oom" "onnxplugin" "dump_cce"
 )
 
 in_array() {
@@ -121,7 +121,7 @@ export CP_GRAPH_LIBRARY_STUB_PATH="${ASCEND_HOME_PATH}/lib64/stub"
 export GRAPH_LIBRARY_PATH="${ASCEND_HOME_PATH}/lib64"
 export CP_GRAPH_LIBRARY_PATH="${ASCEND_HOME_PATH}/lib64"
 export CP_EXECUTOR_LIBRARY_PATH="${ASCEND_HOME_PATH}/lib64"
-CANN_3RD_LIB_PATH="${BASE_PATH}/third_party"
+CANN_3RD_LIB_PATH="${BUILD_PATH}/third_party"
 
 # print usage message
 usage() {
@@ -145,9 +145,10 @@ usage() {
         echo "                           Specify build type(TYPE options: Release/Debug), Default:Release"
         echo "    --experimental         Build experimental version"
         echo "    --cann_3rd_lib_path=<PATH>"
-        echo "                           Set ascend third_party package install path, default ./third_party"
+        echo "                           Set ascend third_party package install path, default ./build/third_party"
         echo "    --mssanitizer          Build with mssanitizer mode on the kernel side, with options: '-g --cce-enable-sanitizer'"
         echo "    --oom                  Build with oom mode on the kernel side, with options: '-g --cce-enable-oom'"
+        echo "    --dump_cce             Dump kernel precompiled files"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --pkg --soc=ascend910b --vendor_name=customize -j16 -O3"
@@ -157,6 +158,7 @@ usage() {
         echo "    bash build.sh --pkg --experimental --soc=ascend910b"
         echo "    bash build.sh --pkg --experimental --soc=ascend910b --ops=add --mssanitizer"
         echo "    bash build.sh --pkg --experimental --soc=ascend910b --ops=add --oom"
+        echo "    bash build.sh --pkg --experimental --soc=ascend910b --ops=add --dump_cce"
         return
         ;;
       opkernel)
@@ -168,12 +170,14 @@ usage() {
         echo "    --build-type=<Type>    Specify build-type (Type options: Release/Debug), Default:Release"
         echo "    --mssanitizer          Build with mssanitizer mode on the kernel side, with options: '-g --cce-enable-sanitizer'"
         echo "    --oom                  Build with oom mode on the kernel side, with options: '-g --cce-enable-oom'"
+        echo "    --dump_cce             Dump kernel precompiled files"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=grid_sample"
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=grid_sample --build-type=Debug"
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=grid_sample --mssanitizer"
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=grid_sample --oom"
+        echo "    bash build.sh --opkernel --soc=ascend310p --ops=grid_sample --dump_cce"
         return
         ;;
       opkernel_aicpu)
@@ -185,12 +189,14 @@ usage() {
         echo "    --build-type=<Type>    Specify build-type (Type options: Release/Debug), Default:Release"
         echo "    --mssanitizer          Build with mssanitizer mode on the kernel side, with options: '-g --cce-enable-sanitizer'"
         echo "    --oom                  Build with oom mode on the kernel side, with options: '-g --cce-enable-oom'"
+        echo "    --dump_cce             Dump kernel precompiled files"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --opkernel_aicpu --soc=ascend910b --ops=crop_and_resize"
         echo "    bash build.sh --opkernel_aicpu --soc=ascend910b --ops=crop_and_resize --build-type=Debug"
         echo "    bash build.sh --opkernel_aicpu --soc=ascend910b --ops=crop_and_resize --mssanitizer"
         echo "    bash build.sh --opkernel_aicpu --soc=ascend910b --ops=crop_and_resize --oom"
+        echo "    bash build.sh --opkernel_aicpu --soc=ascend910b --ops=crop_and_resize --dump_cce"
         return
         ;;
       test)
@@ -400,6 +406,7 @@ usage() {
   echo "    --genop_aicpu Create the initial directory for AI CPU op"
   echo "    --mssanitizer Build with mssanitizer mode on the kernel side, with options: '-g --cce-enable-sanitizer'"
   echo "    --oom Build with oom mode on the kernel side, with options: '-g --cce-enable-oom'"
+  echo "    --dump_cce Dump kernel precompiled files"
   echo "to be continued ..."
 }
 
@@ -484,8 +491,8 @@ check_param() {
       fi
     fi
     if [[ "${BUILD_TYPE}" == "Debug" ]]; then
-      if [[ "$ENABLE_MSSANITIZER" == "TRUE" || "$ENABLE_OOM" == "TRUE" ]]; then
-        echo "[ERROR] --build-type=Debug cannot be used with --mssanitizer or --oom"
+      if [[ "$ENABLE_MSSANITIZER" == "TRUE" || "$ENABLE_OOM" == "TRUE" || "$ENABLE_DUMP_CCE" == "TRUE" ]]; then
+        echo "[ERROR] --build-type=Debug cannot be used with --mssanitizer, --oom or --dump_cce"
         exit 1
       fi
     fi
@@ -587,6 +594,9 @@ set_ut_mode() {
   if [[ "$UT_TEST_ALL" == "TRUE" ]] || [[ "$OP_HOST_UT" == "TRUE" ]]; then
     UT_TARGES+=("${REPOSITORY_NAME}_op_host_ut")
   fi
+  if [[ "$UT_TEST_ALL" == "TRUE" ]] || [[ "$OP_GRAPH_UT" == "TRUE" ]]; then
+    UT_TARGES+=("${REPOSITORY_NAME}_op_graph_ut")
+  fi
   if [[ "$UT_TEST_ALL" == "TRUE" ]] || [[ "$OP_API_UT" == "TRUE" ]]; then
     UT_TARGES+=("${REPOSITORY_NAME}_op_api_ut")
   fi
@@ -647,6 +657,7 @@ checkopts() {
   BUILD_TYPE="Release"
   ENABLE_MSSANITIZER=FALSE
   ENABLE_OOM=FALSE
+  ENABLE_DUMP_CCE=FALSE
   ENABLE_COVERAGE=FALSE
   ENABLE_UT_EXEC=TRUE
   ENABLE_ASAN=FALSE
@@ -657,7 +668,9 @@ checkopts() {
   ENABLE_PACKAGE=FALSE
   ENABLE_EXPERIMENTAL=FALSE
   ENABLE_TEST=FALSE
+  ENABLE_JIT=FALSE
   AICPU_ONLY=FALSE
+  DISABLE_AICPU=FALSE
   OP_API_UT=FALSE
   OP_HOST_UT=FALSE
   OP_GRAPH_UT=FALSE
@@ -803,9 +816,11 @@ checkopts() {
           ;;
         mssanitizer) ENABLE_MSSANITIZER=TRUE ;;
         oom) ENABLE_OOM=TRUE ;;
+        dump_cce) ENABLE_DUMP_CCE=TRUE ;;
         cov) ENABLE_COVERAGE=TRUE ;;
         noexec) ENABLE_UT_EXEC=FALSE ;;
         aicpu) AICPU_ONLY=TRUE ;;
+        noaicpu) DISABLE_AICPU=TRUE ;;
         static)
           ENABLE_STATIC=TRUE
           ENABLE_BINARY=TRUE
@@ -817,7 +832,10 @@ checkopts() {
         cann_3rd_lib_path=*)
           CANN_3RD_LIB_PATH="$(realpath ${OPTARG#*=})"
           ;;
-        jit) ENABLE_BINARY=FALSE ;;
+        jit)
+          ENABLE_BINARY=FALSE
+          ENABLE_JIT=TRUE
+          ;;
         asan) ENABLE_ASAN=TRUE ;;
         valgrind)
           ENABLE_VALGRIND=TRUE
@@ -834,7 +852,6 @@ checkopts() {
         make_clean)
           clean_build
           clean_build_out
-          clean_third_party
           exit 0
           ;;
         *)
@@ -972,6 +989,12 @@ assemble_cmake_args() {
   if [[ "$ENABLE_OOM" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DENABLE_OOM=TRUE"
   fi
+  if [[ "$DISABLE_AICPU" == "TRUE" ]]; then
+    CMAKE_ARGS="$CMAKE_ARGS -DDISABLE_AICPU=TRUE"
+  fi
+  if [[ "$ENABLE_DUMP_CCE" == "TRUE" ]]; then
+    CMAKE_ARGS="$CMAKE_ARGS -DENABLE_DUMP_CCE=TRUE"
+  fi
   if [[ "$ENABLE_TEST" == "TRUE" ]]; then
     CMAKE_ARGS="$CMAKE_ARGS -DENABLE_TEST=TRUE"
   fi
@@ -1047,14 +1070,6 @@ clean_build() {
 clean_build_out() {
   if [ -d "${BUILD_OUT_PATH}" ]; then
     rm -rf ${BUILD_OUT_PATH}/*
-  fi
-}
-
-clean_third_party() {
-  THIRD_PARTY_PATH=${BASE_PATH}/third_party
-  if [ -d "${THIRD_PARTY_PATH}" ]; then
-    rm -rf ${THIRD_PARTY_PATH}/abseil-cpp
-    rm -rf ${THIRD_PARTY_PATH}/ascend_protobuf
   fi
 }
 
@@ -1435,7 +1450,7 @@ main() {
   if [ "$ENABLE_CREATE_LIB" == "TRUE" ]; then
     build_lib
   fi
-  if [[ "$ENABLE_BINARY" == "TRUE" || "$ENABLE_CUSTOM" == "TRUE" ]]; then
+  if [[ "$ENABLE_BINARY" == "TRUE" || "$ENABLE_CUSTOM" == "TRUE" ]] && [[ "$ENABLE_JIT" == "FALSE" ]]; then
     build_binary
   fi
   if [[ "$ENABLE_STATIC" == "TRUE" ]]; then
