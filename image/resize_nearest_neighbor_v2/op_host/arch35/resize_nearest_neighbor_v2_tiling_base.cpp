@@ -371,13 +371,13 @@ bool ResizeNearestNeighborV2AscendCTilingImpl::IsMatchTiling_NHWC() {
 
   maxUbNum_ = (((ubSize_ / NUM_2) / ONE_BLOCK_SIZE) * ONE_BLOCK_SIZE) / dtypeSize_;
   OP_LOGI(context_->GetNodeName(), "maxUbNum_ is %ld", maxUbNum_);
-  splitBlockFactor_ = (lenN_ + coreNum_ - 1) / coreNum_;
-  realCoreNum_ = (lenN_ + splitBlockFactor_ - 1) / splitBlockFactor_;
+  splitBlockFactor_ = Ops::Base::CeilDiv(lenN_, coreNum_);
+  realCoreNum_ = Ops::Base::CeilDiv(lenN_, splitBlockFactor_);
   splitBlockFactorTail_ = lenN_ - (realCoreNum_ - 1) * splitBlockFactor_;
   onceUbNum_ = splitBlockFactor_ * lenCAlign_;
   hwNum_ = lenDesH_ * lenDesW_;
-  int64_t hwfactor = (hwNum_ + coreNum_ - 1) / coreNum_;
-  int64_t hwcore = (hwNum_ + hwfactor - 1) / hwfactor;
+  int64_t hwfactor = Ops::Base::CeilDiv(hwNum_, coreNum_);
+  int64_t hwcore = Ops::Base::CeilDiv(hwNum_, hwfactor);
   if (((hwfactor >= splitBlockFactor_) && (hwcore >= realCoreNum_)) || (lenN_ * lenCAlign_ <= maxUbNum_)) {
     cutNd_ = false;
   }
@@ -540,7 +540,7 @@ void ResizeNearestNeighborV2AscendCTilingImpl::MatchTilingStrategyAndSetTilingKe
     if (IsMatchTiling_NHWC_UB2UB()) {
         idxUseInt32_ = static_cast<uint64_t>(1);
         int64_t inputUb = lenSrcW_ * lenCAlign_ * dtypeSize_ * NUM_2;
-        int64_t outHNum = lenDesH_ / lenSrcH_;
+        int64_t outHNum = Ops::Base::FloorDiv(lenDesH_, lenSrcH_);
         int64_t outUb = outHNum * lenDesW_ * lenCAlign_ * dtypeSize_ * NUM_2;
         int64_t allUb = inputUb + outUb;
         if (allUb <= ubSize_) {
@@ -548,10 +548,10 @@ void ResizeNearestNeighborV2AscendCTilingImpl::MatchTilingStrategyAndSetTilingKe
         } else {
             schId_ = SCHEDULE_ID_NHWC_NOT_W_OUT_ALL;
         }
-        int64_t nFactor = (lenN_ + coreNum_ - 1) / coreNum_;
-        int64_t nCoreNum = (lenN_ + nFactor - 1) / nFactor;
-        int64_t hFactor = (lenSrcH_ + coreNum_ - 1) / coreNum_;
-        int64_t hCoreNum = (lenSrcH_ + hFactor - 1) / hFactor;
+        int64_t nFactor = Ops::Base::CeilDiv(lenN_, coreNum_);
+        int64_t nCoreNum = Ops::Base::CeilDiv(lenN_, nFactor);
+        int64_t hFactor = Ops::Base::CeilDiv(lenSrcH_, coreNum_);
+        int64_t hCoreNum = Ops::Base::CeilDiv(lenSrcH_, hFactor);
         if (nCoreNum < coreNum_ && hCoreNum < coreNum_) {
             schId_ = SCHEDULE_ID_NHWC_CORE_NH;
         }
@@ -597,18 +597,18 @@ void ResizeNearestNeighborV2AscendCTilingImpl::ComputeHCut() {
 }
 
 void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingUb2Ub() {
-    int64_t scaleHInt = lenDesH_ / lenSrcH_;
+    int64_t scaleHInt = Ops::Base::FloorDiv(lenDesH_, lenSrcH_);
     scaleH_ = static_cast<float>(scaleHInt);
-    scaleW_ = static_cast<float>(lenDesW_ / lenSrcW_);
+    scaleW_ = static_cast<float>(Ops::Base::FloorDiv(lenDesW_, lenSrcW_));
     // 先尝试n分核，看是否可以分满核
-    splitBlockFactor_ = (lenN_ + coreNum_ - 1) / coreNum_;
-    realCoreNum_ = (lenN_ + splitBlockFactor_ - 1) / splitBlockFactor_;
+    splitBlockFactor_ = Ops::Base::CeilDiv(lenN_, coreNum_);
+    realCoreNum_ = Ops::Base::CeilDiv(lenN_, splitBlockFactor_);
     splitBlockFactorTail_ = lenN_ - (realCoreNum_ - 1) * splitBlockFactor_;
     condition_ = 0; // 默认n分核
     if (realCoreNum_ < coreNum_) {
         // h分核
-        int64_t hBlockFactor = (lenSrcH_ + coreNum_ - 1) / coreNum_;
-        int64_t hCoreNum = (lenSrcH_ + hBlockFactor - 1) / hBlockFactor;
+        int64_t hBlockFactor = Ops::Base::CeilDiv(lenSrcH_, coreNum_);
+        int64_t hCoreNum = Ops::Base::CeilDiv(lenSrcH_, hBlockFactor);
         int64_t hBlockFactorTail = lenSrcH_ - (hCoreNum - 1) * hBlockFactor;
         if ((hCoreNum == coreNum_ && hBlockFactor > 1) || (hCoreNum > realCoreNum_ && splitBlockFactor_ == 1)) {
             condition_ = 1;
@@ -646,12 +646,12 @@ void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingUb2Ub() {
 }
 
 void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingUb2UbCutNH() {
-    scaleH_ = static_cast<float>(lenDesH_ / lenSrcH_);
-    scaleW_ = static_cast<float>(lenDesW_ / lenSrcW_);
+    scaleH_ = static_cast<float>(Ops::Base::FloorDiv(lenDesH_, lenSrcH_));
+    scaleW_ = static_cast<float>(Ops::Base::FloorDiv(lenDesW_, lenSrcW_));
     int64_t nh = lenN_ * lenSrcH_;
     // nh合并分核
-    splitBlockFactor_ = (nh + coreNum_ - 1) / coreNum_;
-    realCoreNum_ = (nh + splitBlockFactor_ - 1) / splitBlockFactor_;
+    splitBlockFactor_ = Ops::Base::CeilDiv(nh, coreNum_);
+    realCoreNum_ = Ops::Base::CeilDiv(nh, splitBlockFactor_);
     splitBlockFactorTail_ = nh - (realCoreNum_ - 1) * splitBlockFactor_;
     condition_ = 1;
 
