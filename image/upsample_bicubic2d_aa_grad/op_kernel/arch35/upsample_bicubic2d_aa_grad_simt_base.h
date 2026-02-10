@@ -53,7 +53,6 @@ __aicore__ __attribute__((always_inline)) inline void SimtCompute(__gm__ T1 *inp
     T3 lenSrcW, T3 lenDstH, T3 lenDstW, float scaleH, float scaleW, float invScaleH, float invScaleW, 
     float supportH, float supportW)
 {
-    bool alignCorener = false;
     for (T3 idx = static_cast<T3>(Simt::GetThreadIdx()); idx < blkProcessNum;
         idx += static_cast<T3>(Simt::GetThreadNum<0>())) {
         T3 yGmIdx = blkStartOffset + idx;
@@ -194,64 +193,6 @@ __aicore__ __attribute__((always_inline)) inline void SimtCompute(__gm__ T1 *inp
                 value += inputGm[input_idx] * weightH * weightW;
             }
         }
-
-
-        // const float centerH = scaleH * (static_cast<float>(H) + 0.5f);
-        // const float centerW = scaleW * (static_cast<float>(W) + 0.5f);
-        // // 计算垂直边界
-        // T3 minH = static_cast<T3>(Simt::Floor(centerH - supportH + 0.5f));
-        // T3 maxH = static_cast<T3>(Simt::Floor(centerH + supportH + 0.5f));
-        // minH = Simt::Max(minH, static_cast<T3>(0));
-        // maxH = Simt::Min(maxH, lenSrcH);
-        // const T3 sizeH = maxH - minH;
-    
-        // // 计算水平边界
-        // T3 minW = static_cast<T3>(Simt::Floor(centerW - supportW + 0.5f));
-        // T3 maxW = static_cast<T3>(Simt::Floor(centerW + supportW + 0.5f));
-        // minW = Simt::Max(minW, static_cast<T3>(0));
-        // maxW = Simt::Min(maxW, lenSrcW);
-        // const T3 sizeW = maxW - minW;
-    
-        // // 计算垂直权重和
-        // float totalWeightsH = 0.0f;
-        // for (T3 j = 0; j < sizeH; ++j) {
-        //     const T3 jH = minH + j;
-        //     const float distanceH = (static_cast<float>(jH) - centerH + 0.5f) * invScaleH;
-        //     const float w = CubicFilterAA(distanceH);
-        //     totalWeightsH += w;
-        // }
-    
-        // // 计算水平权重和
-        // float totalWeightsW = 0.0f;
-        // for (T3 k = 0; k < sizeW; ++k) {
-        //     const T3 kW = minW + k;
-        //     const float distanceW = (static_cast<float>(kW) - centerW + 0.5f) * invScaleW;
-        //     const float w = CubicFilterAA(distanceW);
-        //     totalWeightsW += w;
-        // }
-
-        // T3 lenSrcHw = lenSrcH * lenSrcW;
-        // float value = 0.0f;
-        // for (T3 m = 0; m < sizeH; ++m) {
-        //     const T3 mH = minH + m;
-        //     const float distanceH = (static_cast<float>(mH) - centerH + 0.5f) * invScaleH;
-        //     float weightsH = CubicFilterAA(distanceH);
-        //     if (totalWeightsH != 0.0f) {
-        //         weightsH /= totalWeightsH;
-        //     }
-        //     const T3 clampedH = Simt::Max(static_cast<T3>(0), Simt::Min(lenSrcH - 1, mH));               
-        //     for (T3 n = 0; n < sizeW; ++n) {
-        //         const T3 nW = minW + n;
-        //         const float distanceW = (static_cast<float>(nW) - centerW + 0.5f) * invScaleW;
-        //         float weightsW = CubicFilterAA(distanceW);
-        //         if (totalWeightsW != 0.0f) {
-        //             weightsW /= totalWeightsW;
-        //         }
-        //         const T3 clampedW = Simt::Max(static_cast<T3>(0), Simt::Min(lenSrcW - 1, nW));              
-        //         const T3 input_idx = NC * lenSrcHw + clampedH * lenSrcW + clampedW;
-        //         value += inputGm[input_idx] * weightsH * weightsW;
-        //     }
-        // }
         outputGm[yGmIdx] = value;
     }
 }
