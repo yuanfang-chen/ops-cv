@@ -9,8 +9,8 @@
  */
 
 /*!
- * \file resize_nearest_neighbor_v2_data_copy_nwhc.h.h
- * \brief resize_nearest_neighbor_v2_data_copy_nwhc.h
+ * \file resize_nearest_neighbor_v2_data_copy_nhwc.h
+ * \brief resize_nearest_neighbor_v2_data_copy_nhwc.h
  */
 
 #ifndef CANN_RESIZE_NEAREST_NEIGHBOR_V2_NHWC_H
@@ -108,9 +108,7 @@ __aicore__ inline void ResizeNearestNeighborV2NHWC<T, cutNH>::Init(
     srcHSize_ = tilingData->lenSrcH;
     hScale_ = static_cast<int64_t>(tilingData_->scaleH);
     wScale_ = static_cast<int64_t>(tilingData_->scaleW);
-
     hFactorSize_ = tilingData->splitFactorDesH; // h的ub切分值
-
     wcNum_ = tilingData_->wcNum;
     hwcNum_= tilingData_->hwcNum;
     dstWcAlign_ = dstWSize_ * lenCAlign_;
@@ -119,7 +117,6 @@ __aicore__ inline void ResizeNearestNeighborV2NHWC<T, cutNH>::Init(
     splitBlockFactor_ = tilingData->splitBlockFactor;
     nLoopTimesBefore_ = tilingData->nLoopTimesBefore;
     nLoopTimesLast_ = tilingData->nLoopTimesLast;
-
     dstWcNum_ = tilingData->dstWcNum;
     hLoopTimesBB_ = tilingData->wcLoopTimesBefore;
     hLoopTimesBT_ = tilingData->wcLoopTailBefore;
