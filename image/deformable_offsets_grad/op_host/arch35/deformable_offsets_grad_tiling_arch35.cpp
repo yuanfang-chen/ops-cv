@@ -47,7 +47,7 @@ constexpr uint64_t VF_MAX_THREAD_NUM = 256;
 constexpr uint64_t EXCEPTED_KERNEL_SIZE = 2;
 constexpr uint64_t SYS_WORK_SPACE_SIZE = static_cast<uint64_t>(16 * 1024 * 1024);
 constexpr uint64_t SCH_KEY = 1000; // 基础tilingkey为1000
-const std::map<ge::DataType, uint32_t> deformableOffsetDataTypeKeyMap = {
+const std::map<ge::DataType> deformableOffsetDataTypeKeyMap = {
     ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16};
 
 class DeformableOffsetsGradAscendCTilingImpl {
