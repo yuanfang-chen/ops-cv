@@ -29,7 +29,6 @@
 
 namespace {
 constexpr int32_t BASE_BLOCK_SIZE_FOR_MULTICORE = 256;
-constexpr int32_t BASE_BLOCK_SIZE_FOR_SINGLECORE = 64;
 constexpr int32_t BIT_PER_BYTE = 8;
 constexpr int32_t MULTI_CORE_MODE_BOXES_BOUND = 2048;
 constexpr int32_t MAX_BLOCK_NUM = 39936;
@@ -43,7 +42,6 @@ constexpr int32_t DIM_NUM_ONE = 1;
 constexpr int32_t ELEMENT_NUM = 5;
 constexpr uint32_t NMS_WITH_MASK_TILINGKEY = 10000;
 constexpr uint64_t TILING_KEY_FOR_MULTICORE = 10000UL;
-constexpr uint64_t TILING_KEY_FOR_SINGLECORE = 10001UL;
 } // namespace
 
 namespace optiling {
@@ -81,6 +79,7 @@ ge::graphStatus NMSWithMaskRegbaseTiling::CheckOutputShape()
     OP_CHECK_IF(selected_boxes_shape.GetDim(INDEX_ONE) != ELEMENT_NUM,
         OP_LOGE(tilingContext_, "Input box_scores' second dim must be 5, got :%lu.",
                 selected_boxes_shape.GetDim(INDEX_ONE)), return ge::GRAPH_FAILED);
+
     // check output selectedIndices
     auto selected_idx_output = tilingContext_->GetOutputShape(INDEX_ONE);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, selected_idx_output);
@@ -91,6 +90,7 @@ ge::graphStatus NMSWithMaskRegbaseTiling::CheckOutputShape()
     OP_CHECK_IF(selected_idx_shape.GetDim(INDEX_ZERO) != boxesNum_,
         OP_LOGE(tilingContext_, "Output selected_idx' first dim must be  equal to  box_scores' first dim, got :%lu.",
                 selected_idx_shape.GetDim(INDEX_ZERO)), return ge::GRAPH_FAILED);
+
     // check output selectedMask
     auto selected_mask_output = tilingContext_->GetOutputShape(INDEX_TWO);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, selected_mask_output);
@@ -168,33 +168,17 @@ ge::graphStatus NMSWithMaskRegbaseTiling::SetTilingData()
     double magicNumFp64 = iouThresholdFp64 / (1.0 + iouThresholdFp64);
     magicNum_ = static_cast<float>(magicNumFp64);
     // calc tiling data
-    // uint64_t tilingKey = boxesNum_ <= MULTI_CORE_MODE_BOXES_BOUND ? TILING_KEY_FOR_SINGLECORE : TILING_KEY_FOR_MULTICORE;
-    uint64_t tilingKey = TILING_KEY_FOR_MULTICORE;
-    tilingContext_->SetTilingKey(tilingKey);
-    if (tilingKey == TILING_KEY_FOR_SINGLECORE) {
-        // 单核场景，全载处理，最大支持2048个box，尽可能全部读入UB
-        int32_t temp_group_size = BASE_BLOCK_SIZE_FOR_SINGLECORE;
-        while (temp_group_size < MULTI_CORE_MODE_BOXES_BOUND && temp_group_size < boxesNum_) {
-            temp_group_size *= 2;
-        }
-        groupSize_ = temp_group_size;
-        groupNum_ = (boxesNum_ + groupSize_ - 1) / groupSize_;
-        blockNum_ = groupNum_ * (groupNum_ + 1) / 2;
-        usedCoreNum_ = 1;
-        headCoreNum_ = 1;
-        blockPerHead_ = 1;
-    } else {
-        groupSize_ = BASE_BLOCK_SIZE_FOR_MULTICORE;
-        groupNum_ = (boxesNum_ + groupSize_ - 1) / groupSize_;
-        blockNum_ = groupNum_ * (groupNum_ + 1) / 2;
-        usedCoreNum_ = blockNum_ > vectorCoreNum ? vectorCoreNum : blockNum_;
-        headCoreNum_ = blockNum_ % usedCoreNum_;
-        headCoreNum_ = headCoreNum_ == 0 ? usedCoreNum_ : headCoreNum_;
-        blockPerHead_ = (blockNum_ + usedCoreNum_ - 1) / usedCoreNum_;
-    }
+    groupSize_ = BASE_BLOCK_SIZE_FOR_MULTICORE;
+    groupNum_ = (boxesNum_ + groupSize_ - 1) / groupSize_;
+    blockNum_ = groupNum_ * (groupNum_ + 1) / 2;
+    usedCoreNum_ = blockNum_ > vectorCoreNum ? vectorCoreNum : blockNum_;
+    headCoreNum_ = blockNum_ % usedCoreNum_;
+    headCoreNum_ = headCoreNum_ == 0 ? usedCoreNum_ : headCoreNum_;
+    blockPerHead_ = (blockNum_ + usedCoreNum_ - 1) / usedCoreNum_;
 
     OP_LOGD(tilingContext_, "set tiling data");
     // set tiling data
+    tilingContext_->SetTilingKey(TILING_KEY_FOR_MULTICORE);
     tilingData_.set_boxesNum(boxesNum_);
     tilingData_.set_iouThreshold(iouThreshold_);
     tilingData_.set_magicNum(magicNum_);
@@ -212,11 +196,9 @@ ge::graphStatus NMSWithMaskRegbaseTiling::SetTilingData()
     size_t* workspace_size = tilingContext_->GetWorkspaceSizes(1);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, workspace_size);
     workspace_size[0] = sys_workspace_size;
-    if (tilingKey == TILING_KEY_FOR_MULTICORE) {
-        // 多核场景需使用workspace，计算额外空间大小（字节）
-        uint32_t workspace_per_block = static_cast<uint32_t>(groupSize_) * static_cast<uint32_t>(groupSize_) / static_cast<uint32_t>(BIT_PER_BYTE);
-        workspace_size[0] += blockNum_ * workspace_per_block;
-    }
+    // 多核场景需使用workspace，计算额外空间大小（字节）
+    uint32_t workspace_per_block = static_cast<uint32_t>(groupSize_) * static_cast<uint32_t>(groupSize_) / static_cast<uint32_t>(BIT_PER_BYTE);
+    workspace_size[0] += blockNum_ * workspace_per_block;
     OP_LOGD(tilingContext_, "get tiling key");
     OP_LOGD(tilingContext_, "current tiling key is:%lu", TILING_KEY_FOR_MULTICORE);
 
