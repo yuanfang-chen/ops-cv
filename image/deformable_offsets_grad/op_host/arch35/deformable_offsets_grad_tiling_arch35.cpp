@@ -15,6 +15,8 @@
 #include "deformable_offsets_grad_tiling_arch35.h"
 #include <cstdint>
 #include "log/log.h"
+#include "util/math_util.h"
+#include "tiling_base/tiling_util.h"
 #include "register/op_impl_registry.h"
 
 using namespace std;
@@ -40,12 +42,13 @@ constexpr int32_t LIST_INDEX_2 = 2;
 constexpr int32_t LIST_INDEX_3 = 3;
 constexpr int32_t POINT_WEIGHT_SIZE = 3;
 constexpr int32_t POINT_NOT_WEIGHT_SIZE = 2;
-constexpr uint32_t MAX_CORE_NUM = 64;
-constexpr uint32_t VF_MAX_THREAD_NUM = 256;
-constexpr uint32_t EXCEPTED_KERNEL_SIZE = 2;
-constexpr uint32_t SYS_WORK_SPACE_SIZE = static_cast<uint32_t>(16 * 1024 * 1024);
-const std::map<ge::DataType, uint32_t> deformableOffsetDataTypeKeyMap = {
-    {ge::DT_FLOAT, 1002}, {ge::DT_FLOAT16, 1001}, {ge::DT_BF16, 1000}};
+constexpr uint64_t MAX_CORE_NUM = 64;
+constexpr uint64_t VF_MAX_THREAD_NUM = 256;
+constexpr uint64_t EXCEPTED_KERNEL_SIZE = 2;
+constexpr uint64_t SYS_WORK_SPACE_SIZE = static_cast<uint64_t>(16 * 1024 * 1024);
+constexpr uint64_t SCH_KEY = 1000; // 基础tilingkey为1000
+const std::map<ge::DataType> deformableOffsetDataTypeKeyMap = {
+    ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16};
 
 class DeformableOffsetsGradAscendCTilingImpl {
 public:
@@ -75,43 +78,45 @@ private:
     int64_t padsWidthRight_ = 0;
     int64_t dimKh_ = 0;
     int64_t dimKw_ = 0;
+    int64_t gradSize_ = 0;
+    int64_t xSize_ = 0;
+    int64_t offsetSize_ = 0;
+    uint64_t gradBatchNum_ = 0;
+    uint64_t gradWidth_ = 0;
+    uint64_t gradHeight_ = 0;
+    uint64_t imgBatchNum_ = 0;
+    uint64_t imgChannel_ = 0;
+    uint64_t imgWidth_ = 0;
+    uint64_t imgHeight_ = 0;
 
-    uint32_t gradBatchNum_ = 0;
-    uint32_t gradWidth_ = 0;
-    uint32_t gradHeight_ = 0;
-    uint32_t imgBatchNum_ = 0;
-    uint32_t imgChannel_ = 0;
-    uint32_t imgWidth_ = 0;
-    uint32_t imgHeight_ = 0;
+    uint64_t imgOutBatchNum_ = 0;
+    uint64_t imgOutHeight_ = 0;
+    uint64_t imgOutWidth_ = 0;
+    uint64_t offsetBatchNum_ = 0;
+    uint64_t offsetWidth_ = 0;
+    uint64_t offsetHeight_ = 0;
+    uint64_t offsetChannel_ = 0;
+    uint64_t offsetValueDim_ = 0;
+    uint64_t deformableGroups_ = 0;
+    uint64_t deformableGroupsAttr_ = 0;
 
-    uint32_t imgOutBatchNum_ = 0;
-    uint32_t imgOutHeight_ = 0;
-    uint32_t imgOutWidth_ = 0;
-    uint32_t offsetBatchNum_ = 0;
-    uint32_t offsetWidth_ = 0;
-    uint32_t offsetHeight_ = 0;
-    uint32_t offsetChannel_ = 0;
-    uint32_t offsetValueDim_ = 0;
-    uint32_t deformableGroups_ = 0;
-    uint32_t deformableGroupsAttr_ = 0;
+    uint64_t numKernels_ = 0;
+    uint64_t realCoreNum_ = 0;
+    uint64_t realUseCoreNum_ = 0;
+    uint64_t blockFactor_ = 0;
+    uint64_t blockFactorTail_ = 0;
 
-    uint32_t numKernels_ = 0;
-    uint32_t realCoreNum_ = 0;
-    uint32_t realUseCoreNum_ = 0;
-    uint32_t blockFactor_ = 0;
-    uint32_t blockFactorTail_ = 0;
+    uint64_t outputGradXSize_ = 0;
+    uint64_t clearGradXCoreNum_ = 0;
+    uint64_t gradXFactor_ = 0;
+    uint64_t gradXFactorTail_ = 0;
 
-    uint32_t outputGradXSize_ = 0;
-    uint32_t clearGradXCoreNum_ = 0;
-    uint32_t gradXFactor_ = 0;
-    uint32_t gradXFactorTail_ = 0;
-
-    uint32_t outputGradOffsetsSize_ = 0;
-    uint32_t clearGradOffsetsCoreNum_ = 0;
-    uint32_t gradOffsetsFactor_ = 0;
-    uint32_t gradOffsetsFactorTail_ = 0;
-    uint32_t maxCoreNum_ = 0;
-    uint32_t dataTypeKey_ = 0;
+    uint64_t outputGradOffsetsSize_ = 0;
+    uint64_t clearGradOffsetsCoreNum_ = 0;
+    uint64_t gradOffsetsFactor_ = 0;
+    uint64_t gradOffsetsFactorTail_ = 0;
+    uint64_t maxCoreNum_ = 0;
+    uint64_t dataTypeKey_ = SCH_KEY;
     bool isModulated_ = false;
 
     gert::TilingContext* context_ = nullptr;
@@ -121,7 +126,7 @@ private:
 ge::graphStatus DeformableOffsetsGradAscendCTilingImpl::Init(const int64_t coreNum)
 {
     OP_LOGD(context_->GetNodeName(), "DeformableOffsetsGradTiling start");
-    maxCoreNum_ = static_cast<uint32_t>(coreNum);
+    maxCoreNum_ = static_cast<uint64_t>(coreNum);
     DeformableOffsetsGradOffset deformableOffsetsGradOffset;
     // input data Format
     auto primaryFormatPtr = context_->GetInputDesc(INPUT_X_INDEX);
@@ -132,18 +137,12 @@ ge::graphStatus DeformableOffsetsGradAscendCTilingImpl::Init(const int64_t coreN
         return ge::GRAPH_FAILED);
     auto inputXDataTypePtr = context_->GetInputDesc(INPUT_X_INDEX);
     OP_CHECK_NULL_WITH_CONTEXT(context_, inputXDataTypePtr);
-    auto inputXDataType = inputXDataTypePtr->GetDataType();
-    auto iter = deformableOffsetDataTypeKeyMap.find(inputXDataType);
-    if (iter != deformableOffsetDataTypeKeyMap.end()) {
-        dataTypeKey_ = iter->second;
-    } else {
-        OP_LOGE(context_->GetNodeName(), "inputX dataType is not supported.");
-        return ge::GRAPH_FAILED;
-    }
     OP_CHECK_IF(
         GetinputInfoAndCheck() != ge::GRAPH_SUCCESS,
         OP_LOGE(context_->GetNodeName(), "input info get failed or check failed."), return ge::GRAPH_FAILED);
-
+    if (gradSize_ > UINT32_MAX || xSize_ > UINT32_MAX || offsetSize_ > UINT32_MAX) {
+        dataTypeKey_ = SCH_KEY + 1;
+    }
     OP_CHECK_IF(
         GetOutputInfoAndCheck(deformableOffsetsGradOffset) != ge::GRAPH_SUCCESS,
         OP_LOGE(context_->GetNodeName(), "output info get failed or check failed."), return ge::GRAPH_FAILED);
@@ -157,13 +156,13 @@ ge::graphStatus DeformableOffsetsGradAscendCTilingImpl::Init(const int64_t coreN
         GetAttrInfoAndCheck() != ge::GRAPH_SUCCESS,
         OP_LOGE(context_->GetNodeName(), "attribute value get fail or check failed."), return ge::GRAPH_FAILED);
 
-    offsetValueDim_ = static_cast<uint32_t>(isModulated_ ? POINT_WEIGHT_SIZE : POINT_NOT_WEIGHT_SIZE);
-    deformableGroups_ = static_cast<uint32_t>(offsetChannel_ / (dimKh_ * dimKw_ * offsetValueDim_));
+    offsetValueDim_ = static_cast<uint64_t>(isModulated_ ? POINT_WEIGHT_SIZE : POINT_NOT_WEIGHT_SIZE);
+    deformableGroups_ = static_cast<uint64_t>(offsetChannel_ / (dimKh_ * dimKw_ * offsetValueDim_));
 
     // conved img
-    imgOutHeight_ = static_cast<uint32_t>(
+    imgOutHeight_ = static_cast<uint64_t>(
         (imgHeight_ + padsHeightUp_ + padsHeightDown_ - (dilationH_ * (dimKh_ - 1) + 1)) / strideH_ + 1);
-    imgOutWidth_ = static_cast<uint32_t>(
+    imgOutWidth_ = static_cast<uint64_t>(
         (imgWidth_ + padsWidthLeft_ + padsWidthRight_ - (dilationW_ * (dimKw_ - 1) + 1)) / strideW_ + 1);
 
     OP_CHECK_IF(
@@ -180,12 +179,12 @@ ge::graphStatus DeformableOffsetsGradAscendCTilingImpl::GetinputInfoAndCheck()
     OP_CHECK_IF(
         inputGrad == nullptr, OP_LOGE(context_->GetNodeName(), "Get input grad failed"), return ge::GRAPH_FAILED);
     const gert::Shape& inputGradShape = inputGrad->GetStorageShape();
-    uint32_t inputGradShapeDims = inputGradShape.GetDimNum();
+    uint64_t inputGradShapeDims = inputGradShape.GetDimNum();
     // get input x shape info
     auto inputX = context_->GetInputShape(INPUT_X_INDEX);
     OP_CHECK_IF(inputX == nullptr, OP_LOGE(context_->GetNodeName(), "Get input x failed"), return ge::GRAPH_FAILED);
     const gert::Shape& inputXShape = inputX->GetStorageShape();
-    uint32_t inputXShapeDims = inputXShape.GetDimNum();
+    uint64_t inputXShapeDims = inputXShape.GetDimNum();
     // get input offsets shape info
     auto inputDescPtr = context_->GetInputDesc(INPUT_OFFSET_INDEX);
     OP_CHECK_IF(
@@ -198,15 +197,18 @@ ge::graphStatus DeformableOffsetsGradAscendCTilingImpl::GetinputInfoAndCheck()
     OP_CHECK_IF(
         inputOffset == nullptr, OP_LOGE(context_->GetNodeName(), "Get input offsets failed"), return ge::GRAPH_FAILED);
     const gert::Shape& inputOffsetShape = inputOffset->GetStorageShape();
-    uint32_t inputOffsetShapeDims = inputOffsetShape.GetDimNum();
+    uint64_t inputOffsetShapeDims = inputOffsetShape.GetDimNum();
     // check shape and format
     OP_CHECK_IF(
-        inputXShapeDims != static_cast<uint32_t>(DIM_NUM_4D) ||
-            inputOffsetShapeDims != static_cast<uint32_t>(DIM_NUM_4D) ||
-            inputGradShapeDims != static_cast<uint32_t>(DIM_NUM_4D),
+        inputXShapeDims != static_cast<uint64_t>(DIM_NUM_4D) ||
+            inputOffsetShapeDims != static_cast<uint64_t>(DIM_NUM_4D) ||
+            inputGradShapeDims != static_cast<uint64_t>(DIM_NUM_4D),
         OP_LOGE(context_->GetNodeName(), "grad or inputX or offsets shape check failed"), return ge::GRAPH_FAILED);
+    gradSize_ = inputGradShape.GetShapeSize();
+    xSize_ = inputXShape.GetShapeSize();
+    offsetSize_ = inputOffsetShape.GetShapeSize();
     OP_CHECK_IF(
-        inputGradShape.GetShapeSize() == 0 || inputXShape.GetShapeSize() == 0 || inputOffsetShape.GetShapeSize() == 0,
+        gradSize_ == 0 || xSize_ == 0 || offsetSize_ == 0,
         OP_LOGE(context_->GetNodeName(), "grad, inputX, offsets not support empty tensor."), return ge::GRAPH_FAILED);
     // input x info
     gradBatchNum_ = inputGradShape.GetDim(LIST_INDEX_0);
@@ -283,7 +285,7 @@ ge::graphStatus DeformableOffsetsGradAscendCTilingImpl::GetAttrInfoAndCheck() {
     auto deformableGroupsPtr = attrs->GetAttrPointer<int>(DEFORMABLE_GROUPS_ATTR_INDEX);
     OP_CHECK_NULL_WITH_CONTEXT(context_, deformableGroupsPtr);
     deformableGroupsAttr_ = *deformableGroupsPtr;
-    OP_CHECK_IF(deformableGroupsAttr_ <= static_cast<uint32_t>(0),
+    OP_CHECK_IF(deformableGroupsAttr_ <= static_cast<uint64_t>(0),
         OP_LOGE(context_->GetNodeName(), "Deformable groups must be greater than 0"), return ge::GRAPH_FAILED);
     strideH_ = stridesData[LIST_INDEX_1];
     strideW_ = stridesData[LIST_INDEX_2];
@@ -325,8 +327,8 @@ ge::graphStatus DeformableOffsetsGradAscendCTilingImpl::UpdateStrideAndDilationB
         OP_LOGE(context_->GetNodeName(), "Stride or dilation data index 0 value must equal to 1"),
         return ge::GRAPH_FAILED);
 
-    uint32_t offsetHeightSame = offsetHeight_ * static_cast<uint32_t>(dimKh_);
-    uint32_t offsetWidthSame = offsetWidth_ * static_cast<uint32_t>(dimKw_);
+    uint64_t offsetHeightSame = offsetHeight_ * static_cast<uint64_t>(dimKh_);
+    uint64_t offsetWidthSame = offsetWidth_ * static_cast<uint64_t>(dimKw_);
 
     OP_CHECK_IF(
         gradHeight_ != offsetHeightSame,
@@ -348,7 +350,7 @@ ge::graphStatus DeformableOffsetsGradAscendCTilingImpl::GetParameterAndCheck(
         return ge::GRAPH_FAILED);
 
     OP_CHECK_IF(
-        imgOutHeight_ <= static_cast<uint32_t>(0) || imgOutWidth_ <= static_cast<uint32_t>(0),
+        imgOutHeight_ <= static_cast<uint64_t>(0) || imgOutWidth_ <= static_cast<uint64_t>(0),
         OP_LOGE(
             context_->GetNodeName(),
             "Img outputShape must greater than 0, please use appropriate parameters for inputShape, pads, dilation,\
@@ -391,7 +393,7 @@ ge::graphStatus DeformableOffsetsGradAscendCTilingImpl::GetParameterAndCheck(
 ge::graphStatus DeformableOffsetsGradAscendCTilingImpl::DoTiling()
 {
     numKernels_ =
-        static_cast<uint32_t>(imgBatchNum_ * imgOutHeight_ * imgOutWidth_ * deformableGroups_ * dimKh_ * dimKw_);
+        static_cast<uint64_t>(imgBatchNum_ * imgOutHeight_ * imgOutWidth_ * deformableGroups_ * dimKh_ * dimKw_);
     realCoreNum_ = (numKernels_ < maxCoreNum_) ? numKernels_ : maxCoreNum_;
     blockFactor_ = numKernels_ / realCoreNum_;
     blockFactorTail_ = numKernels_ - blockFactor_ * realCoreNum_;
@@ -401,7 +403,7 @@ ge::graphStatus DeformableOffsetsGradAscendCTilingImpl::DoTiling()
     gradXFactor_ = outputGradXSize_ / clearGradXCoreNum_;
     gradXFactorTail_ = outputGradXSize_ - gradXFactor_ * clearGradXCoreNum_;
 
-    outputGradOffsetsSize_ = static_cast<uint32_t>(numKernels_ * POINT_WEIGHT_SIZE);
+    outputGradOffsetsSize_ = static_cast<uint64_t>(numKernels_ * POINT_WEIGHT_SIZE);
     clearGradOffsetsCoreNum_ = (outputGradOffsetsSize_ < maxCoreNum_) ? outputGradOffsetsSize_ : maxCoreNum_;
     gradOffsetsFactor_ = outputGradOffsetsSize_ / clearGradOffsetsCoreNum_;
     gradOffsetsFactorTail_ = outputGradOffsetsSize_ - gradOffsetsFactor_ * clearGradOffsetsCoreNum_;
