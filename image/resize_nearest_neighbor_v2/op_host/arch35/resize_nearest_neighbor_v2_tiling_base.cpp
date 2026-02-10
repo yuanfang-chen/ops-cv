@@ -677,7 +677,7 @@ void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingUb2UbCutNH() {
     if (splitBlockFactorTail_ % splitFactorDesH_ == 0) {
         wcLoopTailLast_ = splitFactorDesH_;
     } else {
-        wcLoopTailLast_ = splitBlockFactor_ % splitFactorDesH_;
+        wcLoopTailLast_ = splitBlockFactorTail_ % splitFactorDesH_;
     }
     return;
 }
