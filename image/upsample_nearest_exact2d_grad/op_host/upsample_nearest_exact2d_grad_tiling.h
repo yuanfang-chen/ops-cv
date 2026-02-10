@@ -84,8 +84,8 @@ BEGIN_TILING_DATA_DEF(UpsampleNearestExact2dGradTransposeTilingData)
 TILING_DATA_FIELD_DEF(int64_t, slideSize);
 TILING_DATA_FIELD_DEF(int64_t, slideSizeH);
 TILING_DATA_FIELD_DEF(int64_t, slideSizeW);
-TILING_DATA_FIELD_DEF(float, scale_h);
-TILING_DATA_FIELD_DEF(float, scale_w);
+TILING_DATA_FIELD_DEF(float, scaleH);
+TILING_DATA_FIELD_DEF(float, scaleW);
 TILING_DATA_FIELD_DEF(float, realScaleH);
 TILING_DATA_FIELD_DEF(float, realScaleW);
 TILING_DATA_FIELD_DEF(int64_t, needCoreNum);
@@ -110,6 +110,17 @@ REGISTER_TILING_DATA_CLASS(UpsampleNearest2dGrad_101, UpsampleNearestExact2dGrad
 REGISTER_TILING_DATA_CLASS(UpsampleNearest2dGrad_110, UpsampleNearestExact2dGradTransposeTilingData);
 
 ge::graphStatus tiling4UpsampleNearestExact2dGradTransposeTiling(gert::TilingContext* context);
-} // namespace optiling
 
+inline float compute_scale_value(int64_t in_size, int64_t out_size, const float* scale)
+{
+    if (scale != nullptr && *scale > 0) {
+        return static_cast<float>(*scale);
+    } else {
+        if (out_size > 0) {
+            return static_cast<float>(in_size) / out_size;
+        }
+    }
+    return ZERO_FLOAT;
+}
+} // namespace optiling
 #endif

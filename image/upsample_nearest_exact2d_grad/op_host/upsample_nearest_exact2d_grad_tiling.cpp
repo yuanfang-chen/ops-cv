@@ -55,7 +55,6 @@ public:
 
 private:
     void setScale();
-    inline float compute_scale_value(int64_t in_size, int64_t out_size, const float *scale) const;
     void getWorkSpace(uint32_t needCoreNum);
     void getOutputShape();
     void getSlideSize();
@@ -65,6 +64,7 @@ private:
     uint32_t GetNeedCoreNum(uint32_t coreNumPlatform);
     uint32_t GetNeedCoreNumW(uint32_t coreNumPlatform);
     uint32_t GetNeedCoreNumH(uint32_t coreNumPlatform);
+    bool CheckTranspose();
     void FillTilingData();
     void getTCubeTiling_w();
     void getTCubeTiling_h();
@@ -144,24 +144,9 @@ void UpsampleNearestExact2dGradTiling::setScale()
     }
 }
 
-inline float UpsampleNearestExact2dGradTiling::compute_scale_value(
-    int64_t in_size, int64_t out_size, const float *scale) const
-{
-    if (scale != nullptr && *scale > 0) {
-        return static_cast<float>(*scale);
-    } else {
-        if (out_size > 0) {
-            return static_cast<float>(in_size) / out_size;
-        }
-    }
-    return ZERO_FLOAT;
-}
-
 ge::graphStatus UpsampleNearestExact2dGradTiling::RunBigKernelTiling()
 {
-    auto inputFormat = static_cast<ge::Format>(GetPrimaryFormat(tilingContext->GetInputDesc(0)->GetStorageFormat()));
-    std::string opType(tilingContext->GetNodeType());
-    if (inputFormat == ge::Format::FORMAT_NC1HWC0 && (opType != EXACT_2D_GRAD_TYPE)) {
+    if (CheckTranspose()) {
         OP_LOGI(tilingContext->GetNodeName(), "Enter tiling4UpsampleNearestExact2dGradTranspose");
         return tiling4UpsampleNearestExact2dGradTransposeTiling(tilingContext);
     }
@@ -216,6 +201,16 @@ ge::graphStatus UpsampleNearestExact2dGradTiling::RunBigKernelTiling()
     tilingContext->SetBlockDim(needCoreNum);
     FillTilingData();
     return ge::GRAPH_SUCCESS;
+}
+
+bool UpsampleNearestExact2dGradTiling::CheckTranspose() 
+{
+    auto inputFormat = static_cast<ge::Format>(GetPrimaryFormat(tilingContext->GetInputDesc(0)->GetStorageFormat()));
+    std::string opType(tilingContext->GetNodeType());
+    if (inputFormat == ge::Format::FORMAT_NC1HWC0 && (opType != EXACT_2D_GRAD_TYPE)) {
+        return true;
+    }
+    return false;
 }
 
 void UpsampleNearestExact2dGradTiling::setSingleCoreK()

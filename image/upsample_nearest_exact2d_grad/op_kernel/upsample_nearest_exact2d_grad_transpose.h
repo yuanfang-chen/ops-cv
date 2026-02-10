@@ -53,16 +53,6 @@ public:
     __aicore__ inline void Process();
 
 private:
-    __aicore__ inline bool FloatEqual(float a, float b)
-    {
-        float closeTo0 = static_cast<float>(1e-6);
-        if (a > b) {
-            return a - b < closeTo0;
-        } else {
-            return b - a < closeTo0;
-        }
-    };
-
     template <typename T1, typename T2>
     __aicore__ inline T1 CeilA2B(T1 a, T2 b)
     {
@@ -211,8 +201,8 @@ __aicore__ inline void UpSampleNearestExact2dGradTranspose<T, BigToSmall, WAlign
                 castOutLocal = dstLocal.template ReinterpretCast<float>();
                 Duplicate(castOutLocal, static_cast<float>(0), C0 * batchNum);
             }
-            struct IdxInfo idxInfo = {hIdx,    hDown,        hUp,      wIdx,   srcStartW,
-                                      srcEndW, startBatches, batchNum, srcGap, dstGap};
+            struct IdxInfo idxInfo = {hIdx,    hDown, hUp,      wIdx,   srcStartW,
+                                      srcEndW, batch, batchNum, srcGap, dstGap};
             CopyInAndDoComputeBigToSmall(idxInfo, srcLocal, dstLocal, inLocal, castOutLocal);
 
             dstLocal = outQueue.DeQue<T>();
@@ -279,8 +269,8 @@ __aicore__ inline void UpSampleNearestExact2dGradTranspose<T, BigToSmall, WAlign
                 castOutLocal = dstLocal.template ReinterpretCast<float>();
                 Duplicate(castOutLocal, static_cast<float>(0), batchNum * srcWLen * C0);
             }
-            struct IdxInfo idxInfo = {hIdx,    hDown,        hUp,      wIdx,   srcStartW,
-                                      srcEndW, startBatches, batchNum, srcGap, dstGap};
+            struct IdxInfo idxInfo = {hIdx,    hDown, hUp,      wIdx,   srcStartW,
+                                      srcEndW, batch, batchNum, srcGap, dstGap};
             CopyInAndDoComputeNotBigToSmall(idxInfo, srcLocal, dstLocal, inLocal, castOutLocal);
             if constexpr (std::is_same<T, float>::value) {
                 inQueue.FreeTensor(srcLocal);
@@ -456,8 +446,8 @@ __aicore__ inline void UpSampleNearestExact2dGradTranspose<T, BigToSmall, WAlign
     } else {
         blockLen = BLOCK_C0_FP16;
     }
-    scaleH = tilingData->scale_h;
-    scaleW = tilingData->scale_w;
+    scaleH = tilingData->scaleH;
+    scaleW = tilingData->scaleW;
     for (int8_t i = 0; i < 4; i++) {
         input_shapes[i] = tilingData->input_shapes[i];
         output_shapes[i] = tilingData->output_shapes[i];

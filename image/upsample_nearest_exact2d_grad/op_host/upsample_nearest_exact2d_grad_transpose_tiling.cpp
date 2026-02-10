@@ -9,7 +9,7 @@
  */
 
 /*!
- * \file upsample_nearest_exact2d_grad_tiling.cpp
+ * \file upsample_nearest_exact2d_grad_tiling_transpose.cpp
  * \brief
  */
 
@@ -39,7 +39,6 @@ public:
 
 private:
     void setScale();
-    inline float compute_scale_value(int64_t in_size, int64_t out_size, const float* scale) const;
     void getWorkSpace();
     void getOutputShape();
     uint8_t GetTilingKeyVal();
@@ -111,21 +110,8 @@ void UpsampleNearestExact2dGradTransposeTiling::setScale()
     realScaleH = compute_scale_value(inputShapes[H_INDEX], outputShapes[H_INDEX], scaleH);
     realScaleW = compute_scale_value(inputShapes[W_INDEX], outputShapes[W_INDEX], scaleW);
 
-    tilingData.set_scale_h(realScaleH);
-    tilingData.set_scale_w(realScaleW);
-}
-
-inline float UpsampleNearestExact2dGradTransposeTiling::compute_scale_value(
-    int64_t in_size, int64_t out_size, const float* scale) const
-{
-    if (scale != nullptr && *scale > 0) {
-        return static_cast<float>(*scale);
-    } else {
-        if (out_size > 0) {
-            return static_cast<float>(in_size) / out_size;
-        }
-    }
-    return ZERO_FLOAT;
+    tilingData.set_scaleH(realScaleH);
+    tilingData.set_scaleW(realScaleW);
 }
 
 ge::graphStatus UpsampleNearestExact2dGradTransposeTiling::RunBigKernelTiling()
@@ -134,6 +120,12 @@ ge::graphStatus UpsampleNearestExact2dGradTransposeTiling::RunBigKernelTiling()
     if (srcTensor == nullptr) {
         return ge::GRAPH_FAILED;
     }
+
+    auto temp = tilingContext->GetInputDesc(0);
+    if (temp == nullptr) {
+        return ge::GRAPH_FAILED;
+    }
+    dataType = temp->GetDataType();
 
     const gert::RuntimeAttrs* attrs = tilingContext->GetAttrs();
     if (attrs == nullptr) {
@@ -147,13 +139,8 @@ ge::graphStatus UpsampleNearestExact2dGradTransposeTiling::RunBigKernelTiling()
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, scaleH);
     scaleW = attrs->GetAttrPointer<float>(W_INDEX);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, scaleW);
-    auto temp = tilingContext->GetInputDesc(0);
-    if (temp == nullptr) {
-        return ge::GRAPH_FAILED;
-    }
-    dataType = temp->GetDataType();
-    auto src_shape = tilingContext->GetInputShape(0);
 
+    auto src_shape = tilingContext->GetInputShape(0);
     input_shape = src_shape->GetOriginShape();
 
     getOutputShape();
@@ -261,7 +248,7 @@ uint32_t UpsampleNearestExact2dGradTransposeTiling::GetNeedCoreNum(uint32_t core
     eachCoreBatch = batches;
     needCoreNumBatch = 1;
 
-    if (coreNumPlatform / needCoreNumW >= 2) {
+    if (needCoreNumW > 0 && coreNumPlatform / needCoreNumW >= 2) {
         int64_t CoreH = coreNumPlatform / needCoreNumW;
         eachCoreH = CeilA2B(oh, CoreH);
         if (isHAlign) {
@@ -286,7 +273,7 @@ bool UpsampleNearestExact2dGradTransposeTiling::isIntergerResize(int64_t input, 
         return false;
     }
     std::string opType(tilingContext->GetNodeType());
-    return output % input == 0 && FloatEqual(input / output, scale) && opType != EXACT_2D_GRAD_TYPE;
+    return input > 0 && output % input == 0 && FloatEqual(input / output, scale);
 }
 
 void UpsampleNearestExact2dGradTransposeTiling::FillTilingData()
