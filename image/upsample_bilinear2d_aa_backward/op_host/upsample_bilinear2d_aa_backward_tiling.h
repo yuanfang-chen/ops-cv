@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2025-2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -67,6 +67,7 @@ TILING_DATA_FIELD_DEF_STRUCT(TCubeTiling, matmulTilingH);
 END_TILING_DATA_DEF;
 
 REGISTER_TILING_DATA_CLASS(UpsampleBilinear2dAABackward, UpsampleBilinear2dAABackwardTilingData)
+ge::graphStatus Tiling4UpsampleBilinear2dAABackwardRegbase(gert::TilingContext* context);
 }  // namespace optiling
 
 #endif  // OPS_BUILT_IN_OP_TILING_RUNTIME_UPSAMPLE_BILINEAR2D_AA_BACKWARD_TILING_H
