@@ -492,8 +492,6 @@ __aicore__ inline void NMSWithMaskRegbaseMultiProcess<T>::ComputeNMSForDiagonal(
                 // 搬入待比较mask的reg，每一bit表示一个有效值
                 MicroAPI::DataCopy<int32_t, MicroAPI::MaskDist::DIST_NORM>(iouMask, maskUbAddr, offset);
                 MicroAPI::DataCopy<uint8_t>(dstTensor, dstMaskAddr + loopIndex * vlSize);
-                // MicroAPI::MaskNot(removeMask, iouMask, pregAll);
-                // MicroAPI::MaskAnd(removeMask, removeMask, refMask, pregAll);
                 MicroAPI::MaskAnd(removeMask, iouMask, refMask, pregAll);
                 MicroAPI::MaskAnd(removeMask, removeMask, triuMask, pregAll);
                 MicroAPI::Select<uint8_t>(outTensor, vregZeros, dstTensor, removeMask);
@@ -537,8 +535,6 @@ __aicore__ inline void NMSWithMaskRegbaseMultiProcess<T>::ComputeNMSForNormal(
                 // 搬入待比较mask的reg，每一bit表示一个有效值
                 MicroAPI::DataCopy<int32_t, MicroAPI::MaskDist::DIST_NORM>(iouMask, maskUbAddr, offset);
                 MicroAPI::DataCopy<uint8_t>(dstTensor, dstMaskAddr + loopIndex * vlSize);
-                // MicroAPI::MaskNot(removeMask, iouMask, pregAll);
-                // MicroAPI::MaskAnd(removeMask, removeMask, refMask, pregAll);
                 MicroAPI::MaskAnd(removeMask, iouMask, refMask, pregAll);
                 MicroAPI::Select<uint8_t>(outTensor, vregZeros, dstTensor, removeMask);
                 MicroAPI::DataCopy<uint8_t>(dstMaskAddr + loopIndex * vlSize, outTensor, preg);
