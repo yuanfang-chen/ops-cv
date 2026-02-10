@@ -217,13 +217,26 @@ function(merge_graph_headers)
   set(oneValueArgs TARGET OUT_DIR)
   cmake_parse_arguments(MGPROTO "" "${oneValueArgs}" "" ${ARGN})
   get_target_property(proto_headers ${OP_GRAPH_NAME}_proto_headers INTERFACE_SOURCES)
+  set(proto_headers ${proto_headers} ${CMAKE_SOURCE_DIR}/common/inc/op_graph/op_cv_proto_extend.h)
   add_custom_command(
     OUTPUT ${MGPROTO_OUT_DIR}/ops_proto_cv.h
     COMMAND
       ${ASCEND_PYTHON_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/util/merge_proto.py ${proto_headers} --output-file
       ${MGPROTO_OUT_DIR}/ops_proto_cv.h
-    )
-  add_custom_target(${MGPROTO_TARGET} ALL DEPENDS ${MGPROTO_OUT_DIR}/ops_proto_cv.h)
+  )
+  add_custom_command(
+    OUTPUT ${MGPROTO_OUT_DIR}/ops_proto_cv.cpp
+    COMMAND ${CMAKE_COMMAND} -E copy
+      ${MGPROTO_OUT_DIR}/ops_proto_cv.h
+      ${MGPROTO_OUT_DIR}/ops_proto_cv.cpp
+    DEPENDS ${MGPROTO_OUT_DIR}/ops_proto_cv.h
+  )
+  add_custom_target(
+    ${MGPROTO_TARGET} ALL
+    DEPENDS
+      ${MGPROTO_OUT_DIR}/ops_proto_cv.h
+      ${MGPROTO_OUT_DIR}/ops_proto_cv.cpp
+  )
 endfunction()
 
 # ######################################################################################################################
@@ -444,7 +457,7 @@ function(compile_from_config)
     set(_BUILD_COMMAND)
     List(APPEND _BUILD_COMMAND export TILINGKEY_PAR_COMPILE=1 &&)
     List(APPEND _BUILD_COMMAND export BIN_FILENAME_HASHED=1 &&)
-    List(APPEND _BUILD_COMMAND ${_ASCENDC_ENV_VAR} bash ${OPS_KERNEL_BINARY_SCRIPT}/build_binary_op_exe.sh ${CONFCMP_OUT_DIR}/bin ${idx})
+    List(APPEND _BUILD_COMMAND ${_ASCENDC_ENV_VAR} bash ${OPS_KERNEL_BINARY_SCRIPT}/build_binary_op_exe_task.sh ${CONFCMP_OUT_DIR}/bin ${idx})
     List(APPEND _BUILD_COMMAND && echo $(MAKE))
     add_custom_target(exe_compile_${CONFCMP_COMPUTE_UNIT}_${idx}
             COMMAND ${_BUILD_COMMAND}
