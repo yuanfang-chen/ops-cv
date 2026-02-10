@@ -496,8 +496,7 @@ void ResizeNearestNeighborV2AscendCTilingImpl::DoTilingJHC() {
     lenN_ = splitBlockFactor_ * dstHwcNum_;
 }
 
-bool ResizeNearestNeighborV2AscendCTilingImpl::IsMatchTiling_NHWC_UB2UB()
-{
+bool ResizeNearestNeighborV2AscendCTilingImpl::IsMatchTiling_NHWC_UB2UB() {
     OP_CHECK_IF((format_ != ge::FORMAT_NHWC),
                  OP_LOGI(context_->GetNodeName(), "format is not eligible"),
                  return false);
