@@ -227,6 +227,7 @@ aclnnStatus aclnnUpsampleNearest2dBackwardGetWorkspaceSize(
     auto gradOutContiguous = l0op::Contiguous(gradOut, uniqueExecutor.get());
     CHECK_RET(gradOutContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
+    auto dataType = gradOut->GetDataType();
     const aclTensor* resizeNearestGradOutCast = nullptr;
     if (IsRegBase()) {
         bool alignCorners = false;
@@ -271,11 +272,21 @@ aclnnStatus aclnnUpsampleNearest2dBackwardGetWorkspaceSize(
             inputSizeList.push_back((*inputSize)[DIM_TWO]);
             auto inputSizeNCHW = uniqueExecutor->AllocIntArray(inputSizeList.data(), inputSizeList.size());
             CHECK_RET(inputSizeNCHW != nullptr, ACLNN_ERR_INNER_NULLPTR);
+            // 升精度计算
+            if (op::DataType::DT_BF16 == dataType || op::DataType::DT_FLOAT16 == dataType) {
+                gradOutTranspose = l0op::Cast(gradOutTranspose, op::DataType::DT_FLOAT, uniqueExecutor.get());
+                CHECK_RET(gradOutTranspose != nullptr, ACLNN_ERR_INNER_NULLPTR);
+            }
 
             auto nearestExactOut = l0op::UpsampleNearestExact2dGrad(
                 gradOutTranspose, outputSize, inputSizeNCHW, const_cast<aclTensor*>(gradInputTranspose), realScalesH,
                 realScalesW, false, uniqueExecutor.get());
             CHECK_RET(nearestExactOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+            // 转回初始精度
+            if (op::DataType::DT_BF16 == dataType || op::DataType::DT_FLOAT16 == dataType) {
+                nearestExactOut = l0op::Cast(nearestExactOut, dataType, uniqueExecutor.get());
+                CHECK_RET(nearestExactOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+            }
 
             const int64_t permuteNHWCList[] = {DIM_ZERO, DIM_TWO, DIM_THREE, DIM_ONE};
             auto permuteNHWCArray = uniqueExecutor.get()->AllocIntArray(permuteNHWCList, DIM_LIMIT);
@@ -283,10 +294,41 @@ aclnnStatus aclnnUpsampleNearest2dBackwardGetWorkspaceSize(
 
             resizeNearestGradOutCast = l0op::Transpose(nearestExactOut, permuteNHWCArray, uniqueExecutor.get());
         } else {
+            // 升精度计算
+            if (op::DataType::DT_BF16 == dataType || op::DataType::DT_FLOAT16 == dataType) {
+                gradOutContiguous = l0op::Cast(gradOutContiguous, op::DataType::DT_FLOAT, uniqueExecutor.get());
+                CHECK_RET(gradOutContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+            }
             resizeNearestGradOutCast = l0op::UpsampleNearestExact2dGrad(
                 gradOutContiguous, outputSize, inputSize, gradInput, realScalesH, realScalesW, false,
                 uniqueExecutor.get());
+            // 转回初始精度
+            if (op::DataType::DT_BF16 == dataType || op::DataType::DT_FLOAT16 == dataType) {
+                resizeNearestGradOutCast = l0op::Cast(resizeNearestGradOutCast, dataType, uniqueExecutor.get());
+                CHECK_RET(resizeNearestGradOutCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
+            }
         }
+        CHECK_RET(resizeNearestGradOutCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    } else if (scalesH > 0 || scalesW > 0) {
+        auto gradInputContiguous = l0op::Contiguous(gradInput, uniqueExecutor.get());
+        CHECK_RET(gradInputContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        float realScalesH = scalesH > 0 ? static_cast<float>(scalesH) : 0;
+        float realScalesW = scalesW > 0 ? static_cast<float>(scalesW) : 0;
+        if ((*outputSize)[DIM_ZERO] == (*inputSize)[DIM_TWO] && (*outputSize)[DIM_ONE] == (*inputSize)[DIM_THREE]) {
+            realScalesH = 1.0;
+            realScalesW = 1.0;
+        }
+        // 将输入gradOut格式转换成NC1HWC0
+        auto gradOutTransdata =
+            l0op::TransDataSpecial(gradOutContiguous, op::Format::FORMAT_NC1HWC0, 0, uniqueExecutor.get());
+        CHECK_RET(gradOutTransdata != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        auto resizeNearestGradOut = l0op::UpsampleNearestExact2dGrad(
+            gradOutTransdata, outputSize, inputSize,  const_cast<aclTensor *>(gradInputContiguous), realScalesH, realScalesW, false, uniqueExecutor.get());
+        CHECK_RET(resizeNearestGradOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        resizeNearestGradOutCast =
+            l0op::TransData(resizeNearestGradOut, gradInput->GetStorageFormat(), 0, uniqueExecutor.get());
         CHECK_RET(resizeNearestGradOutCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
     } else {
         // FLOAT16转FLOAT计算

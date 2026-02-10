@@ -44,15 +44,7 @@ constexpr uint64_t DATE_TYPE_FLOAT16 = 1;
 constexpr uint64_t DATE_TYPE_FLOAT = 2;
 constexpr uint64_t DATE_TYPE_HALF = 3;
 
-constexpr int8_t SHAPE_SIZE = 4;
-constexpr int8_t N_INDEX = 0;
-constexpr int8_t C_INDEX = 1;
-constexpr int8_t H_INDEX = 2;
-constexpr int8_t W_INDEX = 3;
 constexpr int32_t RESERVED_VALUE = 4;
-
-constexpr float ZERO_FLOAT = 0.0f;
-constexpr uint8_t SCHEDULE_MODE = 1;
 
 class UpsampleNearestExact2dGradTiling
 {
@@ -167,6 +159,12 @@ inline float UpsampleNearestExact2dGradTiling::compute_scale_value(
 
 ge::graphStatus UpsampleNearestExact2dGradTiling::RunBigKernelTiling()
 {
+    auto inputFormat = static_cast<ge::Format>(GetPrimaryFormat(tilingContext->GetInputDesc(0)->GetStorageFormat()));
+    std::string opType(tilingContext->GetNodeType());
+    if (inputFormat == ge::Format::FORMAT_NC1HWC0 && (opType != EXACT_2D_GRAD_TYPE)) {
+        OP_LOGI(tilingContext->GetNodeName(), "Enter tiling4UpsampleNearestExact2dGradTranspose");
+        return tiling4UpsampleNearestExact2dGradTransposeTiling(tilingContext);
+    }
     auto srcTensor = tilingContext->GetInputTensor(0);
     if (srcTensor == nullptr) {
         return ge::GRAPH_FAILED;
