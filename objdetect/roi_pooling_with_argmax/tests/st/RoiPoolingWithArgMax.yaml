@@ -1,0 +1,116 @@
+api: pytorch
+api_type: executor_roi_pooling_with_argmax
+version: v2.1
+name: RoiPoolingWithArgMax
+generate: gen_roi_pooling_with_argmax
+dtype_numbers: 200
+standard:
+  acc: default
+inputs:
+  - name: x
+    type: tensor
+    required: true
+    dtypes:
+      values: [ fp32, fp16 ]
+    ranges:
+      valid:
+        values: [ [ '-inf', 'inf' ] ]
+        random_types:
+          - name: nd
+      invalid:
+        values: [ [ '-inf', 'inf' ] ]
+        random_types:
+          - name: nd
+    shapes:
+      dim_numbers:
+        values: [ 4 ]
+      dim_values:
+        values: [ 4, 8, 16, 64, 128, 256, 1024, [ 1, 1024 ] ]
+  - name: rois
+    type: tensor
+    required: true
+    dtypes:
+      values: [ fp32, fp16 ]
+    ranges:
+      valid:
+        values: [ [ '-inf', 'inf' ] ]
+        random_types:
+          - name: nd
+      invalid:
+        values: [ [ '-inf', 'inf' ] ]
+        random_types:
+          - name: nd
+    shapes:
+      dim_numbers:
+        values: [ 2 ]
+      dim_values:
+        values: [ [ 1, 5 ], [ 4, 5 ], [ 10, 5 ] ]
+  - name: roi_actual_num
+    type: tensor
+    required: false
+    dtypes:
+      values: [ int32 ]
+    ranges:
+      valid:
+        values: [ [ '-inf', 'inf' ] ]
+        random_types:
+          - name: nd
+      invalid:
+        values: [ [ '-inf', 'inf' ] ]
+        random_types:
+          - name: nd
+    shapes:
+      dim_numbers:
+        values: [ 1 ]
+      dim_values:
+        values: [ 1, 4, 10 ]
+  - name: pooled_h
+    type: attr
+    required: true
+    dtypes:
+      values: [ int ]
+    ranges:
+      valid:
+        values: [ 1, 2, 3, 4, 7 ]
+      invalid:
+        values: [ ]
+  - name: pooled_w
+    type: attr
+    required: true
+    dtypes:
+      values: [ int ]
+    ranges:
+      valid:
+        values: [ 1, 2, 3, 4, 7 ]
+      invalid:
+        values: [ ]
+  - name: spatial_scale_h
+    type: attr
+    required: true
+    dtypes:
+      values: [ float32 ]
+    ranges:
+      valid:
+        values: [ 0.25, 0.5, 1.0, 2.0 ]
+      invalid:
+        values: [ ]
+  - name: spatial_scale_w
+    type: attr
+    required: true
+    dtypes:
+      values: [ float32 ]
+    ranges:
+      valid:
+        values: [ 0.25, 0.5, 1.0, 2.0 ]
+      invalid:
+        values: [ ]
+  - name: pool_channel
+    type: attr
+    required: true
+    dtypes:
+      values: [ int ]
+    ranges:
+      valid:
+        values: [ 1, 2, 4, 8, 16 ]
+      invalid:
+        values: [ ]
