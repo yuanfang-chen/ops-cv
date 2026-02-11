@@ -42,6 +42,7 @@ constexpr int32_t LIST_INDEX_2 = 2;
 constexpr int32_t LIST_INDEX_3 = 3;
 constexpr int32_t POINT_WEIGHT_SIZE = 3;
 constexpr int32_t POINT_NOT_WEIGHT_SIZE = 2;
+constexpr int64_t MAX_INT32 = 2147483647; // INT32最大值
 constexpr uint64_t MAX_CORE_NUM = 64;
 constexpr uint64_t VF_MAX_THREAD_NUM = 256;
 constexpr uint64_t EXCEPTED_KERNEL_SIZE = 2;
@@ -138,7 +139,7 @@ ge::graphStatus DeformableOffsetsGradAscendCTilingImpl::Init(const int64_t coreN
     OP_CHECK_IF(
         GetinputInfoAndCheck() != ge::GRAPH_SUCCESS,
         OP_LOGE(context_->GetNodeName(), "input info get failed or check failed."), return ge::GRAPH_FAILED);
-    if (gradSize_ > UINT32_MAX || xSize_ > UINT32_MAX || offsetSize_ > UINT32_MAX) {
+    if (gradSize_ > MAX_INT32 || xSize_ > MAX_INT32 || offsetSize_ > MAX_INT32) {
         dataTypeKey_ = SCH_KEY + 1;
     }
     OP_CHECK_IF(
