@@ -86,7 +86,6 @@ TILING_DATA_FIELD_DEF_STRUCT(TCubeTiling, matmulTiling_h);
 END_TILING_DATA_DEF;
 
 REGISTER_TILING_DATA_CLASS(UpsampleLinear1d, UpsampleLinear1dTilingData)
-REGISTER_TILING_DATA_CLASS(UpsampleBilinear2d, UpsampleLinear1dTilingData)
 }  // namespace optiling
 
 #endif  // OPS_BUILT_IN_OP_TILING_RUNTIME_UPSAMPLE_LINEAR_1D_TILING_H

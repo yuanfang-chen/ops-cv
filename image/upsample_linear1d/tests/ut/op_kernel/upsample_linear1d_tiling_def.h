@@ -9,7 +9,7 @@
  */
 
 /*!
- * \file upsample_bilinear2d_aa_tiling_def.h
+ * \file upsample_linear1d_tiling_def.h
  * \brief
  */
 
