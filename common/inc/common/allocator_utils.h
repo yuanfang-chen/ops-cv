@@ -20,7 +20,8 @@
 namespace aicpu {
 class CpuKernelAllocatorUtils {
  public:
-  static uint32_t ParamCheck(const std::vector<int64_t> &dims, const void *data_ptr,
+  static uint32_t ParamCheck(const std::vector<int64_t> &dims,
+                             const void *data_ptr,
                              Tensor *&output_result_tensor);
   static uint32_t UpdateOutputDataTensor(const std::vector<int64_t> &dims,
                                          DataType type, const void *data_ptr,
