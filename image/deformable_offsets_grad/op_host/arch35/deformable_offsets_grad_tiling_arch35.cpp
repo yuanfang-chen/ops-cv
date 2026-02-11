@@ -286,7 +286,7 @@ ge::graphStatus DeformableOffsetsGradAscendCTilingImpl::GetAttrInfoAndCheck() {
     auto deformableGroupsPtr = attrs->GetAttrPointer<int>(DEFORMABLE_GROUPS_ATTR_INDEX);
     OP_CHECK_NULL_WITH_CONTEXT(context_, deformableGroupsPtr);
     deformableGroupsAttr_ = *deformableGroupsPtr;
-    OP_CHECK_IF(deformableGroupsAttr_ <= static_cast<int64_t>(0),
+    OP_CHECK_IF(deformableGroupsAttr_ <= 0,
         OP_LOGE(context_->GetNodeName(), "Deformable groups must be greater than 0"), return ge::GRAPH_FAILED);
     strideH_ = stridesData[LIST_INDEX_1];
     strideW_ = stridesData[LIST_INDEX_2];
