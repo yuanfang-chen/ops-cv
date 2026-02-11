@@ -931,9 +931,14 @@ parse_changed_files() {
   fi
 
   local script_ret=$(python3 scripts/ci/parse_changed_files.py $CHANGED_FILES "$ENABLE_EXPERIMENTAL")
-  IFS='&&' read -r related_ut soc_info <<<"$script_ret"
-  echo "related ut "$related_ut
-  echo "related soc_info "$soc_info
+  script_ret=$(echo "$script_ret" | tr -d '\r\n')
+  local related_ut="$script_ret"
+  local soc_info=""
+  if [[ "$script_ret" == *"&"* ]]; then
+    related_ut="${script_ret%%&*}"
+    soc_info="${script_ret#*&}"
+  fi
+  COMPUTE_UNIT=$soc_info
 
   if [[ "$related_ut" == "set()" ]]; then
     ENABLE_TEST=FALSE
@@ -948,25 +953,22 @@ parse_changed_files() {
     echo "ALL UT is triggered!"
     return
   fi
-  if [[ "$related_ut" =~ "OP_HOST_UT" ||  "$related_ut" =~ "OP_GRAPH_UT" ]] ; then
+  if [[ ("$related_ut" =~ "OP_HOST_UT" || "$related_ut" =~ "OP_GRAPH_UT") && "$OP_HOST" == "TRUE" ]]; then
     echo "OP_HOST_UT is triggered!"
     OP_HOST_UT=TRUE
-    OP_HOST=TRUE
-    OP_GRAPH=TRUE
     OP_KERNEL_UT=TRUE
     OP_KERNEL=TRUE
+    OP_GRAPH=TRUE
     ENABLE_CUSTOM=TRUE
   fi
-  if [[ "$related_ut" =~ "OP_API_UT" ]]; then
+  if [[ "$related_ut" =~ "OP_API_UT" && "$OP_API" == "TRUE" ]]; then
     echo "OP_API_UT is triggered!"
     OP_API_UT=TRUE
-    OP_API=TRUE
     ENABLE_CUSTOM=TRUE
   fi
-  if [[ "$related_ut" =~ "OP_KERNEL_UT" ]]; then
+  if [[ "$related_ut" =~ "OP_KERNEL_UT" && "$OP_KERNEL" == "TRUE" ]]; then
     echo "OP_KERNEL_UT is triggered!"
     OP_KERNEL_UT=TRUE
-    OP_KERNEL=TRUE
     ENABLE_CUSTOM=TRUE
   fi
 }
