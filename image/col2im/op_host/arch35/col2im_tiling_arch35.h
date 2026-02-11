@@ -16,67 +16,53 @@
 #ifndef COL2IM_TILING_ARCH35_H
 #define COL2IM_TILING_ARCH35_H
 
+#include "register/op_impl_registry.h"
 #include "register/tilingdata_base.h"
+#include "tiling/tiling_api.h"
+#include "tiling/platform/platform_ascendc.h"
+#include "../../op_kernel/arch35/col2im_tiling_data.h"
 
 namespace optiling {
-BEGIN_TILING_DATA_DEF(Col2imTilingData)
-TILING_DATA_FIELD_DEF(int64_t, totalLength)
-TILING_DATA_FIELD_DEF(int64_t, outputSizeH)
-TILING_DATA_FIELD_DEF(int64_t, outputSizeW)
-TILING_DATA_FIELD_DEF(int64_t, kernelSizeH)
-TILING_DATA_FIELD_DEF(int64_t, kernelSizeW)
-TILING_DATA_FIELD_DEF(int64_t, dilationH)
-TILING_DATA_FIELD_DEF(int64_t, dilationW)
-TILING_DATA_FIELD_DEF(int64_t, paddingH)
-TILING_DATA_FIELD_DEF(int64_t, paddingW)
-TILING_DATA_FIELD_DEF(int64_t, strideH)
-TILING_DATA_FIELD_DEF(int64_t, strideW)
-TILING_DATA_FIELD_DEF(int64_t, colH)
-TILING_DATA_FIELD_DEF(int64_t, colW)
-END_TILING_DATA_DEF
-REGISTER_TILING_DATA_CLASS(Col2im, Col2imTilingData)
 
 struct Col2imCompileInfo {};
 
 class Col2imTiling {
 public:
-    explicit Col2imTiling(gert::TilingContext *context_) : context(context_){};
-    virtual ~Col2imTiling() = default;
+    explicit Col2imTiling(gert::TilingContext *context) : context_(context){};
     ge::graphStatus DoTiling();
     ge::graphStatus GetPlatformInfo();
+    ge::graphStatus InitTilingData();
     ge::graphStatus GetInputTensorInfo();
     ge::graphStatus SetAttrParams();
-    ge::graphStatus Tiling4Block();
     uint64_t GetTilingKey();
     bool GetDataTypeKey(ge::DataType dataType);
 
-    void PrintInfo();
     void SetTilingKey();
     void SetTilingData();
 
 private:
-    Col2imTilingData tiling;
-    gert::TilingContext *context = nullptr;
+    Col2imRegBaseTilingData* tilingData_{nullptr};
+    gert::TilingContext *context_ = nullptr;
 
-    int64_t usrWorkspaceSize = 1;
-    int64_t dataTypeTilingKey = 0;
+    int64_t usrWorkspaceSize_ = 1;
+    uint64_t dataTypeTilingKey_ = 0;
     uint64_t tilingKey_{ 0 };
-    int64_t totalCoreNum = 1;
-    ge::DataType gardInDType = ge::DT_UNDEFINED;
+    int64_t totalCoreNum_ = 1;
+    ge::DataType gardInDType_ = ge::DT_UNDEFINED;
 
-    int64_t totalLength = 1;
-    int64_t outputSizeH = 1;
-    int64_t outputSizeW = 1;
-    int64_t kernelSizeH = 1;
-    int64_t kernelSizeW = 1;
-    int64_t dilationH = 1;
-    int64_t dilationW = 1;
-    int64_t paddingH = 1;
-    int64_t paddingW = 1;
-    int64_t strideH = 1;
-    int64_t strideW = 1;
-    int64_t colH = 1;
-    int64_t colW = 1;
+    int64_t totalLength_ = 1;
+    int64_t outputSizeH_ = 1;
+    int64_t outputSizeW_ = 1;
+    int64_t kernelSizeH_ = 1;
+    int64_t kernelSizeW_ = 1;
+    int64_t dilationH_ = 1;
+    int64_t dilationW_ = 1;
+    int64_t paddingH_ = 1;
+    int64_t paddingW_ = 1;
+    int64_t strideH_ = 1;
+    int64_t strideW_ = 1;
+    int64_t colH_ = 1;
+    int64_t colW_ = 1;
 
 };
 } // namespace optiling

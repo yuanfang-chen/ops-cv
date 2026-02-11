@@ -14,9 +14,13 @@
  */
 
 #include "arch35/col2im_simt.h"
+#include "arch35/col2im_tiling_data.h"
+#include "arch35/col2im_tiling_key.h"
 using namespace AscendC;
+using namespace Col2imOps;
 
-extern "C" __global__ __aicore__ void col2im(GM_ADDR gradOut, GM_ADDR outputSize, GM_ADDR gradIn, GM_ADDR workspace, GM_ADDR tiling)
+template <uint64_t dType>
+__global__ __aicore__ void col2im(GM_ADDR gradOut, GM_ADDR outputSize, GM_ADDR gradIn, GM_ADDR workspace, GM_ADDR tiling)
 {
     // 仅AIV支持simt，此处限制之用V核
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
@@ -25,17 +29,24 @@ extern "C" __global__ __aicore__ void col2im(GM_ADDR gradOut, GM_ADDR outputSize
         return;
     }
 
-    GET_TILING_DATA(tilingData, tiling);
+    REGISTER_TILING_DEFAULT(Col2imRegBaseTilingData);
+    GET_TILING_DATA(tilingDataIn, tiling);
 
-    if (TILING_KEY_IS(1)) {
-        Simt::VF_CALL<Col2imCompute<float, float> >(dim3{512, 1, 1},
-                (__gm__ float*)gradIn, (__gm__ float*)gradOut, tilingData.totalLength, tilingData.outputSizeH, tilingData.outputSizeW, tilingData.kernelSizeH, tilingData.kernelSizeW, tilingData.paddingH, tilingData.paddingW, tilingData.strideH, tilingData.strideW, tilingData.dilationH, tilingData.dilationW, tilingData.colH, tilingData.colW);
-    } else if (TILING_KEY_IS(2)) {
-        Simt::VF_CALL<Col2imCompute<float, half> >(dim3{512, 1, 1},
-                (__gm__ half*)gradIn, (__gm__ half*)gradOut, tilingData.totalLength, tilingData.outputSizeH, tilingData.outputSizeW, tilingData.kernelSizeH, tilingData.kernelSizeW, tilingData.paddingH, tilingData.paddingW, tilingData.strideH, tilingData.strideW, tilingData.dilationH, tilingData.dilationW, tilingData.colH, tilingData.colW);
-    } else if (TILING_KEY_IS(3)) {
-        Simt::VF_CALL<Col2imCompute<float, bfloat16_t> >(dim3{512, 1, 1},
-                (__gm__ bfloat16_t*)gradIn, (__gm__ bfloat16_t*)gradOut, tilingData.totalLength, tilingData.outputSizeH, tilingData.outputSizeW, tilingData.kernelSizeH, tilingData.kernelSizeW, tilingData.paddingH, tilingData.paddingW, tilingData.strideH, tilingData.strideW, tilingData.dilationH, tilingData.dilationW, tilingData.colH, tilingData.colW);
+    if constexpr (dType == COL2IM_TPL_FP32) {
+        const Col2imRegBaseTilingData* __restrict tilingData = &tilingDataIn;
+        Col2imSimt<float, float> col2imKernel;
+        col2imKernel.Init(gradIn, gradOut, workspace, tilingData);
+        col2imKernel.Process();
+    } else if constexpr (dType == COL2IM_TPL_FP16) {
+        const Col2imRegBaseTilingData* __restrict tilingData = &tilingDataIn;
+        Col2imSimt<float, half> col2imKernel;
+        col2imKernel.Init(gradIn, gradOut, workspace, tilingData);
+        col2imKernel.Process();
+    } else if constexpr (dType == COL2IM_TPL_BF16) {
+        const Col2imRegBaseTilingData* __restrict tilingData = &tilingDataIn;
+        Col2imSimt<float, bfloat16_t> col2imKernel;
+        col2imKernel.Init(gradIn, gradOut, workspace, tilingData);
+        col2imKernel.Process();
     }
 }
 

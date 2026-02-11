@@ -13,10 +13,13 @@
  * \brief
  */
 
-#include "register/op_def_registry.h"
-#include "tiling/tiling_api.h"
-#include "log/log.h"
+#include "tiling/platform/platform_ascendc.h"
+#include "op_common/op_host/util/platform_util.h"
+#include "tiling_base/tiling_base.h"
+#include "tiling_base/tiling_util.h"
+#include "tiling_base/tiling_templates_registry.h"
 #include "col2im_tiling_arch35.h"
+#include "../../op_kernel/arch35/col2im_tiling_key.h"
 #include "util/math_util.h"
 
 namespace optiling {
@@ -33,9 +36,9 @@ constexpr uint64_t ATTR_1 = 1;
 constexpr uint64_t ATTR_2 = 2;
 constexpr uint64_t ATTR_3 = 3;
 constexpr uint64_t ATTR_4 = 4;
-constexpr uint64_t TYPE_MODE1 = 1; // 为fp32
-constexpr uint64_t TYPE_MODE2 = 2; // 为fp16
-constexpr uint64_t TYPE_MODE3 = 3; // 为bf16
+constexpr uint64_t TYPE_MODE1 = 0; // 为fp32
+constexpr uint64_t TYPE_MODE2 = 1; // 为fp16
+constexpr uint64_t TYPE_MODE3 = 2; // 为bf16
 constexpr uint32_t DCACHE_SIZE = 128 * 1024;
 constexpr int64_t FIRST_IDX_IN_VECTOR = 0;
 constexpr int64_t SECOND_IDX_IN_VECTOR = 1;
@@ -45,7 +48,7 @@ ge::graphStatus CopyData2Array(gert::TilingContext* context, const gert::Tensor*
 {
     const T* listDataPtr = listTensor->GetData<T>();
     if (listDataPtr == nullptr) {
-        OP_LOGD(context->GetNodeName(), "listTensor->GetData<T>() is nullptr.");
+        OP_LOGE(context, "listTensor->GetData<T>() is nullptr.");
         return ge::GRAPH_FAILED;
     }
 
@@ -62,7 +65,7 @@ ge::graphStatus GetConstInputData(
 {
     auto listTensor = context->GetInputTensor(idxInput);
     if (listTensor == nullptr) {
-        OP_LOGD(context->GetNodeName(), "listTensor is nullptr.");
+        OP_LOGE(context, "listTensor is nullptr.");
         return ge::GRAPH_FAILED;
     }
     auto inputSizeDesc = context->GetInputDesc(INPUT_OUTPUTSIZE_IDX);
@@ -84,113 +87,93 @@ ge::graphStatus GetConstInputData(
     return ge::GRAPH_FAILED;
 }
 
-void Col2imTiling::PrintInfo()
-{
-    auto nodeName = context->GetNodeName();
-    OP_LOGD(nodeName, "----------------Start to print Col2imTiling tiling data.----------------");
-    OP_LOGD(nodeName, "totalLength = %ld.", tiling.get_totalLength());
-    OP_LOGD(nodeName, "outputSizeH = %ld.", tiling.get_outputSizeH());
-    OP_LOGD(nodeName, "outputSizeW = %ld.", tiling.get_outputSizeW());
-    OP_LOGD(nodeName, "kernelSizeH = %ld.", tiling.get_kernelSizeH());
-    OP_LOGD(nodeName, "kernelSizeW = %ld.", tiling.get_kernelSizeW());
-    OP_LOGD(nodeName, "dilationH = %ld.", tiling.get_dilationH());
-    OP_LOGD(nodeName, "dilationW = %ld.", tiling.get_dilationW());
-    OP_LOGD(nodeName, "paddingH = %ld.", tiling.get_paddingH());
-    OP_LOGD(nodeName, "paddingW = %ld.", tiling.get_paddingW());
-    OP_LOGD(nodeName, "strideH = %ld.", tiling.get_strideH());
-    OP_LOGD(nodeName, "strideW = %ld.", tiling.get_strideW());
-    OP_LOGD(nodeName, "colH = %ld.", tiling.get_colH());
-    OP_LOGD(nodeName, "colW = %ld.", tiling.get_colW());
-    OP_LOGD(nodeName, "----------------print Col2imTiling tiling data end.----------------");
-}
-
 void Col2imTiling::SetTilingData()
 {
-    context->SetBlockDim(totalCoreNum);
-    tiling.set_totalLength(totalLength);
-    tiling.set_outputSizeH(outputSizeH);
-    tiling.set_outputSizeW(outputSizeW);
-    tiling.set_kernelSizeH(kernelSizeH);
-    tiling.set_kernelSizeW(kernelSizeW);
-    tiling.set_dilationH(dilationH);
-    tiling.set_dilationW(dilationW);
-    tiling.set_paddingH(paddingH);
-    tiling.set_paddingW(paddingW);
-    tiling.set_strideH(strideH);
-    tiling.set_strideW(strideW);
-    tiling.set_colH(colH);
-    tiling.set_colW(colW);
+    context_->SetBlockDim(totalCoreNum_);
+    tilingData_->totalLength = totalLength_;
+    tilingData_->outputSizeH = outputSizeH_;
+    tilingData_->outputSizeW = outputSizeW_;
+    tilingData_->kernelSizeH = kernelSizeH_;
+    tilingData_->kernelSizeW = kernelSizeW_;
+    tilingData_->dilationH = dilationH_;
+    tilingData_->dilationW = dilationW_;
+    tilingData_->paddingH = paddingH_;
+    tilingData_->paddingW = paddingW_;
+    tilingData_->strideH = strideH_;
+    tilingData_->strideW = strideW_;
+    tilingData_->colH = colH_;
+    tilingData_->colW = colW_;
 }
 
 ge::graphStatus Col2imTiling::SetAttrParams()
 {
-    auto attrs = context->GetAttrs();
-    OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
+    auto attrs = context_->GetAttrs();
+    OP_CHECK_NULL_WITH_CONTEXT(context_, attrs);
 
     const auto kernelSizePtr = attrs->GetAttrPointer<gert::ContinuousVector>(ATTR_0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, kernelSizePtr);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, kernelSizePtr);
     OP_CHECK_IF(
         kernelSizePtr->GetSize() != DIM_NUM_2D, 
-        OP_LOGE(context, "The dim of kernelSize shoule be 2."),
+        OP_LOGE(context_, "The dim of kernelSize shoule be 2."),
         return ge::GRAPH_FAILED);
-    kernelSizeH = static_cast<int64_t>((reinterpret_cast<const int64_t *>(kernelSizePtr->GetData()))[FIRST_IDX_IN_VECTOR]);
-    kernelSizeW = static_cast<int64_t>((reinterpret_cast<const int64_t *>(kernelSizePtr->GetData()))[SECOND_IDX_IN_VECTOR]);
+    kernelSizeH_ = static_cast<int64_t>((reinterpret_cast<const int64_t *>(kernelSizePtr->GetData()))[FIRST_IDX_IN_VECTOR]);
+    kernelSizeW_ = static_cast<int64_t>((reinterpret_cast<const int64_t *>(kernelSizePtr->GetData()))[SECOND_IDX_IN_VECTOR]);
     OP_CHECK_IF(
-        kernelSizeH <= 0,
-        OP_LOGE(context->GetNodeName(), "kernelSizeH must be greater than 0, but this is %ld.", kernelSizeH),
+        kernelSizeH_ <= 0,
+        OP_LOGE(context_, "kernelSizeH must be greater than 0, but this is %ld.", kernelSizeH_),
         return ge::GRAPH_FAILED);
     OP_CHECK_IF(
-        kernelSizeW <= 0,
-        OP_LOGE(context->GetNodeName(), "kernelSizeW must be greater than 0, but this is %ld.", kernelSizeW),
+        kernelSizeW_ <= 0,
+        OP_LOGE(context_, "kernelSizeW must be greater than 0, but this is %ld.", kernelSizeW_),
         return ge::GRAPH_FAILED);
 
     const auto dilationPtr = attrs->GetAttrPointer<gert::ContinuousVector>(ATTR_1);
-    OP_CHECK_NULL_WITH_CONTEXT(context, dilationPtr);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, dilationPtr);
     OP_CHECK_IF(
         dilationPtr->GetSize() != DIM_NUM_2D, 
-        OP_LOGE(context, "The dim of dilation shoule be 2."),
+        OP_LOGE(context_, "The dim of dilation shoule be 2."),
         return ge::GRAPH_FAILED);
-    dilationH = static_cast<int64_t>((reinterpret_cast<const int64_t *>(dilationPtr->GetData()))[FIRST_IDX_IN_VECTOR]);
-    dilationW = static_cast<int64_t>((reinterpret_cast<const int64_t *>(dilationPtr->GetData()))[SECOND_IDX_IN_VECTOR]);
+    dilationH_ = static_cast<int64_t>((reinterpret_cast<const int64_t *>(dilationPtr->GetData()))[FIRST_IDX_IN_VECTOR]);
+    dilationW_ = static_cast<int64_t>((reinterpret_cast<const int64_t *>(dilationPtr->GetData()))[SECOND_IDX_IN_VECTOR]);
     OP_CHECK_IF(
-        dilationH <= 0,
-        OP_LOGE(context->GetNodeName(), "dilationH must be greater than 0, but this is %ld.", dilationH),
+        dilationH_ <= 0,
+        OP_LOGE(context_, "dilationH must be greater than 0, but this is %ld.", dilationH_),
         return ge::GRAPH_FAILED);
     OP_CHECK_IF(
-        dilationW <= 0,
-        OP_LOGE(context->GetNodeName(), "dilationW must be greater than 0, but this is %ld.", dilationW),
+        dilationW_ <= 0,
+        OP_LOGE(context_, "dilationW must be greater than 0, but this is %ld.", dilationW_),
         return ge::GRAPH_FAILED);
     const auto paddingPtr = attrs->GetAttrPointer<gert::ContinuousVector>(ATTR_2);
-    OP_CHECK_NULL_WITH_CONTEXT(context, paddingPtr);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, paddingPtr);
     OP_CHECK_IF(
         paddingPtr->GetSize() != DIM_NUM_2D, 
-        OP_LOGE(context, "The dim of padding shoule be 2."),
+        OP_LOGE(context_, "The dim of padding shoule be 2."),
         return ge::GRAPH_FAILED);
-    paddingH = static_cast<int64_t>((reinterpret_cast<const int64_t *>(paddingPtr->GetData()))[FIRST_IDX_IN_VECTOR]);
-    paddingW = static_cast<int64_t>((reinterpret_cast<const int64_t *>(paddingPtr->GetData()))[SECOND_IDX_IN_VECTOR]);
+    paddingH_ = static_cast<int64_t>((reinterpret_cast<const int64_t *>(paddingPtr->GetData()))[FIRST_IDX_IN_VECTOR]);
+    paddingW_ = static_cast<int64_t>((reinterpret_cast<const int64_t *>(paddingPtr->GetData()))[SECOND_IDX_IN_VECTOR]);
     OP_CHECK_IF(
-        paddingH < 0,
-        OP_LOGE(context->GetNodeName(), "paddingH must be greater or equal than 0, but this is %ld.", paddingH),
+        paddingH_ < 0,
+        OP_LOGE(context_, "paddingH must be greater or equal than 0, but this is %ld.", paddingH_),
         return ge::GRAPH_FAILED);
     OP_CHECK_IF(
-        paddingW < 0,
-        OP_LOGE(context->GetNodeName(), "paddingW must be greater or equal than 0, but this is %ld.", paddingW),
+        paddingW_ < 0,
+        OP_LOGE(context_, "paddingW must be greater or equal than 0, but this is %ld.", paddingW_),
         return ge::GRAPH_FAILED);
     const auto stridePtr = attrs->GetAttrPointer<gert::ContinuousVector>(ATTR_3);
-    OP_CHECK_NULL_WITH_CONTEXT(context, stridePtr);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, stridePtr);
     OP_CHECK_IF(
         stridePtr->GetSize() != DIM_NUM_2D, 
-        OP_LOGE(context, "The dim of stride shoule be 2."),
+        OP_LOGE(context_, "The dim of stride shoule be 2."),
         return ge::GRAPH_FAILED);
-    strideH = static_cast<int64_t>((reinterpret_cast<const int64_t *>(stridePtr->GetData()))[FIRST_IDX_IN_VECTOR]);
-    strideW = static_cast<int64_t>((reinterpret_cast<const int64_t *>(stridePtr->GetData()))[SECOND_IDX_IN_VECTOR]);
+    strideH_ = static_cast<int64_t>((reinterpret_cast<const int64_t *>(stridePtr->GetData()))[FIRST_IDX_IN_VECTOR]);
+    strideW_ = static_cast<int64_t>((reinterpret_cast<const int64_t *>(stridePtr->GetData()))[SECOND_IDX_IN_VECTOR]);
     OP_CHECK_IF(
-        strideH <= 0,
-        OP_LOGE(context->GetNodeName(), "strideH must be greater than 0, but this is %ld.", strideH),
+        strideH_ <= 0,
+        OP_LOGE(context_, "strideH must be greater than 0, but this is %ld.", strideH_),
         return ge::GRAPH_FAILED);
     OP_CHECK_IF(
-        strideW <= 0,
-        OP_LOGE(context->GetNodeName(), "strideW must be greater than 0, but this is %ld.", strideW),
+        strideW_ <= 0,
+        OP_LOGE(context_, "strideW must be greater than 0, but this is %ld.", strideW_),
         return ge::GRAPH_FAILED);
 
     return ge::GRAPH_SUCCESS;
@@ -198,18 +181,40 @@ ge::graphStatus Col2imTiling::SetAttrParams()
 
 ge::graphStatus Col2imTiling::GetPlatformInfo()
 {
-    fe::PlatFormInfos *platformInfoPtr = context->GetPlatformInfo();
-    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfoPtr);
+    fe::PlatFormInfos *platformInfoPtr = context_->GetPlatformInfo();
+    OP_CHECK_NULL_WITH_CONTEXT(context_, platformInfoPtr);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
     int64_t coreNum = ascendcPlatform.GetCoreNumAiv();
     OP_CHECK_IF(
         coreNum <= 0,
-        OP_LOGE(context->GetNodeName(), "Failed to core num."),
+        OP_LOGE(context_, "Failed to core num."),
         return ge::GRAPH_FAILED);
     uint64_t ubSize;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
-    auto res = context->SetLocalMemorySize(ubSize - DCACHE_SIZE);
-    OP_LOGD(context->GetNodeName(), "SetLocalMemorySize ubSize = %lu, %d.", ubSize, res);
+    OP_CHECK_IF(
+        ubSize <= 0UL,
+        OP_LOGE(context_, "ubSize must greater than zero, but is %lu", ubSize),
+        return ge::GRAPH_FAILED);
+    auto localMemorySize = context_->SetLocalMemorySize(ubSize - DCACHE_SIZE);
+    OP_LOGD(context_, "ubSize = %lu, localMemorySize = %d.", ubSize, localMemorySize);
+
+    return ge::GRAPH_SUCCESS;
+}
+
+ge::graphStatus Col2imTiling::InitTilingData()
+{
+    if (tilingData_ == nullptr) {
+        tilingData_ = context_->GetTilingData<Col2imRegBaseTilingData>();
+        OP_CHECK_IF(
+            tilingData_ == nullptr,
+            OP_LOGE(context_, "get tilingdata ptr failed"),
+            return ge::GRAPH_FAILED);
+    }
+    OP_CHECK_IF(
+        (memset_s(
+             tilingData_, sizeof(Col2imRegBaseTilingData), 0, sizeof(Col2imRegBaseTilingData)) !=
+         EOK),
+        OP_LOGE(context_, "memset tilingdata failed"), return ge::GRAPH_FAILED);
 
     return ge::GRAPH_SUCCESS;
 }
@@ -218,13 +223,13 @@ bool Col2imTiling::GetDataTypeKey(ge::DataType dataType)
 {
     switch (dataType) {
         case ge::DT_FLOAT16:
-            dataTypeTilingKey = TYPE_MODE2;
+            dataTypeTilingKey_ = TYPE_MODE2;
             break;
         case ge::DT_BF16:
-            dataTypeTilingKey = TYPE_MODE3;
+            dataTypeTilingKey_ = TYPE_MODE3;
             break;
         case ge::DT_FLOAT:
-            dataTypeTilingKey = TYPE_MODE1;
+            dataTypeTilingKey_ = TYPE_MODE1;
             break;
         default:
             return false;
@@ -235,7 +240,9 @@ bool Col2imTiling::GetDataTypeKey(ge::DataType dataType)
 
 void Col2imTiling::SetTilingKey()
 {
-    tilingKey_ = dataTypeTilingKey;
+    OP_LOGI(
+        context_, "dtype is %lu", dataTypeTilingKey_);
+    tilingKey_ = GET_TPL_TILING_KEY(dataTypeTilingKey_);
 }
 
 uint64_t Col2imTiling::GetTilingKey()
@@ -245,114 +252,109 @@ uint64_t Col2imTiling::GetTilingKey()
 
 ge::graphStatus Col2imTiling::GetInputTensorInfo()
 {
-    auto nodeName = context->GetNodeName();
-
-    auto gradOut = context->GetDynamicInputTensor(INPUT_GRADOUT_IDX, 0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, gradOut);
+    auto gradOut = context_->GetDynamicInputTensor(INPUT_GRADOUT_IDX, 0);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, gradOut);
     auto &gradOutShape = gradOut->GetOriginShape();
     auto gradOutDimNum = gradOutShape.GetDimNum();
     OP_CHECK_IF(
         gradOutDimNum != DIM_NUM_4D,
-        OP_LOGE(context, "The dim num of gradOut shoule be 4, but this is %ld.", gradOutDimNum),
+        OP_LOGE(context_, "The dim num of gradOut shoule be 4, but this is %ld.", gradOutDimNum),
         return ge::GRAPH_FAILED);
 
     // 获取outputSize
     int64_t outputSizeArray[MAX_DIM_NUM] = {0};
     int64_t outputSizeLength = 0;
 
-    if (GetConstInputData(context, INPUT_OUTPUTSIZE_IDX, outputSizeArray, outputSizeLength) != ge::GRAPH_SUCCESS) {
-        OP_LOGE(context, "GetConstInputData outputSize failed.");
+    if (GetConstInputData(context_, INPUT_OUTPUTSIZE_IDX, outputSizeArray, outputSizeLength) != ge::GRAPH_SUCCESS) {
+        OP_LOGE(context_, "GetConstInputData outputSize failed.");
         return ge::GRAPH_FAILED;
     }
     OP_CHECK_IF(
         outputSizeLength != 2,
-        OP_LOGE(context->GetNodeName(), "outputSizeLength must be 2, but this is %ld.", outputSizeLength),
+        OP_LOGE(context_, "outputSizeLength must be 2, but this is %ld.", outputSizeLength),
         return ge::GRAPH_FAILED);
-    outputSizeH = static_cast<int64_t>(outputSizeArray[FIRST_IDX_IN_VECTOR]);
-    outputSizeW = static_cast<int64_t>(outputSizeArray[SECOND_IDX_IN_VECTOR]);
+    outputSizeH_ = static_cast<int64_t>(outputSizeArray[FIRST_IDX_IN_VECTOR]);
+    outputSizeW_ = static_cast<int64_t>(outputSizeArray[SECOND_IDX_IN_VECTOR]);
     OP_CHECK_IF(
-        outputSizeH <= 0,
-        OP_LOGE(context->GetNodeName(), "outputSizeH must be greater than 0, but this is %ld.", outputSizeH),
+        outputSizeH_ <= 0,
+        OP_LOGE(context_, "outputSizeH must be greater than 0, but this is %ld.", outputSizeH_),
         return ge::GRAPH_FAILED);
     OP_CHECK_IF(
-        outputSizeW <= 0,
-        OP_LOGE(context->GetNodeName(), "outputSizeW must be greater than 0, but this is %ld.", outputSizeW),
+        outputSizeW_ <= 0,
+        OP_LOGE(context_, "outputSizeW must be greater than 0, but this is %ld.", outputSizeW_),
         return ge::GRAPH_FAILED);
 
     // 获取所需处理的数据量totalLength以及colH、colW
-    totalLength = 1;
-    totalLength *= gradOutShape[N_DIM];
-    totalLength *= gradOutShape[C_DIM];
-    totalLength *= outputSizeH * outputSizeW;
-
-    colH = (outputSizeH + 2 * paddingH - dilationH * (kernelSizeH - 1) - 1) / strideH + 1;
-    colW = (outputSizeW + 2 * paddingW - dilationW * (kernelSizeW - 1) - 1) / strideW + 1;
-
-    auto gradOutDesc = context->GetInputDesc(INPUT_GRADOUT_IDX);
-    OP_CHECK_NULL_WITH_CONTEXT(context, gradOutDesc);
-    gardInDType = gradOutDesc->GetDataType();
+    totalLength_ = 1;
+    totalLength_ *= outputSizeH_ * outputSizeW_;
     OP_CHECK_IF(
-        GetDataTypeKey(gardInDType) == false,
-        OP_LOGE(context->GetNodeName(), "The dtype of input gradOut must be in [float32, float16, bfloat16]."),
+        totalLength_ <= 0,
+        OP_LOGE(context_, "outputSizeH*outputSizeW must be less or equal than 2^31-1."),
+        return ge::GRAPH_FAILED);
+    totalLength_ *= gradOutShape[N_DIM];
+    totalLength_ *= gradOutShape[C_DIM];
+    OP_CHECK_IF(
+        totalLength_ <= 0,
+        OP_LOGE(context_, "N*C*outputSizeH*outputSizeW must be less or equal than 2^31-1."),
         return ge::GRAPH_FAILED);
 
-    return ge::GRAPH_SUCCESS;
-}
+    colH_ = (outputSizeH_ + 2 * paddingH_ - dilationH_ * (kernelSizeH_ - 1) - 1) / strideH_ + 1;
+    colW_ = (outputSizeW_ + 2 * paddingW_ - dilationW_ * (kernelSizeW_ - 1) - 1) / strideW_ + 1;
 
-ge::graphStatus Col2imTiling::Tiling4Block()
-{
-    auto nodeName = context->GetNodeName();
+    auto gradOutDesc = context_->GetInputDesc(INPUT_GRADOUT_IDX);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, gradOutDesc);
+    gardInDType_ = gradOutDesc->GetDataType();
+    OP_CHECK_IF(
+        GetDataTypeKey(gardInDType_) == false,
+        OP_LOGE(context_, "The dtype of input gradOut must be in [float32, float16, bfloat16]."),
+        return ge::GRAPH_FAILED);
 
     return ge::GRAPH_SUCCESS;
 }
 
 ge::graphStatus Col2imTiling::DoTiling()
 {
-    auto nodeName = context->GetNodeName();
+    OP_LOGD(context_, "Enter Col2imRegBaseTilingData DoTiling");
 
     OP_CHECK_IF(
-        SetAttrParams() != ge::GRAPH_SUCCESS, OP_LOGE(context->GetNodeName(), "SetAttrParams failed."), return ge::GRAPH_FAILED);
+        SetAttrParams() != ge::GRAPH_SUCCESS, OP_LOGE(context_, "SetAttrParams failed."), return ge::GRAPH_FAILED);
     OP_CHECK_IF(
-        GetInputTensorInfo() != ge::GRAPH_SUCCESS, OP_LOGE(context->GetNodeName(), "GetInputTensorInfo failed."),
+        GetInputTensorInfo() != ge::GRAPH_SUCCESS, OP_LOGE(context_, "GetInputTensorInfo failed."),
         return ge::GRAPH_FAILED);
     OP_CHECK_IF(
-        GetPlatformInfo() != ge::GRAPH_SUCCESS, OP_LOGE(context->GetNodeName(), "GetPlatformInfo failed."), return ge::GRAPH_FAILED);
+        GetPlatformInfo() != ge::GRAPH_SUCCESS, OP_LOGE(context_, "GetPlatformInfo failed."), return ge::GRAPH_FAILED);
     OP_CHECK_IF(
-        Tiling4Block() != ge::GRAPH_SUCCESS, OP_LOGE(context->GetNodeName(), "Tiling4Block failed."), return ge::GRAPH_FAILED);
+        InitTilingData() != ge::GRAPH_SUCCESS, OP_LOGE(context_, "InitTilingData failed."), return ge::GRAPH_FAILED);
     SetTilingData();
 
     SetTilingKey();
-    context->SetTilingKey(GetTilingKey());
+    context_->SetTilingKey(GetTilingKey());
 
-    PrintInfo();
+    // PrintInfo();
+    OP_LOGI(context_, "tiling data:%s.", tilingData_->toString().c_str());
 
-    auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
-    size_t* currentWorkspace = context->GetWorkspaceSizes(1);
-    OP_CHECK_NULL_WITH_CONTEXT(context, currentWorkspace);
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(context_->GetPlatformInfo());
+    size_t* currentWorkspace = context_->GetWorkspaceSizes(1);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, currentWorkspace);
     currentWorkspace[0] =
         ascendcPlatform.GetLibApiWorkSpaceSize(); // 设置总的workspace的数值大小，总的workspace空间由框架来申请并管理。
 
-    // 固定写法
-    tiling.SaveToBuffer(context->GetRawTilingData()->GetData(), context->GetRawTilingData()->GetCapacity());
-    context->GetRawTilingData()->SetDataSize(tiling.GetDataSize());
-
+    OP_LOGD(context_, "End dotiling");
     return ge::GRAPH_SUCCESS;
 
 }
 
 static ge::graphStatus TilingForCol2im(gert::TilingContext *context)
 {
-    auto nodeName = context->GetNodeName();
-    OP_LOGD(nodeName, "TilingForCol2im running begin.");
+    OP_LOGD(context, "TilingForCol2im running begin.");
 
     Col2imTiling tilingObj(context);
 
     return tilingObj.DoTiling();
 }
 
-ge::graphStatus TilingPrepareForCol2im(gert::TilingParseContext* context)
+ge::graphStatus TilingPrepareForCol2im([[maybe_unused]] gert::TilingParseContext *context)
 {
-    (void)context;
     return ge::GRAPH_SUCCESS;
 }
 
