@@ -14,9 +14,8 @@
  */
 #include "arch35/deformable_offsets_grad.h"
 
-#define TILING_KEY_SIMIT_MODE_BFLOAT16 1000
-#define TILING_KEY_SIMIT_MODE_FLOAT16 1001
-#define TILING_KEY_SIMIT_MODE_FLOAT32 1002
+#define TILING_KEY_SIMIT_MODE_UINT32 1000
+#define TILING_KEY_SIMIT_MODE_NOT_UINT32 1001
 
 using namespace DeformableOffsetsGrad;
 extern "C" __global__ __aicore__ void deformable_offsets_grad(
@@ -24,17 +23,15 @@ extern "C" __global__ __aicore__ void deformable_offsets_grad(
 {
     GET_TILING_DATA(tilingData, tiling);
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
-    if (TILING_KEY_IS(TILING_KEY_SIMIT_MODE_FLOAT32)) {
-        DeformableOffsetsGrad::DeformableOffsetGrad<float> DeformableOffsetGradObject;
-        DeformableOffsetGradObject.Init(grad, x, offsets, grad_x, grad_offsets, &tilingData);
-        DeformableOffsetGradObject.Process();
-    } else if (TILING_KEY_IS(TILING_KEY_SIMIT_MODE_FLOAT16)) {
-        DeformableOffsetsGrad::DeformableOffsetGrad<half> DeformableOffsetGradObject;
-        DeformableOffsetGradObject.Init(grad, x, offsets, grad_x, grad_offsets, &tilingData);
-        DeformableOffsetGradObject.Process();
-    } else if (TILING_KEY_IS(TILING_KEY_SIMIT_MODE_BFLOAT16)) {
-        DeformableOffsetsGrad::DeformableOffsetGrad<bfloat16_t> DeformableOffsetGradObject;
+    if (TILING_KEY_IS(TILING_KEY_SIMIT_MODE_UINT32)) {
+        DeformableOffsetsGrad::DeformableOffsetGrad<DTYPE_GRAD, uint32_t, int32_t> DeformableOffsetGradObject;
         DeformableOffsetGradObject.Init(grad, x, offsets, grad_x, grad_offsets, &tilingData);
         DeformableOffsetGradObject.Process();
     }
+    if (TILING_KEY_IS(TILING_KEY_SIMIT_MODE_NOT_UINT32)) {
+        DeformableOffsetsGrad::DeformableOffsetGrad<DTYPE_GRAD, uint64_t, int64_t> DeformableOffsetGradObject;
+        DeformableOffsetGradObject.Init(grad, x, offsets, grad_x, grad_offsets, &tilingData);
+        DeformableOffsetGradObject.Process();
+    }
+    return;
 }
