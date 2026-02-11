@@ -33,6 +33,8 @@
         <path value="share/info" install_mod="750"/>
         <path value="share/info/ops_cv" install_mod="550"/>
         <path value="share/info/ops_cv/script" install_mod="550"/>
+        <path value="python" install_mod="750"/>
+        <path value="python/site-packages" install_mod="750"/>
     </dir_info>
     <dir_info value="opp" install_path="opp" install_type="all">
         <path value="opp" install_mod="750"/>
@@ -56,5 +58,7 @@
         <path value="opp/built-in/op_graph/lib/linux/$(ARCH)" install_mod="550"/>
         <path value="opp/built-in/framework" install_mod="550"/>
         <path value="opp/built-in/framework/onnx" install_mod="550"/>
+        <path value="$(TARGET_ENV)/include/es" install_mod="550"/>
+        <path value="$(TARGET_ENV)/include/es/es_cv" install_mod="550"/>
     </dir_info>
 </config>

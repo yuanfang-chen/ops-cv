@@ -162,7 +162,7 @@
     <td>&check;</td>
     <td>&cross;</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>对由多个输入通道组成的输入信号应用最近邻插值算法进行上采样。</td>
   </tr>
     <tr>
     <td>image</td>
@@ -384,6 +384,17 @@
     <td>AI Core</td>
     <td>将输入的新的背景图片与已有图片进行融合，通过掩码的方式将背景替换为新的背景。</td>
   </tr>
+  <tr>
+    <td>objdetect</td>
+    <td><a href="../../objdetect/ciou/README.md">ciou</a></td>
+    <td>&check;</td>
+    <td>&check;</td>
+    <td>&cross;</td>
+    <td>&check;</td>
+    <td>AI Core</td>
+    <td>用于边界框回归的损失函数，在IoU的基础上同时考虑了中心点距离、宽高比和重叠面积，以更全面地衡量预测框与真实框之间的差异。</td>
+  </tr>
+  <tr>
   <tr>
     <td>objdetect</td>
     <td><a href="../../objdetect/iou_v2/README.md">iou_v2</a></td>
