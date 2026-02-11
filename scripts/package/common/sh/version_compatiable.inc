@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 # -----------------------------------------------------------------------------------------------------------
 # Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # This program is free software, you can redistribute it and/or modify it under the terms and conditions of
@@ -26,6 +26,23 @@ $(grep "^Version=" "$_version_info_path" | cut -d= -f2- | cut -d- -f1 | cut -d. 
 EOF
 }
 
+# 获取正式包名
+get_formal_package_name() {
+    local _outvar="$1"
+    local _package="$2"
+    read -r "$_outvar" <<EOF
+$(echo "$_package" | sed 's/_/-/g')
+EOF
+}
+
+# 获取非正式包名
+get_informal_package_name() {
+    local _outvar="$1"
+    local _package="$2"
+    read -r "$_outvar" <<EOF
+$(echo "$_package" | sed 's/-/_/g')
+EOF
+}
 
 # 获取需求包列表。
 _get_required_packages() {
@@ -56,7 +73,7 @@ _get_required_packages() {
                 package_names[len_package_names] = require_tokens[i]
             }
             package_name = join(package_names, len_package_names, "_")
-	    print package_name
+            print package_name
         }
     ' "${_version_info_path}"
 }
