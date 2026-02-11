@@ -330,7 +330,6 @@ ge::graphStatus Col2imTiling::DoTiling()
     SetTilingKey();
     context_->SetTilingKey(GetTilingKey());
 
-    // PrintInfo();
     OP_LOGI(context_, "tiling data:%s.", tilingData_->toString().c_str());
 
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context_->GetPlatformInfo());
