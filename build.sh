@@ -931,11 +931,36 @@ parse_changed_files() {
   fi
 
   local script_ret=$(python3 scripts/ci/parse_changed_files.py $CHANGED_FILES "$ENABLE_EXPERIMENTAL")
-  IFS='&&' read -r related_ut soc_info <<<"$script_ret"
+  script_ret=$(echo "$script_ret" | tr -d '\r\n')
+  local related_ut="$script_ret"
+  local soc_info=""
+  # Compatible with both old output: "{...}" and new output: "{...}&soc1,soc2"
+  if [[ "$script_ret" == *"&"* ]]; then
+    related_ut="${script_ret%%&*}"
+    soc_info="${script_ret#*&}"
+  fi
   echo "related ut "$related_ut
   echo "related soc_info "$soc_info
 
-  if [[ "$related_ut" == "set()" ]]; then
+  # Respect explicit UT targets from CLI, do not override by changed-file inference.
+  local explicit_ut_target=FALSE
+  if [[ "$OP_HOST" == "TRUE" || "$OP_API" == "TRUE" || "$OP_GRAPH" == "TRUE" || "$OP_KERNEL" == "TRUE" || "$OP_KERNEL_AICPU" == "TRUE" ]]; then
+    explicit_ut_target=TRUE
+  fi
+
+  # Use inferred SoC only when --soc is not specified.
+  if [[ -n "$soc_info" && -z "$COMPUTE_UNIT" ]]; then
+    COMPUTE_UNIT="${soc_info%%,*}"
+    echo "set compute unit from changed files: ${COMPUTE_UNIT}"
+  fi
+
+  if [[ "$explicit_ut_target" == "TRUE" ]]; then
+    ENABLE_TEST=TRUE
+    echo "explicit ut target is set, skip auto ut target adjustment."
+    return
+  fi
+
+  if [[ "$related_ut" == "set()" || -z "$related_ut" || "$related_ut" == "None" ]]; then
     ENABLE_TEST=FALSE
     echo "no ut matched! no need to run!"
     echo "---------------- CANN build finished ----------------"
@@ -948,13 +973,13 @@ parse_changed_files() {
     echo "ALL UT is triggered!"
     return
   fi
-  if [[ "$related_ut" =~ "OP_HOST_UT" ||  "$related_ut" =~ "OP_GRAPH_UT" ]] ; then
+  if [[ "$related_ut" =~ "OP_HOST_UT" || "$related_ut" =~ "OP_GRAPH_UT" ]] ; then
     echo "OP_HOST_UT is triggered!"
     OP_HOST_UT=TRUE
     OP_HOST=TRUE
-    OP_GRAPH=TRUE
     OP_KERNEL_UT=TRUE
     OP_KERNEL=TRUE
+    OP_GRAPH=TRUE
     ENABLE_CUSTOM=TRUE
   fi
   if [[ "$related_ut" =~ "OP_API_UT" ]]; then
