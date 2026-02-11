@@ -1,5 +1,5 @@
 /* *
- * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+ * Copyright (c) Huawei Technologies Co., Ltd. 2026. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -24,22 +24,6 @@
 
 #include <cstdint>
 #include "kernel_tiling/kernel_tiling.h"
-
-// BEGIN_TILING_DATA_DEF(NMSWithMaskRegbaseTilingData)
-
-// TILING_DATA_FIELD_DEF(int64_t, boxesNum);
-// TILING_DATA_FIELD_DEF(int64_t, usedCoreNum);
-// TILING_DATA_FIELD_DEF(int64_t, groupSize);
-// TILING_DATA_FIELD_DEF(int64_t, groupNum);
-// TILING_DATA_FIELD_DEF(int64_t, blockNum);
-// TILING_DATA_FIELD_DEF(int64_t, headCoreNum);
-// TILING_DATA_FIELD_DEF(int64_t, blockPerHead);
-// TILING_DATA_FIELD_DEF(float, iouThreshold);
-// TILING_DATA_FIELD_DEF(float, magicNum);
-
-// END_TILING_DATA_DEF;
-// REGISTER_TILING_DATA_CLASS(NMSWithMask, NMSWithMaskRegbaseTilingData)
-
 
 struct NMSWithMaskTilingData {
     int64_t boxesNum{0};
