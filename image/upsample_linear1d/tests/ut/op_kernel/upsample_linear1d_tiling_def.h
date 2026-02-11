@@ -9,7 +9,7 @@
  */
 
 /*!
- * \file upsample_bilinear2d_aa_tiling_def.h
+ * \file upsample_linear1d_tiling_def.h
  * \brief
  */
 
@@ -56,6 +56,25 @@ struct UpsampleLinear1dTilingData {
     int64_t tailAvergingRowsH;
     int64_t remainderH;
 
+    uint64_t mPerTime;
+    uint64_t loopTimes;
+    uint64_t loopTail;
+    uint64_t inputUbSize;
+    uint64_t outputUbSize;
+    uint64_t inputNum;
+    uint64_t outputNum;
+    uint64_t matmulLoopTimes;
+    uint64_t matmulBlockTail;
+    uint64_t matmulBlockPerTime;
+
+    uint64_t loopTailTimes;
+    uint64_t loopTailTail;
+    uint64_t singleCoreK;
+    uint64_t remainderMatmulLoopTimes;
+    uint64_t remainderMatmulBlockTail;
+    uint64_t remainderLoopTailTimes;
+    uint64_t remainderLoopTailTail;
+
     TCubeTiling matmulTiling_w;
     TCubeTiling matmulTiling_h;
 };
@@ -101,6 +120,23 @@ struct UpsampleLinear1dTilingData {
     (tilingData).remainderH = tilingDataPointer->remainderH;                             \
     (tilingData).matmulTiling_w = tilingDataPointer->matmulTiling_w;                     \
     (tilingData).matmulTiling_h = tilingDataPointer->matmulTiling_h;                     \
+    (tilingData).mPerTime = tilingDataPointer->mPerTime;                                 \
+    (tilingData).loopTimes = tilingDataPointer->loopTimes;                               \
+    (tilingData).loopTail = tilingDataPointer->loopTail;                                 \
+    (tilingData).inputUbSize = tilingDataPointer->inputUbSize;                           \
+    (tilingData).outputUbSize = tilingDataPointer->outputUbSize;                         \
+    (tilingData).inputNum = tilingDataPointer->inputNum;                                 \
+    (tilingData).outputNum = tilingDataPointer->outputNum;                               \
+    (tilingData).matmulLoopTimes = tilingDataPointer->matmulLoopTimes;                         \
+    (tilingData).matmulBlockTail = tilingDataPointer->matmulBlockTail;                                 \
+    (tilingData).matmulBlockPerTime = tilingDataPointer->matmulBlockPerTime;                               \
+    (tilingData).loopTailTimes = tilingDataPointer->loopTailTimes;                                 \
+    (tilingData).loopTailTail = tilingDataPointer->loopTailTail;                               \
+    (tilingData).singleCoreK = tilingDataPointer->singleCoreK;                               \
+    (tilingData).remainderMatmulLoopTimes = tilingDataPointer->remainderMatmulLoopTimes;                               \
+    (tilingData).remainderMatmulBlockTail = tilingDataPointer->remainderMatmulBlockTail;                                 \
+    (tilingData).remainderLoopTailTimes = tilingDataPointer->remainderLoopTailTimes;                               \
+    (tilingData).remainderLoopTailTail = tilingDataPointer->remainderLoopTailTail;                               \
     COPY_ARR((tilingData).input_shapes, tilingDataPointer->input_shapes, 4);             \
     COPY_ARR((tilingData).output_shapes, tilingDataPointer->output_shapes, 4);
 
