@@ -59,6 +59,7 @@ private:
     __aicore__ inline void RowLoopFunc(int64_t index, int16_t length, int64_t rowOffset, int64_t mmLoopTimes, int64_t mmBlockTail, int64_t mmLoopTailTimes, int64_t mmLoopTailNum);
     __aicore__ inline void calculateRadioTensorW(int64_t loopIndex, int64_t length);
     __aicore__ inline void calculateWidthExtension(int64_t tensorCIndex, int64_t rowStart, int64_t rowEnd, uint64_t inputWorkStartOffset, uint64_t outputWorkStartOffset);
+    __aicore__ inline void calculateWidthExtensionFloat(int64_t tensorCIndex, int64_t rowStart, int64_t rowEnd);
     __aicore__ inline void copyRadioTensorToGm(int8_t direction);
     __aicore__ inline void getSlideRange();
     __aicore__ inline void PreLoad(int64_t inOffset, int64_t outOffset, int64_t numCol, uint16_t numRow, uint16_t rowStart);
@@ -288,8 +289,30 @@ template <typename T>
 __aicore__ inline void UpsampleLinear1dND<T>::Process()
 {
     if ((!FloatEqual(scale_w, 1.0) || mode == 1) && blockIdx < need_core_num_w) {
-        WDirectionExpansion(slideStart_w, slideEnd_w, false);
-        WDirectionExpansion(tailSlideStart_w, tailSlideEnd_w, true);
+        if constexpr (std::is_same<T, float>::value) {
+            if (slideStart_w < slideEnd_w) {
+                for (int64_t index = slideStart_w; index < slideEnd_w; index += slide_size_w) {
+                    int16_t length = Min(slide_size_w, slideEnd_w - index);
+                    // 计算系数矩阵
+                    calculateRadioTensorW(index, length);
+                    copyRadioTensorToGm(0);
+                    calculateWidthExtensionFloat(index, 0, 0);
+                }
+            }
+
+            // 处理尾块部分数据
+            if (tailSlideStart_w < tailSlideEnd_w) {
+                for (int64_t index = tailSlideStart_w; index < tailSlideEnd_w; index += slide_size_w) {
+                    int16_t length = Min(slide_size_w, tailSlideEnd_w - index);
+                    calculateRadioTensorW(index, length);
+                    copyRadioTensorToGm(0);
+                    calculateWidthExtensionFloat(index, tailRowStart_w, tailRowEnd_w);
+                }
+            }
+        } else {
+            WDirectionExpansion(slideStart_w, slideEnd_w, false);
+            WDirectionExpansion(tailSlideStart_w, tailSlideEnd_w, true);
+        }
     }
 }
 
@@ -316,6 +339,41 @@ __aicore__ inline void UpsampleLinear1dND<T>::WDirectionExpansion(int64_t startN
         if ASCEND_IS_AIC {
             CrossCoreWaitFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
         }
+    }
+}
+
+template <typename T>
+__aicore__ inline void UpsampleLinear1dND<T>::calculateWidthExtensionFloat(
+    int64_t tensorCIndex, int64_t rowStart, int64_t rowEnd)
+{
+    if (singleCoreK > 0) {
+        int64_t singleCoreM = matmulTiling_w->singleCoreM;
+        int64_t singleCoreN = matmulTiling_w->singleCoreN;
+        // 尾块batch分批处理
+        if (rowEnd != 0) {
+            singleCoreM = rowEnd - rowStart;
+        }
+        matmulW.SetOrgShape(singleCoreM, singleCoreN, input_shapes[3], singleCoreK, output_shapes[3]);
+        matmulW.SetSingleShape(singleCoreM, singleCoreN, singleCoreK);
+
+        if (tensorCIndex + slide_size_w > output_shapes[3]) {
+            matmulW.SetTail(singleCoreM, output_shapes[3] - tensorCIndex, singleCoreK);
+        }
+        int64_t xIndex = xMin + rowStart * input_shapes[3];
+        int64_t tensorCIndexWithOffset = tensorCIndex + rowStart * output_shapes[3];
+
+        matmulW.SetTensorA(inTensorsGM[xIndex], false);
+        matmulW.SetTensorB(intermediateTensorGm[workSpaceRadioOffset], false);
+        if (FloatEqual(scale_h, 1.0)) {
+            matmulW.IterateAll(outTensorsGM[tensorCIndexWithOffset], false);
+        } else {
+            matmulW.IterateAll(intermediateTensorGm[tensorCIndexWithOffset], false);
+        }
+        matmulW.End();
+
+        event_t eventID3 = static_cast<event_t>(pipe.FetchEventID(HardEvent::MTE3_MTE2));
+        SetFlag<HardEvent::MTE3_MTE2>(eventID3);
+        WaitFlag<HardEvent::MTE3_MTE2>(eventID3);
     }
 }
 
