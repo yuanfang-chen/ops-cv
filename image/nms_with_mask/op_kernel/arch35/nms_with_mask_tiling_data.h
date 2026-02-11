@@ -34,7 +34,6 @@ struct NMSWithMaskTilingData {
     int64_t headCoreNum{0};
     int64_t blockPerHead{0};
     float iouThreshold{0};
-    // float magicNum{0};
 };
 
 #endif 

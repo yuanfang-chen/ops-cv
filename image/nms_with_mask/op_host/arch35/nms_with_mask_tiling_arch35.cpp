@@ -161,7 +161,6 @@ ge::graphStatus NMSWithMaskRegbaseTiling::SetTilingData()
     auto vectorCoreNum = compileInfo->coreNum;
     tilingData_ = tilingContext_->GetTilingData<NMSWithMaskTilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, tilingData_);
-
     // get iou_threshold
     auto attrs = tilingContext_->GetAttrs();
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, attrs);
@@ -177,7 +176,6 @@ ge::graphStatus NMSWithMaskRegbaseTiling::SetTilingData()
     headCoreNum_ = blockNum_ % usedCoreNum_;
     headCoreNum_ = headCoreNum_ == 0 ? usedCoreNum_ : headCoreNum_;
     blockPerHead_ = (blockNum_ + usedCoreNum_ - 1) / usedCoreNum_;
-
     OP_LOGD(tilingContext_, "set tiling data");
     // set tiling data
     tilingContext_->SetTilingKey(TILING_KEY_FOR_MULTICORE);
@@ -189,7 +187,6 @@ ge::graphStatus NMSWithMaskRegbaseTiling::SetTilingData()
     tilingData_->blockNum = blockNum_;
     tilingData_->headCoreNum = headCoreNum_;
     tilingData_->blockPerHead = blockPerHead_;
-
     OP_LOGD(tilingContext_, "set workspace size");
     // set workspace size
     auto ascendc_platform = platform_ascendc::PlatformAscendC(tilingContext_->GetPlatformInfo());
@@ -202,14 +199,12 @@ ge::graphStatus NMSWithMaskRegbaseTiling::SetTilingData()
     workspace_size[0] += blockNum_ * workspace_per_block;
     OP_LOGD(tilingContext_, "get tiling key");
     OP_LOGD(tilingContext_, "current tiling key is:%lu", TILING_KEY_FOR_MULTICORE);
-
     auto rawTilingData = tilingContext_->GetRawTilingData();
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, rawTilingData);
     size_t tilingDataSize = sizeof(NMSWithMaskTilingData);
     errno_t ret = memcpy_s(rawTilingData->GetData(), rawTilingData->GetCapacity(), reinterpret_cast<void*>(tilingData_), tilingDataSize);
     OP_CHECK_IF(ret != EOK, OP_LOGE(tilingContext_, "Save tiling data to buffer failed!"), return ge::GRAPH_FAILED);
     rawTilingData->SetDataSize(tilingDataSize);
-
     tilingContext_->SetBlockDim(usedCoreNum_);
     tilingContext_->SetScheduleMode(SCHEDULE_MODE);
     OP_LOGD(tilingContext_, "SetTilingData succ");

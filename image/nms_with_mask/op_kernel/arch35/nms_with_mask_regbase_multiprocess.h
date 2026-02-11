@@ -57,7 +57,6 @@ private:
         __ubuf__ int32_t* maskUbAddr, int32_t refCount, int32_t dstCount);
     __aicore__ inline void CopyOut(int64_t dstGroupIdx, int32_t dstCount);
     __aicore__ inline void CopyOutMask(int64_t refGroupIdx, int64_t dstGroupIdx, int64_t blockIdx, int32_t refCount);
-
     template<bool isDiagonal>
     __aicore__ inline void CopyInMask(
         int64_t blockIdx, int64_t refGroupIdx, int64_t dstGroupIdx, int32_t refCount, int32_t dstCount);
@@ -79,10 +78,7 @@ private:
         headCoreNum_ = tilingData.headCoreNum;
         blockPerHead_ = tilingData.blockPerHead;
         iouThreshold_ = tilingData.iouThreshold;
-        // iouThreshold_ *= 10;
-        // iouThresholdPlusOne_ = iouThreshold_ + static_cast<float>(10.0);
         tailGroupSize_ = boxesNum_ - (groupNum_ - 1) * groupSize_;
-        magicNum_ = iouThreshold_ / (1.0f + iouThreshold_);
         bytesPerBlock_ = groupSize_ * groupSize_ / BIT_PER_BYTE;
         alignedElementsPerRow_ = Ops::Base::CeilAlign(ELEMENT_NUM, static_cast<int64_t>(ALIGNED_UB_BYTES / sizeof(T)));
     };
@@ -97,14 +93,11 @@ private:
     TQue<QuePosition::VECOUT, BUFFER_NUM> maskQueOut_;
     TQue<QuePosition::VECOUT, BUFFER_NUM> selectedBoxesQueOut_;
     TQue<QuePosition::VECOUT, BUFFER_NUM> selectedIndicesOut_;
-
-
     // phase two queues
     TQue<QuePosition::VECIN, BUFFER_NUM> maskQueIn_;
     TQue<QuePosition::VECIN, BUFFER_NUM> refSelMaskQue_;
     TQue<QuePosition::VECIN, BUFFER_NUM> dstSelMaskQueIn_;
     TQue<QuePosition::VECOUT, BUFFER_NUM> dstSelMaskQueOut_;
-
     GlobalTensor<T> boxScoresGm_;
     GlobalTensor<T> selectedBoxesGm_;
     GlobalTensor<int32_t> selectedIdxGm_;
@@ -116,26 +109,21 @@ private:
     GM_ADDR selectedIdxGmAddr_;
     GM_ADDR selectedMaskGmAddr_;
     GM_ADDR workspaceGmAddr_;
+
     int32_t alignNum_ = 0;
     int64_t alignedElementsPerRow_ = 0;
-
     int64_t blockIdx_ = 0;
     int64_t boxesNum_ = 0;
     int64_t usedCoreNum_ = 0;
-    
     int64_t groupSize_ = 0;
     int64_t tailGroupSize_ = 0;
     int64_t groupNum_ = 0;
-
     int64_t blockNum_ = 0;
     int64_t headCoreNum_ = 0;
     int64_t blockPerHead_ = 0;
     float iouThreshold_ = 0.0f;
-    float iouThresholdPlusOne_ = 0.0f;
-    float magicNum_ = 1.0f;
     int64_t curCoreProcessNum_ = 0;
     int64_t blockStart_ = 0;
-
     int64_t bytesPerBlock_ = 0;
 };
 
@@ -150,7 +138,6 @@ __aicore__ inline void NMSWithMaskRegbaseMultiProcess<T>::Init(
     selectedIdxGmAddr_ = selectedIdx;
     selectedMaskGmAddr_ = selectedMask;
     workspaceGmAddr_ = workspace;
-
     blockIdx_ = GetBlockIdx();
     if (blockIdx_ >= usedCoreNum_) {
         return;
@@ -158,13 +145,11 @@ __aicore__ inline void NMSWithMaskRegbaseMultiProcess<T>::Init(
     curCoreProcessNum_ = blockIdx_ < headCoreNum_ ? blockPerHead_ : blockPerHead_ - 1;
     blockStart_ = blockIdx_ < headCoreNum_ ? 
         (blockPerHead_ * blockIdx_) : (blockPerHead_ * headCoreNum_ + (blockIdx_ - headCoreNum_) * (blockPerHead_ - 1));
-
     if constexpr(sizeof(T) == sizeof(float)) {
         alignNum_ = ALIGNED_NUM_B32;
     } else {
         alignNum_ = ALIGNED_NUM_B16;
     }
-
     boxScoresGm_.SetGlobalBuffer((__gm__ T*)boxScores, boxesNum_ * ELEMENT_NUM);
     selectedBoxesGm_.SetGlobalBuffer((__gm__ T*)selectedBoxes, boxesNum_ * ELEMENT_NUM);
     selectedIdxGm_.SetGlobalBuffer((__gm__ int32_t*)selectedIdx, boxesNum_);
@@ -263,7 +248,6 @@ __aicore__ inline void NMSWithMaskRegbaseMultiProcess<T>::PostProcess()
         int64_t colBlockStart = blockIdx_ < headCoreNum ?
             blockIdx_ * headCount + rowIdx + 1 :
             headCoreNum * headCount + (blockIdx_ - headCoreNum) * tailCount + rowIdx + 1 ;
-
         for (int64_t k = 0; k < colLoopNum; k++) {
             int64_t curColIdx = colBlockStart + k;
             int64_t curMaskIdx = maskIdx + curColIdx - rowIdx;
@@ -343,7 +327,6 @@ __aicore__ inline void NMSWithMaskRegbaseMultiProcess<T>::ComputeMask(
         selectedIndicesOut_.EnQue(selectedIndicesUb);
         selectedBoxesQueIn_.FreeTensor(selectedBoxesInUb);
     }
-    
     __ubuf__ T* refLocalAddr = (__ubuf__ T*)refBoxesUb.GetPhyAddr();
     __ubuf__ T* dstLocalAddr = (__ubuf__ T*)dstBoxesUb.GetPhyAddr();
     __ubuf__ float* refAreaAddr = (__ubuf__ float*)refAreaUb.GetPhyAddr();
@@ -352,7 +335,6 @@ __aicore__ inline void NMSWithMaskRegbaseMultiProcess<T>::ComputeMask(
     refAreaQue_.EnQue(refAreaUb);
     refAreaUb = refAreaQue_.DeQue<float>();
     refAreaAddr = (__ubuf__ float*)refAreaUb.GetPhyAddr();
-
     int32_t vlLoopNum = Ops::Base::CeilDiv(dstCount, 64);
     if (vlLoopNum % 2 == 0) {
         ComputeMaskVf<false>(refLocalAddr, dstLocalAddr, refAreaAddr, maskUbAddr, refCount, dstCount);
@@ -386,7 +368,6 @@ __aicore__ inline void NMSWithMaskRegbaseMultiProcess<T>::CopyOutMask(int64_t re
         selectedBoxesQueOut_.FreeTensor(selectedBoxesUb);
         selectedIndicesOut_.FreeTensor(selectedIndicesUb);
     }
-    
 }
 
 template<typename T>
@@ -409,7 +390,6 @@ __aicore__ inline void NMSWithMaskRegbaseMultiProcess<T>::CopyInMask(
     DataCopyPadExtParams<int32_t> padParams{false, 0, 0, 0};
     DataCopyPad<int32_t>(maskUb, tempMaskGm_[blockIdx * bytesPerBlock_ / sizeof(int32_t)], copyParams, padParams);
     maskQueIn_.EnQue(maskUb);
-    
     // 拷贝（初始化）待更新box的局部mask结果
     DataCopyExtParams dstMaskParams{1, static_cast<uint32_t>(dstCount), 0, 0, 0};
     DataCopyPadExtParams<uint8_t> maskPadParams{false, 0, 0, 0};
@@ -438,10 +418,8 @@ __aicore__ inline void NMSWithMaskRegbaseMultiProcess<T>::ComputeNMS(
     LocalTensor<uint8_t> dstSelMaskUbIn = dstSelMaskQueIn_.DeQue<uint8_t>();
     __ubuf__ int32_t* maskUbAddr = (__ubuf__ int32_t*)maskUb.GetPhyAddr();
     __ubuf__ uint8_t* dstMaskAddr = (__ubuf__ uint8_t*)dstSelMaskUbIn.GetPhyAddr();
-
     LocalTensor<uint8_t> refSelMaskUb;
     __ubuf__ uint8_t* refMaskAddr;
-
     if constexpr(isDiagonal) {
         ComputeNMSForDiagonal(dstMaskAddr, maskUbAddr, dstCount);
     } else {
@@ -471,7 +449,6 @@ __aicore__ inline void NMSWithMaskRegbaseMultiProcess<T>::ComputeNMSForDiagonal(
         MicroAPI::RegTensor<uint8_t> dstTensor;
         MicroAPI::RegTensor<uint8_t> vregZeros;
         MicroAPI::RegTensor<uint8_t> outTensor;
-        
         MicroAPI::MaskReg preg;
         MicroAPI::MaskReg iouMask;
         MicroAPI::MaskReg removeMask;
@@ -517,7 +494,6 @@ __aicore__ inline void NMSWithMaskRegbaseMultiProcess<T>::ComputeNMSForNormal(
         MicroAPI::RegTensor<uint8_t> dstTensor;
         MicroAPI::RegTensor<uint8_t> vregZeros;
         MicroAPI::RegTensor<uint8_t> outTensor;
-        
         MicroAPI::MaskReg preg;
         MicroAPI::MaskReg iouMask;
         MicroAPI::MaskReg removeMask;
@@ -531,8 +507,6 @@ __aicore__ inline void NMSWithMaskRegbaseMultiProcess<T>::ComputeNMSForNormal(
             MicroAPI::CompareScalar<uint8_t, CMPMODE::EQ>(refMask, refTensor, 1, pregAll);
             for (uint16_t loopIndex = 0; loopIndex < loopPerRow; loopIndex++) {
                 preg = MicroAPI::UpdateMask<uint8_t>(rowEleNum);
-                // 存疑，偏移量的基本单位是以int32为准还是uint8为准？
-                // MicroAPI::AddrReg offset = MicroAPI::CreateAddrReg<int32_t>(rowIdx, 128 / sizeof(int32_t), loopIndex, 32 / sizeof(int32_t));
                 MicroAPI::AddrReg offset = MicroAPI::CreateAddrReg<int32_t>(rowIdx, groupSize_ / BIT_PER_BYTE / sizeof(int32_t), loopIndex, vlSize / BIT_PER_BYTE / sizeof(int32_t));
                 // 搬入待比较mask的reg，每一bit表示一个有效值
                 MicroAPI::DataCopy<int32_t, MicroAPI::MaskDist::DIST_NORM>(iouMask, maskUbAddr, offset);
@@ -612,7 +586,6 @@ __aicore__ inline void NMSWithMaskRegbaseMultiProcess<T>::ComputeMaskVf(
     uint16_t rowNum = static_cast<uint16_t>(refCount);              // how many rows to iterate
     uint16_t rowLoopCount = Ops::Base::CeilDiv(dstCount, vlSize);         // how many vl(blocks) per row
     uint16_t rowLoopNum = rowLoopCount / 2;                         // loop num per row (each time iterate 2 vls)
-
     int32_t refCountAligned = Ops::Base::CeilAlign(refCount, alignNum_);
     int32_t dstCountAligned = Ops::Base::CeilAlign(dstCount, alignNum_);
     uint32_t dstCountU32 = static_cast<uint32_t>(dstCount);
@@ -627,12 +600,10 @@ __aicore__ inline void NMSWithMaskRegbaseMultiProcess<T>::ComputeMaskVf(
         MicroAPI::RegTensor<float> dstY1;
         MicroAPI::RegTensor<float> dstX2;
         MicroAPI::RegTensor<float> dstY2;
-
         MicroAPI::RegTensor<float> dstX3;
         MicroAPI::RegTensor<float> dstY3;
         MicroAPI::RegTensor<float> dstX4;
         MicroAPI::RegTensor<float> dstY4;
-
         MicroAPI::RegTensor<float> refArea;
         MicroAPI::RegTensor<float> dstHeight;
         MicroAPI::RegTensor<float> dstWidth;
@@ -640,7 +611,6 @@ __aicore__ inline void NMSWithMaskRegbaseMultiProcess<T>::ComputeMaskVf(
         MicroAPI::RegTensor<float> dstArea1;
         MicroAPI::RegTensor<float> sumArea;
         MicroAPI::RegTensor<float> vregZeros;
-
         MicroAPI::MaskReg preg0;
         MicroAPI::MaskReg preg1;
         MicroAPI::MaskReg pregIou0;
@@ -649,7 +619,6 @@ __aicore__ inline void NMSWithMaskRegbaseMultiProcess<T>::ComputeMaskVf(
         MicroAPI::MaskReg pregRes1;
         MicroAPI::MaskReg pregAll = MicroAPI::CreateMask<float, MicroAPI::MaskPattern::ALL>();
         MicroAPI::Duplicate<float>(vregZeros, 0.0f, pregAll);
-
         for (uint16_t dstBlockIdx = 0; dstBlockIdx < rowLoopNum; dstBlockIdx++) {
             preg0 = MicroAPI::UpdateMask<float>(dstCountU32);
             preg1 = MicroAPI::UpdateMask<float>(dstCountU32);
@@ -657,21 +626,17 @@ __aicore__ inline void NMSWithMaskRegbaseMultiProcess<T>::ComputeMaskVf(
             CopyInReg<T, false>(dstX1, dstLocalAddr + dstBlockIdx * vlSize * 2 + INDEX_Y1 * dstCountAligned, preg0);
             CopyInReg<T, false>(dstY2, dstLocalAddr + dstBlockIdx * vlSize * 2 + INDEX_X2 * dstCountAligned, preg0);
             CopyInReg<T, false>(dstX2, dstLocalAddr + dstBlockIdx * vlSize * 2 + INDEX_Y2 * dstCountAligned, preg0);
-
             CopyInReg<T, false>(dstY3, dstLocalAddr + dstBlockIdx * vlSize * 2 + vlSize, preg1);
             CopyInReg<T, false>(dstX3, dstLocalAddr + dstBlockIdx * vlSize * 2 + vlSize + INDEX_Y1 * dstCountAligned, preg1);
             CopyInReg<T, false>(dstY4, dstLocalAddr + dstBlockIdx * vlSize * 2 + vlSize + INDEX_X2 * dstCountAligned, preg1);
             CopyInReg<T, false>(dstX4, dstLocalAddr + dstBlockIdx * vlSize * 2 + vlSize + INDEX_Y2 * dstCountAligned, preg1);
-
             MicroAPI::Sub(dstWidth, dstX2, dstX1, preg0);
             MicroAPI::Sub(dstHeight, dstY2, dstY1, preg0);
             MicroAPI::Mul(dstArea0, dstWidth, dstHeight, preg0);
             MicroAPI::Sub(dstWidth, dstX4, dstX3, preg1);
             MicroAPI::Sub(dstHeight, dstY4, dstY3, preg1);
             MicroAPI::Mul(dstArea1, dstWidth, dstHeight, preg1);
-
             for (uint16_t refIdx = 0; refIdx < rowNum; refIdx++) {
-                // offset = dstBlockIdx * 4 + refIdx * 32
                 // 要满足16 byte搬出，最终mask存为int32类型；pre过程计算的中间mask大小为groupSize_ * groupSize_，每行对应groupSize_个bit，因此源操作数的偏移量是groupSize_ / BIT_PER_BYTE / sizeof(int32_t)
                 MicroAPI::AddrReg offsetReg = MicroAPI::CreateAddrReg<int32_t>(dstBlockIdx, dstStride, refIdx, srcStride);     // 4：16 / sizeof(int32)
                 CopyInReg<T, true>(refY1, refLocalAddr + refIdx, pregAll);
@@ -680,13 +645,9 @@ __aicore__ inline void NMSWithMaskRegbaseMultiProcess<T>::ComputeMaskVf(
                 CopyInReg<T, true>(refX2, refLocalAddr + refIdx + INDEX_Y2 * refCountAligned, pregAll);
                 CopyInReg<float, true>(refArea, refAreaAddr + refIdx, pregAll);
                 MicroAPI::Add(sumArea, dstArea0, refArea, preg0);
-                // MicroAPI::Muls(sumArea, sumArea, iouThreshold_, preg0);
                 CalcIntersection(pregIou0, sumArea, vregZeros, refX1, refY1, refX2, refY2, dstX1, dstY1, dstX2, dstY2, preg0);
-
                 MicroAPI::Add(sumArea, dstArea1, refArea, preg1);
-                // MicroAPI::Muls(sumArea, sumArea, iouThreshold_, preg1);
                 CalcIntersection(pregIou1, sumArea, vregZeros, refX1, refY1, refX2, refY2, dstX3, dstY3, dstX4, dstY4, preg1);
-
                 // interleave from b32 maskreg to b16 maskreg
                 MicroAPI::MaskDeInterleave<half>(pregRes0, pregRes1, pregIou0, pregIou1);   // 16B对齐
                 // maskUbAddr + offset
@@ -699,11 +660,9 @@ __aicore__ inline void NMSWithMaskRegbaseMultiProcess<T>::ComputeMaskVf(
             CopyInReg<T, false>(dstX1, dstLocalAddr + rowLoopNum * vlSize * 2 + INDEX_Y1 * dstCountAligned, preg0);
             CopyInReg<T, false>(dstY2, dstLocalAddr + rowLoopNum * vlSize * 2 + INDEX_X2 * dstCountAligned, preg0);
             CopyInReg<T, false>(dstX2, dstLocalAddr + rowLoopNum * vlSize * 2 + INDEX_Y2 * dstCountAligned, preg0);
-
             MicroAPI::Sub(dstWidth, dstX2, dstX1, preg0);
             MicroAPI::Sub(dstHeight, dstY2, dstY1, preg0);
             MicroAPI::Mul(dstArea0, dstWidth, dstHeight, preg0);
-
             for (uint16_t refIdx = 0; refIdx < rowNum; refIdx++) {
                 CopyInReg<T, true>(refY1, refLocalAddr + refIdx, pregAll);
                 CopyInReg<T, true>(refX1, refLocalAddr + refIdx + INDEX_Y1 * refCountAligned, pregAll);
@@ -711,9 +670,7 @@ __aicore__ inline void NMSWithMaskRegbaseMultiProcess<T>::ComputeMaskVf(
                 CopyInReg<T, true>(refX2, refLocalAddr + refIdx + INDEX_Y2 * refCountAligned, pregAll);
                 CopyInReg<float, true>(refArea, refAreaAddr + refIdx, pregAll);
                 MicroAPI::Add(sumArea, dstArea0, refArea, preg0);
-                // MicroAPI::Muls(sumArea, sumArea, iouThreshold_, preg0);
                 CalcIntersection(pregIou0, sumArea, vregZeros, refX1, refY1, refX2, refY2, dstX1, dstY1, dstX2, dstY2, preg0);
-
                 // interleave from b32 maskreg to b16 maskreg
                 MicroAPI::MaskDeInterleave<half>(pregRes0, pregRes1, pregIou0, pregIou0);
                 MicroAPI::DataCopy<int32_t, MicroAPI::MaskDist::DIST_PACK>(maskUbAddr + rowLoopNum * dstStride + refIdx * srcStride, pregRes0);
@@ -721,8 +678,6 @@ __aicore__ inline void NMSWithMaskRegbaseMultiProcess<T>::ComputeMaskVf(
         }
     }
 }
-
 }
-
 
 #endif // NMS_WITH_MASK_REGBASE_MULTIPROCESS_H_
