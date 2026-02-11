@@ -95,7 +95,7 @@ main() {
   echo "[INFO]execute file: $0"
   if [ $# -lt 8 ]; then
     echo "[ERROR]input error"
-    echo "[ERROR]bash $0 {op_type} {soc_version} {output_path} {task_path} {enable_mssanitizer} {enable_debug} {enable_oom} {enable_dump_cce}"
+    echo "[ERROR]bash $0 {op_type} {soc_version} {output_path} {task_path} {enable_mssanitizer} {enable_debug} {enable_oom} {enable_dump_cce} bisheng_flags={bisheng_flags} tiling_key={tiling_key}"
     exit 1
   fi
   local workdir=$(
@@ -113,6 +113,8 @@ main() {
   local enable_debug=$6
   local enable_oom=$7
   local enable_dump_cce=$8
+  local bisheng_flags="${9#*=}"
+  local tiling_key="${10#*=}"
   local is_need_gen_opc_info=TRUE
   local python_arg=${HI_PYTHON}
   if [ "${python_arg}" = "" ]; then
