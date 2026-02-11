@@ -288,13 +288,13 @@ ge::graphStatus Col2imTiling::GetInputTensorInfo()
     totalLength_ = 1;
     totalLength_ *= outputSizeH_ * outputSizeW_;
     OP_CHECK_IF(
-        totalLength_ <= 0,
+        totalLength_ > INT32_MAX,
         OP_LOGE(context_, "outputSizeH*outputSizeW must be less or equal than 2^31-1."),
         return ge::GRAPH_FAILED);
     totalLength_ *= gradOutShape[N_DIM];
     totalLength_ *= gradOutShape[C_DIM];
     OP_CHECK_IF(
-        totalLength_ <= 0,
+        totalLength_ > INT32_MAX,
         OP_LOGE(context_, "N*C*outputSizeH*outputSizeW must be less or equal than 2^31-1."),
         return ge::GRAPH_FAILED);
 
