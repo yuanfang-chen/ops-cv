@@ -16,6 +16,7 @@
 #ifndef _COL2IM_REGBASE_TILING_DATA_H_
 #define _COL2IM_REGBASE_TILING_DATA_H_
 
+#include <string>
 
 struct Col2imRegBaseTilingData {
     int64_t totalLength;
