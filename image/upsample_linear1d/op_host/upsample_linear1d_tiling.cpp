@@ -603,12 +603,12 @@ static ge::graphStatus tiling4UpsampleLinear1dTiling(gert::TilingContext *contex
     return tilingObject.RunBigKernelTiling(MODE_LINEAR);
 }
 
-static ge::graphStatus tiling4UpsampleBilinear2dTiling(gert::TilingContext *context)
-{
-    UpsampleLinear1dTiling tilingObject(context);
-    context->SetScheduleMode(SCHEDULE_MODE);
-    return tilingObject.RunBigKernelTiling(MODE_BILINEAR);
-}
+// static ge::graphStatus tiling4UpsampleBilinear2dTiling(gert::TilingContext *context)
+// {
+//     UpsampleLinear1dTiling tilingObject(context);
+//     context->SetScheduleMode(SCHEDULE_MODE);
+//     return tilingObject.RunBigKernelTiling(MODE_BILINEAR);
+// }
 
 static ge::graphStatus tilingPrepareTiling(gert::TilingParseContext *context)
 {
@@ -629,7 +629,7 @@ IMPL_OP_OPTILING(UpsampleLinear1d)
     .Tiling(tiling4UpsampleLinear1dTiling)
     .TilingParse<UpsampleLinear1dCompileInfo>(tilingPrepareTiling);
 
-IMPL_OP_OPTILING(UpsampleBilinear2d)
-    .Tiling(tiling4UpsampleBilinear2dTiling)
-    .TilingParse<UpsampleLinear1dCompileInfo>(tilingPrepareTiling);
+// IMPL_OP_OPTILING(UpsampleBilinear2d)
+//     .Tiling(tiling4UpsampleBilinear2dTiling)
+//     .TilingParse<UpsampleLinear1dCompileInfo>(tilingPrepareTiling);
 }  // namespace optiling
