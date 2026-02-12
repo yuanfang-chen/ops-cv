@@ -23,6 +23,8 @@ public:
         fe::OptionalInfos opti_compilation_infos_ge;
         opti_compilation_infos_ge.Init();
         opti_compilation_infos_ge.SetSocVersion("soc_version");
+        // Add support for SocVersion::ASCEND950
+        opti_compilation_infos_ge.SetSocVersion("Ascend950");
         fe::PlatformInfoManager::GeInstance().SetOptionalCompilationInfo(opti_compilation_infos_ge);
 
         /* load libophost.so for init tiling funcs and infershape funcs */
