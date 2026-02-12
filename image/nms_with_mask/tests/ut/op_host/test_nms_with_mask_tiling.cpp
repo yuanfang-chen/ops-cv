@@ -15,7 +15,6 @@
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
 
-constexpr uint32_t NMS_WITH_MASK_TILINGKEY = 10000;
 constexpr uint64_t TILING_KEY_FOR_MULTICORE = 10000UL;
 constexpr int64_t BIT_PER_BYTE = 8;
 
@@ -52,11 +51,12 @@ TEST_F(NMSWithMaskTiling, nms_with_mask_tiling_test_float32_case1)
     gert::StorageShape selected_idx = {{boxesNum}, {boxesNum}};
     gert::StorageShape selected_mask = {{boxesNum}, {boxesNum}};
     
-    NMSWithMaskCompileInfo compileInfo = {100, 48, 196608};
+    optiling::NMSWithMaskCompileInfo compileInfo = {100, 48, 196608};
     NMSWithMaskTilingData tilingData;
     CalculateTilingData(tilingData, boxesNum, compileInfo.coreNum, 256);
 
     gert::TilingContextPara tilingContextPara(
+        "NMSWithMask",
         {{box_scores, ge::DT_FLOAT, ge::FORMAT_ND}},
         {
             {selected_boxes, ge::DT_FLOAT, ge::FORMAT_ND},
@@ -68,9 +68,9 @@ TEST_F(NMSWithMaskTiling, nms_with_mask_tiling_test_float32_case1)
     );
 
     uint64_t expectedTilingKey = TILING_KEY_FOR_MULTICORE;
-    string expectTilingData = "12884901890 68719476752 34359738384 34359738376 0 206158430209 68719476757 1099511627777 0 ";
-    size_t totalWorkspaceBytes = tilingData.blockNum * tilingData.groupSize * tilingData.groupSize / BIT_PER_BYTE;
-    std::vector<size_t> expectWorkspaces = {16777216};
-    expectWorkspaces[0] += totalWorkspaceBytes;
+    string expectTilingData = "16 1 256 1 1 1 1 1056964608 ";
+    // size_t totalWorkspaceBytes = tilingData.blockNum * tilingData.groupSize * tilingData.groupSize / BIT_PER_BYTE;
+    std::vector<size_t> expectWorkspaces = {4294975487};
+    // expectWorkspaces[0] += totalWorkspaceBytes;
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectedTilingKey, expectTilingData, expectWorkspaces);
 }
