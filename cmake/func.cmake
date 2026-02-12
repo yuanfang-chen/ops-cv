@@ -1,14 +1,15 @@
-# ----------------------------------------------------------------------------
-# This program is free software, you can redistribute it and/or modify.
+# ---------------------------------------------------------------------------------------------------------
 # Copyright (c) 2025 Huawei Technologies Co., Ltd.
-# This file is a part of the CANN Open Software.
-# Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+# This program is free software, you can redistribute it and/or modify it under the terms and conditions of 
+# CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
-# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, 
+# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. 
 # See LICENSE in the root of the software repository for the full text of the License.
-# ----------------------------------------------------------------------------
+# ---------------------------------------------------------------------------------------------------------
 
-# 为target link依赖库 useage: add_modules(MODE SUB_LIBS EXTERNAL_LIBS) SUB_LIBS 为内部创建的target, EXTERNAL_LIBS为外部依赖的target
+
+# 为target link依赖库 usage: add_modules(MODE SUB_LIBS EXTERNAL_LIBS) SUB_LIBS 为内部创建的target, EXTERNAL_LIBS为外部依赖的target
 function(add_modules)
   set(oneValueArgs MODE)
   set(multiValueArgs TARGETS SUB_LIBS EXTERNAL_LIBS)
@@ -107,6 +108,31 @@ function(add_opapi_modules)
   endif()
 endfunction()
 
+# determine whether aicpu kernels skip the processing.
+function(skip_aicpu_kernel op_type ascend_op_name)
+  set(SKIP_FLAG FALSE PARENT_SCOPE)
+
+  if(DISABLE_AICPU)
+    message(STATUS "disable aicpu kernel ${op_type}, skip it.")
+    set(SKIP_FLAG TRUE PARENT_SCOPE)
+    return()
+  endif()
+
+  if(NOT "${ascend_op_name}" STREQUAL "")
+    set(_ascend_op_name_tmp "${ascend_op_name}")
+    separate_arguments(_ascend_op_name_tmp)
+
+    list(FIND _ascend_op_name_tmp "${op_type}" _index)
+    if(_index EQUAL -1)
+      message(STATUS "[${op_type}] skipped, not in ascend_op_name list: ${ascend_op_name}")
+      set(SKIP_FLAG TRUE PARENT_SCOPE)
+      return()
+    else()
+      message(STATUS "[${op_type}] selected, in ascend_op_name list: ${ascend_op_name}")
+    endif()
+  endif()
+endfunction()
+
 function(add_aicpu_kernel_modules)
   message(STATUS "add_aicpu_kernel_modules")
   if(NOT TARGET ${OPHOST_NAME}_aicpu_obj)
@@ -169,7 +195,15 @@ function(add_op_graph_modules)
     else()
       add_library(${OP_GRAPH_NAME}_obj OBJECT)
     endif()
-    target_include_directories(${OP_GRAPH_NAME}_obj PRIVATE ${OP_PROTO_INCLUDE})
+    target_include_directories(${OP_GRAPH_NAME}_obj PRIVATE 
+      ${OP_PROTO_INCLUDE}
+      ${PROJECT_SOURCE_DIR}/common/inc
+      ${ASCEND_DIR}/include
+      ${ASCEND_DIR}/include/external
+      ${ASCEND_DIR}/include/exe_graph
+      ${ASCEND_DIR}/include/base/context_builder
+      ${ASCEND_DIR}/include/ge
+    )
     target_compile_definitions(${OP_GRAPH_NAME}_obj PRIVATE OPS_UTILS_LOG_SUB_MOD_NAME="OP_GRAPH" LOG_CPP)
 
     if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
@@ -182,18 +216,31 @@ function(add_op_graph_modules)
                                        -fvisibility=hidden
       )
     endif()
-
-    target_link_libraries(
+    if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+      target_link_libraries(
+      ${OP_GRAPH_NAME}_obj
+      PRIVATE $<BUILD_INTERFACE:$<IF:$<BOOL:${ENABLE_TEST}>,intf_llt_pub_asan_cxx17,intf_pub_cxx17>>
+              $<BUILD_INTERFACE:dlog_headers>
+              $<$<TARGET_EXISTS:ops_base_util_objs>:$<TARGET_OBJECTS:ops_base_util_objs>>
+              $<$<TARGET_EXISTS:ops_base_infer_objs>:$<TARGET_OBJECTS:ops_base_infer_objs>>
+              metadef
+              graph
+              register
+              ge_compiler
+      )
+    else()
+      target_link_libraries(
       ${OP_GRAPH_NAME}_obj
       PRIVATE $<BUILD_INTERFACE:$<IF:$<BOOL:${ENABLE_TEST}>,intf_llt_pub_asan_cxx17,intf_pub_cxx17>>
               $<BUILD_INTERFACE:dlog_headers>
               $<$<TARGET_EXISTS:ops_base_util_objs>:$<TARGET_OBJECTS:ops_base_util_objs>>
               $<$<TARGET_EXISTS:ops_base_infer_objs>:$<TARGET_OBJECTS:ops_base_infer_objs>>
       )
+    endif()
   endif()
 endfunction()
 
-# useage: add_modules_sources(OPTYPE ACLNNTYPE) ACLNNTYPE 支持类型aclnn/aclnn_inner/aclnn_exclude OPTYPE 和 ACLNNTYPE
+# usage: add_modules_sources(OPTYPE ACLNNTYPE) ACLNNTYPE 支持类型aclnn/aclnn_inner/aclnn_exclude OPTYPE 和 ACLNNTYPE
 # 需一一对应
 macro(add_modules_sources)
   set(multiValueArgs OPTYPE ACLNNTYPE)
@@ -213,11 +260,23 @@ macro(add_modules_sources)
   get_filename_component(PARENT_DIR ${SOURCE_DIR} DIRECTORY)
   get_filename_component(OP_NAME ${PARENT_DIR} NAME)
   list(FIND ASCEND_OP_NAME ${OP_NAME} INDEX)
+
+  if("${ASCEND_OP_NAME}" STREQUAL "add_example_aicpu" AND "${OP_NAME}" STREQUAL "add_example")
+    set(INDEX 0)
+  endif()
+
   if(NOT "${ASCEND_OP_NAME}" STREQUAL "" AND INDEX EQUAL -1)
     # ASCEND_OP_NAME 为空表示全部编译
     return()
   endif()
-  # 记录全局的COMPILED_OPS和COMPILED_OP_DIRS，其中COMPILED_OP_DIRS只记录到算子名，例如image/abs
+  
+  if(OP_NAME IN_LIST COMPILED_OPS)
+    # 已经编译过，忽略
+    message(STATUS "already compiled ${OP_NAME}, skip")
+    return()
+  endif()
+  
+  # 记录全局的COMPILED_OPS和COMPILED_OP_DIRS，其中COMPILED_OP_DIRS只记录到算子名，例如image/crop_and_resize
   set(COMPILED_OPS
       ${COMPILED_OPS} ${OP_NAME}
       CACHE STRING "Compiled Ops" FORCE
@@ -274,8 +333,6 @@ macro(add_modules_sources)
         if(OPDEF_SRCS)
           target_sources(${OPHOST_NAME}_opdef_${AclnnType}_obj INTERFACE ${OPDEF_SRCS})
         endif()
-      elseif(${AclnnType} STREQUAL "no_need_alcnn")
-        message(STATUS "aicpu or host aicpu no need aclnn.")
       else()
         message(FATAL_ERROR "ACLNN TYPE UNSPPORTED, ONLY SUPPORT aclnn/aclnn_inner/aclnn_exclude")
       endif()
@@ -293,7 +350,207 @@ macro(add_modules_sources)
   endif()
 endmacro()
 
-# useage: add_op_graph_sources()
+function(add_dependent_ops dependent_ops)
+  foreach(dep_op ${dependent_ops})
+    # 查询依赖算子所在目录
+    file(GLOB
+      dep_op_path_list
+      "${CMAKE_CURRENT_SOURCE_DIR}/../../image/${dep_op}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/../../objdetect/${dep_op}"
+    )
+    # 检查依赖存在
+    if(NOT dep_op_path_list)
+      message(FATAL_ERROR "dependent operator(${dep_op}) not exists")
+    endif()
+    list(LENGTH ${dep_op_path_list} find_dep_ops_count)
+    if(find_dep_ops_count GREATER 1)
+      message(FATAL_ERROR "dependent operator(${dep_op}) is not unique, the found operators:${dep_op_path_list}")
+    endif()
+
+    # 不在编译列表则加入，ASCEND_OP_NAME 为空表示全部编译，则不单独编译
+    if(ASCEND_OP_NAME AND (NOT (dep_op IN_LIST ASCEND_OP_NAME)))
+      # 加入依赖并去重
+      set(NEW_OP_NAMES ${ASCEND_OP_NAME} ${dep_op})
+      list(REMOVE_DUPLICATES NEW_OP_NAMES)
+      set(ASCEND_OP_NAME
+          ${NEW_OP_NAMES}
+          CACHE STRING "Ascend op names to compile" FORCE
+        )
+      # 添加目录
+      get_filename_component(dep_op_path "${dep_op_path_list}" ABSOLUTE)
+      get_filename_component(dep_op_parent "${dep_op_path}" DIRECTORY)
+      get_filename_component(parent_path "${dep_op_parent}" NAME)
+      message(STATUS "add dependent operator: ${parent_path}/${dep_op}, path: ${dep_op_path}")
+      add_subdirectory("${dep_op_path}" "${CMAKE_BINARY_DIR}/dependent-ops/${parent_path}/${dep_op}")
+    endif()
+  endforeach()
+endfunction()
+
+# 从两个长度一致的列表中查找相同位置的元素
+function(find_value_by_key key_list value_list search_key result)
+  list(LENGTH key_list key_list_length)
+  list(LENGTH value_list value_list_length)
+  if(NOT ${key_list_length} EQUAL ${value_list_length})
+    message(FATAL_ERROR "key_list length is ${key_list_length}, value_list length is ${value_list_length}, not equal")
+  endif()
+  set(found_value "")
+  if(key_list_length GREATER 0)
+    list(FIND key_list ${search_key} index)
+    if(NOT ${index} EQUAL -1)
+      list(GET value_list ${index} found_value)
+    endif()
+  endif()
+  set(${result} ${found_value} PARENT_SCOPE)
+endfunction()
+
+function(add_tiling_sources tiling_dir disable_in_opp)
+  if(NOT disable_in_opp)
+    set(disable_in_opp FALSE)
+  endif()
+  if(NOT BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG AND disable_in_opp)
+    message(STATUS "don't need add tiling sources")
+    return()
+  endif()
+
+  set(SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
+  if("${tiling_dir}" STREQUAL "")
+    file(GLOB OPTILING_SRCS ${SOURCE_DIR}/op_host/*_tiling*.cpp)
+  else()
+    file(GLOB OPTILING_SRCS ${SOURCE_DIR}/op_host/*_tiling*.cpp ${SOURCE_DIR}/op_host/${tiling_dir}/*_tiling*.cpp)
+  endif()
+
+  if(OPTILING_SRCS)
+    add_tiling_modules()
+    target_sources(${OPHOST_NAME}_tiling_obj PRIVATE ${OPTILING_SRCS})
+  endif()
+endfunction()
+
+# usage: add_all_modules_sources(OPTYPE ACLNNTYPE DEPENDENCIES COMPUTE_UNIT TILING_DIR DISABLE_IN_OPP)
+# ACLNNTYPE 支持类型aclnn/aclnn_inner/aclnn_exclude
+# OPTYPE 和 ACLNNTYPE 需一一对应
+# DEPENDENCIES 指定依赖的算子名称列表
+# COMPUTE_UNIT 设置支持芯片版本号，必须与TILING_DIR一一对应，示例：ascend910b ascend950
+# TILING_DIR 设置所支持芯片类型对应的tiling文件目录，必须与COMPUTE_UNIT一一对应，示例：arch32 arch35
+# DISABLE_IN_OPP 设置是否在opp包中编译tiling文件，布尔类型：TRUE，FALSE
+macro(add_all_modules_sources)
+  set(oneValueArgs DISABLE_IN_OPP)
+  set(multiValueArgs OPTYPE ACLNNTYPE DEPENDENCIES COMPUTE_UNIT TILING_DIR)
+
+  cmake_parse_arguments(MODULE "" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
+  set(SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR})  
+
+  # opapi l0 默认全部编译
+  file(GLOB OPAPI_L0_SRCS ${SOURCE_DIR}/op_api/*.cpp)
+  list(FILTER OPAPI_L0_SRCS EXCLUDE REGEX "aclnn_")
+  if(OPAPI_L0_SRCS)
+    add_opapi_modules() 
+    target_sources(${OPHOST_NAME}_opapi_obj PRIVATE ${OPAPI_L0_SRCS})
+  endif()
+
+  # 获取算子层级目录名称，判断是否编译该算子
+  get_filename_component(OP_NAME ${SOURCE_DIR} NAME)
+  list(FIND ASCEND_OP_NAME ${OP_NAME} INDEX)
+  if(NOT "${ASCEND_OP_NAME}" STREQUAL "" AND INDEX EQUAL -1)
+    # ASCEND_OP_NAME 为空表示全部编译
+    return()
+  endif()
+
+  if(OP_NAME IN_LIST COMPILED_OPS)
+    # 已经编译过，忽略
+    message(STATUS "already compiled ${OP_NAME}, skip")
+    return()
+  endif()
+  # 记录全局的COMPILED_OPS和COMPILED_OP_DIRS，其中COMPILED_OP_DIRS只记录到算子名，例如image/resize_bilinear_v2
+  set(COMPILED_OPS
+      ${COMPILED_OPS} ${OP_NAME}
+      CACHE STRING "Compiled Ops" FORCE
+    )
+  set(COMPILED_OP_DIRS
+      ${COMPILED_OP_DIRS} ${SOURCE_DIR}
+      CACHE STRING "Compiled Ops Dirs" FORCE
+    )
+
+  # 添加依赖算子
+  add_dependent_ops("${MODULE_DEPENDENCIES}")
+
+  file(GLOB OPAPI_HEADERS ${SOURCE_DIR}/op_api/aclnn_*.h)
+  if(OPAPI_HEADERS)
+    target_sources(${OPHOST_NAME}_aclnn_exclude_headers INTERFACE ${OPAPI_HEADERS})
+  endif()
+  file(GLOB OPAPI_L2_SRCS ${SOURCE_DIR}/op_api/aclnn_*.cpp)
+  if(OPAPI_L2_SRCS)
+    add_opapi_modules()
+    target_sources(${OPHOST_NAME}_opapi_obj PRIVATE ${OPAPI_L2_SRCS})
+  endif()
+
+  file(GLOB OPINFER_SRCS ${SOURCE_DIR}/op_host/*_infershape*.cpp)
+  if(OPINFER_SRCS)
+    add_infer_modules() 
+    target_sources(${OPHOST_NAME}_infer_obj PRIVATE ${OPINFER_SRCS})
+  endif()
+
+  # 添加tiling文件
+  find_value_by_key("${MODULE_COMPUTE_UNIT}" "${MODULE_TILING_DIR}" "${ASCEND_COMPUTE_UNIT}" tiling_dir)
+  add_tiling_sources("${tiling_dir}" "${MODULE_DISABLE_IN_OPP}")
+
+  if(NOT BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+    file(GLOB AICPU_SRCS ${SOURCE_DIR}/op_kernel_aicpu/*_aicpu*.cpp)
+    if(AICPU_SRCS)
+      add_aicpu_kernel_modules()
+      target_sources(${OPHOST_NAME}_aicpu_obj PRIVATE ${AICPU_SRCS})
+    endif()
+  endif()
+
+  if(MODULE_OPTYPE)
+    list(LENGTH MODULE_OPTYPE OpTypeLen)
+    list(LENGTH MODULE_ACLNNTYPE AclnnTypeLen)
+    if(NOT ${OpTypeLen} EQUAL ${AclnnTypeLen})
+      message(FATAL_ERROR "OPTYPE AND ACLNNTYPE Should be One-to-One (cv op: ${OP_NAME})")
+    endif()
+    
+    math(EXPR index "${OpTypeLen} - 1")
+    foreach(i RANGE ${index})
+      list(GET MODULE_OPTYPE ${i} OpType)
+      list(GET MODULE_ACLNNTYPE ${i} AclnnType)
+
+      if(${AclnnType} STREQUAL "aclnn"
+         OR ${AclnnType} STREQUAL "aclnn_inner"
+         OR ${AclnnType} STREQUAL "aclnn_exclude"
+        )
+        file(GLOB OPDEF_SRCS ${SOURCE_DIR}/op_host/${OpType}_def*.cpp)
+        if(OPDEF_SRCS)
+          target_sources(${OPHOST_NAME}_opdef_${AclnnType}_obj INTERFACE ${OPDEF_SRCS})
+        endif()
+      else()
+        message(FATAL_ERROR "ACLNN TYPE UNSUPPORTED (cv op: ${OP_NAME})! Only support aclnn/aclnn_inner/aclnn_exclude")
+      endif()
+    endforeach()
+  else()
+    file(GLOB OPDEF_SRCS ${SOURCE_DIR}/op_host/*_def*.cpp)
+    if(OPDEF_SRCS)
+      message(
+        FATAL_ERROR
+          "cv op ${OP_NAME}: Should Manually specify aclnn/aclnn_inner/aclnn_exclude\n"
+          "usage: add_all_modules_sources(OPTYPE [op1 op2] ACLNNTYPE [type1 type2])\n"
+          "example: add_all_modules_sources(OPTYPE resize_bilinear_v2 ACLNNTYPE aclnn_exclude)"
+        )
+    endif()
+  endif()
+
+  file(GLOB OP_GRAPH_SRCS ${SOURCE_DIR}/op_graph/*_graph_*.cpp)
+  if(OP_GRAPH_SRCS)
+    add_op_graph_modules() 
+    target_sources(${OP_GRAPH_NAME}_obj PRIVATE ${OP_GRAPH_SRCS})
+  endif()
+
+  file(GLOB OP_GRAPH_PROTO_HEADERS ${SOURCE_DIR}/op_graph/*_proto*.h)
+  if(OP_GRAPH_PROTO_HEADERS)
+    target_sources(${OP_GRAPH_NAME}_proto_headers INTERFACE ${OP_GRAPH_PROTO_HEADERS})
+  endif()
+endmacro()
+
+
+# usage: add_op_graph_sources()
 macro(add_op_graph_sources)
   set(SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 
@@ -302,15 +559,17 @@ macro(add_op_graph_sources)
   get_filename_component(OP_NAME ${PARENT_DIR} NAME)
   if(DEFINED ASCEND_OP_NAME
      AND NOT "${ASCEND_OP_NAME}" STREQUAL ""
-     AND NOT "${ASCEND_OP_NAME}" STREQUAL "all"
-     AND NOT "${ASCEND_OP_NAME}" STREQUAL "ALL"
     )
     if(NOT ${OP_NAME} IN_LIST ASCEND_OP_NAME)
       return()
     endif()
   endif()
 
-  file(GLOB OP_GRAPH_SRCS ${SOURCE_DIR}/*_graph_*.cpp)
+  if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+    file(GLOB OP_GRAPH_SRCS ${SOURCE_DIR}/*_graph*.cpp ${SOURCE_DIR}/fusion_pass/*_pass.cpp)
+  else()
+    file(GLOB OP_GRAPH_SRCS ${SOURCE_DIR}/*_graph*.cpp)
+  endif()
   if(OP_GRAPH_SRCS)
     add_op_graph_modules()
     target_sources(${OP_GRAPH_NAME}_obj PRIVATE ${OP_GRAPH_SRCS})
@@ -363,3 +622,153 @@ function(add_ops_compile_options OP_TYPE)
     message(FATAL_ERROR "add ops compile options failed!")
   endif()
 endfunction()
+
+# ######################################################################################################################
+# check whether the compiled operators meet expectations
+# ######################################################################################################################
+function(check_compiled_ops)
+  message(STATUS "Ops for this compilation contains: ${COMPILED_OPS}")
+  if(COMPILED_OPS STREQUAL "")
+    message(FATAL_ERROR "Specified ops not found in this depository, please check --ops paramater")
+  endif()
+
+  # 未指定算子，全部编译
+  if(NOT NEED_COMPILE_OPS)
+    return()
+  endif()
+
+  # 指定了但未参与编译的算子，即为无效算子名，应该报错
+  set(not_compiled_ops)
+  foreach(op_name IN LISTS NEED_COMPILE_OPS)
+    if(NOT op_name IN_LIST COMPILED_OPS)
+      list(APPEND not_compiled_ops ${op_name})
+    endif()
+  endforeach()
+
+  if(NOT not_compiled_ops)
+    return()
+  endif()
+
+  list(JOIN not_compiled_ops "," not_compiled_ops_str)
+  if(ENABLE_EXPERIMENTAL)
+    message(FATAL_ERROR
+        "Specified ops(${not_compiled_ops_str}) not found in experimental, please check --ops paramater"
+    )
+  else()
+    message(FATAL_ERROR
+        "Specified ops(${not_compiled_ops_str}) not found in this depository, please check --ops paramater"
+    )
+  endif()
+endfunction()
+
+function(protobuf_generate_external comp c_var h_var)
+  if (NOT ARGN)
+    message(SEND_ERROR "Error: protobuf_generate() called without any proto files")
+    return()
+  endif()
+
+  set(${c_var})
+  set(${h_var})
+  set(_add_target FALSE)
+
+  set(extra_option "")
+  foreach(arg ${ARGN})
+    if ("${arg}" MATCHES "--proto_path")
+      set(extra_option ${arg})
+    endif()
+  endforeach()
+
+  foreach(file ${ARGN})
+    if ("${file}" STREQUAL "TARGET")
+      set(_add_target TRUE)
+      continue()
+    endif()
+
+    if ("${file}" MATCHES "--proto_path")
+      continue()
+    endif()
+
+    get_filename_component(abs_file ${file} ABSOLUTE)
+    get_filename_component(file_name ${file} NAME_WE)
+    get_filename_component(file_dir ${abs_file} PATH)
+    get_filename_component(parent_subdir ${file_dir} NAME)
+
+    if ("${parent_subdir}" STREQUAL "proto")
+      set(proto_output_path ${CMAKE_BINARY_DIR}/proto/${comp}/proto)
+    else()
+      set(proto_output_path ${CMAKE_BINARY_DIR}/proto/${comp}/proto/${parent_subdir})
+    endif()
+    list(APPEND ${c_var} "${proto_output_path}/${file_name}.pb.cc")
+    list(APPEND ${h_var} "${proto_output_path}/${file_name}.pb.h")
+
+    add_custom_command(
+      OUTPUT "${proto_output_path}/${file_name}.pb.cc" "${proto_output_path}/${file_name}.pb.h"
+      WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
+      COMMAND ${CMAKE_COMMAND} -E make_directory "${proto_output_path}"
+      COMMAND ${CMAKE_COMMAND} -E echo "generate proto cpp_out ${comp} by ${abs_file}"
+      COMMAND ${Protobuf_PROTOC_EXECUTABLE} -I${file_dir} ${extra_option} --cpp_out=${proto_output_path} ${abs_file}
+      DEPENDS ${abs_file} ascend_protobuf_build_cv
+      COMMENT "Running C++ protocol buffer compiler on ${file}" VERBATIM)
+  endforeach()
+
+    if (_add_target)
+      add_custom_target(
+        ${comp} DEPENDS ${${c_var}} ${${h_var}}) 
+    endif()
+
+    set_source_files_properties(${${c_var}} ${${h_var}} PROPERTIES GENERATED TRUE)
+    set(${c_var} ${${c_var}} PARENT_SCOPE)
+    set(${h_var} ${${h_var}} PARENT_SCOPE)
+endfunction()
+
+
+function(add_onnx_plugin_modules)
+  if (NOT TARGET ${ONNX_PLUGIN_NAME}_obj)
+    set(ge_onnx_proto_srcs
+      ${ASCEND_DIR}/include/proto/ge_onnx.proto)
+    
+    protobuf_generate_external(onnx ge_onnx_proto_cc ge_onnx_proto_h ${ge_onnx_proto_srcs})
+
+    if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+      npu_op_library(${ONNX_PLUGIN_NAME}_obj GRAPH ${ge_onnx_proto_h})
+    else()
+      add_library(${ONNX_PLUGIN_NAME}_obj OBJECT ${ge_onnx_proto_h})
+    endif()
+    # 为特定目标设置C++14标准
+    set_target_properties(${ONNX_PLUGIN_NAME}_obj PROPERTIES
+      CXX_STANDARD 14
+      CXX_STANDARD_REQUIRED ON
+      CXX_EXTENSIONS OFF
+    )
+    target_include_directories(${ONNX_PLUGIN_NAME}_obj PRIVATE ${OP_PROTO_INCLUDE} ${Protobuf_INCLUDE} ${Protobuf_PATH} ${CMAKE_BINARY_DIR}/proto ${ONNX_PLUGIN_COMMON_INCLUDE} ${JSON_INCLUDE_DIR} ${ABSL_SOURCE_DIR})
+    target_compile_definitions(${ONNX_PLUGIN_NAME}_obj PRIVATE OPS_UTILS_LOG_SUB_MOD_NAME="ONNX_PLUGIN" LOG_CPP)
+
+    if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+      target_compile_options(
+        ${ONNX_PLUGIN_NAME}_obj PRIVATE -Dgoogle=ascend_private -fvisibility=hidden -Wno-shadow -Wno-unused-parameter
+      )
+    else()
+      target_compile_options(
+        ${ONNX_PLUGIN_NAME}_obj PRIVATE $<$<NOT:$<BOOL:${ENABLE_TEST}>>:-DDISABLE_COMPILE_V1> -Dgoogle=ascend_private
+                                       -fvisibility=hidden -Wno-shadow -Wno-unused-parameter
+      )
+    endif()
+
+    target_link_libraries(
+      ${ONNX_PLUGIN_NAME}_obj
+      PRIVATE $<BUILD_INTERFACE:$<IF:$<BOOL:${ENABLE_TEST}>,intf_llt_pub_asan_cxx14,intf_pub_cxx14>>
+              $<BUILD_INTERFACE:dlog_headers>
+              $<$<TARGET_EXISTS:ops_base_util_objs>:$<TARGET_OBJECTS:ops_base_util_objs>>
+              $<$<TARGET_EXISTS:ops_base_infer_objs>:$<TARGET_OBJECTS:ops_base_infer_objs>>
+              json
+      )
+  endif()
+endfunction()
+
+macro(add_onnx_plugin_sources)
+  set(SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
+
+  file(GLOB ONNX_PLUGIN_SRCS ${SOURCE_DIR}/*_onnx_plugin.cpp)
+  add_onnx_plugin_modules()
+  target_sources(${ONNX_PLUGIN_NAME}_obj PRIVATE ${ONNX_PLUGIN_SRCS})
+endmacro()

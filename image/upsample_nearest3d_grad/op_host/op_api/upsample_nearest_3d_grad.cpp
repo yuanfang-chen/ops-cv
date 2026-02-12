@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -41,17 +41,17 @@ static constexpr float MAX_SUPPORT_SCALE = 50;
 static const std::initializer_list<op::DataType> AICORE_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_BF16};
 
-float ComputeNearest3dGradScales(int64_t input_size, int64_t output_size, float scale)
+static float ComputeNearest3dGradScales(int64_t input_size, int64_t output_size, float scale)
 {
     auto zero = static_cast<float>(0.);
-    if (scale != zero && scale > zero) {
+    if (scale > zero) {
         return scale;
     } else {
         return input_size != 0 ? (static_cast<float>(output_size) / input_size) : zero;
     }
 }
 
-bool CheckNearest3dGradScales(const aclTensor* gradOut, const aclIntArray* inputSize, const aclFloatArray* castScales)
+static bool CheckNearest3dGradScales(const aclTensor* gradOut, const aclIntArray* inputSize, const aclFloatArray* castScales)
 {
     float scales_d = 0.0, scales_h = 0.0, scales_w = 0.0;
     if (castScales->Size() == DIM_THREE) {
@@ -91,9 +91,9 @@ const aclTensor* UpsampleNearest3dGradNcdhw(
 
     auto dataType = gradOut->GetDataType();
     // npu实现
-    auto socVer = GetCurrentPlatformInfo().GetSocVersion();
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
     if (CheckNearest3dGradScales(gradOut, inputSize, castScales) &&
-        (socVer == SocVersion::ASCEND910B || socVer == SocVersion::ASCEND910_93) &&
+        (curArch == NpuArch::DAV_2201) &&
         CheckType(dataType, AICORE_DTYPE_SUPPORT_LIST)) {
         if (op::DataType::DT_BF16 == dataType || op::DataType::DT_FLOAT16 == dataType) {
             gradOut = l0op::Cast(gradOut, op::DataType::DT_FLOAT, executor);

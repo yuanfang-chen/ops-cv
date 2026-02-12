@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -46,6 +46,8 @@ constexpr int32_t REPEAT_STRIDE_1 = 0;
 constexpr int32_t FLOAT_BYTES = 4;
 constexpr int32_t ALIGN_256_BYTES = 256;
 constexpr int32_t CHANNEL_1024 = 1024;
+constexpr int32_t BORDER = 1;
+constexpr int32_t REFLECTION = 2;
 
 template <typename T>
 class GridSampler3DGradNS {
@@ -66,7 +68,8 @@ private:
     __aicore__ inline void InitNearestLocalTensor();
     __aicore__ inline void ComputeNearestXGrad(
         LocalTensor<int32_t> srcIndex, LocalTensor<T> weight, const int32_t coorIndex, const int32_t cycle,
-        const int64_t ncOffset, LocalTensor<T> gOutLocalTensor);
+        const int64_t ncOffset, LocalTensor<T> gOutLocalTensor, LocalTensor<T> zIndex, LocalTensor<T> yIndex,
+        LocalTensor<T> xIndex);
     __aicore__ inline void ComputeWeight(
         LocalTensor<T> dst, LocalTensor<T> xCoorTensor1, LocalTensor<T> xCoorTensor2, LocalTensor<T> yCoorTensor1,
         LocalTensor<T> yCoorTensor2, LocalTensor<T> zCoorTensor1, LocalTensor<T> zCoorTensor2, const int32_t calCount);
@@ -90,11 +93,11 @@ private:
     __aicore__ inline void ComputeAfterTransposeGridGrad(
         LocalTensor<int32_t> srcIndex, LocalTensor<T> zCoor1, LocalTensor<T> zCoor2, LocalTensor<T> yCoor1,
         LocalTensor<T> yCoor2, LocalTensor<T> xCoor1, LocalTensor<T> xCoor2, LocalTensor<T> gOutLocalTensor,
-        LocalTensor<T> selTensor, const int32_t coorIndex, const int32_t batchIdx, int32_t xTag, int32_t yTag,
-        int32_t zTag);
+        LocalTensor<T> zIndex, LocalTensor<T> yIndex, LocalTensor<T> xIndex, const int32_t coorIndex,
+        const int32_t batchIdx, int32_t xTag, int32_t yTag, int32_t zTag);
     __aicore__ inline void ComputeAfterTransposeXGrad(
         LocalTensor<int32_t> srcIndex, LocalTensor<T> weight, const int32_t coorIndex, const int64_t ncOffset,
-        LocalTensor<T> gOutLocalTensor);
+        LocalTensor<T> gOutLocalTensor, LocalTensor<T> zIndex, LocalTensor<T> yIndex, LocalTensor<T> xIndex);
 
     __aicore__ inline void InitComputeTensor();
     __aicore__ inline void ComputeBilinear(int32_t singleComputeCount, const int64_t curGridPointIndex);
@@ -106,7 +109,7 @@ private:
     __aicore__ inline void ComputeGridPointIndex(int32_t gridPointIndex);
 
     __aicore__ inline void CopyIn(const int64_t offset, const int32_t calCount, const int32_t inputIndex);
-    __aicore__ inline void CopyOut(const int32_t offset, const int32_t calCount);
+    __aicore__ inline void CopyOut(const int64_t offset, const int32_t calCount);
     __aicore__ inline void Compute(const int32_t computeCount, const int64_t curGridPointIndex);
 
     template <typename T1, typename T2>
@@ -161,26 +164,12 @@ private:
     TBuf<TPosition::VECCALC> mask4Buf;
     TBuf<TPosition::VECCALC> mask5Buf;
     TBuf<TPosition::VECCALC> mask6Buf;
+    TBuf<TPosition::VECCALC> mask7Buf;
 
     TBuf<TPosition::VECCALC> computeIndexBuf;
     TBuf<TPosition::VECCALC> computeIndexBuf1;
     TBuf<TPosition::VECCALC> computeIndexBuf2;
     TBuf<TPosition::VECCALC> computeIndexBuf3;
-    TBuf<TPosition::VECCALC> computeIndexBuf4;
-    TBuf<TPosition::VECCALC> computeIndexBuf5;
-    TBuf<TPosition::VECCALC> computeIndexBuf6;
-    TBuf<TPosition::VECCALC> computeIndexBuf7;
-    TBuf<TPosition::VECCALC> computeIndexBuf8;
-    TBuf<TPosition::VECCALC> computeIndexBuf9;
-    TBuf<TPosition::VECCALC> computeIndexBuf10;
-    TBuf<TPosition::VECCALC> computeIndexBuf11;
-    TBuf<TPosition::VECCALC> computeIndexBuf12;
-    TBuf<TPosition::VECCALC> computeIndexBuf13;
-    TBuf<TPosition::VECCALC> computeIndexBuf14;
-    TBuf<TPosition::VECCALC> computeIndexBuf15;
-    TBuf<TPosition::VECCALC> computeIndexBuf16;
-    TBuf<TPosition::VECCALC> computeIndexBuf17;
-    TBuf<TPosition::VECCALC> computeIndexBuf18;
 
     TBuf<TPosition::VECCALC> gixBuf;
     TBuf<TPosition::VECCALC> giyBuf;
@@ -214,6 +203,7 @@ private:
     LocalTensor<uint8_t> mask4Tensor;
     LocalTensor<uint8_t> mask5Tensor;
     LocalTensor<uint8_t> mask6Tensor;
+    LocalTensor<uint8_t> mask7Tensor;
     LocalTensor<uint16_t> int8ToInt16Mask1;
     LocalTensor<uint16_t> int8ToInt16Mask2;
     LocalTensor<uint16_t> int8ToInt16Mask3;
@@ -383,6 +373,8 @@ private:
     uint32_t blockIdx = 0;
     uint32_t alignChannel = 0;
     uint32_t group = 0;
+    uint32_t isDeterministic = 0;
+    uint32_t tailBNum = 0;
 
     int32_t inputStrideN = 0;
     int32_t inputStrideD = 0;
@@ -498,6 +490,8 @@ __aicore__ inline void GridSampler3DGradNS<T>::ParseTilingData(const GridSampler
     tailPNum = tilingData->tailPNum;
     ubFactorElement = tilingData->ubFactorElement;
     group = tilingData->group;
+    isDeterministic = tilingData->isDeterministic;
+    tailBNum = tilingData->tailBNum;
 }
 
 template <typename T>
@@ -527,6 +521,7 @@ __aicore__ inline void GridSampler3DGradNS<T>::InitBilinearBuffer()
     pipe.InitBuffer(mask4Buf, maskSize);
     pipe.InitBuffer(mask5Buf, maskSize);
     pipe.InitBuffer(mask6Buf, maskSize);
+    pipe.InitBuffer(mask7Buf, maskSize);
 
     // LocBuf
     pipe.InitBuffer(txNwBuf, ubFactorElement * sizeof(T) * 24);
@@ -567,22 +562,7 @@ __aicore__ inline void GridSampler3DGradNS<T>::InitBilinearBufferExtend()
 
     pipe.InitBuffer(computeIndexBuf1, ubFactorElement * sizeof(int32_t));
     pipe.InitBuffer(computeIndexBuf2, ubFactorElement * sizeof(int32_t));
-    pipe.InitBuffer(computeIndexBuf3, ubFactorElement * sizeof(int32_t));
-    pipe.InitBuffer(computeIndexBuf4, ubFactorElement * sizeof(int32_t));
-    pipe.InitBuffer(computeIndexBuf5, ubFactorElement * sizeof(int32_t));
-    pipe.InitBuffer(computeIndexBuf6, ubFactorElement * sizeof(int32_t));
-    pipe.InitBuffer(computeIndexBuf7, ubFactorElement * sizeof(int32_t));
-    pipe.InitBuffer(computeIndexBuf8, ubFactorElement * sizeof(int32_t));
-    pipe.InitBuffer(computeIndexBuf9, ubFactorElement * sizeof(int32_t));
-    pipe.InitBuffer(computeIndexBuf10, ubFactorElement * sizeof(int32_t));
-    pipe.InitBuffer(computeIndexBuf11, ubFactorElement * sizeof(int32_t));
-    pipe.InitBuffer(computeIndexBuf12, ubFactorElement * sizeof(int32_t));
-    pipe.InitBuffer(computeIndexBuf13, ubFactorElement * sizeof(int32_t));
-    pipe.InitBuffer(computeIndexBuf14, ubFactorElement * sizeof(int32_t));
-    pipe.InitBuffer(computeIndexBuf15, ubFactorElement * sizeof(int32_t));
-    pipe.InitBuffer(computeIndexBuf16, ubFactorElement * sizeof(int32_t));
-    pipe.InitBuffer(computeIndexBuf17, ubFactorElement * sizeof(int32_t));
-    pipe.InitBuffer(computeIndexBuf18, ubFactorElement * sizeof(int32_t));
+    pipe.InitBuffer(computeIndexBuf3, ubFactorElement * sizeof(int32_t) * 16);
 
     pipe.InitBuffer(gixBuf, alignChannel * sizeof(T));
     pipe.InitBuffer(giyBuf, alignChannel * sizeof(T));
@@ -626,7 +606,7 @@ __aicore__ inline void GridSampler3DGradNS<T>::InitNearestBuffer()
 
     pipe.InitBuffer(computeIndexBuf, ubFactorElement * sizeof(int32_t));
     pipe.InitBuffer(computeIndexBuf1, ubFactorElement * sizeof(int32_t));
-    pipe.InitBuffer(computeIndexBuf18, ubFactorElement * sizeof(int32_t));
+    pipe.InitBuffer(computeIndexBuf2, ubFactorElement * sizeof(int32_t));
 
     pipe.InitBuffer(ixNearIntBuf, ubFactorElement * sizeof(int32_t));
     pipe.InitBuffer(iyNearIntBuf, ubFactorElement * sizeof(int32_t));
@@ -639,6 +619,7 @@ __aicore__ inline void GridSampler3DGradNS<T>::InitNearestBuffer()
     pipe.InitBuffer(mask4Buf, maskSize);
     pipe.InitBuffer(mask5Buf, maskSize);
     pipe.InitBuffer(mask6Buf, maskSize);
+    pipe.InitBuffer(mask7Buf, maskSize);
 
     pipe.InitBuffer(dupOneBuf, ubFactorElement * sizeof(T));
     pipe.InitBuffer(clipLimitBuf, ubFactorElement * sizeof(T));
@@ -653,9 +634,10 @@ __aicore__ inline void GridSampler3DGradNS<T>::InitLocalTensor()
     mask4Tensor = mask4Buf.Get<uint8_t>(maskNum);
     mask5Tensor = mask5Buf.Get<uint8_t>(maskNum);
     mask6Tensor = mask6Buf.Get<uint8_t>(maskNum);
+    mask7Tensor = mask7Buf.Get<uint8_t>(maskNum);
     dupOneTensor = dupOneBuf.Get<T>(ubFactorElement);
     tmpIndex1 = computeIndexBuf1.Get<int32_t>(ubFactorElement);
-    tmpIndex2 = computeIndexBuf18.Get<int32_t>(ubFactorElement);
+    tmpIndex2 = computeIndexBuf2.Get<int32_t>(ubFactorElement);
     clipLimit = clipLimitBuf.Get<T>(ubFactorElement);
 }
 
@@ -687,22 +669,22 @@ __aicore__ inline void GridSampler3DGradNS<T>::InitBilinearLocalTensor()
     bsw = tnw[ubFactorElement * 6];
     bse = tnw[ubFactorElement * 7];
 
-    tNwIndex = computeIndexBuf2.Get<int32_t>(ubFactorElement);
-    tNeIndex = computeIndexBuf3.Get<int32_t>(ubFactorElement);
-    tSwIndex = computeIndexBuf4.Get<int32_t>(ubFactorElement);
-    tSeIndex = computeIndexBuf5.Get<int32_t>(ubFactorElement);
-    bNwIndex = computeIndexBuf6.Get<int32_t>(ubFactorElement);
-    bNeIndex = computeIndexBuf7.Get<int32_t>(ubFactorElement);
-    bSwIndex = computeIndexBuf8.Get<int32_t>(ubFactorElement);
-    bSeIndex = computeIndexBuf9.Get<int32_t>(ubFactorElement);
-    tnwIndex2 = computeIndexBuf10.Get<int32_t>(ubFactorElement);
-    tneIndex2 = computeIndexBuf11.Get<int32_t>(ubFactorElement);
-    tswIndex2 = computeIndexBuf12.Get<int32_t>(ubFactorElement);
-    tseIndex2 = computeIndexBuf13.Get<int32_t>(ubFactorElement);
-    bnwIndex2 = computeIndexBuf14.Get<int32_t>(ubFactorElement);
-    bneIndex2 = computeIndexBuf15.Get<int32_t>(ubFactorElement);
-    bswIndex2 = computeIndexBuf16.Get<int32_t>(ubFactorElement);
-    bseIndex2 = computeIndexBuf17.Get<int32_t>(ubFactorElement);
+    tNwIndex = computeIndexBuf3.Get<int32_t>();
+    tNeIndex = tNwIndex[ubFactorElement * 1];
+    tSwIndex = tNwIndex[ubFactorElement * 2];
+    tSeIndex = tNwIndex[ubFactorElement * 3];
+    bNwIndex = tNwIndex[ubFactorElement * 4];
+    bNeIndex = tNwIndex[ubFactorElement * 5];
+    bSwIndex = tNwIndex[ubFactorElement * 6];
+    bSeIndex = tNwIndex[ubFactorElement * 7];
+    tnwIndex2 = tNwIndex[ubFactorElement * 8];
+    tneIndex2 = tNwIndex[ubFactorElement * 9];
+    tswIndex2 = tNwIndex[ubFactorElement * 10];
+    tseIndex2 = tNwIndex[ubFactorElement * 11];
+    bnwIndex2 = tNwIndex[ubFactorElement * 12];
+    bneIndex2 = tNwIndex[ubFactorElement * 13];
+    bswIndex2 = tNwIndex[ubFactorElement * 14];
+    bseIndex2 = tNwIndex[ubFactorElement * 15];
 
     gixLocalTensor = gixBuf.Get<T>(alignChannel);
     giyLocalTensor = giyBuf.Get<T>(alignChannel);
@@ -832,19 +814,34 @@ __aicore__ inline void GridSampler3DGradNS<T>::ComputeSourceIndexSetGrad(
     int32_t newCalCount =
         ((calCount * FLOAT_BYTES - 1 + ALIGN_256_BYTES) / ALIGN_256_BYTES * ALIGN_256_BYTES) / FLOAT_BYTES;
     // 坐标边界值处理
-    if (padding == 1) {
+    if (padding == BORDER) {
+        Compare(mask7Tensor, dataTensor, dataTensor, CMPMODE::EQ, newCalCount);
+        PipeBarrier<PIPE_V>();
         ClipCoordinatesSetGrad(dataTensor, dupTensor, size, newCalCount);
-    } else if (padding == 2) {
+    } else if (padding == REFLECTION) {
+        LocalTensor<T> tmpDataTensor = tmp6Buf.Get<T>();
+        Muls(tmpDataTensor, dataTensor, (float)(0.0), newCalCount);
+        PipeBarrier<PIPE_V>();
+        Compare(mask7Tensor, tmpDataTensor, tmpDataTensor, CMPMODE::EQ, newCalCount);
+        PipeBarrier<PIPE_V>();
         ReflectCoordinatesCommon(dataTensor, dupTensor, size, newCalCount);
     }
 
     // If the data is inf/-inf/nan, convert the data to -100.
     CompareScalar(mask1Tensor, dataTensor, static_cast<T>(INT_MAX - 1), CMPMODE::LE, newCalCount);
     Select(dataTensor, mask1Tensor, dataTensor, static_cast<T>(-100.0), SELMODE::VSEL_TENSOR_SCALAR_MODE, newCalCount);
+    PipeBarrier<PIPE_V>();
     CompareScalar(mask1Tensor, dataTensor, static_cast<T>(INT_MIN), CMPMODE::GE, newCalCount);
     Select(dataTensor, mask1Tensor, dataTensor, static_cast<T>(-100.0), SELMODE::VSEL_TENSOR_SCALAR_MODE, newCalCount);
+    PipeBarrier<PIPE_V>();
     Compare(mask1Tensor, dataTensor, dataTensor, CMPMODE::EQ, newCalCount);
     Select(dataTensor, mask1Tensor, dataTensor, static_cast<T>(-100.0), SELMODE::VSEL_TENSOR_SCALAR_MODE, newCalCount);
+    PipeBarrier<PIPE_V>();
+    if (padding == BORDER || padding == REFLECTION) {
+        Select(
+            dataTensor, mask7Tensor, dataTensor, static_cast<T>(-100.0), SELMODE::VSEL_TENSOR_SCALAR_MODE, newCalCount);
+        PipeBarrier<PIPE_V>();
+    }
 }
 
 template <typename T>
@@ -972,10 +969,6 @@ __aicore__ inline void GridSampler3DGradNS<T>::WithinBounds3d(
     And(int8ToInt16Mask4, int8ToInt16Mask2, int8ToInt16Mask4, maskNum / 2);
     And(int8ToInt16Mask6, int8ToInt16Mask4, int8ToInt16Mask6, maskNum / 2);
 
-    Select(
-        weightDupTensor, int8ToInt16Mask6, weightDupTensor, static_cast<T>(0), SELMODE::VSEL_TENSOR_SCALAR_MODE,
-        newCalCount);
-
     if (interpolation == 0) {
         Select(dst, int8ToInt16Mask6, dupOneTensor, static_cast<T>(0), SELMODE::VSEL_TENSOR_SCALAR_MODE, newCalCount);
     }
@@ -1014,14 +1007,26 @@ template <typename T>
 __aicore__ inline void GridSampler3DGradNS<T>::ComputeAfterTransposeGridGrad(
     LocalTensor<int32_t> srcIndex, LocalTensor<T> zCoor1, LocalTensor<T> zCoor2, LocalTensor<T> yCoor1,
     LocalTensor<T> yCoor2, LocalTensor<T> xCoor1, LocalTensor<T> xCoor2, LocalTensor<T> gOutLocalTensor,
-    LocalTensor<T> selTensor, const int32_t coorIndex, const int32_t batchIdx, int32_t xTag, int32_t yTag, int32_t zTag)
+    LocalTensor<T> zIndex, LocalTensor<T> yIndex, LocalTensor<T> xIndex, const int32_t coorIndex,
+    const int32_t batchIdx, int32_t xTag, int32_t yTag, int32_t zTag)
 {
+    int32_t z = zIndex.GetValue(coorIndex);
+    int32_t y = yIndex.GetValue(coorIndex);
+    int32_t x = xIndex.GetValue(coorIndex);
+
+    bool inRangeZ = z >= 0 && z < xD;
+    bool inRangeY = y >= 0 && y < xH;
+    bool inRangeX = x >= 0 && x < xW;
+
+    if (!(inRangeZ && inRangeY && inRangeX)) {
+        return;
+    }
+
     pointIndex = srcIndex.GetValue(coorIndex);
     xGmOffset = batchIdx * inputStrideN + pointIndex;
     T xVal = xCoor1.GetValue(coorIndex) - xCoor2.GetValue(coorIndex);
     T yVal = yCoor1.GetValue(coorIndex) - yCoor2.GetValue(coorIndex);
     T zVal = zCoor1.GetValue(coorIndex) - zCoor2.GetValue(coorIndex);
-    T coorValue = selTensor.GetValue(coorIndex);
 
     LocalTensor<T> inputXLocalTensor = dataInQueue[X_INPUT_INDEX].AllocTensor<T>();
     DataCopyExtParams copyParams = {1, 0, 0, 0, 0};
@@ -1038,21 +1043,18 @@ __aicore__ inline void GridSampler3DGradNS<T>::ComputeAfterTransposeGridGrad(
     Muls(gixLocalTensor, inputXLocalTensor, yVal, channel);
     Muls(gixLocalTensor, gixLocalTensor, zVal, channel);
     Mul(gixLocalTensor, gOutLocalTensor, gixLocalTensor, channel);
-    Muls(gixLocalTensor, gixLocalTensor, coorValue, channel);
     Muls(gixLocalTensor, gixLocalTensor, static_cast<T>(xTag), channel);
     PipeBarrier<PIPE_V>();
 
     Muls(giyLocalTensor, inputXLocalTensor, xVal, channel);
     Muls(giyLocalTensor, giyLocalTensor, zVal, channel);
     Mul(giyLocalTensor, gOutLocalTensor, giyLocalTensor, channel);
-    Muls(giyLocalTensor, giyLocalTensor, coorValue, channel);
     Muls(giyLocalTensor, giyLocalTensor, static_cast<T>(yTag), channel);
     PipeBarrier<PIPE_V>();
 
     Muls(gizLocalTensor, inputXLocalTensor, xVal, channel);
     Muls(gizLocalTensor, gizLocalTensor, yVal, channel);
     Mul(gizLocalTensor, gOutLocalTensor, gizLocalTensor, channel);
-    Muls(gizLocalTensor, gizLocalTensor, coorValue, channel);
     Muls(gizLocalTensor, gizLocalTensor, static_cast<T>(zTag), channel);
     PipeBarrier<PIPE_V>();
 
@@ -1066,8 +1068,20 @@ __aicore__ inline void GridSampler3DGradNS<T>::ComputeAfterTransposeGridGrad(
 template <typename T>
 __aicore__ inline void GridSampler3DGradNS<T>::ComputeAfterTransposeXGrad(
     LocalTensor<int32_t> srcIndex, LocalTensor<T> weight, const int32_t coorIndex, const int64_t ncOffset,
-    LocalTensor<T> gOutLocalTensor)
+    LocalTensor<T> gOutLocalTensor, LocalTensor<T> zIndex, LocalTensor<T> yIndex, LocalTensor<T> xIndex)
 {
+    int32_t y = yIndex.GetValue(coorIndex);
+    int32_t x = xIndex.GetValue(coorIndex);
+    int32_t z = zIndex.GetValue(coorIndex);
+
+    bool inRangeY = y >= 0 && y < xH;
+    bool inRangeX = x >= 0 && x < xW;
+    bool inRangeZ = z >= 0 && z < xD;
+
+    if (!(inRangeY && inRangeX && inRangeZ)) {
+        return;
+    }
+
     T weightVal = weight.GetValue(coorIndex);
     int64_t offset = ncOffset + srcIndex.GetValue(coorIndex);
     LocalTensor<T> localTensor = dataOutQueue[DX_OUTPUT_INDEX].AllocTensor<T>();
@@ -1091,8 +1105,21 @@ __aicore__ inline void GridSampler3DGradNS<T>::ComputeAfterTransposeXGrad(
 template <typename T>
 __aicore__ inline void GridSampler3DGradNS<T>::ComputeNearestXGrad(
     LocalTensor<int32_t> srcIndex, LocalTensor<T> weight, const int32_t coorIndex, const int32_t cycle,
-    const int64_t ncOffset, LocalTensor<T> gOutLocalTensor)
+    const int64_t ncOffset, LocalTensor<T> gOutLocalTensor, LocalTensor<T> zIndex, LocalTensor<T> yIndex,
+    LocalTensor<T> xIndex)
 {
+    int32_t x = xIndex.GetValue(coorIndex);
+    int32_t y = yIndex.GetValue(coorIndex);
+    int32_t z = zIndex.GetValue(coorIndex);
+
+    bool inRangeX = x >= 0 && x < xW;
+    bool inRangeY = y >= 0 && y < xH;
+    bool inRangeZ = z >= 0 && z < xD;
+
+    if (!(inRangeX && inRangeY && inRangeZ)) {
+        return;
+    }
+
     T weightVal = weight.GetValue(coorIndex);
     int64_t offset = ncOffset + srcIndex.GetValue(coorIndex);
 
@@ -1129,7 +1156,7 @@ __aicore__ inline void GridSampler3DGradNS<T>::CopyIn(
 }
 
 template <typename T>
-__aicore__ inline void GridSampler3DGradNS<T>::CopyOut(const int32_t offset, const int32_t calCount)
+__aicore__ inline void GridSampler3DGradNS<T>::CopyOut(const int64_t offset, const int32_t calCount)
 {
     LocalTensor<T> dstLocal = dataOutQueue[DGRID_OUTPUT_INDEX].DeQue<T>();
     DataCopyExtParams copyParams = {1, 0, 0, 0, 0};
@@ -1383,29 +1410,29 @@ __aicore__ inline void GridSampler3DGradNS<T>::ComputeBilinearOutput(
     int32_t i, int64_t ncBaseOffset, LocalTensor<T> gOutLocalTensor)
 {
     ComputeAfterTransposeGridGrad(
-        tNwIndex, bzSe, zTensor, bySe, yTensor, bxSe, xTensor, gOutLocalTensor, selTensor1, i, n, -1, -1, -1);
-    ComputeAfterTransposeXGrad(tnwIndex2, tnw, i, ncBaseOffset, gOutLocalTensor);
+        tNwIndex, bzSe, zTensor, bySe, yTensor, bxSe, xTensor, gOutLocalTensor, tzNw, tyNw, txNw, i, n, -1, -1, -1);
+    ComputeAfterTransposeXGrad(tnwIndex2, tnw, i, ncBaseOffset, gOutLocalTensor, tzNw, tyNw, txNw);
     ComputeAfterTransposeGridGrad(
-        tNeIndex, bzSw, zTensor, bySw, yTensor, xTensor, bxSw, gOutLocalTensor, selTensor2, i, n, 1, -1, -1);
-    ComputeAfterTransposeXGrad(tneIndex2, tne, i, ncBaseOffset, gOutLocalTensor);
+        tNeIndex, bzSw, zTensor, bySw, yTensor, xTensor, bxSw, gOutLocalTensor, tzNe, tyNe, txNe, i, n, 1, -1, -1);
+    ComputeAfterTransposeXGrad(tneIndex2, tne, i, ncBaseOffset, gOutLocalTensor, tzNe, tyNe, txNe);
     ComputeAfterTransposeGridGrad(
-        tSwIndex, bzNe, zTensor, yTensor, byNe, bxNe, xTensor, gOutLocalTensor, selTensor3, i, n, -1, 1, -1);
-    ComputeAfterTransposeXGrad(tswIndex2, tsw, i, ncBaseOffset, gOutLocalTensor);
+        tSwIndex, bzNe, zTensor, yTensor, byNe, bxNe, xTensor, gOutLocalTensor, tzSw, tySw, txSw, i, n, -1, 1, -1);
+    ComputeAfterTransposeXGrad(tswIndex2, tsw, i, ncBaseOffset, gOutLocalTensor, tzSw, tySw, txSw);
     ComputeAfterTransposeGridGrad(
-        tSeIndex, bzNw, zTensor, yTensor, byNw, xTensor, bxNw, gOutLocalTensor, selTensor4, i, n, 1, 1, -1);
-    ComputeAfterTransposeXGrad(tseIndex2, tse, i, ncBaseOffset, gOutLocalTensor);
+        tSeIndex, bzNw, zTensor, yTensor, byNw, xTensor, bxNw, gOutLocalTensor, tzSe, tySe, txSe, i, n, 1, 1, -1);
+    ComputeAfterTransposeXGrad(tseIndex2, tse, i, ncBaseOffset, gOutLocalTensor, tzSe, tySe, txSe);
     ComputeAfterTransposeGridGrad(
-        bNwIndex, zTensor, tzSe, tySe, yTensor, txSe, xTensor, gOutLocalTensor, selTensor5, i, n, -1, -1, 1);
-    ComputeAfterTransposeXGrad(bnwIndex2, bnw, i, ncBaseOffset, gOutLocalTensor);
+        bNwIndex, zTensor, tzSe, tySe, yTensor, txSe, xTensor, gOutLocalTensor, bzNw, byNw, bxNw, i, n, -1, -1, 1);
+    ComputeAfterTransposeXGrad(bnwIndex2, bnw, i, ncBaseOffset, gOutLocalTensor, bzNw, byNw, bxNw);
     ComputeAfterTransposeGridGrad(
-        bNeIndex, zTensor, tzSw, tySw, yTensor, xTensor, txSw, gOutLocalTensor, selTensor6, i, n, 1, -1, 1);
-    ComputeAfterTransposeXGrad(bneIndex2, bne, i, ncBaseOffset, gOutLocalTensor);
+        bNeIndex, zTensor, tzSw, tySw, yTensor, xTensor, txSw, gOutLocalTensor, bzNe, byNe, bxNe, i, n, 1, -1, 1);
+    ComputeAfterTransposeXGrad(bneIndex2, bne, i, ncBaseOffset, gOutLocalTensor, bzNe, byNe, bxNe);
     ComputeAfterTransposeGridGrad(
-        bSwIndex, zTensor, tzNe, yTensor, tyNe, txNe, xTensor, gOutLocalTensor, selTensor7, i, n, -1, 1, 1);
-    ComputeAfterTransposeXGrad(bswIndex2, bsw, i, ncBaseOffset, gOutLocalTensor);
+        bSwIndex, zTensor, tzNe, yTensor, tyNe, txNe, xTensor, gOutLocalTensor, bzSw, bySw, bxSw, i, n, -1, 1, 1);
+    ComputeAfterTransposeXGrad(bswIndex2, bsw, i, ncBaseOffset, gOutLocalTensor, bzSw, bySw, bxSw);
     ComputeAfterTransposeGridGrad(
-        bSeIndex, zTensor, tzNw, yTensor, tyNw, xTensor, txNw, gOutLocalTensor, selTensor8, i, n, 1, 1, 1);
-    ComputeAfterTransposeXGrad(bseIndex2, bse, i, ncBaseOffset, gOutLocalTensor);
+        bSeIndex, zTensor, tzNw, yTensor, tyNw, xTensor, txNw, gOutLocalTensor, bzSe, bySe, bxSe, i, n, 1, 1, 1);
+    ComputeAfterTransposeXGrad(bseIndex2, bse, i, ncBaseOffset, gOutLocalTensor, bzSe, bySe, bxSe);
 }
 
 template <typename T>
@@ -1436,7 +1463,8 @@ __aicore__ inline void GridSampler3DGradNS<T>::ComputeNearest(
                 gridPointIndex = curGridPointIndex + i * group + k;
                 n = gridPointIndex / (outD * outH * outW);
                 ncBaseOffset = n * dxStrideN;
-                ComputeNearestXGrad(xIndex, dupOneTensor, i * group + k, k, ncBaseOffset, gOutLocalTensor);
+                ComputeNearestXGrad(
+                    xIndex, dupOneTensor, i * group + k, k, ncBaseOffset, gOutLocalTensor, izFloat, iyFloat, ixFloat);
             }
             dataInQueue[GRAD_INPUT_INDEX].FreeTensor(gOutLocalTensor);
         }
@@ -1449,7 +1477,8 @@ __aicore__ inline void GridSampler3DGradNS<T>::ComputeNearest(
             SetFlag<HardEvent::MTE2_S>(eventIDMTE2ToS);
             WaitFlag<HardEvent::MTE2_S>(eventIDMTE2ToS);
             ComputeNearestXGrad(
-                xIndex, dupOneTensor, (singleComputeCount / group) * group + i, 0, ncBaseOffset, gOutLocalTensor);
+                xIndex, dupOneTensor, (singleComputeCount / group) * group + i, 0, ncBaseOffset, gOutLocalTensor,
+                izFloat, iyFloat, ixFloat);
             dataInQueue[GRAD_INPUT_INDEX].FreeTensor(gOutLocalTensor);
         }
     } else {
@@ -1460,7 +1489,7 @@ __aicore__ inline void GridSampler3DGradNS<T>::ComputeNearest(
             DataCopyPad(gOutLocalTensor, inputGm[GRAD_INPUT_INDEX][gradGmOffset], copyParams, padParams);
             SetFlag<HardEvent::MTE2_S>(eventIDMTE2ToS);
             WaitFlag<HardEvent::MTE2_S>(eventIDMTE2ToS);
-            ComputeNearestXGrad(xIndex, dupOneTensor, i, 0, ncBaseOffset, gOutLocalTensor);
+            ComputeNearestXGrad(xIndex, dupOneTensor, i, 0, ncBaseOffset, gOutLocalTensor, izFloat, iyFloat, ixFloat);
             dataInQueue[GRAD_INPUT_INDEX].FreeTensor(gOutLocalTensor);
         }
     }
@@ -1509,6 +1538,16 @@ __aicore__ inline void GridSampler3DGradNS<T>::Process()
     } else {
         computePNum = pNumPerCore;
         gridOffset = blockIdx * pNumPerCore + tailPNum;
+        // 确定性计算处理N的尾块
+        int64_t gridStride = gridD * gridH * gridW;
+        int64_t tailCorePNum = pNumPerCore + gridStride;
+        if (isDeterministic == 1 && blockIdx < tailBNum) {
+            computePNum = tailCorePNum;
+            gridOffset = blockIdx * computePNum;
+        } else if (isDeterministic == 1 && blockIdx >= tailBNum) {
+            computePNum = pNumPerCore;
+            gridOffset = (blockIdx - tailBNum) * pNumPerCore + tailBNum * tailCorePNum;
+        }
     }
 
     int32_t copyCountPerTime = 3 * ubFactorElement;

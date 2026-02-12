@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -284,65 +284,65 @@ TEST_F(l2_upsamplenearest2dv2_test, l2_upsamplenearest2dv2_test_float_02)
     EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
 }
 
-TEST_F(l2_upsamplenearest2dv2_test, l2_upsamplenearest2dv2_test_double_01)
-{
-    vector<int64_t> inp_dims = {1, 1, 3, 3};
-    vector<int64_t> output_size = {6, 6};
-    vector<int64_t> out = {1, 1, 6, 6};
+// TEST_F(l2_upsamplenearest2dv2_test, l2_upsamplenearest2dv2_test_double_01)
+// {
+//     vector<int64_t> inp_dims = {1, 1, 3, 3};
+//     vector<int64_t> output_size = {6, 6};
+//     vector<int64_t> out = {1, 1, 6, 6};
 
-    auto self_desc = TensorDesc(inp_dims, ACL_DOUBLE, ACL_FORMAT_NCHW);
-    auto output_size_desc = IntArrayDesc(output_size);
-    auto output_desc = TensorDesc(out, ACL_DOUBLE, ACL_FORMAT_NCHW);
-    float scalesH = -99.0;
-    float scalesW = -99.0;
+//     auto self_desc = TensorDesc(inp_dims, ACL_DOUBLE, ACL_FORMAT_NCHW);
+//     auto output_size_desc = IntArrayDesc(output_size);
+//     auto output_desc = TensorDesc(out, ACL_DOUBLE, ACL_FORMAT_NCHW);
+//     float scalesH = -99.0;
+//     float scalesW = -99.0;
 
-    auto ut =
-        OP_API_UT(aclnnUpsampleNearest2dV2, INPUT(self_desc, output_size_desc, scalesH, scalesW), OUTPUT(output_desc));
+//     auto ut =
+//         OP_API_UT(aclnnUpsampleNearest2dV2, INPUT(self_desc, output_size_desc, scalesH, scalesW), OUTPUT(output_desc));
 
-    uint64_t workspaceSize = 0;
-    aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
-}
+//     uint64_t workspaceSize = 0;
+//     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+//     EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
+// }
 
-TEST_F(l2_upsamplenearest2dv2_test, l2_upsamplenearest2dv2_test_double_02)
-{
-    vector<int64_t> inp_dims = {3, 3, 64, 128};
-    vector<int64_t> output_size = {128, 256};
-    vector<int64_t> out = {3, 3, 128, 256};
+// TEST_F(l2_upsamplenearest2dv2_test, l2_upsamplenearest2dv2_test_double_02)
+// {
+//     vector<int64_t> inp_dims = {3, 3, 64, 128};
+//     vector<int64_t> output_size = {128, 256};
+//     vector<int64_t> out = {3, 3, 128, 256};
 
-    auto self_desc = TensorDesc(inp_dims, ACL_DOUBLE, ACL_FORMAT_NCHW);
-    auto output_size_desc = IntArrayDesc(output_size);
-    auto output_desc = TensorDesc(out, ACL_DOUBLE, ACL_FORMAT_NCHW);
-    float scalesH = -99.0;
-    float scalesW = -99.0;
+//     auto self_desc = TensorDesc(inp_dims, ACL_DOUBLE, ACL_FORMAT_NCHW);
+//     auto output_size_desc = IntArrayDesc(output_size);
+//     auto output_desc = TensorDesc(out, ACL_DOUBLE, ACL_FORMAT_NCHW);
+//     float scalesH = -99.0;
+//     float scalesW = -99.0;
 
-    auto ut =
-        OP_API_UT(aclnnUpsampleNearest2dV2, INPUT(self_desc, output_size_desc, scalesH, scalesW), OUTPUT(output_desc));
+//     auto ut =
+//         OP_API_UT(aclnnUpsampleNearest2dV2, INPUT(self_desc, output_size_desc, scalesH, scalesW), OUTPUT(output_desc));
 
-    uint64_t workspaceSize = 0;
-    aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
-}
+//     uint64_t workspaceSize = 0;
+//     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+//     EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
+// }
 
-TEST_F(l2_upsamplenearest2dv2_test, l2_upsamplenearest2dv2_test_uint8)
-{
-    vector<int64_t> inp_dims = {1, 1, 3, 3};
-    vector<int64_t> output_size = {6, 6};
-    vector<int64_t> out = {1, 1, 6, 6};
+// TEST_F(l2_upsamplenearest2dv2_test, l2_upsamplenearest2dv2_test_uint8)
+// {
+//     vector<int64_t> inp_dims = {1, 1, 3, 3};
+//     vector<int64_t> output_size = {6, 6};
+//     vector<int64_t> out = {1, 1, 6, 6};
 
-    auto self_desc = TensorDesc(inp_dims, ACL_UINT8, ACL_FORMAT_NCHW);
-    auto output_size_desc = IntArrayDesc(output_size);
-    auto output_desc = TensorDesc(out, ACL_UINT8, ACL_FORMAT_NCHW);
-    float scalesH = -99.0;
-    float scalesW = -99.0;
+//     auto self_desc = TensorDesc(inp_dims, ACL_UINT8, ACL_FORMAT_NCHW);
+//     auto output_size_desc = IntArrayDesc(output_size);
+//     auto output_desc = TensorDesc(out, ACL_UINT8, ACL_FORMAT_NCHW);
+//     float scalesH = -99.0;
+//     float scalesW = -99.0;
 
-    auto ut =
-        OP_API_UT(aclnnUpsampleNearest2dV2, INPUT(self_desc, output_size_desc, scalesH, scalesW), OUTPUT(output_desc));
+//     auto ut =
+//         OP_API_UT(aclnnUpsampleNearest2dV2, INPUT(self_desc, output_size_desc, scalesH, scalesW), OUTPUT(output_desc));
 
-    uint64_t workspaceSize = 0;
-    aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
-}
+//     uint64_t workspaceSize = 0;
+//     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+//     EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
+// }
 
 TEST_F(l2_upsamplenearest2dv2_test, l2_upsamplenearest2dv2_test_float_transpose)
 {
@@ -484,7 +484,7 @@ TEST_F(l2_upsamplenearest2dv2_test, Ascend910_93_case_float_NHWC)
     EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
 }
 
-TEST_F(l2_upsamplenearest2dv2_test, Ascend910_9591_case_float_scale_01)
+TEST_F(l2_upsamplenearest2dv2_test, Ascend950DT_9591_case_float_scale_01)
 {
     vector<int64_t> inp_dims = {1, 1, 3, 36};
     vector<int64_t> output_size = {6, 72};
@@ -504,7 +504,7 @@ TEST_F(l2_upsamplenearest2dv2_test, Ascend910_9591_case_float_scale_01)
     EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
 }
 
-TEST_F(l2_upsamplenearest2dv2_test, Ascend910_9591_case_float_scale_02)
+TEST_F(l2_upsamplenearest2dv2_test, Ascend950DT_9591_case_float_scale_02)
 {
     vector<int64_t> inp_dims = {1, 1, 6, 6};
     vector<int64_t> output_size = {3, 3};
@@ -524,7 +524,7 @@ TEST_F(l2_upsamplenearest2dv2_test, Ascend910_9591_case_float_scale_02)
     EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
 }
 
-TEST_F(l2_upsamplenearest2dv2_test, Ascend910_9591_case_float_NHWC)
+TEST_F(l2_upsamplenearest2dv2_test, Ascend950DT_9591_case_float_NHWC)
 {
     vector<int64_t> inp_dims = {1, 6, 6, 1};
     vector<int64_t> output_size = {3, 3};

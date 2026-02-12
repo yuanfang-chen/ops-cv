@@ -1,12 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 /*!
  * \file grid_sampler_2d_fp16_slide_window.h
@@ -15,7 +15,8 @@
 #ifndef GRID_SAMPLER_2D_FP16_SLIDE_WINDOW
 #define GRID_SAMPLER_2D_FP16_SLIDE_WINDOW
 
-#include "kernel_operator.h"
+#include "kernel_vec_intf.h"
+#include "pad/broadcast.h"
 #include "kernel_tiling/kernel_tiling.h"
 
 namespace GridSample {
@@ -27,7 +28,7 @@ class GridSampler2DFP16SlideWindow {
 public:
     __aicore__ inline GridSampler2DFP16SlideWindow(){};
     __aicore__ inline void Init(
-        GM_ADDR x, GM_ADDR gird, GM_ADDR y, GM_ADDR workspace, const GridSampleTilingData *tilingData);
+        GM_ADDR x, GM_ADDR gird, GM_ADDR y, GM_ADDR workspace, const GridSampleTilingData *tilingData, TPipe pipeIn);
     __aicore__ inline void Process();
 
 private:
@@ -201,8 +202,9 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::ParseTilingData(const Gr
 
 template <typename T>
 __aicore__ inline void GridSampler2DFP16SlideWindow<T>::Init(
-    GM_ADDR x, GM_ADDR gird, GM_ADDR y, GM_ADDR workspace, const GridSampleTilingData *tilingData)
+    GM_ADDR x, GM_ADDR gird, GM_ADDR y, GM_ADDR workspace, const GridSampleTilingData *tilingData, TPipe pipeIn)
 {
+    pipe = pipeIn;
     blockIDX = GetBlockIdx();
     // 初始化tiling
     ParseTilingData(tilingData);
@@ -271,8 +273,8 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::ClipCoordinates(LocalTen
     Adds(inputYIntTmpUb, iYIntUb, 0, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
-    Cast(iXFpUb, inputXIntTmpUb, RoundMode::CAST_NONE, CAL_H_W_BLOCK);
-    Cast(iYFpUb, inputYIntTmpUb, RoundMode::CAST_NONE, CAL_H_W_BLOCK);
+    Cast(iXFpUb, iXIntUb, RoundMode::CAST_NONE, CAL_H_W_BLOCK);
+    Cast(iYFpUb, iYIntUb, RoundMode::CAST_NONE, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
     LocalTensor<uint8_t> maskUb = maskBuf_.Get<uint8_t>(MASK_UB_SIZE * 3);
     LocalTensor<uint8_t> maskXUb = wMaskUb;
@@ -330,8 +332,8 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::ClipCoordinatesXInLocal(
     Adds(inputYIntTmpUb, iYIntUb, 0, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
-    Cast(iXFpUb, inputXIntTmpUb, RoundMode::CAST_NONE, CAL_H_W_BLOCK);
-    Cast(iYFpUb, inputYIntTmpUb, RoundMode::CAST_NONE, CAL_H_W_BLOCK);
+    Cast(iXFpUb, iXIntUb, RoundMode::CAST_NONE, CAL_H_W_BLOCK);
+    Cast(iYFpUb, iYIntUb, RoundMode::CAST_NONE, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
     LocalTensor<uint8_t> maskUb = maskBuf_.Get<uint8_t>(MASK_UB_SIZE * 3);
     LocalTensor<uint8_t> maskXUb = wMaskUb;
@@ -664,7 +666,11 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::MTE2ForNCHW(int32_t nIdx
         for (int cIter = 0; cIter < channelAlign; cIter++) {
             int32_t xLocalOffset = i * channelAlign + cIter;
             if (cIter >= calCElems) {
-                xLocal.SetValue(xLocalOffset, (half)0.0);
+                if constexpr (IsSameType<T, bfloat16_t>::value) {
+                    xLocal.SetValue(xLocalOffset, ToBfloat16(0.0));
+                } else {
+                    xLocal.SetValue(xLocalOffset, static_cast<T>(0.0));
+                }
                 continue;
             }
 
@@ -740,8 +746,8 @@ template <typename T>
 __aicore__ inline void GridSampler2DFP16SlideWindow<T>::OutTranspose(
     int32_t channelAlign, LocalTensor<T> xLocal, LocalTensor<T> outValueUb)
 {
-    LocalTensor<half> dstList[16];
-    LocalTensor<half> srcList[16];
+    LocalTensor<T> dstList[16];
+    LocalTensor<T> srcList[16];
 
     event_t eventVS = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_S));
     event_t eventSV = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::S_V));
@@ -764,7 +770,7 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::OutTranspose(
 
         SetFlag<HardEvent::S_V>(eventSV);
         WaitFlag<HardEvent::S_V>(eventSV);
-        TransDataTo5HD<half>(dstList, srcList, transDataParams);
+        TransDataTo5HD<T>(dstList, srcList, transDataParams);
         SetFlag<HardEvent::V_S>(eventVS);
         WaitFlag<HardEvent::V_S>(eventVS);
     } else if (channelAlign <= 64) {
@@ -782,7 +788,7 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::OutTranspose(
 
             SetFlag<HardEvent::S_V>(eventSV);
             WaitFlag<HardEvent::S_V>(eventSV);
-            TransDataTo5HD<half>(dstList, srcList, transDataParams);
+            TransDataTo5HD<T>(dstList, srcList, transDataParams);
             SetFlag<HardEvent::V_S>(eventVS);
             WaitFlag<HardEvent::V_S>(eventVS);
         }
@@ -872,7 +878,6 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::PointBilinear(int32_t nI
     int64_t outBaseOffset = (int64_t)nIdx * gridHW_ * inputC_ + hwIdx * CAL_H_W_BLOCK;
     int32_t ubOffset = 0;
     int32_t maskOffset = 0;
-    PipeBarrier<PIPE_ALL>();
     // 按vmask(128)分块，循环处理
     for (int32_t loop_idx = 0; loop_idx < trans_loop; loop_idx++) {
         if (loop_idx == trans_loop - 1) {
@@ -905,7 +910,7 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::PointBilinear(int32_t nI
             SetFlag<HardEvent::MTE2_V>(eventMte2V);
             WaitFlag<HardEvent::MTE2_V>(eventMte2V);
 
-            LocalTensor<half> outValueFp16Ub = outValueFp16Buf_.Get<half>();
+            LocalTensor<T> outValueFp16Ub = outValueFp16Buf_.Get<T>();
             OutTranspose(channelAlign, xLocal, outValueFp16Ub);
             PipeBarrier<PIPE_V>();
             Cast(outValueUb, outValueFp16Ub, RoundMode::CAST_NONE, calCElems * TRANSE_REP_STRIDE);
@@ -985,7 +990,7 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::PointBilinearXInLocal(in
 
     Muls(coordinatesUb, coordinatesUb, (int32_t)(sizeof(T) * inputC_), calHWElems);
     PipeBarrier<PIPE_V>();
-    LocalTensor<half> outValueFp16Ub = outValueFp16Buf_.Get<half>();
+    LocalTensor<T> outValueFp16Ub = outValueFp16Buf_.Get<T>();
 
     for (int32_t loop_c = 0; loop_c < inputC_; loop_c++) {
         LocalTensor<uint32_t> coordUb = coordinatesUb.ReinterpretCast<uint32_t>();
@@ -1000,12 +1005,21 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::PointBilinearXInLocal(in
 
     for (size_t i = 0; i < inputC_; i++) {
         auto ubOffset = i * CAL_H_W_BLOCK;
-        Select(outValueFp16Ub[ubOffset],
-            weightMaskUbTmp,
-            outValueFp16Ub[ubOffset],
-            (half)0.0,
-            SELMODE::VSEL_TENSOR_SCALAR_MODE,
-            CAL_H_W_BLOCK);
+        if constexpr (IsSameType<T, bfloat16_t>::value) {
+            Select(outValueFp16Ub[ubOffset],
+                weightMaskUbTmp,
+                outValueFp16Ub[ubOffset],
+                ToBfloat16(0.0),
+                SELMODE::VSEL_TENSOR_SCALAR_MODE,
+                CAL_H_W_BLOCK);
+        } else {
+            Select(outValueFp16Ub[ubOffset],
+                weightMaskUbTmp,
+                outValueFp16Ub[ubOffset],
+                (half)0.0,
+                SELMODE::VSEL_TENSOR_SCALAR_MODE,
+                CAL_H_W_BLOCK);
+        }
     }
     PipeBarrier<PIPE_V>();
 
@@ -1059,7 +1073,7 @@ template <typename T>
 __aicore__ inline void GridSampler2DFP16SlideWindow<T>::CopyOut(int32_t nIdx, int32_t hwIdx, int32_t calHWElems)
 {
     LocalTensor<float> outLocal = xBuf_.AllocTensor<float>();
-    LocalTensor<T> outLocalFP16 = outValueFp16Buf_.AllocTensor<half>();
+    LocalTensor<T> outLocalFP16 = outValueFp16Buf_.AllocTensor<T>();
     // 每次处理16*512个数据
     int64_t loopTime = Ceil(inputC_, 16);
     int64_t lastC = inputC_ - 16 * (loopTime - 1);
@@ -1075,7 +1089,7 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::CopyOut(int32_t nIdx, in
 
         SetFlag<HardEvent::MTE2_V>(eventIdMTE2_V);
         WaitFlag<HardEvent::MTE2_V>(eventIdMTE2_V);
-        Cast(outLocalFP16, outLocal, RoundMode::CAST_NONE, dataCount);
+        Cast(outLocalFP16, outLocal, RoundMode::CAST_RINT, dataCount);
 
         SetFlag<HardEvent::V_MTE3>(eventIdV_MTE3);
         WaitFlag<HardEvent::V_MTE3>(eventIdV_MTE3);
@@ -1100,7 +1114,7 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::CopyOut(int32_t nIdx, in
 
     SetFlag<HardEvent::MTE2_V>(eventIdMTE2_V);
     WaitFlag<HardEvent::MTE2_V>(eventIdMTE2_V);
-    Cast(outLocalFP16, outLocal, RoundMode::CAST_NONE, dataCount);
+    Cast(outLocalFP16, outLocal, RoundMode::CAST_RINT, dataCount);
 
     SetFlag<HardEvent::V_MTE3>(eventIdV_MTE3);
     WaitFlag<HardEvent::V_MTE3>(eventIdV_MTE3);
@@ -1282,9 +1296,13 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::PerLoopCompute(int32_t n
         ClipCoordinates(
             inputXEFpLocal, inputYEFpLocal, inputXEIntLocal, inputYEIntLocal, coordinatesLocal, weightMaskUb);
         PointBilinear(nIdx, hwIdx, calHWElems, coordinatesLocal, seWeightLocal, weightMaskUb, outValueLocal, true);
-        PipeBarrier<PIPE_ALL>();
+        event_t eventMTE3ToMTE2 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_MTE2));
+        SetFlag<HardEvent::MTE3_MTE2>(eventMTE3ToMTE2);
+        WaitFlag<HardEvent::MTE3_MTE2>(eventMTE3ToMTE2);
         CopyOut(nIdx, hwIdx, calHWElems);
-        PipeBarrier<PIPE_ALL>();
+        event_t eventMTE3ToV = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_V));
+        SetFlag<HardEvent::MTE3_V>(eventMTE3ToV);
+        WaitFlag<HardEvent::MTE3_V>(eventMTE3ToV);
         gridQueue_.FreeTensor(gridLocal);
         return;
     }
@@ -1356,9 +1374,13 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::PerLoopCompute(int32_t n
         yMax);
     PointBilinearXInLocal(
         nIdx, hwIdx, calHWElems, coordinatesLocal, seWeightLocal, weightMaskUb, outValueLocal, true, xLocal);
-    PipeBarrier<PIPE_ALL>();
+    event_t eventMTE3ToMTE2 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_MTE2));
+    SetFlag<HardEvent::MTE3_MTE2>(eventMTE3ToMTE2);
+    WaitFlag<HardEvent::MTE3_MTE2>(eventMTE3ToMTE2);
     CopyOut(nIdx, hwIdx, calHWElems);
-    PipeBarrier<PIPE_ALL>();
+    event_t eventMTE3ToV = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_V));
+    SetFlag<HardEvent::MTE3_V>(eventMTE3ToV);
+    WaitFlag<HardEvent::MTE3_V>(eventMTE3ToV);
     gridQueue_.FreeTensor(gridLocal);
 }
 

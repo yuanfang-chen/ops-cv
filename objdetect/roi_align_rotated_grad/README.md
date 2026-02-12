@@ -4,8 +4,12 @@
 
 |产品             |  是否支持  |
 |:-------------------------|:----------:|
-|  Atlas A3 训练系列产品/Atlas A3 推理系列产品   |     √    |
-|  Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件     |     √    |
+|  <term>Ascend 950PR/Ascend 950DT</term>   |     ×    |
+|  <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>   |     √    |
+|  <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>     |     √    |
+|  <term>Atlas 200I/500 A2 推理产品</term>    |     ×    |
+|  <term>Atlas 推理系列产品</term>    |     ×   |
+|  <term>Atlas 训练系列产品</term>    |     ×    |
 
 ## 功能说明
 
@@ -81,14 +85,14 @@
     <tr>
       <td>aligned</td>
       <td>属性</td>
-      <td>是否量化。</td>
+      <td>是否量化，true则将目标框中心坐标值-0.5。</td>
       <td>BOOL</td>
       <td>-</td>
     </tr>
     <tr>
       <td>clockwise</td>
       <td>属性</td>
-      <td>时钟方向。</td>
+      <td>时钟方向，true为顺时针。</td>
       <td>BOOL</td>
       <td>-</td>
     </tr>
@@ -104,8 +108,10 @@
 ## 约束说明
 
 * 输入x_grad的shape必须为[N,C,pooled_h,pooled_w]的Tensor。C的取值在[0, 1024]之间，pooled_h、pooled_w的取值在[0, 1024]之间。
-* Rois的shape必须为[n, 6]的Tensor。
+* rois的shape必须为[n, 6]的Tensor。
 
 ## 调用说明
 
-待上线
+| 调用方式   | 样例代码           | 说明                                         |
+| ---------------- | --------------------------- | --------------------------------------------------- |
+| aclnn接口 | [test_aclnn_roi_align_rotated_grad](examples/test_aclnn_roi_align_rotated_grad.cpp) | 通过[aclnnRoiAlignRotatedGrad](docs/aclnnRoiAlignRotatedGrad.md)接口方式调用RoiAlignRotatedGrad算子。 |

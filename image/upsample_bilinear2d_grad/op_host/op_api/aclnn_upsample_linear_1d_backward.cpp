@@ -1,17 +1,18 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+
 #include "aclnn_upsample_linear_1d_backward.h"
 #include <cmath>
-#include "image/resize_bilinear_v2_grad/op_host/op_api/resize_bilinear_v2_grad.h"
+#include "image/resize_bilinear_v2_grad/op_api/resize_bilinear_v2_grad.h"
 #include "image/upsample_bilinear2d_grad/op_host/op_api/upsample_bilinear2d_grad.h"
-#include "image/resize_linear_grad/op_host/op_api/resize_linear_grad.h"
+#include "image/resize_linear_grad/op_api/resize_linear_grad.h"
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"
 #include "aclnn_kernels/transdata.h"
@@ -28,12 +29,14 @@
 #include "opdev/op_log.h"
 #include "opdev/tensor_view_utils.h"
 #include "opdev/platform.h"
+#include "common/aclnn_check.h"
 
 using namespace op;
 #ifdef __cplusplus
 extern "C" {
 #endif
 
+namespace {
 static constexpr size_t DIM_LIMIT = 3;
 static constexpr size_t DIM_ZERO = 0;
 static constexpr size_t DIM_ONE = 1;
@@ -46,7 +49,7 @@ static const double MAX_SUPPORT_SCALE = 500.0;
 // 根据API定义，需要列出所能支持的所有dtype
 static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT16, op::DataType::DT_FLOAT, op::DataType::DT_BF16};
-static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST_ASCEND910_95 = {
+static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST_REGBASE = {
     op::DataType::DT_FLOAT16, op::DataType::DT_FLOAT, op::DataType::DT_BF16};
 
 struct Liear1dBackWardData {
@@ -81,20 +84,19 @@ static bool CheckIOSizesIsSame(const aclTensor *gradOut, const aclIntArray *inpu
 
 static bool CheckDtypeValid(const aclTensor *gradOut, const aclTensor *out, const aclIntArray *inputSize)
 {
-    bool isAscend910SocVersion = (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
-                                  GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
-                                  GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910 ||
-                                  GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95);
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    bool isAscend910SocVersion = (curArch == NpuArch::DAV_2201 ||
+                                  curArch == NpuArch::DAV_1001 ||
+                                  IsRegBase(curArch));
     if (!isAscend910SocVersion) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-            "the operator doesn't support %s",
-            op::ToString(GetCurrentPlatformInfo().GetSocVersion()).GetString());
+            "the operator doesn't support %u npuArch", static_cast<uint32_t>(curArch));
         return false;
     }
-    if (op::GetCurrentPlatformInfo().GetSocVersion() == op::SocVersion::ASCEND910_95) {
-        OP_CHECK_DTYPE_NOT_SUPPORT(gradOut, DTYPE_SUPPORT_LIST_ASCEND910_95, return false);
+    if (IsRegBase(curArch)) {
+        OP_CHECK_DTYPE_NOT_SUPPORT(gradOut, DTYPE_SUPPORT_LIST_REGBASE, return false);
     }
-    if (!CheckIOSizesIsSame(gradOut, inputSize)) {
+    if (CheckIOSizesIsSame(gradOut, inputSize)) {
         OP_CHECK_DTYPE_NOT_SUPPORT(gradOut, DTYPE_SUPPORT_LIST, return false);
     }
     OP_CHECK_DTYPE_NOT_MATCH(out, gradOut->GetDataType(), return false);
@@ -122,7 +124,7 @@ static bool CheckShapeValid(
 
     OP_CHECK(inputL > 0 && outputL > 0,
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-            "Size of H must be greater than 0, bug got input (L: %ld), output (L: %ld)",
+            "Size of H must be greater than 0, but got input (L: %ld), output (L: %ld)",
             inputL,
             outputL),
         return false);
@@ -176,7 +178,7 @@ static bool CheckInputElement(const aclTensor *gradOut, const aclIntArray *outpu
 
     OP_CHECK(inputH > 0 && outH > 0,
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-            "Input and output sizes should greater than 0, bug got input (L: %ld),"
+            "Input and output sizes should greater than 0, but got input (L: %ld),"
             " output (L: %ld)",
             inputH,
             outH),
@@ -219,15 +221,40 @@ static bool CheckNCValid(const aclTensor *gradOut, const aclTensor *out)
     return true;
 }
 
+static bool CheckUplimit(const aclTensor *gradOut, const aclTensor *out)
+{
+    if (IsRegBase()) {
+        return true;
+    }
+    int64_t gradOutN = gradOut->GetViewShape().GetDim(DIM_ZERO);
+    int64_t gradOutC = gradOut->GetViewShape().GetDim(DIM_ONE);
+    int64_t gradOutH = gradOut->GetViewShape().GetDim(DIM_TWO);
+    int64_t outN = out->GetViewShape().GetDim(DIM_ZERO);
+    int64_t outC = out->GetViewShape().GetDim(DIM_ONE);
+    int64_t outH = out->GetViewShape().GetDim(DIM_TWO);
+
+    OP_CHECK(gradOutN <= INT32_MAX && gradOutC <= INT32_MAX && gradOutH <= INT32_MAX ,
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+            "GradOut sizes should not be greater than %d, but got gradOut(%ld, %ld, %ld)",
+            INT32_MAX, gradOutN, gradOutC, gradOutH),
+        return false);
+    OP_CHECK(outN <= INT32_MAX && outC <= INT32_MAX && outH <= INT32_MAX,
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+            "Out sizes should not be greater than %d, but got out(%ld, %ld, %ld)",
+            INT32_MAX, outN, outC, outH),
+        return false);
+    return true;
+}
+
 static aclnnStatus CheckParams(
     const aclTensor *gradOut, const aclIntArray *outputSize, const aclIntArray *inputSize, const aclTensor *out)
 {
-    auto socVer = GetCurrentPlatformInfo().GetSocVersion();
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
     // 1. 检查参数是否为空指针
     CHECK_RET(CheckNotNull(gradOut, outputSize, inputSize, out), ACLNN_ERR_PARAM_NULLPTR);
 
     // 2. 检查shape
-    if (socVer == SocVersion::ASCEND910_95) {
+    if (IsRegBase(curArch)) {
         CHECK_RET(CheckShapeValid(gradOut, outputSize, inputSize, out), ACLNN_ERR_PARAM_INVALID);
     } else {
         CHECK_RET(CheckShape(gradOut, outputSize, inputSize), ACLNN_ERR_PARAM_INVALID);
@@ -241,6 +268,9 @@ static aclnnStatus CheckParams(
 
     // 5. 校验NC是否一致
     CHECK_RET(CheckNCValid(gradOut, out), ACLNN_ERR_PARAM_INVALID);
+
+    // 6. 校验上边界
+    CHECK_RET(CheckUplimit(gradOut, out), ACLNN_ERR_PARAM_INVALID);
 
     return ACLNN_SUCCESS;
 }
@@ -311,9 +341,8 @@ static bool Check_scales(const int64_t input_size, const int64_t output_size, co
 }
 
 static bool ComputeCheckScale(
-    const aclTensor *gradOut, const aclIntArray *outputSize, const aclIntArray *inputSize, double scales)
+    const aclIntArray *outputSize, const aclIntArray *inputSize, double scales)
 {
-    (void) gradOut;
     bool check_scale = true;
     if (std::abs(scales) > 1e-9) {
         int64_t output_L = (*outputSize)[DIM_ZERO];
@@ -322,6 +351,7 @@ static bool ComputeCheckScale(
     }
     return check_scale;
 }
+} // namespace
 
 aclnnStatus aclnnUpsampleLinear1dBackwardGetWorkspaceSize(const aclTensor *gradOut, const aclIntArray *outputSize,
     const aclIntArray *inputSize, bool alignCorners, double scales, aclTensor *out, uint64_t *workspaceSize,
@@ -343,9 +373,8 @@ aclnnStatus aclnnUpsampleLinear1dBackwardGetWorkspaceSize(const aclTensor *gradO
         uniqueExecutor.ReleaseTo(executor);
         return ACLNN_SUCCESS;
     }
-
-    auto socVer = GetCurrentPlatformInfo().GetSocVersion();
-    if (socVer == SocVersion::ASCEND910_95) {
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    if (IsRegBase(curArch)) {
         op::Shape imageShape = gradOut->GetViewShape();
         const aclTensor *kernelOut = gradOut;
         const aclTensor *originalImage;
@@ -388,9 +417,9 @@ aclnnStatus aclnnUpsampleLinear1dBackwardGetWorkspaceSize(const aclTensor *gradO
 
         const aclTensor *outCast = gradOutContiguous;
         bool checkSize = CheckIOSizesIsSame(gradOutContiguous, originSizeArray);
-        bool checkSocVer = socVer == SocVersion::ASCEND910B || socVer == SocVersion::ASCEND910_93;
+        bool checkSocVer = curArch == NpuArch::DAV_2201;
         bool check_scale = true;
-        check_scale = ComputeCheckScale(gradOut, outputSize, inputSize, scales);
+        check_scale = ComputeCheckScale(outputSize, inputSize, scales);
         const int64_t MAX_GRAD_SIZE = 1000000;
         bool isBigSize = (*outputSize)[DIM_ZERO] >= MAX_GRAD_SIZE ? true : false;
         if (isBigSize || (!checkSize && (!checkSocVer || !check_scale))) {
@@ -423,7 +452,7 @@ aclnnStatus aclnnUpsampleLinear1dBackwardGetWorkspaceSize(const aclTensor *gradO
 
             outCast = l0op::Cast(outTransdata, out->GetDataType(), uniqueExecutor.get());
             CHECK_RET(outCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
-        } else if (socVer == SocVersion::ASCEND910B || socVer == SocVersion::ASCEND910_93) {
+        } else if (curArch == NpuArch::DAV_2201) {
             CHECK_RET(CheckScales(inputSize, outputSize, scales), ACLNN_ERR_PARAM_INVALID);
             const float realScales_w = scales > 0 ? static_cast<float>(1.0 / scales) : 0;
             const float realScales_h = static_cast<float>(1.0);

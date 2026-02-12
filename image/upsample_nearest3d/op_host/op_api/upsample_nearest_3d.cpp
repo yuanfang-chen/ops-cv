@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -25,6 +25,7 @@
 #include "opdev/common_types.h"
 #include "opdev/platform.h"
 #include "aclnn_kernels/cast.h"
+#include "common/aclnn_check.h"
 
 using namespace op;
 
@@ -40,6 +41,10 @@ static constexpr size_t DIM_FOUR = 4;
 static const std::initializer_list<op::DataType> AICORE_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_BF16};
 
+static const std::initializer_list<op::DataType> AICORE_DTYPE_SUPPORT_LIST_95 = {
+    op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_BF16,
+    op::DataType::DT_UINT8, op::DataType::DT_DOUBLE};
+
 static const std::initializer_list<op::DataType> ASCEND310P_AICORE_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16};
 
@@ -52,13 +57,17 @@ const aclTensor *UpsampleNearest3dNcdhw(const aclTensor *self, const aclIntArray
     const int64_t sizeD = (*outputSize)[DIM_ZERO];
     const int64_t sizeH = (*outputSize)[DIM_ONE];
     const int64_t sizeW = (*outputSize)[DIM_TWO];
-    float scales_d = 0.0;
-    float scales_h = 0.0;
-    float scales_w = 0.0;
+    float scales_d = 0.0, scales_h = 0.0,  scales_w = 0.0;
     if (castScales->Size() == DIM_THREE) {
         scales_d = (*castScales)[DIM_ZERO];
         scales_h = (*castScales)[DIM_ONE];
         scales_w = (*castScales)[DIM_TWO];
+    }
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    if (IsRegBase(curArch) && scales->Size() == DIM_THREE) {
+        scales_d = (*scales)[DIM_ZERO];
+        scales_h = (*scales)[DIM_ONE];
+        scales_w = (*scales)[DIM_TWO];
     }
     // 生成out shape为 (N，C，outputSize[0], outputSize[1], outputSize[2])
     op::Shape selfStorageShape = self->GetStorageShape();
@@ -73,15 +82,19 @@ const aclTensor *UpsampleNearest3dNcdhw(const aclTensor *self, const aclIntArray
     const aclTensor *out = executor->AllocTensor(
         selfStorageShape, selfOriginalShape, self->GetDataType(), self->GetStorageFormat(), self->GetOriginalFormat());
     CHECK_RET(out != nullptr, nullptr);
-
-    auto socVer = GetCurrentPlatformInfo().GetSocVersion();
-    if ((socVer == SocVersion::ASCEND910B || socVer == SocVersion::ASCEND910_93) &&
+    if ((curArch == NpuArch::DAV_2201) &&
         CheckType(self->GetDataType(), AICORE_DTYPE_SUPPORT_LIST)) {
         ADD_TO_LAUNCHER_LIST_AICORE(
             UpsampleNearest3d, OP_INPUT(self), OP_OUTPUT(out), OP_ATTR(outputSize, scales_d, scales_h, scales_w));
         return out;
     }
-    if ((socVer == SocVersion::ASCEND310P) && CheckType(self->GetDataType(), ASCEND310P_AICORE_DTYPE_SUPPORT_LIST)) {
+    if ((IsRegBase(curArch)) &&
+        CheckType(self->GetDataType(), AICORE_DTYPE_SUPPORT_LIST_95)) {
+        ADD_TO_LAUNCHER_LIST_AICORE(
+            UpsampleNearest3d, OP_INPUT(self), OP_OUTPUT(out), OP_ATTR(outputSize, scales_d, scales_h, scales_w));
+        return out;
+    }
+    if ((curArch == NpuArch::DAV_2002) && CheckType(self->GetDataType(), ASCEND310P_AICORE_DTYPE_SUPPORT_LIST)) {
         ADD_TO_LAUNCHER_LIST_AICORE(
             UpsampleNearest3d, OP_INPUT(self), OP_OUTPUT(out), OP_ATTR(outputSize, scales_d, scales_h, scales_w));
         return out;

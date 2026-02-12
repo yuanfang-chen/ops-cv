@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -18,6 +18,7 @@
 #include <vector>
 #include <string>
 #include "grid_sampler3_d_grad_tiling.h"
+#include "tiling_base/tiling_util.h"
 
 namespace optiling {
 constexpr uint32_t RESERVED_UB = static_cast<uint32_t>(8 * 1024);
@@ -51,18 +52,22 @@ constexpr uint32_t CHECK_DIM_NUM = 5;
 constexpr uint32_t INTERPOLATION_MODE_INDEX = 0;
 constexpr uint32_t PADDING_MODE_INDEX = 1;
 constexpr uint32_t ALIGN_CORNERS_INDEX = 2;
-constexpr uint32_t INTERPOLATION_MODE_BILNEAR = 0;
+constexpr uint32_t INTERPOLATION_MODE_BILINEAR = 0;
 constexpr uint32_t INTERPOLATION_MODE_NEAREST = 1;
 constexpr uint32_t PADDING_MODE_ZEROS = 0;
 constexpr uint32_t PADDING_MODE_BORDER = 1;
 constexpr uint32_t PADDING_MODE_REFLECTION = 2;
 constexpr uint32_t ALIGN_CORNERS_FALSE = 0;
 constexpr uint32_t ALIGN_CORNERS_TRUE = 1;
+constexpr uint32_t VF_MAX_THREAD_NUM = 128;
+constexpr uint32_t GRID_LAST_NUM = 3;
+constexpr uint32_t DAVID_MAX_CORE_NUM = 56;
 
 template <typename TilingData>
 class GridSampler3DGradTiling {
 public:
-    explicit GridSampler3DGradTiling(InputParamsInfo& param, const uint32_t inputCoreNum, const uint32_t inputUbSize)
+    explicit GridSampler3DGradTiling(
+        InputParamsInfo& param, const uint32_t inputCoreNum, const uint32_t inputUbSize, const uint32_t deterministic)
     {
         this->coreNum = inputCoreNum;
         this->batch = param.batch;
@@ -78,6 +83,8 @@ public:
         this->alignCorners = param.alignCorners;
         this->tilingKey = param.tilingKey;
         this->ubSize = FloorAlign(inputUbSize, BYTE_BLOCK);
+        this->isDeterministic = deterministic;
+        this->isDavid = param.isDavid;
         return;
     }
 
@@ -112,6 +119,18 @@ private:
         }
         return (a) / b * b;
     }
+    inline uint32_t Ceil(uint32_t a, uint32_t b)
+    {
+        if (b == 0) {
+            throw std::invalid_argument("Ceil Division by zero");
+        }
+        uint32_t tmp = a % b;
+        if (tmp > 0) {
+            return a / b + 1;
+        } else {
+            return a / b;
+        }
+    }
 
 private:
     uint32_t batch = 0;
@@ -135,21 +154,44 @@ private:
     uint32_t divideUbNum = 1;
     uint32_t extraUbSize = 0;
     uint32_t ubFactorElement = 0;
+    uint32_t isDeterministic = 0;
+    uint32_t tailBNum = 0;
+    bool isDavid = false;
 };
 
 template <typename TilingData>
 void GridSampler3DGradTiling<TilingData>::GetUsedCore()
 {
-    uint64_t mulNDHW = static_cast<uint64_t>(batch * gridD * gridH * gridW);
-    if (mulNDHW <= coreNum) {
-        usedCoreNum = mulNDHW;
-        pNumPerCore = static_cast<uint32_t>(1);
-        tailPNum = static_cast<uint32_t>(0);
+    if (isDavid) {
+        uint32_t mulNCDHW = static_cast<uint32_t>(batch * gridD * gridH * gridW * GRID_LAST_NUM);
+        uint32_t tmpCoreNum = Ceil(mulNCDHW, VF_MAX_THREAD_NUM);
+        usedCoreNum = tmpCoreNum <= DAVID_MAX_CORE_NUM ? tmpCoreNum : DAVID_MAX_CORE_NUM;
+        pNumPerCore = 0;
+        tailPNum = 0;
         return;
     }
-    usedCoreNum = coreNum;
-    pNumPerCore = FloorDiv(mulNDHW, coreNum);
-    tailPNum = static_cast<uint32_t>(mulNDHW % usedCoreNum);
+    if (isDeterministic == 0) {
+        uint64_t mulNDHW = static_cast<uint64_t>(batch * gridD * gridH * gridW);
+        if (mulNDHW <= coreNum) {
+            usedCoreNum = mulNDHW;
+            pNumPerCore = static_cast<uint32_t>(1);
+            tailPNum = static_cast<uint32_t>(0);
+            return;
+        }
+        usedCoreNum = coreNum;
+        pNumPerCore = FloorDiv(mulNDHW, coreNum);
+        tailPNum = static_cast<uint32_t>(mulNDHW % usedCoreNum);
+    } else {
+        if (batch > coreNum) {
+            usedCoreNum = coreNum;
+            uint32_t bNumPerCore = FloorDiv(batch, usedCoreNum);
+            tailBNum = static_cast<uint32_t>(batch % usedCoreNum);
+            pNumPerCore = gridD * gridH * gridW * bNumPerCore;
+            return;
+        }
+        usedCoreNum = batch;
+        pNumPerCore = gridD * gridH * gridW;
+    }
 }
 
 template <typename TilingData>
@@ -206,6 +248,8 @@ void GridSampler3DGradTiling<TilingData>::FillTilingData(TilingData* tilingData)
     tilingData->set_tailPNum(tailPNum);
     tilingData->set_ubFactorElement(ubFactorElement);
     tilingData->set_group(group);
+    tilingData->set_isDeterministic(isDeterministic);
+    tilingData->set_tailBNum(tailBNum);
 }
 
 template <typename TilingData>
@@ -217,9 +261,10 @@ void GridSampler3DGradTiling<TilingData>::GetTiling(TilingData* tilingData)
 }
 
 template <typename TilingData>
-void GetGridSampler3DGradTiling(TilingData* tilingData, InputParamsInfo& params, uint32_t coreNum, uint32_t ubSize)
+void GetGridSampler3DGradTiling(
+    TilingData* tilingData, InputParamsInfo& params, uint32_t coreNum, uint32_t ubSize, uint32_t deterministic)
 {
-    class GridSampler3DGradTiling<TilingData> tilingObj(params, coreNum, ubSize);
+    class GridSampler3DGradTiling<TilingData> tilingObj(params, coreNum, ubSize, deterministic);
     tilingObj.GetTiling(tilingData);
 }
 
@@ -238,6 +283,12 @@ static ge::graphStatus CheckShapes(
     uint32_t outD = gradShape->GetStorageShape().GetDim(DIM_INDEX1);
     uint32_t outH = gradShape->GetStorageShape().GetDim(DIM_INDEX2);
     uint32_t outW = gradShape->GetStorageShape().GetDim(DIM_INDEX3);
+    if (params.isDavid) {
+        outD = gradShape->GetStorageShape().GetDim(DIM_INDEX2);
+        outH = gradShape->GetStorageShape().GetDim(DIM_INDEX3);
+        outW = gradShape->GetStorageShape().GetDim(DIM_INDEX4);
+    }
+
     if (outD != params.gridD || outH != params.gridH || outW != params.gridW) {
         OP_LOGE(tilingContext->GetNodeName(), "Please check grad's dims and grid's dims");
         return ge::GRAPH_FAILED;
@@ -252,11 +303,20 @@ static ge::graphStatus GetInputInfo(gert::TilingContext* tilingContext, InputPar
     const gert::StorageShape* xShape = tilingContext->GetInputShape(X_INPUT_INDEX);
     const gert::StorageShape* gridShape = tilingContext->GetInputShape(GRID_INPUT_INDEX);
 
+    auto compileInfo = reinterpret_cast<const Tiling4GridSampler3DGradCompileInfo*>(tilingContext->GetCompileInfo());
+    params.isDavid = compileInfo->isDavid;
     params.batch = xShape->GetStorageShape().GetDim(DIM_INDEX0);
-    params.channel = xShape->GetStorageShape().GetDim(DIM_INDEX4);
-    params.xD = xShape->GetStorageShape().GetDim(DIM_INDEX1);
-    params.xH = xShape->GetStorageShape().GetDim(DIM_INDEX2);
-    params.xW = xShape->GetStorageShape().GetDim(DIM_INDEX3);
+    if (params.isDavid) {
+        params.channel = xShape->GetStorageShape().GetDim(DIM_INDEX1);
+        params.xD = xShape->GetStorageShape().GetDim(DIM_INDEX2);
+        params.xH = xShape->GetStorageShape().GetDim(DIM_INDEX3);
+        params.xW = xShape->GetStorageShape().GetDim(DIM_INDEX4);
+    } else {
+        params.xD = xShape->GetStorageShape().GetDim(DIM_INDEX1);
+        params.xH = xShape->GetStorageShape().GetDim(DIM_INDEX2);
+        params.xW = xShape->GetStorageShape().GetDim(DIM_INDEX3);
+        params.channel = xShape->GetStorageShape().GetDim(DIM_INDEX4);
+    }
     params.gridD = gridShape->GetStorageShape().GetDim(DIM_INDEX1);
     params.gridH = gridShape->GetStorageShape().GetDim(DIM_INDEX2);
     params.gridW = gridShape->GetStorageShape().GetDim(DIM_INDEX3);
@@ -267,7 +327,7 @@ static ge::graphStatus GetInputInfo(gert::TilingContext* tilingContext, InputPar
     const char* pInterpolationMode = attrs->GetAttrPointer<char>(static_cast<std::uint32_t>(INTERPOLATION_MODE_INDEX));
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, pInterpolationMode);
     if (strcmp(pInterpolationMode, "bilinear") == 0) {
-        params.interpolation = INTERPOLATION_MODE_BILNEAR;
+        params.interpolation = INTERPOLATION_MODE_BILINEAR;
     } else if (strcmp(pInterpolationMode, "nearest") == 0) {
         params.interpolation = INTERPOLATION_MODE_NEAREST;
     } else {
@@ -308,12 +368,11 @@ static ge::graphStatus GetInputInfo(gert::TilingContext* tilingContext, InputPar
 static ge::graphStatus tiling4GridSampler3DGradTiling(gert::TilingContext* tilingContext)
 {
     OP_LOGI(tilingContext->GetNodeName(), "Tiling4GridSampler3DGradTiling start.");
-    int32_t ret = tilingContext->GetDeterministic();
-    if (ret == 1) {
-        OP_LOGW(
-            tilingContext->GetNodeName(), "GridSampler3DGrad does not support deterministic computation on AiCore.");
-    } else {
+    uint32_t deterministic = tilingContext->GetDeterministic();
+    if (deterministic == 0) {
         OP_LOGI(tilingContext->GetNodeName(), "Deterministic status is closed.");
+    } else {
+        OP_LOGI(tilingContext->GetNodeName(), "Deterministic status is open.");
     }
     auto compileInfo = reinterpret_cast<const Tiling4GridSampler3DGradCompileInfo*>(tilingContext->GetCompileInfo());
     uint64_t ubSizePlatForm = compileInfo->ubSizePlatForm;
@@ -321,14 +380,10 @@ static ge::graphStatus tiling4GridSampler3DGradTiling(gert::TilingContext* tilin
     uint32_t ubSize = static_cast<uint32_t>(ubSizePlatForm);
     uint32_t availableUb = ubSize - RESERVED_UB;
     uint32_t coreNum = 0;
-    OP_LOGI(tilingContext->GetNodeName(), "ubSizePlatForm: %lu, coreNum: %u", ubSizePlatForm, coreNum);
 
     ge::DataType inputDatatype = tilingContext->GetInputDesc(GRAD_INPUT_INDEX)->GetDataType();
-    if (inputDatatype == ge::DT_FLOAT) {
-        coreNum = compileInfo->coreNum;
-    } else {
-        coreNum = static_cast<uint32_t>(1);
-    }
+    coreNum = compileInfo->coreNum;
+    OP_LOGI(tilingContext->GetNodeName(), "ubSizePlatForm: %lu, coreNum: %u", ubSizePlatForm, coreNum);
 
     InputParamsInfo params;
     if (GetInputInfo(tilingContext, params) != ge::GRAPH_SUCCESS) {
@@ -337,9 +392,16 @@ static ge::graphStatus tiling4GridSampler3DGradTiling(gert::TilingContext* tilin
     }
 
     GridSampler3DGradTilingData tilingData;
-    GetGridSampler3DGradTiling<GridSampler3DGradTilingData>(&tilingData, params, coreNum, availableUb);
+    GetGridSampler3DGradTiling<GridSampler3DGradTilingData>(&tilingData, params, coreNum, availableUb, deterministic);
 
-    tilingContext->SetTilingKey(1);
+    if (inputDatatype == ge::DT_FLOAT) {
+        tilingContext->SetTilingKey(1);
+    } else if (inputDatatype == ge::DT_FLOAT16) {
+        tilingContext->SetTilingKey(2);
+    } else if (inputDatatype == ge::DT_BF16) {
+        tilingContext->SetTilingKey(3);
+    }
+
     tilingContext->SetBlockDim(tilingData.get_blockNum());
     tilingContext->SetNeedAtomic(true);
     tilingData.SaveToBuffer(
@@ -358,6 +420,7 @@ static ge::graphStatus tilingPrepare4GridSampler3DGrad(gert::TilingParseContext*
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
     auto ascendCPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     compileInfo->coreNum = ascendCPlatform.GetCoreNumAiv();
+    compileInfo->isDavid = Ops::Cv::OpTiling::IsRegbaseSocVersion(context);
     OP_CHECK_IF(
         (compileInfo->coreNum <= 0), OP_LOGE(context->GetNodeName(), "Failed to get core num."),
         return ge::GRAPH_FAILED);

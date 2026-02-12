@@ -1,12 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 /*!
  * \file grid_sampler_2d_bicubic.h
@@ -15,7 +15,8 @@
 #ifndef GIRD_SAMPLER_BICUBIC_2D
 #define GIRD_SAMPLER_BICUBIC_2D
 
-#include "kernel_operator.h"
+#include "kernel_vec_intf.h"
+#include "math/floor.h"
 #include "kernel_tiling/kernel_tiling.h"
 
 namespace GridSample {
@@ -27,7 +28,7 @@ class GridSamplerBicubic2D {
 public:
     __aicore__ inline GridSamplerBicubic2D(){};
     __aicore__ inline void Init(
-        GM_ADDR x, GM_ADDR gird, GM_ADDR y, GM_ADDR workspace, const GridSampleTilingData *tilingData);
+        GM_ADDR x, GM_ADDR gird, GM_ADDR y, GM_ADDR workspace, const GridSampleTilingData *tilingData, TPipe pipeIn);
     __aicore__ inline void Process();
 
 private:
@@ -62,14 +63,14 @@ private:
     __aicore__ inline void ReflectCoordinatesGeneral(LocalTensor<float> iFpUb, LocalTensor<float> coorSubUb,
         LocalTensor<float> extraFpUb, LocalTensor<float> fmodFpUb, LocalTensor<uint8_t> maskUb,
         LocalTensor<float> tmpFpUb, LocalTensor<int32_t> tmpIntUb, const int64_t twiceLow, const int64_t twiceHigh);
+    __aicore__ inline void OutTransposeFp16(
+        int32_t channelAlign, LocalTensor<T> xLocal, LocalTensor<T> outValueUb);
+    __aicore__ inline void OutTransposeFp32(
+        int32_t channelAlign, LocalTensor<float> xLocal, LocalTensor<float> outValueUb);
     __aicore__ inline void MTE2ForNCHW(int32_t nIdx, int32_t cIdx, int32_t calCElems, int32_t channelAlign,
         int32_t loopOffset, int32_t loopElems, LocalTensor<int32_t> coorUb, LocalTensor<T> xLocal);
     __aicore__ inline void MTE2ForNHWC(int32_t nIdx, int32_t cIdx, int32_t calCElems, int32_t channelAlign,
         int32_t loopOffset, int32_t loopElems, LocalTensor<int32_t> coorUb, LocalTensor<T> xLocal);
-    __aicore__ inline void OutTransposeFp16(
-        int32_t channelAlign, LocalTensor<half> xLocal, LocalTensor<half> outValueUb);
-    __aicore__ inline void OutTransposeFp32(
-        int32_t channelAlign, LocalTensor<float> xLocal, LocalTensor<float> outValueUb);
     __aicore__ inline void ApplyCoeffTx(int32_t calCElems, int32_t loopOffset, LocalTensor<float> coeffTx,
         LocalTensor<float> outValueUb, LocalTensor<float> interp1dUb, int32_t interp1dIdx);
     __aicore__ inline void ApplyCoeffTy(
@@ -195,8 +196,9 @@ __aicore__ inline void GridSamplerBicubic2D<T>::ParseTilingData(const GridSample
 
 template <typename T>
 __aicore__ inline void GridSamplerBicubic2D<T>::Init(
-    GM_ADDR x, GM_ADDR gird, GM_ADDR y, GM_ADDR workspace, const GridSampleTilingData *tilingData)
+    GM_ADDR x, GM_ADDR gird, GM_ADDR y, GM_ADDR workspace, const GridSampleTilingData *tilingData, TPipe pipeIn)
 {
+    pipe = pipeIn;
     blockIDX = GetBlockIdx();
 
     ParseTilingData(tilingData);
@@ -226,7 +228,7 @@ __aicore__ inline void GridSamplerBicubic2D<T>::Init(
     pipe.InitBuffer(modBuf_, Y_UB_SIZE_4_GENERAL);              //  2KB
     pipe.InitBuffer(extraBuf_, Y_UB_SIZE_4_GENERAL);            //  2KB
     pipe.InitBuffer(outTmpBuf_, GRID_UB_SIZE_4_GENERAL);        //  4KB
-    if constexpr (IsSameType<T, half>::value) {
+    if constexpr (IsSameType<T, half>::value || IsSameType<T, bfloat16_t>::value) {
         pipe.InitBuffer(gridFp16Buf_, GRID_UB_SIZE_4_FP16);  //  2KB
         pipe.InitBuffer(yFp16Buf_, X_UB_SIZE_4_FP16);        // 16KB
     }
@@ -620,7 +622,11 @@ __aicore__ inline void GridSamplerBicubic2D<T>::MTE2ForNCHW(int32_t nIdx, int32_
         for (int cIter = 0; cIter < channelAlign; cIter++) {
             int32_t xLocalOffset = i * channelAlign + cIter;
             if (cIter >= calCElems) {
-                xLocal.SetValue(xLocalOffset, static_cast<T>(0.0));
+                if constexpr (IsSameType<T, bfloat16_t>::value) {
+                    xLocal.SetValue(xLocalOffset, ToBfloat16(0.0));
+                } else {
+                    xLocal.SetValue(xLocalOffset, static_cast<T>(0.0));
+                }
                 continue;
             }
 
@@ -679,10 +685,10 @@ __aicore__ inline void GridSamplerBicubic2D<T>::MTE2ForNHWC(int32_t nIdx, int32_
 
 template <typename T>
 __aicore__ inline void GridSamplerBicubic2D<T>::OutTransposeFp16(
-    int32_t channelAlign, LocalTensor<half> xLocal, LocalTensor<half> outValueUb)
+    int32_t channelAlign, LocalTensor<T> xLocal, LocalTensor<T> outValueUb)
 {
-    LocalTensor<half> dstList[16];
-    LocalTensor<half> srcList[16];
+    LocalTensor<T> dstList[16];
+    LocalTensor<T> srcList[16];
 
     event_t eventVS = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_S));
     event_t eventSV = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::S_V));
@@ -705,7 +711,7 @@ __aicore__ inline void GridSamplerBicubic2D<T>::OutTransposeFp16(
 
         SetFlag<HardEvent::S_V>(eventSV);
         WaitFlag<HardEvent::S_V>(eventSV);
-        TransDataTo5HD<half>(dstList, srcList, transDataParams);
+        TransDataTo5HD<T>(dstList, srcList, transDataParams);
         SetFlag<HardEvent::V_S>(eventVS);
         WaitFlag<HardEvent::V_S>(eventVS);
     } else if (channelAlign <= 64) {
@@ -723,7 +729,7 @@ __aicore__ inline void GridSamplerBicubic2D<T>::OutTransposeFp16(
 
             SetFlag<HardEvent::S_V>(eventSV);
             WaitFlag<HardEvent::S_V>(eventSV);
-            TransDataTo5HD<half>(dstList, srcList, transDataParams);
+            TransDataTo5HD<T>(dstList, srcList, transDataParams);
             SetFlag<HardEvent::V_S>(eventVS);
             WaitFlag<HardEvent::V_S>(eventVS);
         }
@@ -916,7 +922,7 @@ __aicore__ inline void GridSamplerBicubic2D<T>::CubicInterp1d(int32_t nIdx, int6
 
     LocalTensor<T> xLocal = xBuf_.AllocTensor<T>();
     int32_t channelAlign = Ceil(calCElems, B32_ALIGN_FACTOR) * B32_ALIGN_FACTOR;
-    if constexpr (IsSameType<T, half>::value) {
+    if constexpr (IsSameType<T, half>::value || IsSameType<T, bfloat16_t>::value) {
         channelAlign = Ceil(calCElems, B16_ALIGN_FACTOR) * B16_ALIGN_FACTOR;
     }
     if (channelLast_ == LAYOUT_NHWC) {
@@ -929,7 +935,7 @@ __aicore__ inline void GridSamplerBicubic2D<T>::CubicInterp1d(int32_t nIdx, int6
     SetFlag<HardEvent::MTE2_V>(eventMte2V);
     WaitFlag<HardEvent::MTE2_V>(eventMte2V);
 
-    if constexpr (IsSameType<T, half>::value) {  // T: fp16
+    if constexpr (IsSameType<T, half>::value || IsSameType<T, bfloat16_t>::value) {  // T: fp16
         LocalTensor<T> yFp16Ub = yFp16Buf_.Get<T>();
         OutTransposeFp16(channelAlign, xLocal, yFp16Ub);
         PipeBarrier<PIPE_V>();
@@ -961,7 +967,7 @@ __aicore__ inline void GridSamplerBicubic2D<T>::CubicInterp1d(int32_t nIdx, int6
         SetFlag<HardEvent::V_MTE3>(eventIdVToMte3);
         WaitFlag<HardEvent::V_MTE3>(eventIdVToMte3);
 
-        if constexpr (IsSameType<T, half>::value) {
+        if constexpr (IsSameType<T, half>::value || IsSameType<T, bfloat16_t>::value) {
             int64_t gmYOffset = CAL_H_W_BLOCK * inputC_ * blockIDX + loopOffset + cIdx * CHANNEL_BLOCK * CAL_H_W_BLOCK;
             MTE3ForNCHW(gmYOffset, calCElems, CAL_H_W_BLOCK, loopElems, interp1dUb, gmWorkspace_, interp1dIdx);
         } else {
@@ -996,7 +1002,7 @@ __aicore__ inline void GridSamplerBicubic2D<T>::CopyOutFp16(int32_t nIdx, int32_
 
         SetFlag<HardEvent::MTE2_V>(eventIdMTE2_V);
         WaitFlag<HardEvent::MTE2_V>(eventIdMTE2_V);
-        Cast(outLocalFp16, outLocal, RoundMode::CAST_NONE, dataCnt);
+        Cast(outLocalFp16, outLocal, RoundMode::CAST_RINT, dataCnt);
 
         SetFlag<HardEvent::V_MTE3>(eventIdV_MTE3);
         WaitFlag<HardEvent::V_MTE3>(eventIdV_MTE3);
@@ -1021,7 +1027,7 @@ __aicore__ inline void GridSamplerBicubic2D<T>::CopyOutFp16(int32_t nIdx, int32_
 
     SetFlag<HardEvent::MTE2_V>(eventIdMTE2_V);
     WaitFlag<HardEvent::MTE2_V>(eventIdMTE2_V);
-    Cast(outLocalFp16, outLocal, RoundMode::CAST_NONE, dataCnt);
+    Cast(outLocalFp16, outLocal, RoundMode::CAST_RINT, dataCnt);
 
     SetFlag<HardEvent::V_MTE3>(eventIdV_MTE3);
     WaitFlag<HardEvent::V_MTE3>(eventIdV_MTE3);
@@ -1046,7 +1052,7 @@ __aicore__ inline void GridSamplerBicubic2D<T>::PerLoopCompute(int32_t nIdx, int
     paramsGrid.srcStride = 0;
     paramsGrid.dstStride = 0;
     DataCopyPadExtParams<T> padParamsGrid{false, 0, 0, 0};
-    if constexpr (IsSameType<T, half>::value) {  // T: fp16
+    if constexpr (IsSameType<T, half>::value || IsSameType<T, bfloat16_t>::value) {  // T: fp16
         LocalTensor<T> gridFp16Local = gridFp16Buf_.Get<T>();
         DataCopyPad(gridFp16Local, gmGrid_[gridGmOffset], paramsGrid, padParamsGrid);
         event_t eventIdMte2ToV = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
@@ -1137,7 +1143,6 @@ __aicore__ inline void GridSamplerBicubic2D<T>::PerLoopCompute(int32_t nIdx, int
     int32_t loopElems = TRANSE_REP_STRIDE;
     int32_t loopOffset = 0;
     int64_t outBaseOffset = nIdx * outputH_ * outputW_ * inputC_ + hwIdx * CAL_H_W_BLOCK;
-    PipeBarrier<PIPE_ALL>();
     for (int32_t loopIdx = 0; loopIdx < transLoop; loopIdx++) {
         if (loopIdx == transLoop - 1) {
             loopElems = calHWElems - TRANSE_REP_STRIDE * (transLoop - 1);
@@ -1408,10 +1413,14 @@ __aicore__ inline void GridSamplerBicubic2D<T>::PerLoopCompute(int32_t nIdx, int
         }
     }
 
-    if constexpr (IsSameType<T, half>::value) {
-        PipeBarrier<PIPE_ALL>();
+    if constexpr (IsSameType<T, half>::value || IsSameType<T, bfloat16_t>::value) {
+        event_t eventMTE3ToMTE2 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_MTE2));
+        SetFlag<HardEvent::MTE3_MTE2>(eventMTE3ToMTE2);
+        WaitFlag<HardEvent::MTE3_MTE2>(eventMTE3ToMTE2);
         CopyOutFp16(nIdx, hwIdx, calHWElems);
-        PipeBarrier<PIPE_ALL>();
+        event_t eventMTE3ToV = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_V));
+        SetFlag<HardEvent::MTE3_V>(eventMTE3ToV);
+        WaitFlag<HardEvent::MTE3_V>(eventMTE3ToV);
     }
 }
 

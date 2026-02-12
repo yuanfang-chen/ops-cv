@@ -1,16 +1,17 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+
 #include "aclnn_upsample_bilinear_2d.h"
 #include <cmath>
 #include "upsample_bilinear2d.h"
-#include "image/resize_bilinear_v2/op_host/op_api/resize_bilinear_v2.h"
+#include "image/resize_bilinear_v2/op_api/resize_bilinear_v2.h"
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"
 #include "aclnn_kernels/transdata.h"
@@ -25,6 +26,7 @@
 #include "opdev/op_executor.h"
 #include "opdev/op_log.h"
 #include "opdev/tensor_view_utils.h"
+#include "common/aclnn_check.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -68,9 +70,8 @@ static bool CheckNotNull(const aclTensor *self, const aclTensor *out)
     return true;
 }
 
-static bool CheckDtypeValid(const aclTensor *self, const aclTensor *out)
+static bool CheckDtypeValid(const aclTensor *self)
 {
-    (void) out;
     OP_CHECK_DTYPE_NOT_SUPPORT(self, DTYPE_SUPPORT_LIST_ALL, return false);
     return true;
 }
@@ -175,7 +176,7 @@ static aclnnStatus CheckParams(const aclTensor *selfRef, const aclTensor *out, c
     CHECK_RET(CheckNotNull(selfRef, out), ACLNN_ERR_INNER_NULLPTR);
 
     // 2. 检查输入的数据类型是否在API支持的数据类型范围之内，需要根据api定义校验
-    CHECK_RET(CheckDtypeValid(selfRef, out), ACLNN_ERR_PARAM_INVALID);
+    CHECK_RET(CheckDtypeValid(selfRef), ACLNN_ERR_PARAM_INVALID);
 
     // 3. 检查selfRef和other能否做数据类型推导以及推导的数据类型能否转换为输出数据类型
     CHECK_RET(CheckDtypeEqual(selfRef, out), ACLNN_ERR_PARAM_INVALID);
@@ -215,10 +216,9 @@ static double GetBilinearScales(int64_t input_size, int64_t output_size, double 
     return real_scale;
 }
 
-static bool CheckBilinear2dScales(const aclTensor *x, const aclTensor *y, const aclIntArray *size, const double scaleH,
+static bool CheckBilinear2dScales(const aclTensor *x, const aclTensor *y, const double scaleH,
     const double scaleW, const bool alignCorners)
 {
-    (void) size;
     auto dataType = x->GetDataType();
     auto inputShape = x->GetViewShape();
     auto outputShape = y->GetViewShape();
@@ -295,9 +295,8 @@ static const aclTensor *GoResizeBilinearV2AICORE(const aclTensor *selfRefContigu
 
 static const aclTensor *GoResizeBilinearV2AiCoreWith4d(const aclTensor *selfRefContiguous,
     const aclIntArray *outputSize, const bool alignCorners, const aclFloatArray *scales, const aclTensor *outContiguous,
-    const aclTensor *out, aclOpExecutor *executor)
+    aclOpExecutor *executor)
 {
-    auto dstFormat = out->GetStorageFormat();
     auto size = executor->ConvertToTensor(outputSize, op::ToOpDataType(ACL_INT64));
     auto castSize = l0op::Cast(size, op::DataType::DT_INT32, executor);
 
@@ -414,17 +413,17 @@ aclnnStatus aclnnUpsampleBilinear2dGetWorkspaceSize(const aclTensor *self, const
     const aclFloatArray *scales = uniqueExecutor->AllocFloatArray(scalesList, DIM_TWO);
     CHECK_RET(scales != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-    auto socVer = GetCurrentPlatformInfo().GetSocVersion();
-    if ((socVer == SocVersion::ASCEND910B || socVer == SocVersion::ASCEND910_93) &&
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    if ((curArch == NpuArch::DAV_2201) &&
         CheckType(self->GetDataType(), AICORE_DTYPE_SUPPORT_LIST_FOR_AICORE) &&
-        CheckBilinear2dScales(self, out, outputSize, scalesH, scalesW, alignCorners) &&
+        CheckBilinear2dScales(self, out, scalesH, scalesW, alignCorners) &&
         CheckScalesAndShapeValid(self, out, scalesH, scalesW)) {
         castOut = GoUpsampleBilinear2DAICORE(
             selfRefContiguous, outputSize, alignCorners, scalesH, scalesW, outContiguous, uniqueExecutor.get());
     } else if (CheckType(self->GetDataType(), AICORE_DTYPE_SUPPORT_LIST_FOR_AICORE)) {
-        if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+        if (IsRegBase(curArch)) {
             castOut = GoResizeBilinearV2AiCoreWith4d(
-                selfRefContiguous, outputSize, alignCorners, scales, outContiguous, out, uniqueExecutor.get());
+                selfRefContiguous, outputSize, alignCorners, scales, outContiguous, uniqueExecutor.get());
         } else {
             castOut = GoResizeBilinearV2AICORE(
                 selfRefContiguous, outputSize, alignCorners, outContiguous, out, uniqueExecutor.get());
@@ -435,7 +434,7 @@ aclnnStatus aclnnUpsampleBilinear2dGetWorkspaceSize(const aclTensor *self, const
         auto size = uniqueExecutor.get()->ConvertToTensor(newOutputSize, op::ToOpDataType(ACL_INT32));
         const aclTensor *newSize = uniqueExecutor.get()->CreateView(size, op::Shape({AICPU_SHAPE}), AICPU_OFFSET_NHWC);
         const aclTensor *upsampleBilinearout = nullptr;
-        if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+        if (IsRegBase(curArch)) {
             upsampleBilinearout = l0op::ResizeBilinearV2With4d(
                 selfRefContiguous, newSize, alignCorners, scales, outContiguous, uniqueExecutor.get());
         } else {

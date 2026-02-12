@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -52,6 +52,7 @@ constexpr int8_t W_INDEX = 3;
 constexpr int32_t RESERVED_VALUE = 4;
 
 constexpr float ZERO_FLOAT = 0.0f;
+constexpr uint8_t SCHEDULE_MODE = 1;
 
 class UpsampleNearestExact2dGradTiling
 {
@@ -73,8 +74,8 @@ private:
     uint32_t GetNeedCoreNumW(uint32_t coreNumPlatform);
     uint32_t GetNeedCoreNumH(uint32_t coreNumPlatform);
     void FillTilingData();
-    void getTCubeTiling_w(uint32_t needCoreNum);
-    void getTCubeTiling_h(uint32_t needCoreNum);
+    void getTCubeTiling_w();
+    void getTCubeTiling_h();
     void setSingleCoreK();
 
     template <typename T1, typename T2>
@@ -177,9 +178,13 @@ ge::graphStatus UpsampleNearestExact2dGradTiling::RunBigKernelTiling()
     }
 
     input_size = attrs->GetAttrPointer<gert::ContinuousVector>(0);
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, input_size);
     output_size = attrs->GetAttrPointer<gert::ContinuousVector>(1);
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, output_size);
     scale_h = attrs->GetAttrPointer<float>(H_INDEX);
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, scale_h);
     scale_w = attrs->GetAttrPointer<float>(W_INDEX);
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, scale_w);
     auto temp = tilingContext->GetInputDesc(0);
     if (temp == nullptr) {
         return ge::GRAPH_FAILED;
@@ -297,7 +302,7 @@ uint32_t UpsampleNearestExact2dGradTiling::GetNeedCoreNumH(uint32_t coreNumPlatf
     return needCoreNum_h;
 }
 
-void UpsampleNearestExact2dGradTiling::getTCubeTiling_h(uint32_t needCoreNum)
+void UpsampleNearestExact2dGradTiling::getTCubeTiling_h()
 {
     auto mmDataType = static_cast<matmul_tiling::DataType>(dataType);
     matmul_tiling::MatmulApiTiling mmTiling_h;
@@ -311,7 +316,7 @@ void UpsampleNearestExact2dGradTiling::getTCubeTiling_h(uint32_t needCoreNum)
     }
 }
 
-void UpsampleNearestExact2dGradTiling::getTCubeTiling_w(uint32_t needCoreNum)
+void UpsampleNearestExact2dGradTiling::getTCubeTiling_w()
 {
     auto mmDataType = static_cast<matmul_tiling::DataType>(dataType);
     matmul_tiling::MatmulApiTiling mmTiling_w;
@@ -435,14 +440,14 @@ uint32_t UpsampleNearestExact2dGradTiling::GetNeedCoreNum(uint32_t coreNumPlatfo
     if (!FloatEqual(realScale_w, 1.0)) {
         needCoreNumW = GetNeedCoreNumW(coreNumPlatform);
 
-        getTCubeTiling_w(needCoreNumW);
+        getTCubeTiling_w();
         tilingData.set_need_core_num_w(needCoreNumW);
     }
 
     if ((!FloatEqual(realScale_h, 1.0)) || (FloatEqual(realScale_w, 1.0))) {
         needCoreNumH = GetNeedCoreNumH(coreNumPlatform);
         tilingData.set_need_core_num_h(needCoreNumH);
-        getTCubeTiling_h(needCoreNumH);
+        getTCubeTiling_h();
     }
 
     uint32_t needCoreNum = std::max(needCoreNumW, needCoreNumH);
@@ -537,6 +542,7 @@ void UpsampleNearestExact2dGradTiling::FillTilingData()
 static ge::graphStatus tiling4UpsampleNearestExact2dGradTiling(gert::TilingContext* context)
 {
     UpsampleNearestExact2dGradTiling tilingObject(context);
+    context->SetScheduleMode(SCHEDULE_MODE);
     return tilingObject.RunBigKernelTiling();
 }
 

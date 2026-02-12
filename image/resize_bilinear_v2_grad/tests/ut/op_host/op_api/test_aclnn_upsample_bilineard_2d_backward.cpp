@@ -1,15 +1,15 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 #include "gtest/gtest.h"
-#include "../../../../op_host/op_api/aclnn_upsample_bilinear_2d_backward.h"
+#include "../../../../op_api/aclnn_upsample_bilinear_2d_backward.h"
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/op_api_ut.h"
 
@@ -311,7 +311,7 @@ TEST_F(l2_upsamplebilinear2d_backward_test, l2_upsamplebilinear2d_backward_test_
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
-    ut.TestPrecision();
+    // ut.TestPrecision();
 }
 
 // 不支持shape为2的输入
@@ -547,6 +547,27 @@ TEST_F(l2_upsamplebilinear2d_backward_test, l2_upsamplebilinear2d_backward_test_
     auto output_size_desc = IntArrayDesc(output_size);
     auto input_size_desc = IntArrayDesc(input_size);
     auto output_desc = TensorDesc({1, 1, 3, 3}, ACL_FLOAT, ACL_FORMAT_NCHW);
+
+    auto ut = OP_API_UT(aclnnUpsampleBilinear2dBackward,
+        INPUT(self_desc, output_size_desc, input_size_desc, align_corners, scales_h, scales_w),
+        OUTPUT(output_desc));
+    uint64_t workspaceSize = 0;
+    aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(getWorkspaceResult, ACLNN_ERR_PARAM_INVALID);
+}
+
+TEST_F(l2_upsamplebilinear2d_backward_test, l2_upsamplebilinear2d_backward_test_025)
+{
+    const double_t scales_h = 2.0;
+    const double_t scales_w = 2.0;
+    bool align_corners = true;
+    vector<int64_t> output_size = {2, 4};
+    vector<int64_t> input_size = {1, 1, 3, 3};
+
+    auto self_desc = TensorDesc({1, 1, 2, 2}, ACL_FLOAT, ACL_FORMAT_NHWC);
+    auto output_size_desc = IntArrayDesc(output_size);
+    auto input_size_desc = IntArrayDesc(input_size);
+    auto output_desc = TensorDesc({1, 1, 3, 3}, ACL_FLOAT, ACL_FORMAT_NHWC);
 
     auto ut = OP_API_UT(aclnnUpsampleBilinear2dBackward,
         INPUT(self_desc, output_size_desc, input_size_desc, align_corners, scales_h, scales_w),

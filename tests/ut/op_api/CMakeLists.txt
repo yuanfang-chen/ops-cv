@@ -1,12 +1,12 @@
-# ----------------------------------------------------------------------------
-# This program is free software, you can redistribute it and/or modify.
+# -----------------------------------------------------------------------------------------------------------
 # Copyright (c) 2025 Huawei Technologies Co., Ltd.
-# This file is a part of the CANN Open Software.
-# Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+# This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+# CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
-# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
-# ----------------------------------------------------------------------------
+# -----------------------------------------------------------------------------------------------------------
 
 cmake_minimum_required(VERSION 3.16)
 
@@ -55,6 +55,7 @@ if(UT_TEST_ALL OR OP_API_UT)
               op_api_ut_common
               ${OPAPI_NAME}_ut
               nnopbase
+              unified_dlog
           -Wl,--no-as-needed
           -Wl,--whole-archive
           graph
@@ -74,13 +75,24 @@ if(UT_TEST_ALL OR OP_API_UT)
       if(NOT result EQUAL 0)
         message(FATAL_ERROR "compiler not support asan, please disable asan")
       endif()
+
+      execute_process(
+        COMMAND ${CMAKE_C_COMPILER} -print-file-name=libstdc++.so
+        OUTPUT_VARIABLE LIBSTDC_PATH
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        RESULT_VARIABLE stdc_result
+      )
+      if(NOT stdc_result EQUAL 0)
+        message(FATAL_ERROR "not find libstdc++.so, please confirm.")
+      endif()
+
       add_custom_command(
           TARGET ${OP_API_UT_EXE}
           POST_BUILD
           COMMAND
               ${CMAKE_COMMAND} -E env LD_LIBRARY_PATH=$ENV{LD_LIBRARY_PATH}
-              LD_PRELOAD=${LIBASAN_PATH}:/usr/lib/x86_64-linux-gnu/libstdc++.so.6 ASAN_OPTIONS=detect_leaks=0
-              ${PRELOAD} ./${OP_API_UT_EXE}
+              LD_PRELOAD=${LIBASAN_PATH}:${LIBSTDC_PATH} ASAN_OPTIONS=detect_leaks=0
+              $<TARGET_FILE:${OP_API_UT_EXE}>
               COMMENT "Run ops op_api utest with asan"
       )
     else()
@@ -88,7 +100,7 @@ if(UT_TEST_ALL OR OP_API_UT)
               TARGET ${OP_API_UT_EXE}
               POST_BUILD
               COMMAND
-              ${CMAKE_COMMAND} -E env LD_LIBRARY_PATH=$ENV{LD_LIBRARY_PATH} ./${OP_API_UT_EXE}
+              ${CMAKE_COMMAND} -E env LD_LIBRARY_PATH=$ENV{LD_LIBRARY_PATH} $<TARGET_FILE:${OP_API_UT_EXE}>
               COMMENT "Run ops op_api utest"
       )
     endif()

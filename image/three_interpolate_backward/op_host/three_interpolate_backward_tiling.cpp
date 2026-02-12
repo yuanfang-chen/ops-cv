@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -214,25 +214,27 @@ ge::graphStatus TilingMainProcess(
     gert::TilingContext* context, ge::DataType grad_x_dtype, ge::DataType idx_dtype)
 {
     uint64_t tiling_key = 0;
+    auto ret = context->GetDeterministic();
+    auto aicore_num_used = (ret == 0) ? compileInfo->aicore_num : 1;
     ge::graphStatus tiling_ret = ge::GRAPH_FAILED;
     if (grad_x_dtype == ge::DT_FLOAT && idx_dtype == ge::DT_INT32) {
         tiling_ret = TilingProcess<float, int32_t>(
-            tiling_host, compileInfo->aicore_num, compileInfo->ub_platform_byte_size, false, context);
+            tiling_host, aicore_num_used, compileInfo->ub_platform_byte_size, false, context);
 
         tiling_key = static_cast<uint64_t>(ThreeInterpolateBackwardTilingType::TILING_MODE_FP32_INT32);
     } else if (grad_x_dtype == ge::DT_FLOAT && idx_dtype == ge::DT_INT64) {
         tiling_ret = TilingProcess<float, int64_t>(
-            tiling_host, compileInfo->aicore_num, compileInfo->ub_platform_byte_size, false, context);
+            tiling_host, aicore_num_used, compileInfo->ub_platform_byte_size, false, context);
 
         tiling_key = static_cast<uint64_t>(ThreeInterpolateBackwardTilingType::TILING_MODE_FP32_INT64);
     } else if (grad_x_dtype == ge::DT_FLOAT16 && idx_dtype == ge::DT_INT32) {
         tiling_ret = TilingProcess<uint16_t, int32_t>(
-            tiling_host, compileInfo->aicore_num, compileInfo->ub_platform_byte_size, true, context);
+            tiling_host, aicore_num_used, compileInfo->ub_platform_byte_size, true, context);
 
         tiling_key = static_cast<uint64_t>(ThreeInterpolateBackwardTilingType::TILING_MODE_FP16_INT32);
     } else if (grad_x_dtype == ge::DT_FLOAT16 && idx_dtype == ge::DT_INT64) {
         tiling_ret = TilingProcess<uint16_t, int64_t>(
-            tiling_host, compileInfo->aicore_num, compileInfo->ub_platform_byte_size, true, context);
+            tiling_host, aicore_num_used, compileInfo->ub_platform_byte_size, true, context);
 
         tiling_key = static_cast<uint64_t>(ThreeInterpolateBackwardTilingType::TILING_MODE_FP16_INT64);
     } else {

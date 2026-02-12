@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * Copyright (c) 2025-2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "aclnn_upsample_nearest_1d_v2.h"
@@ -13,7 +13,7 @@
 #include "level0/squeeze.h"
 #include "level0/unsqueeze.h"
 #include "aclnn_kernels/contiguous.h"
-#include "image/resize_nearest_neighbor_v2/op_host/op_api/resize_nearest_neighbor_v2.h"
+#include "image/resize_nearest_neighbor_v2/op_api/resize_nearest_neighbor_v2.h"
 #include "image/upsample_nearest/op_host/op_api/upsample_nearest_exact2d.h"
 #include "upsample_nearest_3d.h"
 #include "aclnn/aclnn_base.h"
@@ -26,6 +26,7 @@
 #include "opdev/op_log.h"
 #include "opdev/tensor_view_utils.h"
 #include "opdev/make_op_executor.h"
+#include "common/aclnn_check.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/platform.h"
 
@@ -33,12 +34,13 @@ using namespace op;
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-static const size_t FOURDIMS = 4;
+namespace {
 static const size_t THREEDIMS = 3;
 static const size_t DIM_IDX_2 = 2;
 static const int64_t ZERO = 0;
 static const uint64_t ONE = 1;
+static const double DOUBLE_ONE = 1.0;
+
 static const std::initializer_list<op::DataType> ASCEND910_DTYPE_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT16, op::DataType::DT_FLOAT, op::DataType::DT_DOUBLE, op::DataType::DT_UINT8};
 
@@ -61,9 +63,8 @@ static bool CheckNotNull(const aclTensor *self, const aclIntArray *outputSize, c
 
 static const std::initializer_list<DataType> &GetDtypeSupportList()
 {
-    if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
-        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
-        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    if (curArch == NpuArch::DAV_2201 || IsRegBase(curArch)) {
         return ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST;
     } else {
         return ASCEND910_DTYPE_DTYPE_SUPPORT_LIST;
@@ -89,7 +90,6 @@ static bool CheckShape(const aclTensor *self, const aclTensor *out, const aclInt
     OP_CHECK(size > ZERO,
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "The size of outputSize should be greater than 0,but got %zu", size),
         return false);
-    auto selfShape = self->GetViewShape();
     auto outShape = out->GetViewShape();
     if (self->GetViewShape().GetDimNum() != THREEDIMS) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
@@ -221,7 +221,7 @@ static const aclTensor *View5dAs4d(const aclTensor *input, aclOpExecutor *execut
     return reformatInput;
 }
 
-const aclTensor *upsampleNearest1dV2AiCpuCompute(
+static const aclTensor *upsampleNearest1dV2AiCpuCompute(
     const aclTensor *selfContiguous, const aclTensor *outContiguous, const aclTensor *size, aclOpExecutor *executor)
 {
     if (selfContiguous->GetStorageFormat() == op::Format::FORMAT_NCHW) {
@@ -235,7 +235,7 @@ const aclTensor *upsampleNearest1dV2AiCpuCompute(
         CHECK_RET(outTranspose != nullptr, nullptr);
 
         const aclTensor *resizeNearestOutAiCpu =
-            l0op::ResizeNearestNeighborV2(selfTranspose, size, nullptr, outTranspose, executor);
+            l0op::ResizeNearestNeighborV2(selfTranspose, size, nullptr, false, false, outTranspose, executor);
         CHECK_RET(resizeNearestOutAiCpu != nullptr, nullptr);
 
         const int64_t permuteNCHWList[] = {0, 3, 1, 2};
@@ -244,25 +244,21 @@ const aclTensor *upsampleNearest1dV2AiCpuCompute(
 
         return l0op::Transpose(resizeNearestOutAiCpu, permuteNCHWArray, executor);
     } else {
-        return l0op::ResizeNearestNeighborV2(selfContiguous, size, nullptr, outContiguous, executor);
+        return l0op::ResizeNearestNeighborV2(selfContiguous, size, nullptr, false, false, outContiguous, executor);
     }
 }
 
-const aclTensor *upsampleNearest1dAiCoreCompute(
+static const aclTensor *upsampleNearest1dAiCoreCompute(
     const aclTensor *selfContiguous, const aclIntArray *outputSize, float scaleL, aclOpExecutor *executor)
 {
     auto self = View4dAs5d(selfContiguous, executor);
     CHECK_RET(self != nullptr, nullptr);
-
-    std::stringstream scaleLStream;
-    scaleLStream << scaleL;
-    std::string scaleLStr = scaleLStream.str();
-    float scalesW = static_cast<float>(1.0 / std::stod(scaleLStr));
+    float scalesW = scaleL > 0 ? static_cast<float>(DOUBLE_ONE / static_cast<double>(scaleL)) : 0;
 
     vector<float> scalesList{};
     scalesList.push_back(1.0);
     scalesList.push_back(1.0);
-    scalesList.push_back(static_cast<float>(std::stod(scaleLStr)));
+    scalesList.push_back(scaleL);
     const aclFloatArray *scales = executor->AllocFloatArray(scalesList.data(), scalesList.size());
     CHECK_RET(scales != nullptr, nullptr);
 
@@ -284,6 +280,7 @@ const aclTensor *upsampleNearest1dAiCoreCompute(
 
     return View5dAs4d(outUpsampleNearest, executor);
 }
+} // namespace
 
 aclnnStatus aclnnUpsampleNearest1dV2GetWorkspaceSize(const aclTensor *self, const aclIntArray *outputSize, float scaleL,
     aclTensor *out, uint64_t *workspaceSize, aclOpExecutor **executor)
@@ -312,15 +309,14 @@ aclnnStatus aclnnUpsampleNearest1dV2GetWorkspaceSize(const aclTensor *self, cons
     CHECK_RET(size != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     const aclTensor *resizeNearestOut = nullptr;
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
     if (CheckType(self->GetDataType(), AICORE_DTYPE_SUPPORT_LIST)) {
-        bool isAscendCSupport = GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
-                                GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
-                                GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND310P;
-        if (scaleL > 0 && isAscendCSupport) {
+        bool isAscendCSupport = curArch == NpuArch::DAV_2201 || (curArch == NpuArch::DAV_2002 && scaleL > 0);
+        if (isAscendCSupport) {
             resizeNearestOut =
                 upsampleNearest1dAiCoreCompute(selfContiguous, outputSizeArray, scaleL, uniqueExecutor.get());
         } else {
-            if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+            if (IsRegBase(curArch)) {
                 vector<float> scalesList{};
                 scalesList.push_back(1.0f);
                 scalesList.push_back(scaleL);
@@ -328,7 +324,7 @@ aclnnStatus aclnnUpsampleNearest1dV2GetWorkspaceSize(const aclTensor *self, cons
                 CHECK_RET(scales != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
                 resizeNearestOut =
-                    l0op::ResizeNearestNeighborV2(selfContiguous, size, scales, outContiguous, uniqueExecutor.get());
+                    l0op::ResizeNearestNeighborV2(selfContiguous, size, scales, false, false, outContiguous, uniqueExecutor.get());
             } else {
                 auto selfTransdata =
                     l0op::TransDataSpecial(selfContiguous, op::Format::FORMAT_NC1HWC0, 0, uniqueExecutor.get());
@@ -339,7 +335,7 @@ aclnnStatus aclnnUpsampleNearest1dV2GetWorkspaceSize(const aclTensor *self, cons
                 CHECK_RET(outTransdata != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
                 const aclTensor *resizeNearestOutAiCore =
-                    l0op::ResizeNearestNeighborV2(selfTransdata, size, nullptr, outTransdata, uniqueExecutor.get());
+                    l0op::ResizeNearestNeighborV2(selfTransdata, size, nullptr, false, false, outTransdata, uniqueExecutor.get());
                 CHECK_RET(resizeNearestOutAiCore != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
                 resizeNearestOut = l0op::TransData(

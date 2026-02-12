@@ -1,15 +1,15 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * Copyright (c) 2025-2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "aclnn_upsample_nearest_2d_v2.h"
 #include <iomanip>
-#include "image/resize_nearest_neighbor_v2/op_host/op_api/resize_nearest_neighbor_v2.h"
+#include "image/resize_nearest_neighbor_v2/op_api/resize_nearest_neighbor_v2.h"
 #include "image/upsample_nearest/op_host/op_api/upsample_nearest_exact2d.h"
 #include "upsample_nearest_3d.h"
 #include "level0/squeeze.h"
@@ -28,6 +28,7 @@
 #include "opdev/make_op_executor.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/platform.h"
+#include "common/aclnn_check.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -42,7 +43,7 @@ static const uint64_t TWO = 2;
 static const int64_t THREE = 3;
 static const float HALF_FLOAT = 0.5f;  // 特殊处理后的scale
 static const int64_t SMALL_SIZE = 128; // 用于判断是否特殊处理scale的shape的大小
-static const int64_t PRECISION_LEN = 6; // 保证浮点数精度的长度
+static const double DOUBLE_ONE = 1.0;
 
 static const std::initializer_list<op::DataType> ASCEND910_DTYPE_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT16, op::DataType::DT_FLOAT, op::DataType::DT_DOUBLE, op::DataType::DT_UINT8};
@@ -65,9 +66,8 @@ static bool CheckNotNull(const aclTensor *self, const aclTensor *out)
 
 static const std::initializer_list<DataType> &GetDtypeSupportList()
 {
-    if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
-        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
-        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    if (curArch == NpuArch::DAV_2201 || IsRegBase(curArch)) {
         return ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST;
     } else {
         return ASCEND910_DTYPE_DTYPE_SUPPORT_LIST;
@@ -253,7 +253,7 @@ const aclTensor *upsampleNearest2dV2AiCpuCompute(
         CHECK_RET(outTranspose != nullptr, nullptr);
 
         const aclTensor *resizeNearestOutAiCpu =
-            l0op::ResizeNearestNeighborV2(selfTranspose, size, nullptr, outTranspose, executor);
+            l0op::ResizeNearestNeighborV2(selfTranspose, size, nullptr, false, false, outTranspose, executor);
         CHECK_RET(resizeNearestOutAiCpu != nullptr, nullptr);
 
         const int64_t permuteNCHWList[] = {0, 3, 1, 2};
@@ -262,14 +262,14 @@ const aclTensor *upsampleNearest2dV2AiCpuCompute(
 
         return l0op::Transpose(resizeNearestOutAiCpu, permuteNCHWArray, executor);
     } else {
-        return l0op::ResizeNearestNeighborV2(selfContiguous, size, nullptr, outContiguous, executor);
+        return l0op::ResizeNearestNeighborV2(selfContiguous, size, nullptr, false, false, outContiguous, executor);
     }
 }
 
-const float computeScale(const aclTensor *selfContiguous, int64_t input, int64_t output, int64_t output2, float scale) {
+float computeScale(const aclTensor *selfContiguous, int64_t input, int64_t output, int64_t output2, float scale) {
     if (input == output) {
         return 1.0f;
-    } else if (TWO * input == output) {
+    } else if (static_cast<int64_t>(TWO) * input == output) {
         //此处对标cpu，当输出是输入的两倍且满足一下两个条件之一时，传入的scale无效且固定为0.5：
         // 1. Format为NHWC且channel大于3
         // 2. 输出的H和W之和小于128
@@ -289,15 +289,8 @@ const aclTensor *upsampleNearest2dAiCoreCompute(const aclTensor *selfContiguous,
 {
     float scaleH = (*scales)[ONE];
     float scaleW = (*scales)[TWO];
-    std::stringstream scaleHStream;
-    std::stringstream scaleWStream;
-    // 保证精度不丢失
-    scaleHStream << std::fixed << std::setprecision(PRECISION_LEN) << scaleH;
-    scaleWStream << std::fixed << std::setprecision(PRECISION_LEN) << scaleW;
-    std::string scaleHStr = scaleHStream.str();
-    std::string scaleWStr = scaleWStream.str();
-    float scalesH = static_cast<float>(1.0 / std::stod(scaleHStr));
-    float scalesW = static_cast<float>(1.0 / std::stod(scaleWStr));
+    float scalesH = static_cast<float>(DOUBLE_ONE / static_cast<double>(scaleH));
+    float scalesW = static_cast<float>(DOUBLE_ONE / static_cast<double>(scaleW));
 
     const int64_t inputH = selfContiguous->GetViewShape().GetDim(TWO);
     const int64_t inputW = selfContiguous->GetViewShape().GetDim(THREE);
@@ -357,11 +350,9 @@ aclnnStatus aclnnUpsampleNearest2dV2GetWorkspaceSize(const aclTensor *self, cons
 
     auto size = uniqueExecutor.get()->ConvertToTensor(outputSize, op::ToOpDataType(ACL_INT32));
     const aclTensor *resizeNearestOut = nullptr;
-
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
     if (CheckType(self->GetDataType(), AICORE_DTYPE_SUPPORT_LIST)) {
-        bool isAscendCSupport = GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
-                                GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
-                                GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND310P;
+        bool isAscendCSupport = (curArch == NpuArch::DAV_2201 || curArch == NpuArch::DAV_2002);
         if (scalesH > 0 && scalesW > 0 && isAscendCSupport) {
             vector<float> scalesList{};
             scalesList.push_back(1.0);
@@ -374,7 +365,7 @@ aclnnStatus aclnnUpsampleNearest2dV2GetWorkspaceSize(const aclTensor *self, cons
                 upsampleNearest2dAiCoreCompute(selfNCHWContiguous, outputSize, scales, uniqueExecutor.get());
             resizeNearestOut = transpose4D(resizeNearestNCHWOut, self->GetStorageFormat(), uniqueExecutor.get());
         } else {
-            if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+            if (IsRegBase(curArch)) {
                 vector<float> scalesList{};
                 scalesList.push_back(scalesH);
                 scalesList.push_back(scalesW);
@@ -382,7 +373,7 @@ aclnnStatus aclnnUpsampleNearest2dV2GetWorkspaceSize(const aclTensor *self, cons
                 CHECK_RET(scales != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
                 resizeNearestOut =
-                    l0op::ResizeNearestNeighborV2(selfContiguous, size, scales, outContiguous, uniqueExecutor.get());
+                    l0op::ResizeNearestNeighborV2(selfContiguous, size, scales, false, false, outContiguous, uniqueExecutor.get());
             } else {
                 auto selfTransdata =
                     l0op::TransDataSpecial(selfContiguous, op::Format::FORMAT_NC1HWC0, 0, uniqueExecutor.get());
@@ -393,7 +384,7 @@ aclnnStatus aclnnUpsampleNearest2dV2GetWorkspaceSize(const aclTensor *self, cons
                 CHECK_RET(outTransdata != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
                 auto outAiCore =
-                    l0op::ResizeNearestNeighborV2(selfTransdata, size, nullptr, outTransdata, uniqueExecutor.get());
+                    l0op::ResizeNearestNeighborV2(selfTransdata, size, nullptr, false, false, outTransdata, uniqueExecutor.get());
                 CHECK_RET(outAiCore != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
                 resizeNearestOut = l0op::TransData(outAiCore, self->GetStorageFormat(), 0, uniqueExecutor.get());

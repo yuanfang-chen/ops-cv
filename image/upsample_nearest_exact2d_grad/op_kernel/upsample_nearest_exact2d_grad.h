@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -17,7 +17,6 @@
 #define UPSAMPLE_NEAREST_EXACT2D_GRAD
 
 #include <type_traits>
-#include <cmath>
 #include "kernel_operator.h"
 #include "lib/matmul_intf.h"
 
@@ -101,6 +100,7 @@ private:
             return x;
         }
     }
+
     __aicore__ inline void wDirectionExpansion();
     __aicore__ inline void hDirectionExpansion();
     __aicore__ inline void ParseTilingData(UpsampleNearestExact2dGradTilingData* tilingData);
@@ -331,9 +331,9 @@ __aicore__ inline void UpSampleNearestExact2dGradND<T>::calculateIntermediateTen
         Adds(downTensor, downTensor, -(float)0.5, length);
         PipeBarrier<PIPE_V>();
     }
-    Ceil(downTensor, downTensor, length);
+    Ceil(centerTensor, downTensor, length);
     PipeBarrier<PIPE_V>();
-    Mins(downTensor, downTensor, static_cast<float>(wSize), length);
+    Mins(downTensor, centerTensor, static_cast<float>(wSize), length);
     // 计算center下标映射上界
     ArithProgression(upTensor, static_cast<float>(instart_w + 1), static_cast<float>(1), length);
     PipeBarrier<PIPE_V>();
@@ -343,9 +343,9 @@ __aicore__ inline void UpSampleNearestExact2dGradND<T>::calculateIntermediateTen
         Adds(upTensor, upTensor, -(float)0.5, length);
         PipeBarrier<PIPE_V>();
     }
-    Ceil(upTensor, upTensor, length);
+    Ceil(centerTensor, upTensor, length);
     PipeBarrier<PIPE_V>();
-    Mins(upTensor, upTensor, static_cast<float>(wSize), length);
+    Mins(upTensor, centerTensor, static_cast<float>(wSize), length);
 }
 
 template <typename T>
@@ -367,9 +367,9 @@ __aicore__ inline void UpSampleNearestExact2dGradND<T>::calculateIntermediateTen
         Adds(downTensor, downTensor, -(float)0.5, length);
         PipeBarrier<PIPE_V>();
     }
-    Ceil(downTensor, downTensor, length);
+    Ceil(centerTensor, downTensor, length);
     PipeBarrier<PIPE_V>();
-    Mins(downTensor, downTensor, static_cast<float>(hSize), length);
+    Mins(downTensor, centerTensor, static_cast<float>(hSize), length);
     // 计算center下标映射上界
     ArithProgression(upTensor, static_cast<float>(instart_h + 1), static_cast<float>(1), length);
     PipeBarrier<PIPE_V>();
@@ -379,9 +379,9 @@ __aicore__ inline void UpSampleNearestExact2dGradND<T>::calculateIntermediateTen
         Adds(upTensor, upTensor, -(float)0.5, length);
         PipeBarrier<PIPE_V>();
     }
-    Ceil(upTensor, upTensor, length);
+    Ceil(centerTensor, upTensor, length);
     PipeBarrier<PIPE_V>();
-    Mins(upTensor, upTensor, static_cast<float>(hSize), length);
+    Mins(upTensor, centerTensor, static_cast<float>(hSize), length);
 }
 
 template <typename T>

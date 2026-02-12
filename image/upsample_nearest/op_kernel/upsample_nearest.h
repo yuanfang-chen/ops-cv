@@ -1,12 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 /*!
  * \file upsample_nearest.h
@@ -39,7 +39,7 @@ public:
 
     __aicore__ inline UpsampleNearestND(){};
     __aicore__ inline void Init(
-        GM_ADDR input, GM_ADDR output, GM_ADDR workspace, UpsampleNearestTilingData* tilingData);
+        GM_ADDR input, GM_ADDR output, GM_ADDR workspace, const UpsampleNearestTilingData* __restrict__ tilingData);
     __aicore__ inline void Process();
 
 private:
@@ -55,7 +55,7 @@ private:
         return a > b ? a : b;
     };
 
-    __aicore__ inline void ParseTilingData(UpsampleNearestTilingData* tilingData);
+    __aicore__ inline void ParseTilingData(const UpsampleNearestTilingData* __restrict__ tilingData);
 
     __aicore__ inline void CalculateIdxTensor(int64_t index, int64_t length, int8_t direction);
     __aicore__ inline void NearestComputeBase();
@@ -116,7 +116,7 @@ private:
 
 template <typename T, int32_t MODE>
 __aicore__ inline void UpsampleNearestND<T, MODE>::Init(
-    GM_ADDR input, GM_ADDR output, GM_ADDR workspace, UpsampleNearestTilingData* tilingData)
+    GM_ADDR input, GM_ADDR output, GM_ADDR workspace, const UpsampleNearestTilingData* __restrict__ tilingData)
 {
     blockIdx = GetBlockIdx();
 
@@ -129,12 +129,12 @@ __aicore__ inline void UpsampleNearestND<T, MODE>::Init(
     pipe.InitBuffer(xIntQueueH, DEFAULT_UB_MAX_DATA_COUNT * sizeof(float));   // 8k
 
     maxCopyCount = DEFAULT_UB_MAX_COPY_SIZE / sizeof(T);
-    if (MODE == 1) {
+    if constexpr (MODE == 1) {
         maxCopyCount = maxCopyCount / 2;
         pipe.InitBuffer(dataQueue, NO_BUFFER_NUM, maxCopyCount * sizeof(T)); // 32k
         pipe.InitBuffer(outQueue, NO_BUFFER_NUM, maxCopyCount * sizeof(T));  // 32k
         pipe.InitBuffer(gatherQueue, maxCopyCount * sizeof(uint32_t));       // 32k
-    } else if (MODE == 3) {
+    } else if constexpr (MODE == 3) {
         maxCopyCount = maxCopyCount / 4;                                  // 4k
         pipe.InitBuffer(dataQueue, BUFFER_NUM, maxCopyCount * sizeof(T)); // 32k
         pipe.InitBuffer(outQueue, BUFFER_NUM, maxCopyCount * sizeof(T));  // 32k
@@ -155,9 +155,9 @@ __aicore__ inline void UpsampleNearestND<T, MODE>::Process()
         return;
     }
 
-    if (MODE == 1) {
+    if constexpr (MODE == 1) {
         NearestComputeSmallCW();
-    } else if (MODE == 3) {
+    } else if constexpr (MODE == 3) {
         NearestComputeSmallNCH();
     } else {
         NearestComputeBase();
@@ -291,14 +291,14 @@ __aicore__ inline void UpsampleNearestND<T, MODE>::CalculateIdxTensor(int64_t in
     ArithProgression(centerTensor, static_cast<float>(index), (float)1.0, length);
     PipeBarrier<PIPE_V>();
 
-    // ����center�±�
+    // 计算center下标
     if (exactMode) {
-        // exactģʽ
+        // exact模式
         Adds(centerTensor, centerTensor, (float)0.5, length);
         Muls(centerTensor, centerTensor, scale, length);
         PipeBarrier<PIPE_V>();
     } else {
-        // ��ͨģʽ
+        // 普通模式
         Muls(centerTensor, centerTensor, scale, length);
         PipeBarrier<PIPE_V>();
     }
@@ -313,9 +313,9 @@ template <typename T, int32_t MODE>
 __aicore__ inline void UpsampleNearestND<T, MODE>::ProcessOutput(
     int64_t batchIdx, int64_t indexW, int64_t indexH, int64_t lengthW, int64_t lengthH)
 {
-    if (MODE == 1) {
+    if constexpr (MODE == 1) {
         ProcessOutputSmallCW(batchIdx, indexW, indexH, lengthW, lengthH);
-    } else if (MODE == 2) {
+    } else if constexpr (MODE == 2) {
         ProcessOutputSmallC(batchIdx, indexW, indexH, lengthW, lengthH);
     } else {
         ProcessOutputBase(batchIdx, indexW, indexH, lengthW, lengthH);
@@ -497,7 +497,7 @@ __aicore__ inline void UpsampleNearestND<T, MODE>::CopyOutBatch(int64_t indexOut
 }
 
 template <typename T, int32_t MODE>
-__aicore__ inline void UpsampleNearestND<T, MODE>::ParseTilingData(UpsampleNearestTilingData* tilingData)
+__aicore__ inline void UpsampleNearestND<T, MODE>::ParseTilingData(const UpsampleNearestTilingData* __restrict__ tilingData)
 {
     slideSize = DEFAULT_UB_MAX_DATA_COUNT;
     dataType = tilingData->dataType;
@@ -511,7 +511,7 @@ __aicore__ inline void UpsampleNearestND<T, MODE>::ParseTilingData(UpsampleNeare
     inputC = tilingData->inputShapes[3];
     outputH = tilingData->outputShapes[1];
     outputW = tilingData->outputShapes[2];
-    if (MODE == 3) {
+    if constexpr (MODE == 3) {
         inputN = tilingData->inputShapes[0];
         inputC = tilingData->inputShapes[1];
         inputH = tilingData->inputShapes[2];

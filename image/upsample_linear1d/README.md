@@ -4,8 +4,13 @@
 
 |产品             |  是否支持  |
 |:-------------------------|:----------:|
+|  <term>Ascend 950PR/Ascend 950DT</term>   |     ×    |
 |  <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>   |     √    |
-|  <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>     |     √    |
+|  <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>     |     √    |
+|  <term>Atlas 200I/500 A2 推理产品</term>    |     ×    |
+|  <term>Atlas 推理系列产品</term>    |     ×    |
+|  <term>Atlas 训练系列产品</term>    |     ×    |
+
 
 ## 功能说明
 
@@ -17,7 +22,7 @@
     2.计算缩放之后的目标图像的点，以及前后相邻的原始图像的点。
     3.分别计算相邻点到对应目标点的权重，按照权重相乘累加即可得到目标点值。
   - 具体计算逻辑：
-    缩放方式分为角对齐和边对齐，角对齐表示按照原始图片左上角像素中心点对齐，边对齐表示按照原始图片左上角顶点及两条边对齐，在计算缩放系数和坐标位置时有不同。则有以下公式：
+    缩放方式分为角对齐和边对齐，角对齐表示按照原始图片左上角像素中心点对齐，边对齐表示按照原始图片左上角顶点及两条边对齐，在计算缩放系数和坐标位置时存在差异。则有以下公式：
 
     $$
     scale =\begin{cases}
@@ -26,23 +31,24 @@
     self.dim[2] / outputSize[0] & alignCorners=false
     \end{cases}
     $$
-   
-    那么，对于output的某个方向上面的点p(x)，映射回原始图像中的点记为q(x')，则有关系: 
-    
+
+    因此，对于output的某个方向上的点p(x)，映射回原始图像中的点记为q(x')，则有关系：
+
     $$
     x' =\begin{cases}
     x * scale\_h & alignCorners=true \\
     MAX(0,{(x+0.5)*scale\_h-0.5}) & alignCorners=false
     \end{cases}
     $$
-    
+
     - 记：
-    
+
       $$
       x_{0} =int(x'),x_{1} =int(x')+1, lambda_{0} = x_{1}-x', lambda_{1} =   1-lambda_{0}
       $$
-   
+
     - 则有以下公式：
+
       $$
       {V(p_{x})} = {V(p_{x0})} * {lambda_{0}}  + {V(p_{x1})} * {lambda_{1}} 
       $$
@@ -74,23 +80,23 @@
     </tr>
     <tr>
       <td>size</td>
-      <td>输入</td><!--aclnn是必选输入-->
-      <td>指定输出空间大小，对应公式中的`outputSize`。size大小为1，且取值大于0。表示指定`y`在H和W维度上的空间大小。</td><!--opdef中是否是2维不确定，这个参考的是aclnn，待确认-->
+      <td>输入</td>
+      <td>指定输出空间大小，对应公式中的`outputSize`。size为1，且取值大于0。表示指定`y`在H和W维度上的空间大小。</td>
       <td>INT32</td>
       <td>-</td>
     </tr>
     <tr>
       <td>align_corners</td>
-      <td>可选属性</td><!--aclnn是必选输入-->
-      <td><ul><li>决定是否对齐角像素点，对应公式中的`alignCorners`。如果设置为true，则输入和输出张量按其角像素的中心点对齐，保留角像素处的值；如果设置为false，则输入和输出张量通过其角像素的角点对齐，并且插值使用边缘值填充用于外界边值。</li><li>默认值为false。</li></ul></td><!--并且插值使用边缘值填充用于外界边值，使此操作在保持不变时独立于输入大小`scales`。(来源于aclnn约束）-->
+      <td>可选属性</td>
+      <td><ul><li>决定是否对齐角像素点，对应公式中的`alignCorners`。如果设置为true，则输入和输出张量按其角像素的中心点对齐，保留角像素处的值；如果设置为false，则输入和输出张量通过其角像素的角点对齐，并且插值使用边缘值填充用于外界边值。</li><li>默认值为false。</li></ul></td>
       <td>BOOL</td>
       <td>-</td>
     </tr>
     <tr>
       <td>scales</td>
-      <td>可选属性</td><!--aclnn是必选输入-->
+      <td>可选属性</td>
       <td><ul><li>表示输出`y`的L维度乘数，对应公式中的`scales`。</li><li>无默认值。</li></ul></td>
-      <td>FLOAT</td>
+      <td>FLOAT32</td>
       <td>-</td>
     </tr>
     <tr>
@@ -111,6 +117,3 @@
 | 调用方式   | 样例代码           | 说明                                         |
 | ---------------- | --------------------------- | --------------------------------------------------- |
 | aclnn接口  | [test_aclnn_upsample_linear1d](examples/test_aclnn_upsample_linear1d.cpp) | 通过[aclnnUpsampleLinear1d](docs/aclnnUpsampleLinear1d.md)接口方式调用UpsampleLinear1d算子。 |
-<!--
-| 图模式 | [test_geir_upsample_linear1d](examples/test_geir_upsample_linear1d.cpp)  | 通过[算子IR](op_graph/upsample_linear1d_proto.h)构图方式调用UpsampleLinear1d算子。         |
--->

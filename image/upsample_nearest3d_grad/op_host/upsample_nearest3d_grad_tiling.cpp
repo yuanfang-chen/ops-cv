@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -45,6 +45,7 @@ constexpr uint8_t DIM = 3;
 constexpr uint8_t D_INDEX = 0;
 constexpr uint8_t H_INDEX = 1;
 constexpr uint8_t W_INDEX = 2;
+constexpr uint8_t SCHEDULE_MODE = 1;
 
 constexpr int64_t WORK_SPACE_SIZE = 16 * 1024 * 1024;
 
@@ -165,8 +166,11 @@ ge::graphStatus UpsampleNearest3dGradTiling::RunBigKernelTiling()
 
     size_t idx = 0;
     inputSizeAttr = attrs->GetAttrPointer<gert::ContinuousVector>(idx++);
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, inputSizeAttr);
     outputSizeAttr = attrs->GetAttrPointer<gert::ContinuousVector>(idx++);
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, outputSizeAttr);
     scalesAttr = attrs->GetAttrPointer<gert::ContinuousVector>(idx++);
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, scalesAttr);
     const float* scalesArray = reinterpret_cast<const float*>(scalesAttr->GetData());
     scaleD = scalesArray[D_INDEX];
     scaleH = scalesArray[H_INDEX];
@@ -333,7 +337,7 @@ int64_t UpsampleNearest3dGradTiling::GetNeedCoreNumW(int64_t coreNumPlatform)
     int64_t slideNum = CeilA2B(gradInputShapes[W_INDEX], slideSize);
     int64_t eachCoreSlideNum = coreNumPlatform > 0 ? slideNum / coreNumPlatform : 0;
     int64_t remainder = coreNumPlatform > 0 ? slideNum % coreNumPlatform : 0;
-    tensorSizeW = std::max(eachCoreSlideNum, static_cast<int64_t>(1)) * slideSize;
+    tensorSizeW = slideSize + 1;
     tensorSizeMappingW = Ceil(static_cast<float>(tensorSizeW) * realScaleW) + slideSize;
 
     inputRows[W_INDEX] = batches * gradOutputShapes[D_INDEX] * gradOutputShapes[H_INDEX];
@@ -364,7 +368,7 @@ int64_t UpsampleNearest3dGradTiling::GetNeedCoreNumH(int64_t coreNumPlatform)
     int64_t slideNum = CeilA2B(gradInputShapes[H_INDEX], slideSize);
     int64_t eachCoreSlideNum = coreNumPlatform > 0 ? slideNum / coreNumPlatform : 0;
     int64_t remainder = coreNumPlatform > 0 ? slideNum % coreNumPlatform : 0;
-    tensorSizeH = std::max(eachCoreSlideNum, static_cast<int64_t>(1)) * slideSize;
+    tensorSizeH = slideSize + 1;
     tensorSizeMappingH = Ceil(static_cast<float>(tensorSizeH) * realScaleH) + slideSize;
 
     if (batches * gradOutputShapes[D_INDEX] > gradInputShapes[W_INDEX]) {
@@ -399,7 +403,7 @@ int64_t UpsampleNearest3dGradTiling::GetNeedCoreNumD(int64_t coreNumPlatform)
     int64_t slideNum = CeilA2B(gradInputShapes[D_INDEX], slideSize);
     int64_t eachCoreSlideNum = coreNumPlatform > 0 ? slideNum / coreNumPlatform : 0;
     int64_t remainder = coreNumPlatform > 0 ? slideNum % coreNumPlatform : 0;
-    tensorSizeD = std::max(eachCoreSlideNum, static_cast<int64_t>(1)) * slideSize;
+    tensorSizeD = slideSize + 1;
     tensorSizeMappingD = Ceil(static_cast<float>(tensorSizeD) * realScaleD) + slideSize;
 
     if (batches > gradInputShapes[H_INDEX] * gradInputShapes[W_INDEX]) {
@@ -587,6 +591,7 @@ inline auto UpsampleNearest3dGradTiling::Min(T1 a, T1 b, T1 c) const -> T1
 static ge::graphStatus Tiling4UpsampleNearest3dGradTiling(gert::TilingContext* context)
 {
     UpsampleNearest3dGradTiling tilingObject(context);
+    context->SetScheduleMode(SCHEDULE_MODE);
     return tilingObject.RunBigKernelTiling();
 }
 
@@ -595,6 +600,7 @@ static ge::graphStatus TilingPrepareTiling(gert::TilingParseContext* context)
     auto compileInfo = context->GetCompiledInfo<UpsampleNearest3dGradCompileInfo>();
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
     auto platformInfo = context->GetPlatformInfo();
+    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     compileInfo->coreNum = ascendcPlatform.GetCoreNumAic();
 

@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -33,6 +33,7 @@ namespace optiling {
 struct GridSampleCompileInfo {
     int64_t coreNum = 0;
     uint64_t ubSizePlatForm = 0;
+    bool isDavid {false};
 };
 
 BEGIN_TILING_DATA_DEF(GridSampleTilingData)
@@ -60,6 +61,40 @@ REGISTER_TILING_DATA_CLASS(GridSample, GridSampleTilingData)
 
 enum class GridSampleDtypeKey : int32_t { FLOAT16 = 1, FLOAT32 = 2, BFLOAT16 = 3 };
 
+static const size_t DIM_NUM_4D = 4;
+static const size_t DIM_NUM_5D = 5;
+static const size_t DIM_2 = 2;
+static const size_t DIM_3 = 3;
+static const size_t DIM_4 = 4;
+static const size_t INT_16 = 16;
+static const size_t INT_22 = 22;
+static const size_t INT_64 = 64;
+static const size_t INT_88 = 88;
+static const int64_t INTERPOLATION_MODE_BILINEAR = 0;
+static const int64_t INTERPOLATION_MODE_NEAREST = 1;
+static const int64_t INTERPOLATION_MODE_BICUBIC = 2;
+static const int64_t PADDING_MODE_ZEROS = 0;
+static const int64_t PADDING_MODE_BORDER = 1;
+static const int64_t PADDING_MODE_REFLECTION = 2;
+static const int64_t ALIGN_CORNERS_FALSE = 0;
+static const int64_t ALIGN_CORNERS_TRUE = 1;
+static const int64_t MINI_IH_IW_MAX_SIZE = 65536;
+static const int64_t MINI_IH_IW_MAX_SIZE_FP16 = 32768;
+static const int64_t TILING_HW_FACTOR = 1024;
+static const int64_t CHANEL_LAST_TRUE = 1;
+static const int64_t CHANEL_LAST_FALSE = 0;
+const static int64_t SIZE_16 = 16;
+const static int64_t LENGTH_1024 = 1024;
+const static int64_t FULL_LOAD_TYPE = 2;
+const static int64_t X_MAX_HWC_FACTOR = 20480;  // 20k
+const static int64_t C1_X_COUNT = 4096;
+const static int64_t NUM_C32 = 32;
+const static int64_t MIN_HW_C32 = 8;
+const static int64_t TEMPLATE_C32 = 2;
+const static int64_t DOUBLE = 2;
+constexpr uint8_t SCHEDULE_MODE = 1;
+constexpr uint8_t BLOCK_NUM = 8;
+
 class GridSampleTiling : public Ops::Cv::OpTiling::TilingBaseClass {
 public:
     explicit GridSampleTiling(gert::TilingContext *context) : Ops::Cv::OpTiling::TilingBaseClass(context)
@@ -82,7 +117,7 @@ protected:
     // 7、保存Tiling数据
     ge::graphStatus PostTiling() override;
 
-private:
+protected:
     ge::DataType xDtype{ge::DT_FLOAT};
     int64_t coreNumVar{0};
     int64_t inN{0};
@@ -104,6 +139,10 @@ private:
     int64_t templateCNum{0};
     int64_t hwFactor{512};
     int64_t dimension{0};
+    bool isDavid {false};
+    int64_t outputSize;
+
+private:
     GridSampleTilingData tilingData;
 };
 

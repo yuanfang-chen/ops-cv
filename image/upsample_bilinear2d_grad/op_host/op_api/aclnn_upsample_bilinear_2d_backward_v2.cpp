@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -24,8 +24,9 @@
 #include "opdev/op_log.h"
 #include "opdev/tensor_view_utils.h"
 #include "opdev/platform.h"
+#include "common/aclnn_check.h"
 
-#include "image/resize_bilinear_v2_grad/op_host/op_api/resize_bilinear_v2_grad.h"
+#include "image/resize_bilinear_v2_grad/op_api/resize_bilinear_v2_grad.h"
 #include "upsample_bilinear2d_grad.h"
 #include "aclnn_upsample_bilinear_2d_backward_v2.h"
 
@@ -34,6 +35,7 @@ using namespace op;
 extern "C" {
 #endif
 
+namespace {
 static constexpr size_t DIM_ZERO = 0;
 static constexpr size_t DIM_ONE = 1;
 static constexpr size_t DIM_TWO = 2;
@@ -42,9 +44,14 @@ static constexpr size_t DIM_LIMIT = 4;
 static constexpr int64_t EXPECT_SIZE = 2;
 static const double MIN_SUPPORT_SCALE = 0.01;
 
-// 根据API定义，需要列出所能支持的所有dtype
-static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST = {
-    op::DataType::DT_FLOAT16, op::DataType::DT_FLOAT, op::DataType::DT_BF16};
+namespace {
+    // 根据API定义，需要列出所能支持的所有dtype
+    static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST = {
+        op::DataType::DT_FLOAT16, op::DataType::DT_FLOAT, op::DataType::DT_BF16};
+
+    static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST_310P = {
+        op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16};
+}
 
 static bool CheckIOSizesIsSame(const aclTensor *gradOutput, const aclIntArray *inputSize)
 {
@@ -67,24 +74,6 @@ static bool CheckNotNull(
     OP_CHECK_NULL(outputSize, return false);
     OP_CHECK_NULL(out, return false);
     return true;
-}
-
-const inline std::initializer_list<DataType> &GetSupportDtypeList(SocVersion socVersion)
-{
-    static const std::initializer_list<DataType> emptyDtypes = {};
-    static const std::map<SocVersion, std::initializer_list<DataType>> dataTypeSupportedMap = {
-        {SocVersion::ASCEND310P, {DataType::DT_FLOAT, DataType::DT_FLOAT16}},
-        {SocVersion::ASCEND910, {DataType::DT_FLOAT, DataType::DT_FLOAT16}},
-        {SocVersion::ASCEND910B, {DataType::DT_FLOAT, DataType::DT_FLOAT16, DataType::DT_BF16}},
-        {SocVersion::ASCEND910_93, {DataType::DT_FLOAT, DataType::DT_FLOAT16, DataType::DT_BF16}},
-    };
-
-    auto found = dataTypeSupportedMap.find(socVersion);
-    if (found == dataTypeSupportedMap.end()) {
-        return emptyDtypes;
-    }
-
-    return found->second;
 }
 
 bool CheckInputsElement(const aclTensor *gradOut, const aclIntArray *outputSize, const aclIntArray *inputSize)
@@ -110,7 +99,7 @@ bool CheckInputsElement(const aclTensor *gradOut, const aclIntArray *outputSize,
 
     OP_CHECK(inputH > 0 && inputW > 0 && outH > 0 && outW > 0,
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-            "Input and output sizes should greater than 0, bug got input (H: %ld,"
+            "Input and output sizes should greater than 0, but got input (H: %ld,"
             " W: %ld) output (H: %ld, W: %ld)",
             inputH,
             inputW,
@@ -136,13 +125,17 @@ bool CheckInputsElement(const aclTensor *gradOut, const aclIntArray *outputSize,
 static bool CheckDtypeValid(const aclTensor *gradOut, const aclTensor *out, const aclIntArray *inputSize)
 {
     if (!CheckIOSizesIsSame(gradOut, inputSize)) {
-        auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-        const auto &DTYPE_SUPPORT_LIST_CURRENT = GetSupportDtypeList(socVersion);
-        if (DTYPE_SUPPORT_LIST_CURRENT.size() == 0) {
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "support for %s is not implemented", op::ToString(socVersion).GetString());
+        auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+        bool bf16Support = curArch == NpuArch::DAV_2201;
+        bool bf16NoSupport = (curArch == NpuArch::DAV_2002 || curArch == NpuArch::DAV_1001);
+        if (bf16Support) {
+            OP_CHECK_DTYPE_NOT_SUPPORT(gradOut, DTYPE_SUPPORT_LIST, return false);
+        } else if (bf16NoSupport) {
+            OP_CHECK_DTYPE_NOT_SUPPORT(gradOut, DTYPE_SUPPORT_LIST_310P, return false);
+        } else {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "support for %u is not implemented", static_cast<uint32_t>(curArch));
             return false;
         }
-        OP_CHECK_DTYPE_NOT_SUPPORT(gradOut, DTYPE_SUPPORT_LIST_CURRENT, return false);
     }
     OP_CHECK_DTYPE_NOT_MATCH(out, gradOut->GetDataType(), return false);
     return true;
@@ -172,6 +165,33 @@ static bool CheckShape(const aclTensor *gradOut, const aclIntArray *outputSize, 
     return true;
 }
 
+static bool CheckUplimit(const aclTensor* gradOut, const aclTensor* out)
+{
+    if (IsRegBase()) {
+        return true;
+    }
+    int64_t gradOutN = gradOut->GetViewShape().GetDim(DIM_ZERO);
+    int64_t gradOutC = gradOut->GetViewShape().GetDim(DIM_ONE);
+    int64_t gradOutH = gradOut->GetViewShape().GetDim(DIM_TWO);
+    int64_t gradOutW = gradOut->GetViewShape().GetDim(DIM_THREE);
+    int64_t outN = gradOut->GetViewShape().GetDim(DIM_ZERO);
+    int64_t outC = gradOut->GetViewShape().GetDim(DIM_ONE);
+    int64_t outH = gradOut->GetViewShape().GetDim(DIM_TWO);
+    int64_t outW = gradOut->GetViewShape().GetDim(DIM_THREE);
+
+    OP_CHECK(gradOutN <= INT32_MAX && gradOutC <= INT32_MAX && gradOutH <= INT32_MAX && gradOutW <= INT32_MAX,
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+            "GradOut sizes should not be greater than %d, but got gradOut(%ld, %ld, %ld, %ld)",
+            INT32_MAX, gradOutN, gradOutC, gradOutH, gradOutW),
+        return false);
+    OP_CHECK(outN <= INT32_MAX && outC <= INT32_MAX && outH <= INT32_MAX && outW <= INT32_MAX,
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+            "Out sizes should not be greater than %d, but got out(%ld, %ld, %ld, %ld)",
+            INT32_MAX, outN, outC, outH, outW),
+        return false);
+    return true;
+}
+
 static aclnnStatus CheckParams(
     const aclTensor *gradOut, const aclIntArray *outputSize, const aclIntArray *inputSize, const aclTensor *out)
 {
@@ -192,6 +212,8 @@ static aclnnStatus CheckParams(
     // 6. 检查输入的数据类型是否在API支持的数据类型范围之内，需要根据api定义校验 输入输出格式校验
     CHECK_RET(CheckDtypeValid(gradOut, out, inputSize), ACLNN_ERR_PARAM_INVALID);
 
+    // 7. 校验上边界
+    CHECK_RET(CheckUplimit(gradOut, out), ACLNN_ERR_PARAM_INVALID);
     return ACLNN_SUCCESS;
 }
 
@@ -204,20 +226,15 @@ static double ComputeBilinear2dBackwardScales(const int64_t input_size, const in
     }
 }
 
-static bool CheckMinScale(const aclTensor *gradOutput, const aclIntArray *inputSize, const aclTensor *out,
+static bool CheckMinScale(const aclTensor *gradOutput, const aclIntArray *inputSize,
     const double scalesH, const double scalesW)
 {
-    (void) out;
     auto gradOutputShape = gradOutput->GetViewShape();
-    int64_t outN = 0;
-    int64_t outC = 0;
     int64_t outH = 0;
     int64_t outW = 0;
     int64_t inputH = (*inputSize)[DIM_TWO];
     int64_t inputW = (*inputSize)[DIM_THREE];
 
-    outN = gradOutputShape.GetDim(DIM_ZERO);
-    outC = gradOutputShape.GetDim(DIM_ONE);
     outH = gradOutputShape.GetDim(DIM_TWO);
     outW = gradOutputShape.GetDim(DIM_THREE);
 
@@ -335,6 +352,7 @@ bool ComputeCheckScale(const aclTensor *gradOut, const aclIntArray *outputSize, 
     }
     return check_scale;
 }
+} // namespace
 
 aclnnStatus aclnnUpsampleBilinear2dBackwardV2GetWorkspaceSize(const aclTensor *gradOut, const aclIntArray *outputSize,
     const aclIntArray *inputSize, bool alignCorners, double scalesH, double scalesW, aclTensor *out,
@@ -350,8 +368,7 @@ aclnnStatus aclnnUpsampleBilinear2dBackwardV2GetWorkspaceSize(const aclTensor *g
     // 固定写法，参数检查
     auto ret = CheckParams(gradOut, outputSize, inputSize, out);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
-
-    auto socVer = GetCurrentPlatformInfo().GetSocVersion();
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
 
     if (gradOut->IsEmpty() || out->IsEmpty()) {
         // 根据实际支持情况补充
@@ -370,14 +387,14 @@ aclnnStatus aclnnUpsampleBilinear2dBackwardV2GetWorkspaceSize(const aclTensor *g
     bool check_scale = true;
     check_scale = ComputeCheckScale(gradOut, outputSize, inputSize, scalesH, scalesW);
     if (!CheckIOSizesIsSame(gradOut, inputSize) &&
-        (!((socVer == SocVersion::ASCEND910B) || (socVer == SocVersion::ASCEND910_93)) || !check_scale ||
-            !CheckMinScale(gradOut, inputSize, out, scalesH, scalesW))) {
+        (!(curArch == NpuArch::DAV_2201) || !check_scale ||
+            !CheckMinScale(gradOut, inputSize, scalesH, scalesW))) {
         aclnnStatus status =
             DoResizeBilinearV2Grad(inputSize, alignCorners, gradOutContiguous, outTransdata, out, uniqueExecutor.get());
         if (status != ACLNN_SUCCESS) {
             return status;
         }
-    } else if (socVer == SocVersion::ASCEND910B || socVer == SocVersion::ASCEND910_93) {
+    } else if (curArch == NpuArch::DAV_2201) {
         const float realScalesH = scalesH > 0 ? static_cast<float>(1.0 / scalesH) : 0;
         const float realScalesW = scalesW > 0 ? static_cast<float>(1.0 / scalesW) : 0;
         if (gradOutContiguous->GetStorageFormat() == op::Format::FORMAT_NHWC) {

@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -15,7 +15,6 @@
 #ifndef _ROI_ALIGN_ROTATED_H_
 #define _ROI_ALIGN_ROTATED_H_
 
-#include <cmath>
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
 #include "kernel_utils.h"
@@ -44,7 +43,7 @@ public:
         ASSERT(GetBlockNum() != 0 && "block dim can not be zero!");
 
         tileNum = tiling_data->tileNum;
-        blockDim = tiling_data->blockDim;
+        numBlocks = tiling_data->numBlocks;
         ub_total_size = tiling_data->ub_total_size;
         batch_size = tiling_data->batch_size;
         channels = tiling_data->channels;
@@ -582,7 +581,7 @@ private:
     LocalTensor<float> WeightTensor, ValueTensor, TmpValueTensor, AtomicAddTensor;
 
     bool aligned, clockwise;
-    uint32_t blockDim, tileNum, batch_size, channels, channels_aligned, input_h, input_w, rois_num_aligned, tail_num, total_rois_num;
+    uint32_t numBlocks, tileNum, batch_size, channels, channels_aligned, input_h, input_w, rois_num_aligned, tail_num, total_rois_num;
     uint32_t rois_num_per_core, rois_num_per_loop, rois_num_per_loop_limit, loopCount;
     uint32_t rois_num_per_Lcore, rois_num_per_Score, Lcore_num, Score_num, input_buffer_size;
     int32_t sampling_ratio, pooled_height, pooled_width, output_shape;

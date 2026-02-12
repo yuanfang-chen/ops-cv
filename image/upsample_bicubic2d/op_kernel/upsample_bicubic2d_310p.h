@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -44,7 +44,7 @@ public:
 
     __aicore__ inline UpsampleBicubic2dND310p(){};
     __aicore__ inline void Init(
-        GM_ADDR input, GM_ADDR output, GM_ADDR workspace, UpsampleBicubic2dTilingData *tilingData);
+        GM_ADDR input, GM_ADDR output, GM_ADDR workspace, const UpsampleBicubic2dTilingData *tilingData);
     __aicore__ inline void Process();
 
 private:
@@ -193,7 +193,7 @@ private:
         }
     };
 
-    __aicore__ inline void ParseTilingData(UpsampleBicubic2dTilingData *tilingData);
+    __aicore__ inline void ParseTilingData(const UpsampleBicubic2dTilingData *tilingData);
 
     __aicore__ inline void CalculateIntermediateTensor(int64_t index, int64_t length, int8_t direction);
     __aicore__ inline void CalculateRatioTensor(int64_t index, int64_t length, int8_t direction);
@@ -268,7 +268,7 @@ private:
 
 template <typename T>
 __aicore__ inline void UpsampleBicubic2dND310p<T>::Init(
-    GM_ADDR input, GM_ADDR output, GM_ADDR workspace, UpsampleBicubic2dTilingData *tilingData)
+    GM_ADDR input, GM_ADDR output, GM_ADDR workspace, const UpsampleBicubic2dTilingData *tilingData)
 {
     blockIdx = GetBlockIdx();
 
@@ -351,7 +351,7 @@ __aicore__ inline void UpsampleBicubic2dND310p<T>::ClearGM()
 template <typename T>
 __aicore__ inline void UpsampleBicubic2dND310p<T>::BicubicComputeBatch()
 {
-    // �����������������
+    // 计算批量分组的数据
     if (slideStartW >= slideEndW) {
         return;
     }
@@ -385,7 +385,7 @@ __aicore__ inline void UpsampleBicubic2dND310p<T>::BicubicComputeBatch()
 template <typename T>
 __aicore__ inline void UpsampleBicubic2dND310p<T>::BicubicComputeTail()
 {
-    // ����β�鲿������
+    // 处理尾块部分数据
     if (tailSlideStartW >= tailSlideEndW) {
         return;
     }
@@ -442,13 +442,13 @@ __aicore__ inline void UpsampleBicubic2dND310p<T>::CalculateIntermediateTensor(
     }
 #endif
 
-    // ����center�±�
+    // 计算center下标
     if (alignCorners) {
-        // �Ƕ���
+        // 角对齐
         Muls(centerTensor, centerTensor, scale, length);
         PipeBarrier<PIPE_V>();
     } else {
-        // �߶���
+        // 边对齐
         for (int64_t i = 0; i < length; i++) {
             float center = ((float)0.5 + static_cast<float>(index + i)) * scale - (float)0.5;
             centerTensor.SetValue(i, center);
@@ -483,7 +483,7 @@ __aicore__ inline void UpsampleBicubic2dND310p<T>::CalculateRatioTensor(
         boundSize = inputH;
     }
 
-    // ����ϵ������
+    // 计算系数矩阵
     Duplicate(ratioTensor, (float)0.0, ratioTensor.GetSize());
 
     int64_t xMin = static_cast<int64_t>(xMinTensor.GetValue(xIndex));
@@ -609,7 +609,7 @@ __aicore__ inline void UpsampleBicubic2dND310p<T>::CubicInterp2d(
 }
 
 template <typename T>
-__aicore__ inline void UpsampleBicubic2dND310p<T>::ParseTilingData(UpsampleBicubic2dTilingData *tilingData)
+__aicore__ inline void UpsampleBicubic2dND310p<T>::ParseTilingData(const UpsampleBicubic2dTilingData *tilingData)
 {
     slideSize = DEFAULT_SLICE_SIZE;
     scaleW = tilingData->scale_w;
