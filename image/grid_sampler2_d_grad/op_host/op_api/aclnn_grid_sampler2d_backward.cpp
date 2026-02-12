@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -25,6 +25,7 @@
 #include "opdev/tensor_view_utils.h"
 #include "aclnn_kernels/cast.h"
 #include "common/level2_base.h"
+#include "common/aclnn_check.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -54,8 +55,8 @@ static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST = {
 
 static inline bool CheckSocVersionGe910B(void)
 {
-    return GetCurrentPlatformInfo().GetSocVersion() >= SocVersion::ASCEND910B &&
-           GetCurrentPlatformInfo().GetSocVersion() <= SocVersion::ASCEND910E;
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    return curArch == NpuArch::DAV_2201 || IsRegBase(curArch);
 }
 
 static inline const std::initializer_list<op::DataType> &GetDtypeSupportList()
@@ -122,16 +123,14 @@ static bool CheckShape(const aclTensor *gradOutput, const aclTensor *input, cons
     const auto &gradOutputShape = gradOutput->GetViewShape();
     const auto &inputShape = input->GetViewShape();
     const auto &gridShape = grid->GetViewShape();
-    const auto &inputGradShape = inputGrad->GetViewShape();
-    const auto &gridGradShape = gridGrad->GetViewShape();
     OP_CHECK_WRONG_DIMENSION(input, SPATIAL_DIM_NUM, return false);
     OP_CHECK_WRONG_DIMENSION(grid, SPATIAL_DIM_NUM, return false);
     OP_CHECK_WRONG_DIMENSION(gradOutput, SPATIAL_DIM_NUM, return false);
     if (inputShape.GetDim(FIRST_DIM) != gridShape.GetDim(FIRST_DIM) ||
         inputShape.GetDim(FIRST_DIM) != gradOutputShape.GetDim(FIRST_DIM)) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-            "expect input grid and gridOutput to have same batch size, but got input with \
-            shape [%s] grid with shape [%s] and gridOutput with shape [%s]",
+            "expect input grid and gradOutput to have same batch size, but got input with \
+            shape [%s] grid with shape [%s] and gradOutput with shape [%s]",
             op::ToString(inputShape).GetString(),
             op::ToString(gridShape).GetString(),
             op::ToString(gradOutputShape).GetString());
@@ -139,8 +138,8 @@ static bool CheckShape(const aclTensor *gradOutput, const aclTensor *input, cons
     }
     if (inputShape.GetDim(SECOND_DIM) != gradOutputShape.GetDim(SECOND_DIM)) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-            "expect input and gridOutput to have same channel size, but got input with shape \
-            [%s] and gridOutput with shape [%s]",
+            "expect input and gradOutput to have same channel size, but got input with shape \
+            [%s] and gradOutput with shape [%s]",
             op::ToString(inputShape).GetString(),
             op::ToString(gradOutputShape).GetString());
         return false;
@@ -154,8 +153,8 @@ static bool CheckShape(const aclTensor *gradOutput, const aclTensor *input, cons
     if (gridShape.GetDim(SECOND_DIM) != gradOutputShape.GetDim(THIRD_DIM) ||
         gridShape.GetDim(THIRD_DIM) != gradOutputShape.GetDim(FOURTH_DIM)) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-            "expect grid and gridOutput to have same H and W size, but got grid with shape \
-            [%s] and gridOutput with shape [%s]",
+            "expect grid and gradOutput to have same H and W size, but got grid with shape \
+            [%s] and gradOutput with shape [%s]",
             op::ToString(gridShape).GetString(),
             op::ToString(gradOutputShape).GetString());
         return false;
@@ -174,10 +173,10 @@ static bool CheckShape(const aclTensor *gradOutput, const aclTensor *input, cons
 
 static bool CheckDtypeAndChannelCanTranspose(const aclTensor *input, int64_t interpolationMode, int64_t paddingMode)
 {
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
     return input->GetDataType() != op::DataType::DT_DOUBLE && (interpolationMode == 0 || interpolationMode == 1) &&
-           (paddingMode == 0 || paddingMode == 1) &&
-           GetCurrentPlatformInfo().GetSocVersion() >= SocVersion::ASCEND910B &&
-           input->GetViewShape().GetDim(SECOND_DIM) <= MAX_CHANNEL_SIZE;
+           (curArch != NpuArch::DAV_1001) &&
+           input->GetViewShape().GetDim(SECOND_DIM) <= MAX_CHANNEL_SIZE && (curArch != NpuArch::DAV_3510);
 }
 
 static aclnnStatus CheckParams(const aclTensor *gradOutput, const aclTensor *input, const aclTensor *grid,
@@ -244,8 +243,9 @@ aclnnStatus aclnnGridSampler2DBackwardGetWorkspaceSize(const aclTensor *gradOutp
     CHECK_RET(inputContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
     int64_t dimSize = static_cast<int64_t>(inputContiguous->GetViewShape().GetDimNum());
     bool transposeFlag = CheckDtypeAndChannelCanTranspose(input, interpolationMode, paddingMode);
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
     bool castFlag = input->GetDataType() == op::DataType::DT_FLOAT16 &&
-                    GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910;
+                    curArch == NpuArch::DAV_1001;
     std::tuple<aclTensor *, aclTensor *> gridSampler2DBackwardOut;
     if (transposeFlag) {
         std::vector<int64_t> perm = {0, 2, 3, 1};
@@ -275,14 +275,24 @@ aclnnStatus aclnnGridSampler2DBackwardGetWorkspaceSize(const aclTensor *gradOutp
             gridContiguous = l0op::Cast(gridContiguous, op::DataType::DT_FLOAT, uniqueExecutor.get());
             CHECK_RET(gridContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
         }
-        // 进行计算
-        gridSampler2DBackwardOut = l0op::GridSampler2DGrad(gradOutputContiguous,
-            inputContiguous,
-            gridContiguous,
-            interpolationMode,
-            paddingMode,
-            alignCorners,
-            uniqueExecutor.get());
+        if (curArch == NpuArch::DAV_3510) {
+            gridSampler2DBackwardOut = l0op::GridSamplerGrad(gradOutputContiguous,
+                inputContiguous,
+                gridContiguous,
+                interpolationMode,
+                paddingMode,
+                alignCorners,
+                uniqueExecutor.get());
+        } else {
+            // 进行计算
+            gridSampler2DBackwardOut = l0op::GridSampler2DGrad(gradOutputContiguous,
+                inputContiguous,
+                gridContiguous,
+                interpolationMode,
+                paddingMode,
+                alignCorners,
+                uniqueExecutor.get());
+        }
     }
 
     CHECK_RET(CheckTupleNullptr(gridSampler2DBackwardOut), ACLNN_ERR_INNER_NULLPTR);

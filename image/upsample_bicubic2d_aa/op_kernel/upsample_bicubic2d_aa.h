@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of 
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, 
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. 
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -45,7 +45,7 @@ public:
         matmulH;
 
     __aicore__ inline UpsampleBicubic2dAAND(){};
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, UpsampleBicubic2dAATilingData *tilingData);
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, const UpsampleBicubic2dAATilingData *tilingData);
     __aicore__ inline void Process();
 
 private:
@@ -92,7 +92,7 @@ private:
         }
     };
 
-    __aicore__ inline void ParseTilingData(UpsampleBicubic2dAATilingData *tilingData);
+    __aicore__ inline void ParseTilingData(const UpsampleBicubic2dAATilingData *tilingData);
     __aicore__ inline void CalculateIndexTensor(int32_t index, int32_t length, uint8_t direction, int32_t inputSize);
     __aicore__ inline void CalculateRadioTensor(int32_t index, int32_t length, int32_t tensorLength, float invscale);
     __aicore__ inline void CalculateWidthExtension(int32_t tensorCIndex, int32_t rowStart, int32_t rowEnd);
@@ -109,6 +109,7 @@ private:
     TBuf<> centerTensorBuff;
     TBuf<> xMinTensorBuff;
     TBuf<> xSizeTensorBuff;
+    TBuf<> floorTensorBuff;
     TBuf<> weightTensorBuff;
 
     const TCubeTiling *__restrict matmulTilingW;
@@ -121,6 +122,7 @@ private:
     LocalTensor<float> centerTensor;
     LocalTensor<float> xMinTensor;
     LocalTensor<float> xSizeTensor;
+    LocalTensor<float> floorTensor;
     LocalTensor<float> weightTensor;
 
     int64_t blockIdx = 0;
@@ -169,7 +171,7 @@ private:
 
 template <typename T>
 __aicore__ inline void UpsampleBicubic2dAAND<T>::Init(
-    GM_ADDR x, GM_ADDR y, GM_ADDR workspace, UpsampleBicubic2dAATilingData *tilingData)
+    GM_ADDR x, GM_ADDR y, GM_ADDR workspace, const UpsampleBicubic2dAATilingData *tilingData)
 {
     blockIdx = GetBlockIdx() / 2;
 
@@ -183,6 +185,7 @@ __aicore__ inline void UpsampleBicubic2dAAND<T>::Init(
     pipe.InitBuffer(centerTensorBuff, cacheBufferSize);
     pipe.InitBuffer(xMinTensorBuff, cacheBufferSize);
     pipe.InitBuffer(xSizeTensorBuff, cacheBufferSize);
+    pipe.InitBuffer(floorTensorBuff, cacheBufferSize);
 
     pipe.InitBuffer(weightTensorBuff, CeilA2B(maxInterpSize * sizeof(float), 32));
 
@@ -281,6 +284,7 @@ __aicore__ inline void UpsampleBicubic2dAAND<T>::CalculateIndexTensor(
     centerTensor = centerTensorBuff.Get<float>();
     xMinTensor = xMinTensorBuff.Get<float>();
     xSizeTensor = xSizeTensorBuff.Get<float>();
+    floorTensor = floorTensorBuff.Get<float>();
     float scale = scaleW;
     float support = supportW;
     int32_t interpSize = maxInterpSizeW;
@@ -295,12 +299,12 @@ __aicore__ inline void UpsampleBicubic2dAAND<T>::CalculateIndexTensor(
     Adds(centerTensor, centerTensor, (float)0.5, realDataCount);
     Muls(centerTensor, centerTensor, scale, realDataCount);
 
-    Adds(xMinTensor, centerTensor, (float)0.5 - support, realDataCount);
-    Floor(xMinTensor, xMinTensor, realDataCount);
+    Adds(floorTensor, centerTensor, (float)0.5 - support, realDataCount);
+    Floor(xMinTensor, floorTensor, realDataCount);
     Maxs(xMinTensor, xMinTensor, (float)0.0, realDataCount);
 
-    Adds(xSizeTensor, centerTensor, (float)0.5 + support, realDataCount);
-    Floor(xSizeTensor, xSizeTensor, realDataCount);
+    Adds(floorTensor, centerTensor, (float)0.5 + support, realDataCount);
+    Floor(xSizeTensor, floorTensor, realDataCount);
     Mins(xSizeTensor, xSizeTensor, static_cast<float>(inputSize), realDataCount);
     Sub(xSizeTensor, xSizeTensor, xMinTensor, realDataCount);
     Mins(xSizeTensor, xSizeTensor, static_cast<float>(interpSize), realDataCount);
@@ -439,7 +443,7 @@ __aicore__ inline int32_t UpsampleBicubic2dAAND<T>::GetHeightTensorSize()
 }
 
 template <typename T>
-__aicore__ inline void UpsampleBicubic2dAAND<T>::ParseTilingData(UpsampleBicubic2dAATilingData *tilingData)
+__aicore__ inline void UpsampleBicubic2dAAND<T>::ParseTilingData(const UpsampleBicubic2dAATilingData *tilingData)
 {
     scaleW = tilingData->scaleW;
     scaleH = tilingData->scaleH;

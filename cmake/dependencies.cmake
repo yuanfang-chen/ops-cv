@@ -1,12 +1,13 @@
-# ----------------------------------------------------------------------------
-# This program is free software, you can redistribute it and/or modify.
+# ---------------------------------------------------------------------------------------------------------
 # Copyright (c) 2025 Huawei Technologies Co., Ltd.
-# This file is a part of the CANN Open Software.
-# Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+# This program is free software, you can redistribute it and/or modify it under the terms and conditions of 
+# CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
-# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, 
+# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. 
 # See LICENSE in the root of the software repository for the full text of the License.
-# ----------------------------------------------------------------------------
+# ---------------------------------------------------------------------------------------------------------
+
 
 # Ascend mode
 if(DEFINED ENV{ASCEND_HOME_PATH})
@@ -33,6 +34,7 @@ set(CMAKE_PREFIX_PATH ${ASCEND_DIR}/)
 
 set(CMAKE_MODULE_PATH
   ${CMAKE_CURRENT_SOURCE_DIR}/cmake/modules
+  ${ASCEND_DIR}/include/ge/cmake
   ${CMAKE_MODULE_PATH}
 )
 message(STATUS "CMAKE_MODULE_PATH            :${CMAKE_MODULE_PATH}")
@@ -48,6 +50,11 @@ string(APPEND OPS_CV_CXX_FLAGS " -Wno-format -Wno-ignored-qualifiers -Wno-maybe-
 string(APPEND OPS_CV_CXX_FLAGS " -Wno-return-type -Wno-sign-compare -Wno-unused-but-set-variable")
 string(APPEND OPS_CV_CXX_FLAGS " -Wno-unused-parameter -Wno-unused-value -Wno-unused-variable")
 if(NOT "${CMAKE_CXX_COMPILER_ID}" STREQUAL "Clang")
+  if(("${CMAKE_BUILD_TYPE}" STREQUAL "Debug") OR (${ENABLE_ASAN}))
+    string(APPEND OPS_CV_CXX_FLAGS " -Wno-error")
+  else()
+    string(APPEND OPS_CV_CXX_FLAGS " -Werror")
+  endif()
   string(APPEND OPS_CV_CXX_FLAGS " -Wformat-signedness")
   string(APPEND OPS_CV_CXX_FLAGS " -Wno-unused-function")
   string(APPEND OPS_CV_CXX_FLAGS " -Wno-missing-include-dirs")
@@ -57,7 +64,22 @@ set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${OPS_CV_CXX_FLAGS}")
 message(STATUS "compile option:${CMAKE_CXX_FLAGS}")
 
 if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
-  find_package(ASC REQUIRED HINTS ${ASCEND_DIR}/${SYSTEM_PREFIX}/tikcpp/ascendc_kernel_cmake)
+ 	if(EXISTS "${ASCEND_CANN_PACKAGE_PATH}/${SYSTEM_PREFIX}/tikcpp/ascendc_kernel_cmake")
+ 	  find_package(ASC REQUIRED HINTS ${ASCEND_CANN_PACKAGE_PATH}/${SYSTEM_PREFIX}/tikcpp/ascendc_kernel_cmake)
+ 	  list(APPEND CMAKE_MODULE_PATH ${ASCEND_CANN_PACKAGE_PATH}/include/ge/cmake)
+ 	  find_package(GenerateEsPackage MODULE QUIET)
+ 	  if(NOT GenerateEsPackage_FOUND)
+ 	    message("")
+ 	    message("================================================================")
+ 	    message(" GenerateEsPackage package not found！")
+ 	    message("================================================================")
+ 	    message("Refer to the "Operator Invocation" chapter (environment preparation section) in the README and update the toolkit package to the latest version.")
+ 	    message("")
+ 	    message(FATAL_ERROR "Build terminated: Missing required dependency package GenerateEsPackage.")
+ 	  endif()
+ 	else()
+ 	  find_package(ASC REQUIRED HINTS ${ASCEND_CANN_PACKAGE_PATH}/compiler/tikcpp/ascendc_kernel_cmake)
+ 	endif()
 endif()
 find_package(dlog MODULE REQUIRED)
 find_package(securec MODULE)

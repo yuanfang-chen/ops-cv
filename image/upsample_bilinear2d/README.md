@@ -4,8 +4,15 @@
 
 |产品             |  是否支持  |
 |:-------------------------|:----------:|
+|  <term>Ascend 950PR/Ascend 950DT</term>   |     ×    |
 |  <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>   |     √    |
-|  <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>     |     √    |
+|  <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>     |     √    |
+|  <term>Atlas 200I/500 A2 推理产品</term>    |     ×    |
+|  <term>Atlas 推理系列产品</term>    |     ×    |
+|  <term>Atlas 训练系列产品</term>    |     ×    |
+|  <term>Kirin X90 处理器系列产品</term> | √ |
+|  <term>Kirin 9030 处理器系列产品</term> | √ |
+
 
 ## 功能说明
 
@@ -18,7 +25,7 @@
     2.计算缩放之后的目标图像的点，以及前后相邻的原始图像的点。
     3.分别计算相邻点到对应目标点的权重，按照权重相乘累加即可得到目标点值。
   - 具体计算逻辑：
-    缩放方式分为角对齐和边对齐，角对齐表示按照原始图片左上角像素中心点对齐，边对齐表示按照原始图片左上角顶点及两条边对齐，在计算缩放系数和坐标位置时有不同。则有以下公式：
+    缩放方式分为角对齐和边对齐，角对齐表示按照原始图片左上角像素中心点对齐，边对齐表示按照原始图片左上角顶点及两条边对齐，在计算缩放系数和坐标位置时存在差异。对于一个二维插值点$(N, C, H, W)$，则有以下公式：
 
     $$
     scale\_h =\begin{cases}
@@ -35,25 +42,25 @@
     self.dim[3] / outputSize[1] & alignCorners=false
     \end{cases}
     $$
-   
-    那么，对于output的某个方向上面的点p(x,y)，映射回原始图像中的点记为q(x',y')，则有关系: 
-    
+
+    因此，对于output的某个方向上的点p(x,y)，映射回原始图像中的点记为q(x',y')，则有关系：
+
     $$
     x' =\begin{cases}
     x * scale\_h & alignCorners=true \\
     MAX(0,{(x+0.5)*scale\_h-0.5}) & alignCorners=false
     \end{cases}
     $$
-    
+
     $$
     y' =\begin{cases}
     y * scale\_w & alignCorners=true \\
     MAX(0,{(y+0.5)*scale\_w-0.5}) & alignCorners=false
     \end{cases}
     $$
-    
+
     - 记：
-    
+
       $$
       x_{0} =int(x'),x_{1} =int(x')+1, lambda_{0} = x_{1}-x', lambda_{1} =   1-lambda_{0}
       $$
@@ -61,8 +68,9 @@
       $$
       y_{0} =int(y'),y_{1} =int(y')+1, lambdb_{0} = y_{1}-y', lambdb_{1} =   1-lambdb_{0}
       $$
-   
+
     - 则有以下公式：
+
       $$
       {V(p_{x, y})} = {V(p_{x0, y0})} * {lambda_{0}} * {lambdb_{0}} + {V(p_{x0, y1})} * {lambda_{0}} * {lambdb_{1}} + {V(p_{x1, y0})} * {lambda_{1}} * {lambdb_{0}} + {V(p_{x1, y1})} * {lambda_{1}} * {lambdb_{1}}
       $$
@@ -90,25 +98,25 @@
       <td>输入</td>
       <td>表示进行上采样的输入张量，对应公式描述中的`self`。</td>
       <td>FLOAT32、FLOAT16、BFLOAT16</td>
-      <td>ND</td><!--aclnn多增了一个NCHW-->
+      <td>ND</td>
     </tr>
     <tr>
       <td>size</td>
-      <td>输入</td><!--aclnn是必选输入-->
-      <td>指定输出空间大小，对应公式中的`outputSize`。size需要等于2，表示指定`y`在H和W维度上的空间大小。</td><!--opdef中是否是2维不确定，这个参考的是aclnn，待确认-->
+      <td>输入</td>
+      <td>指定输出空间大小，对应公式中的`outputSize`。size为2，表示指定`y`在H和W维度上的空间大小。</td>
       <td>INT32</td>
       <td>-</td>
     </tr>
     <tr>
       <td>align_corners</td>
-      <td>可选属性</td><!--aclnn是必选输入-->
+      <td>可选属性</td>
       <td><ul><li>决定是否对齐角像素点，对应公式中的`alignCorners`。align_corners为true，则输入和输出张量的角像素点会被对齐，否则输入和输出张量的左上角顶点及两条边对齐。</li><li>默认值为false。</li></ul></td>
       <td>BOOL</td>
       <td>-</td>
     </tr>
     <tr>
       <td>scales</td>
-      <td>可选属性</td><!--aclnn是必选输入-->
+      <td>可选属性</td>
       <td><ul><li>指定空间大小的height和width维度乘数，对应公式中的`scales_h`、`scales_w`组成的数组[scales_h, scales_w]。</li><li>默认值为空。</li></ul></td>
       <td>LISTFLOAT</td>
       <td>-</td>
@@ -132,6 +140,3 @@
 | 调用方式   | 样例代码           | 说明                                         |
 | ---------------- | --------------------------- | --------------------------------------------------- |
 | aclnn接口  | [test_aclnn_upsample_bilinear2d](examples/test_aclnn_upsample_bilinear2d.cpp) | 通过[aclnnUpsampleBilinear2d](docs/aclnnUpsampleBilinear2d.md)接口方式调用UpsampleBilinear2d算子。 |
-<!--
-| 图模式 | [test_geir_upsample_bilinear2d](examples/test_geir_upsample_bilinear2d.cpp)  | 通过[算子IR](op_graph/upsample_bilinear2d_proto.h)构图方式调用UpsampleBilinear2d算子。         |
--->

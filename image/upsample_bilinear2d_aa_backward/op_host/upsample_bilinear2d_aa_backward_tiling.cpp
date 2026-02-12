@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -43,6 +43,7 @@ constexpr uint32_t MATRIX_NUM = 2;
 constexpr uint64_t WORK_SPACE_SIZE = 16 * 1024 * 1024;
 constexpr uint32_t BYTE_LEN_4 = 4;
 constexpr uint32_t BYTE_LEN_2 = 2;
+constexpr uint8_t SCHEDULE_MODE = 1;
 
 class UpsampleBilinear2dAABackwardTiling {
 public:
@@ -142,10 +143,18 @@ ge::graphStatus UpsampleBilinear2dAABackwardTiling::RunBigKernelTiling()
     }
     size_t idx = 0;
     outputSize = attrs->GetAttrPointer<gert::ContinuousVector>(idx++);
+    OP_CHECK_IF(outputSize == nullptr, OP_LOGE(tilingContext->GetNodeName(), "outputSize == nullptr"),
+        return ge::GRAPH_FAILED);
     inputSize = attrs->GetAttrPointer<gert::ContinuousVector>(idx++);
+    OP_CHECK_IF(inputSize == nullptr, OP_LOGE(tilingContext->GetNodeName(), "inputSize == nullptr"),
+        return ge::GRAPH_FAILED);
     alignCorners = attrs->GetAttrPointer<bool>(idx++);
+    OP_CHECK_IF(alignCorners == nullptr, OP_LOGE(tilingContext->GetNodeName(), "alignCorners == nullptr"),
+        return ge::GRAPH_FAILED);
     scaleH = attrs->GetAttrPointer<float>(idx++);
+    OP_CHECK_IF(scaleH == nullptr, OP_LOGE(tilingContext->GetNodeName(), "scaleH == nullptr"), return ge::GRAPH_FAILED);
     scaleW = attrs->GetAttrPointer<float>(idx++);
+    OP_CHECK_IF(scaleW == nullptr, OP_LOGE(tilingContext->GetNodeName(), "scaleW == nullptr"), return ge::GRAPH_FAILED);
 
     // 获取数据类型
     auto temp = tilingContext->GetInputDesc(0);
@@ -439,6 +448,7 @@ void UpsampleBilinear2dAABackwardTiling::GetTCubeTilingW()
         inputShapes[N_INDEX] * inputShapes[C_INDEX] * inputShape[H_INDEX], outputShapes[W_INDEX], inputShapes[W_INDEX]);
     mmTilingW.SetShape(inputShapes[N_INDEX] * inputShapes[C_INDEX] * inputShape[H_INDEX], slideSize, singleCoreKW);
     if (mmTilingW.GetTiling(tilingData.matmulTilingW) == -1) {
+        OP_LOGE(tilingContext->GetNodeName(), "GetTCubeTilingW Error, please Check inputShapes.");
         return;
     }
 }
@@ -453,6 +463,7 @@ void UpsampleBilinear2dAABackwardTiling::GetTCubeTilingH()
     mmTilingH.SetOrgShape(outputShapes[H_INDEX], outputShapes[W_INDEX], inputShapes[H_INDEX]);
     mmTilingH.SetShape(slideSize, outputShapes[W_INDEX], singleCoreKH);
     if (mmTilingH.GetTiling(tilingData.matmulTilingH) == -1) {
+        OP_LOGE(tilingContext->GetNodeName(), "GetTCubeTilingH Error, please Check inputShapes.");
         return;
     }
 }
@@ -530,6 +541,7 @@ inline int32_t UpsampleBilinear2dAABackwardTiling::Ceil(T1 x) const
 static ge::graphStatus Tiling4UpsampleBilinear2dAABackwardTiling(gert::TilingContext *context)
 {
     UpsampleBilinear2dAABackwardTiling tilingObject(context);
+    context->SetScheduleMode(SCHEDULE_MODE);
     return tilingObject.RunBigKernelTiling();
 }
 
@@ -543,7 +555,7 @@ static ge::graphStatus TilingPrepareTiling(gert::TilingParseContext *context)
 
     OP_CHECK_IF(compileInfo->coreNum <= 0,
         OP_LOGE(context->GetNodeName(),
-            "UpsampleBilinear2dAABackward GetHardwareInfo Failed, vectorCoreNum:%d",
+            "UpsampleBilinear2dAABackward GetHardwareInfo Failed, vectorCoreNum:%u",
             compileInfo->coreNum),
         return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;

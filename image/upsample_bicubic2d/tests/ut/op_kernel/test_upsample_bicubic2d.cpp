@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -16,7 +16,7 @@
 #include "gtest/gtest.h"
 #include "tikicpulib.h"
 #include "upsample_bicubic2d_tiling.h"
-#include "../data_utils.h"
+#include "data_utils.h"
 
 #include <cstdint>
 
@@ -39,15 +39,16 @@ protected:
 TEST_F(upsample_bicubic2d_test, test_case_float32_1)
 {
     system("cp -rf "
-           "../../../../../../../ops/image/upsample_bicubic2d/tests/ut/op_kernel/upsample_bicubic2d_data ./");
+           "../../../../image/upsample_bicubic2d/tests/ut/op_kernel/upsample_bicubic2d_data ./");
     system("chmod -R 755 ./upsample_bicubic2d_data/");
     system("cd ./upsample_bicubic2d_data/ && python3 gen_data.py '(1, 1, 4, 4)' '(16, 16)' 'float32'");
+    AscendC::SetKernelMode(KernelMode::MIX_MODE);
 
     size_t inputByteSize = 4 * 4 * sizeof(float);
     size_t outputByteSize = 16 * 16 * sizeof(float);
     size_t tiling_data_size = sizeof(UpsampleBicubic2dTilingData);
     size_t workspaceSize = 64 * 1024 * 1024;
-    uint32_t blockDim = 1;
+    uint32_t numBlocks = 1;
 
     uint8_t *x = (uint8_t *)AscendC::GmAlloc(inputByteSize);
     uint8_t *y = (uint8_t *)AscendC::GmAlloc(outputByteSize);
@@ -150,7 +151,7 @@ TEST_F(upsample_bicubic2d_test, test_case_float32_1)
 
     ICPU_SET_TILING_KEY(1);
 
-    ICPU_RUN_KF(upsample_bicubic2d, blockDim, x, y, workspace, (uint8_t *)(tilingDatafromBin));
+    ICPU_RUN_KF(upsample_bicubic2d, numBlocks, x, y, workspace, (uint8_t *)(tilingDatafromBin));
     fileName = "./upsample_bicubic2d_data/float32_output_bicubic2d.bin";
     WriteFile(fileName, y, outputByteSize);
 
@@ -165,15 +166,16 @@ TEST_F(upsample_bicubic2d_test, test_case_float32_1)
 TEST_F(upsample_bicubic2d_test, test_case_float32_2)
 {
     system("cp -rf "
-           "../../../../../../../ops/image/upsample_bicubic2d/tests/ut/op_kernel/upsample_bicubic2d_data ./");
+           "../../../../image/upsample_bicubic2d/tests/ut/op_kernel/upsample_bicubic2d_data ./");
     system("chmod -R 755 ./upsample_bicubic2d_data/");
     system("cd ./upsample_bicubic2d_data/ && python3 gen_data.py '(1, 1, 21, 21)' '(3, 3)' 'float32'");
+    AscendC::SetKernelMode(KernelMode::MIX_MODE);
 
     size_t inputByteSize = 21 * 21 * sizeof(float);
     size_t outputByteSize = 3 * 3 * sizeof(float);
     size_t tiling_data_size = sizeof(UpsampleBicubic2dTilingData);
     size_t workspaceSize = 64 * 1024 * 1024;
-    uint32_t blockDim = 1;
+    uint32_t numBlocks = 1;
 
     uint8_t *x = (uint8_t *)AscendC::GmAlloc(inputByteSize);
     uint8_t *y = (uint8_t *)AscendC::GmAlloc(outputByteSize);
@@ -276,7 +278,7 @@ TEST_F(upsample_bicubic2d_test, test_case_float32_2)
 
     ICPU_SET_TILING_KEY(1);
 
-    ICPU_RUN_KF(upsample_bicubic2d, blockDim, x, y, workspace, (uint8_t *)(tilingDatafromBin));
+    ICPU_RUN_KF(upsample_bicubic2d, numBlocks, x, y, workspace, (uint8_t *)(tilingDatafromBin));
     fileName = "./upsample_bicubic2d_data/float32_output_bicubic2d.bin";
     WriteFile(fileName, y, outputByteSize);
 
@@ -291,15 +293,16 @@ TEST_F(upsample_bicubic2d_test, test_case_float32_2)
 TEST_F(upsample_bicubic2d_test, test_case_float16)
 {
     system("cp -rf "
-           "../../../../../../../ops/image/upsample_bicubic2d/tests/ut/op_kernel/upsample_bicubic2d_data ./");
+           "../../../../image/upsample_bicubic2d/tests/ut/op_kernel/upsample_bicubic2d_data ./");
     system("chmod -R 755 ./upsample_bicubic2d_data/");
     system("cd ./upsample_bicubic2d_data/ && python3 gen_data.py '(1, 1, 4, 4)' '(16, 16)' 'float16'");
+    AscendC::SetKernelMode(KernelMode::MIX_MODE);
 
     size_t inputByteSize = 4 * 4 * sizeof(half);
     size_t outputByteSize = 16 * 16 * sizeof(half);
     size_t tiling_data_size = sizeof(UpsampleBicubic2dTilingData);
     size_t workspaceSize = 32 * 1024 * 1024;
-    uint32_t blockDim = 1;
+    uint32_t numBlocks = 1;
 
     uint8_t *x = (uint8_t *)AscendC::GmAlloc(inputByteSize);
     uint8_t *y = (uint8_t *)AscendC::GmAlloc(outputByteSize);
@@ -402,7 +405,7 @@ TEST_F(upsample_bicubic2d_test, test_case_float16)
 
     ICPU_SET_TILING_KEY(1);
 
-    ICPU_RUN_KF(upsample_bicubic2d, blockDim, x, y, workspace, (uint8_t *)(tilingDatafromBin));
+    ICPU_RUN_KF(upsample_bicubic2d, numBlocks, x, y, workspace, (uint8_t *)(tilingDatafromBin));
     fileName = "./upsample_bicubic2d_data/float16_output_bicubic2d.bin";
     WriteFile(fileName, y, outputByteSize);
 

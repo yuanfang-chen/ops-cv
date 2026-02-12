@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -92,9 +92,8 @@ static bool CheckScalesValid(const double weight, const double high)
     return true;
 }
 
-static bool CheckInputElement(const aclTensor *self, const aclIntArray *outputSize, const aclTensor *out)
+static bool CheckInputElement(const aclTensor *self, const aclIntArray *outputSize)
 {
-    (void) out;
     auto selfShape = self->GetViewShape();
     int64_t outN = 0;
     int64_t outC = 0;
@@ -163,7 +162,7 @@ static aclnnStatus CheckParams(
     CHECK_RET(CheckScalesValid(scalesW, scalesH), ACLNN_ERR_PARAM_INVALID);
 
     // 4. 检查输入元素是否合法
-    CHECK_RET(CheckInputElement(input, outputSize, out), ACLNN_ERR_PARAM_INVALID);
+    CHECK_RET(CheckInputElement(input, outputSize), ACLNN_ERR_PARAM_INVALID);
 
     CHECK_RET(CheckMaxScaleSupport(input, outputSize, scalesH, scalesW), ACLNN_ERR_PARAM_INVALID);
 

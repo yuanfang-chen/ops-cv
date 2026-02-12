@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -83,13 +83,31 @@ const PlatformInfo& GetCurrentPlatformInfo()
     return *g_platformInfo;
 }
 
+NpuArch PlatformInfo::GetCurNpuArch() const
+{
+    static const std::map<SocVersion, NpuArch> soc2ArchMap = {
+        {SocVersion::ASCEND910, NpuArch::DAV_1001},
+        {SocVersion::ASCEND910B, NpuArch::DAV_2201},
+        {SocVersion::ASCEND910_93, NpuArch::DAV_2201},
+        {SocVersion::ASCEND950, NpuArch::DAV_3510},
+        {SocVersion::ASCEND310P, NpuArch::DAV_2002},
+        {SocVersion::ASCEND310B, NpuArch::DAV_3002},
+        {SocVersion::ASCEND610LITE, NpuArch::DAV_3102}
+    };
+    const auto it = soc2ArchMap.find(g_socVersion);
+    if (it != soc2ArchMap.end()) {
+        return it->second;
+    }
+    return NpuArch::DAV_RESV;
+}
+
 ge::AscendString ToString(SocVersion socVersion)
 {
     static const std::map<SocVersion, std::string> kSocVersionMap = {
         {SocVersion::ASCEND910, "Ascend910"},
         {SocVersion::ASCEND910B, "Ascend910B"},
         {SocVersion::ASCEND910_93, "Ascend910_93"},
-        {SocVersion::ASCEND910_95, "Ascend910_95"},
+        {SocVersion::ASCEND950, "Ascend950"},
         {SocVersion::ASCEND910E, "Ascend910E"},
         {SocVersion::ASCEND310, "Ascend310"},
         {SocVersion::ASCEND310P, "Ascend310P"},

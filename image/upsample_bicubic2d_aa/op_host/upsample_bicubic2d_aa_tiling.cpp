@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -17,6 +17,7 @@
 #include "register/tilingdata_base.h"
 #include "tiling/tiling_api.h"
 #include "tiling/platform/platform_ascendc.h"
+#include "tiling_base/tiling_util.h"
 #include "log/log.h"
 #include "upsample_bicubic2d_aa_tiling.h"
 
@@ -44,13 +45,14 @@ constexpr uint64_t WORK_SPACE_SIZE = 32 * 1024 * 1024;
 constexpr uint32_t BYTE_LEN_4 = 4;
 constexpr uint32_t BYTE_LEN_2 = 2;
 constexpr uint32_t ADDR_ALIGN_SIZE = 512;
+constexpr uint8_t SCHEDULE_MODE = 1;
 
 constexpr uint32_t DOUBLE_VALUE = 2;
 
 class UpsampleBicubic2dAATiling {
 public:
     explicit UpsampleBicubic2dAATiling(gert::TilingContext *context) : tilingContext(context){};
-    ge::graphStatus RunBigKernelTiling();
+    ge::graphStatus RunBigKernelTiling(gert::TilingContext *context);
 
 private:
     void SetScale();
@@ -167,20 +169,33 @@ inline float UpsampleBicubic2dAATiling::ComputeScaleValue(
     }
 }
 
-ge::graphStatus UpsampleBicubic2dAATiling::RunBigKernelTiling()
+ge::graphStatus UpsampleBicubic2dAATiling::RunBigKernelTiling(gert::TilingContext *context)
 {
+    bool regBase = Ops::Cv::OpTiling::IsRegbaseSocVersion(context);
+    if (regBase) {
+        OP_LOGI(tilingContext->GetNodeName(), "enter Tiling4UpsampleBicubic2dAARegbase");
+        return Tiling4UpsampleBicubic2dAARegbase(tilingContext);
+    }
+
     const gert::RuntimeAttrs *attrs = tilingContext->GetAttrs();
     if (attrs == nullptr) {
         return ge::GRAPH_FAILED;
     }
     outputSizeVevtor = attrs->GetAttrPointer<gert::ContinuousVector>(0);
+    OP_CHECK_IF(outputSizeVevtor == nullptr, OP_LOGE(tilingContext->GetNodeName(), "outputSizeVevtor == nullptr"),
+        return ge::GRAPH_FAILED);
     alignCorners = attrs->GetAttrPointer<bool>(1);
+    OP_CHECK_IF(alignCorners == nullptr, OP_LOGE(tilingContext->GetNodeName(), "alignCorners == nullptr"),
+        return ge::GRAPH_FAILED);
     scaleH = attrs->GetAttrPointer<float>(H_INDEX);
+    OP_CHECK_IF(scaleH == nullptr, OP_LOGE(tilingContext->GetNodeName(), "scaleH == nullptr"),
+        return ge::GRAPH_FAILED);
     scaleW = attrs->GetAttrPointer<float>(W_INDEX);
+    OP_CHECK_IF(scaleW == nullptr, OP_LOGE(tilingContext->GetNodeName(), "scaleW == nullptr"),
+        return ge::GRAPH_FAILED);
 
     auto tempInputDesc = tilingContext->GetInputDesc(0);
-    OP_CHECK_IF(tempInputDesc == nullptr,
-        OP_LOGE(tilingContext->GetNodeName(), "InputDesc == nullptr"),
+    OP_CHECK_IF(tempInputDesc == nullptr, OP_LOGE(tilingContext->GetNodeName(), "InputDesc == nullptr"),
         return ge::GRAPH_FAILED);
     dataType = tempInputDesc->GetDataType();
     dataTypeSize = GetDataTypeSize();
@@ -203,8 +218,7 @@ ge::graphStatus UpsampleBicubic2dAATiling::RunBigKernelTiling()
     SetSliceSize();
 
     auto compileInfo = reinterpret_cast<const UpsampleBicubic2dAACompileInfo *>(tilingContext->GetCompileInfo());
-    OP_CHECK_IF(compileInfo == nullptr,
-        OP_LOGE(tilingContext->GetNodeName(), "compileInfo == nullptr"),
+    OP_CHECK_IF(compileInfo == nullptr, OP_LOGE(tilingContext->GetNodeName(), "compileInfo == nullptr"),
         return ge::GRAPH_FAILED);
     uint32_t coreNumPlatForm = compileInfo->totalCoreNum;
 
@@ -319,7 +333,7 @@ void UpsampleBicubic2dAATiling::GetWorkSpace(uint32_t needCoreNum)
 void UpsampleBicubic2dAATiling::GetOutputShape()
 {
     const int64_t *outputSizeArray = reinterpret_cast<const int64_t *>(outputSizeVevtor->GetData());
-    for (int8_t i = 0; i < MAX_ATTR_COUNT; i++) {
+    for (int8_t i = 0; static_cast<uint32_t>(i) < MAX_ATTR_COUNT; i++) {
         inputShapes[i] = inputShape.GetDim(i);
         outputShapes[i] = inputShape.GetDim(i);
         if (i > 1) {
@@ -510,7 +524,8 @@ void UpsampleBicubic2dAATiling::FillTilingData()
 static ge::graphStatus Tiling4UpsampleBicubic2dAA(gert::TilingContext *context)
 {
     UpsampleBicubic2dAATiling tilingObject(context);
-    return tilingObject.RunBigKernelTiling();
+    context->SetScheduleMode(SCHEDULE_MODE);
+    return tilingObject.RunBigKernelTiling(context);
 }
 
 static ge::graphStatus TilingPrepare4Bicubic2DAA(gert::TilingParseContext *context)
@@ -523,7 +538,7 @@ static ge::graphStatus TilingPrepare4Bicubic2DAA(gert::TilingParseContext *conte
 
     OP_CHECK_IF(compileInfo->totalCoreNum <= 0,
         OP_LOGE(context->GetNodeName(),
-            "UpsampleBicubic2dAA GetHardwareInfo Failed, vectorCoreNum:%d",
+            "UpsampleBicubic2dAA GetHardwareInfo Failed, vectorCoreNum:%u",
             compileInfo->totalCoreNum),
         return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;

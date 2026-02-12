@@ -1,12 +1,13 @@
-# ----------------------------------------------------------------------------
-# This program is free software, you can redistribute it and/or modify.
+# ---------------------------------------------------------------------------------------------------------
 # Copyright (c) 2025 Huawei Technologies Co., Ltd.
-# This file is a part of the CANN Open Software.
-# Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+# This program is free software, you can redistribute it and/or modify it under the terms and conditions of 
+# CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
-# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, 
+# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. 
 # See LICENSE in the root of the software repository for the full text of the License.
-# ----------------------------------------------------------------------------
+# ---------------------------------------------------------------------------------------------------------
+
 
 include_guard(GLOBAL)
 
@@ -31,7 +32,10 @@ if(UT_TEST_ALL OR OP_HOST_UT)
                                                   ${ASCEND_DIR}/include/base/context_builder ${ASCEND_DIR}/pkg_inc
       )
     target_link_libraries(
-      ${OP_TILING_MODULE_NAME}_common_obj PRIVATE $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17> json gtest c_sec
+      ${OP_TILING_MODULE_NAME}_common_obj PRIVATE
+      $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
+      $<BUILD_INTERFACE:dlog_headers>
+      json gtest c_sec
       )
 
     # add optiling ut cases object: cv_op_tiling_ut_cases_obj
@@ -39,10 +43,15 @@ if(UT_TEST_ALL OR OP_HOST_UT)
       add_library(${OP_TILING_MODULE_NAME}_cases_obj OBJECT ${UT_PATH}/empty.cpp)
     endif()
     target_include_directories(
-      ${OP_TILING_MODULE_NAME}_cases_obj PRIVATE ${UT_COMMON_INC} ${GTEST_INCLUDE} ${ASCEND_DIR}/include
-                                                 ${ASCEND_DIR}/include/base/context_builder
+      ${OP_TILING_MODULE_NAME}_cases_obj PRIVATE ${UT_COMMON_INC} ${GTEST_INCLUDE} ${ASCEND_DIR}/include ${ASCEND_DIR}/pkg_inc
+                                                 ${JSON_INCLUDE_DIR} ${ASCEND_DIR}/include/base/context_builder ${PROJECT_SOURCE_DIR}/common/inc
+                                                 ${ASCEND_DIR}/include/op_common ${ASCEND_DIR}/include/tiling
+                                                 ${ASCEND_DIR}/include/op_common/op_host
+                                                 ${ASCEND_DIR}/pkg_inc/base
+                                                 ${ASCEND_DIR}/pkg_inc/op_common 
+                                                 ${ASCEND_DIR}/pkg_inc/op_common/op_host
       )
-    target_link_libraries(${OP_TILING_MODULE_NAME}_cases_obj PRIVATE $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17> gtest)
+    target_link_libraries(${OP_TILING_MODULE_NAME}_cases_obj PRIVATE $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17> gtest json)
 
     # add op tiling ut cases static lib: libcv_op_tiling_ut_cases.a
     add_library(${OP_TILING_MODULE_NAME}_cases STATIC)
@@ -54,13 +63,18 @@ if(UT_TEST_ALL OR OP_HOST_UT)
   function(add_infershape_ut_modules OP_INFERSHAPE_MODULE_NAME)
     # add opinfershape ut common object: cv_op_infershape_ut_common_obj
     add_library(${OP_INFERSHAPE_MODULE_NAME}_common_obj OBJECT)
-    file(GLOB OP_INFERSHAPE_UT_COMMON_SRC ${UT_COMMON_INC}/infershape_context_faker.cpp)
+    file(GLOB OP_INFERSHAPE_UT_COMMON_SRC ${UT_COMMON_INC}/infershape_context_faker.cpp
+      ${UT_COMMON_INC}/infershape_case_executor.cpp
+      )
     target_sources(${OP_INFERSHAPE_MODULE_NAME}_common_obj PRIVATE ${OP_INFERSHAPE_UT_COMMON_SRC})
     target_include_directories(
-      ${OP_INFERSHAPE_MODULE_NAME}_common_obj PRIVATE ${ASCEND_DIR}/include/base/context_builder
-      )
+      ${OP_INFERSHAPE_MODULE_NAME}_common_obj PRIVATE
+      ${GTEST_INCLUDE} ${ASCEND_DIR}/include/base/context_builder
+      ${ASCEND_DIR}/pkg_inc
+      ${ASCEND_DIR}/pkg_inc/base
+    )
     target_link_libraries(
-      ${OP_INFERSHAPE_MODULE_NAME}_common_obj PRIVATE $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17> c_sec
+      ${OP_INFERSHAPE_MODULE_NAME}_common_obj PRIVATE $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17> gtest c_sec
       )
 
     # add opinfershape ut cases object: cv_op_infershape_ut_cases_obj
@@ -72,7 +86,10 @@ if(UT_TEST_ALL OR OP_HOST_UT)
                                                      ${ASCEND_DIR}/pkg_inc ${ASCEND_DIR}/include/base/context_builder
       )
     target_link_libraries(
-      ${OP_INFERSHAPE_MODULE_NAME}_cases_obj PRIVATE $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17> gtest
+      ${OP_INFERSHAPE_MODULE_NAME}_cases_obj PRIVATE
+      $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
+      $<BUILD_INTERFACE:dlog_headers>
+      gtest
       )
 
     # add op infershape ut cases static lib: libcv_op_infershape_ut_cases.a
@@ -95,12 +112,89 @@ if(UT_TEST_ALL OR OP_API_UT)
       add_library(${OP_API_MODULE_NAME}_cases_obj OBJECT)
     endif()
     target_sources(${OP_API_MODULE_NAME}_cases_obj PRIVATE ${UT_PATH}/op_api/stub/opdev/platform.cpp)
+    file(GLOB ACLNN_SRC_DIRS
+          ${PROJECT_SOURCE_DIR}/image/*/op_host/op_api
+          ${PROJECT_SOURCE_DIR}/objdetect/*/op_host/op_api
+          ${PROJECT_SOURCE_DIR}/image/*/op_api
+          ${PROJECT_SOURCE_DIR}/objdetect/*/op_api 
+        )
     target_include_directories(
       ${OP_API_MODULE_NAME}_cases_obj
       PRIVATE ${JSON_INCLUDE_DIR} ${HI_PYTHON_INC_TEMP} ${UT_PATH}/op_api/stub ${OP_API_UT_COMMON_INC}
               ${ASCEND_DIR}/include ${ASCEND_DIR}/include/aclnn ${ASCEND_DIR}/include/aclnnop
+              ${ASCEND_DIR}/pkg_inc
+              ${ASCEND_DIR}/pkg_inc/base
+              ${OPAPI_INCLUDE}
       )
-    target_link_libraries(${OP_API_MODULE_NAME}_cases_obj PRIVATE $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17> gtest)
+    target_link_libraries(${OP_API_MODULE_NAME}_cases_obj PRIVATE
+      $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
+      $<BUILD_INTERFACE:dlog_headers>
+      gtest
+      )
+  endfunction()
+endif()
+
+if(UT_TEST_ALL OR OP_KERNEL_AICPU_UT)
+  set(AICPU_OP_KERNEL_MODULE_NAME ${PKG_NAME}_aicpu_op_kernel_ut CACHE STRING "aicpu_op_kernel ut module name" FORCE)
+  message("******************* ${AICPU_OP_KERNEL_MODULE_NAME}" )
+  function(add_aicpu_opkernel_ut_modules AICPU_OP_KERNEL_MODULE_NAME)
+    ## add opkernel ut common object: cv_aicpu_op_kernel_ut_common_obj
+    add_library(${AICPU_OP_KERNEL_MODULE_NAME}_common_obj OBJECT)
+    file(GLOB OP_KERNEL_UT_COMMON_SRC
+        ./stub/*.cpp
+        ${PROJECT_SOURCE_DIR}/common/src/common/*.cpp
+    )
+    
+    file(GLOB OP_KERNEL_AICPU_UT_UTILS_SRC
+        utils/*.cpp
+    )
+
+    target_sources(${AICPU_OP_KERNEL_MODULE_NAME}_common_obj PRIVATE ${OP_KERNEL_UT_COMMON_SRC})
+    target_include_directories(${AICPU_OP_KERNEL_MODULE_NAME}_common_obj PRIVATE
+        ${GTEST_INCLUDE}
+        ${PROJECT_SOURCE_DIR}/common/inc/common
+        ${ASCEND_DIR}/pkg_inc/base
+        ${AICPU_INC_DIRS}
+    )
+    target_compile_definitions(${AICPU_OP_KERNEL_MODULE_NAME}_common_obj PRIVATE _GLIBCXX_USE_CXX11_ABI=1)
+    target_link_libraries(${AICPU_OP_KERNEL_MODULE_NAME}_common_obj PRIVATE
+        $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
+        $<BUILD_INTERFACE:dlog_headers>
+        gtest
+        c_sec
+    )
+
+    ## add opkernel ut cases object: cv_aicpu_op_kernel_ut_cases_obj
+    if(NOT TARGET ${AICPU_OP_KERNEL_MODULE_NAME}_cases_obj)
+        add_library(${AICPU_OP_KERNEL_MODULE_NAME}_cases_obj OBJECT ${UT_PATH}/empty.cpp)
+    endif()
+    target_link_libraries(${AICPU_OP_KERNEL_MODULE_NAME}_cases_obj PRIVATE gcov -ldl)
+    target_sources(${AICPU_OP_KERNEL_MODULE_NAME}_cases_obj PRIVATE ${OP_KERNEL_AICPU_UT_UTILS_SRC})
+
+    ## add opkernel ut cases shared lib: libcv_aicpu_op_kernel_ut_cases.so
+    add_library(${AICPU_OP_KERNEL_MODULE_NAME}_cases SHARED
+        $<TARGET_OBJECTS:${AICPU_OP_KERNEL_MODULE_NAME}_common_obj>
+        $<TARGET_OBJECTS:${AICPU_OP_KERNEL_MODULE_NAME}_cases_obj>
+    )
+    message(STATUS ">>>> ut.cmake Defined targets: ${AICPU_OP_KERNEL_MODULE_NAME}_cases, ${ASCEND_DIR}")
+
+    # 链接静态库时使用 whole-archive，保证 RegistCpuKernel 被拉入
+    target_link_libraries(${AICPU_OP_KERNEL_MODULE_NAME}_cases PRIVATE
+        $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
+        gtest
+        c_sec
+        -ldl
+        -Wl,--whole-archive
+            ${ASCEND_DIR}/lib64/libaicpu_context_host.a
+            ${ASCEND_DIR}/lib64/libaicpu_nodedef_host.a
+            ${ASCEND_DIR}/lib64/libhost_ascend_protobuf.a
+        -Wl,--no-whole-archive
+        -Wl,-Bsymbolic
+        -Wl,--exclude-libs=libhost_ascend_protobuf.a
+        Eigen3::EigenCv
+        ${AICPU_OP_KERNEL_MODULE_NAME}_common_obj
+        ${AICPU_OP_KERNEL_MODULE_NAME}_cases_obj
+    )
   endfunction()
 endif()
 
@@ -109,6 +203,26 @@ if(UT_TEST_ALL OR OP_KERNEL_UT)
       ${PKG_NAME}_op_kernel_ut
       CACHE STRING "op_kernel ut module name" FORCE
     )
+  
+  # ######################################################################################################################
+  # get op_type from *_binary.json
+  # ######################################################################################################################
+  function(get_op_type_from_binary_json BINARY_JSON OP_TYPE)
+  execute_process(
+    COMMAND
+      grep op_type ${BINARY_JSON}
+    OUTPUT_VARIABLE op_type
+    )
+  string(REGEX REPLACE "\"op_type\"" "" op_type ${op_type})
+  string(REGEX MATCH "\".+\"" op_type ${op_type})
+  string(REGEX REPLACE "\"" "" op_type ${op_type})
+
+  set(OP_TYPE
+      ${op_type}
+      PARENT_SCOPE
+    )
+  endfunction()
+
   function(add_opkernel_ut_modules OP_KERNEL_MODULE_NAME)
     # add opkernel ut common object: cv_op_kernel_ut_common_obj
     add_library(${OP_KERNEL_MODULE_NAME}_common_obj OBJECT)
@@ -234,15 +348,25 @@ if(UT_TEST_ALL OR OP_KERNEL_UT)
     file(GLOB KernelFile "${PROJECT_SOURCE_DIR}/*/${opName}/op_kernel/${opName}.cpp")
 
     # standardize opType
-    set(opType "")
-    string(REPLACE "_" ";" opTypeTemp "${opName}")
-    foreach(word IN LISTS opTypeTemp)
-      string(SUBSTRING "${word}" 0 1 firstLetter)
-      string(SUBSTRING "${word}" 1 -1 restOfWord)
-      string(TOUPPER "${firstLetter}" firstLetter)
-      string(TOLOWER "${restOfWord}" restOfWord)
-      set(opType "${opType}${firstLetter}${restOfWord}")
-    endforeach()
+    set(OP_TYPE "")
+    file(GLOB jsonFiles "${PROJECT_SOURCE_DIR}/*/${opName}/op_host/config/*/${opName}_binary.json")
+    list(LENGTH jsonFiles numFiles)
+    if(numFiles EQUAL 0)
+        string(REPLACE "_" ";" opTypeTemp "${opName}")
+        foreach(word IN LISTS opTypeTemp)
+            string(SUBSTRING "${word}" 0 1 firstLetter)
+            string(SUBSTRING "${word}" 1 -1 restOfWord)
+            string(TOUPPER "${firstLetter}" firstLetter)
+            string(TOLOWER "${restOfWord}" restOfWord)
+            set(OP_TYPE "${OP_TYPE}${firstLetter}${restOfWord}")
+        endforeach()
+    endif()
+    if(NOT numFiles EQUAL 0)
+        foreach(jsonFile ${jsonFiles})
+            get_op_type_from_binary_json(${jsonFile} OP_TYPE)
+            message(STATUS "Current file OP_TYPE: ${OP_TYPE}")
+        endforeach()
+    endif()
 
     # standardize tiling files
     string(REPLACE "," ";" tilingSrc "${tilingSrcFiles}")
@@ -257,12 +381,21 @@ if(UT_TEST_ALL OR OP_KERNEL_UT)
         ${opName}_${socVersion}_tiling_tmp
         PRIVATE ${ASCEND_DIR}/include/op_common/atvoss ${ASCEND_DIR}/include/op_common
                 ${ASCEND_DIR}/include/op_common/op_host ${PROJECT_SOURCE_DIR}/common/inc
+                ${ASCEND_DIR}/include/tiling ${ASCEND_DIR}/include/op_common/op_host
+                ${ASCEND_DIR}/pkg_inc/base
+                ${ASCEND_DIR}/pkg_inc/op_common
+                ${ASCEND_DIR}/pkg_inc/op_common/op_host
+                ${PROJECT_SOURCE_DIR}
         )
       target_compile_definitions(${opName}_${socVersion}_tiling_tmp PRIVATE LOG_CPP _GLIBCXX_USE_CXX11_ABI=0)
       target_link_libraries(
-        ${opName}_${socVersion}_tiling_tmp
-        PRIVATE -Wl,--no-as-needed $<$<TARGET_EXISTS:opsbase>:opsbase> -Wl,--as-needed -Wl,--whole-archive tiling_api
-                -Wl,--no-whole-archive
+        ${opName}_${socVersion}_tiling_tmp PRIVATE
+        -Wl,--no-as-needed $<$<TARGET_EXISTS:opsbase>:opsbase> -Wl,--as-needed
+        $<BUILD_INTERFACE:dlog_headers>
+        -Wl,--whole-archive
+        tiling_api rt2_registry_static
+        -Wl,--no-whole-archive
+        $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
         )
 
       # gen ascendc tiling head files
@@ -287,7 +420,7 @@ if(UT_TEST_ALL OR OP_KERNEL_UT)
       set(gen_tiling_head_file ${OPS_CV_DIR}/tests/ut/op_kernel/scripts/gen_tiling_head_file.sh)
       set(gen_tiling_so_path ${CMAKE_CURRENT_BINARY_DIR}/lib${opName}_${socVersion}_tiling_tmp.so)
       set(gen_tiling_head_tag ${opName}_${socVersion}_gen_head)
-      set(gen_cmd "bash ${gen_tiling_head_file} ${opType} ${opName} ${gen_tiling_so_path} ${CUSTOM_TILING_DATA_KEYS}")
+      set(gen_cmd "bash ${gen_tiling_head_file} ${OP_TYPE} ${opName} ${gen_tiling_so_path} ${CUSTOM_TILING_DATA_KEYS}")
       message("gen tiling head file to ${tilingFile}, command:")
       message("${gen_cmd}")
       add_custom_command(
@@ -308,8 +441,13 @@ if(UT_TEST_ALL OR OP_KERNEL_UT)
         )
       target_include_directories(
         ${opName}_${socVersion}_cases_obj
-        PRIVATE ${ASCEND_DIR}/include/base/context_builder ${PROJECT_SOURCE_DIR}/tests/ut/op_kernel
-                ${PROJECT_SOURCE_DIR}/tests/ut/common
+        PRIVATE ${ASCEND_DIR}/include/base/context_builder ${PROJECT_SOURCE_DIR}/tests/ut/op_kernel ${ASCEND_DIR}/pkg_inc
+                ${PROJECT_SOURCE_DIR}/tests/ut/common ${PROJECT_SOURCE_DIR}/common/inc
+                ${ASCEND_DIR}/include/op_common ${ASCEND_DIR}/include/tiling
+                ${ASCEND_DIR}/include/op_common/op_host
+                ${ASCEND_DIR}/pkg_inc/base
+                ${ASCEND_DIR}/pkg_inc/op_common
+                ${ASCEND_DIR}/pkg_inc/op_common/op_host
         )
       target_link_libraries(
         ${opName}_${socVersion}_cases_obj PRIVATE $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17> tikicpulib::${socVersion}
@@ -322,6 +460,8 @@ if(UT_TEST_ALL OR OP_KERNEL_UT)
           ${OP_KERNEL_MODULE_NAME}_${oriSocVersion}_cases_obj OBJECT
           $<TARGET_OBJECTS:${opName}_${socVersion}_cases_obj>
           )
+      else()
+        target_sources(${OP_KERNEL_MODULE_NAME}_${oriSocVersion}_cases_obj PRIVATE $<TARGET_OBJECTS:${opName}_${socVersion}_cases_obj>)
       endif()
       target_link_libraries(
         ${OP_KERNEL_MODULE_NAME}_${oriSocVersion}_cases_obj PRIVATE $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
@@ -336,5 +476,72 @@ if(UT_TEST_ALL OR OP_KERNEL_UT)
           )
       endif()
     endforeach()
+  endfunction()
+endif()
+
+if(UT_TEST_ALL OR OP_KERNEL_AICPU_UT)
+  include(${PROJECT_SOURCE_DIR}/cmake/third_party/gtest.cmake)
+  function(AddAicpuOpTestCase opName)
+    get_filename_component(UT_DIR ${CMAKE_CURRENT_SOURCE_DIR} DIRECTORY)
+    get_filename_component(OP_NAME ${UT_DIR} NAME)
+    list(FIND ASCEND_OP_NAME ${OP_NAME} INDEX)
+    # if "--ops" is not NULL, opName not include, jump over. if "--ops" is NULL, include all.
+    if(NOT "${ASCEND_OP_NAME}" STREQUAL "" AND INDEX EQUAL -1)
+      return()
+    endif()
+
+    ## find kernel file
+    file(GLOB KernelFile "${PROJECT_SOURCE_DIR}/*/${opName}/op_kernel_aicpu/${opName}_aicpu.cpp")
+
+    ## add object: ${opName}_cases_obj
+    file(GLOB OPKERNEL_CASES_SRC ${UT_DIR}/tests/ut/op_kernel_aicpu/test_${opName}*.cpp)
+
+    message(STATUS "aicpu kernel info: ${opName}, ${KernelFile}, ${OPKERNEL_CASES_SRC}")
+
+    add_library(${opName}_cases_obj OBJECT
+            ${KernelFile}
+            ${OPKERNEL_CASES_SRC}
+            )
+    target_compile_options(${opName}_cases_obj PRIVATE 
+            -g
+            )
+    target_include_directories(${opName}_cases_obj PRIVATE
+            ${AICPU_INCLUDE}
+            ${OPBASE_INC_DIRS}
+            ${AICPU_INC_DIRS}
+            ${ASCEND_DIR}/pkg_inc/base
+            ${PROJECT_SOURCE_DIR}/tests/ut/op_kernel_aicpu
+            )
+            
+    target_link_libraries(${opName}_cases_obj PRIVATE
+            $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
+            $<BUILD_INTERFACE:dlog_headers>
+            -ldl
+            gtest
+            c_sec
+            Eigen3::EigenCv
+            $<$<TARGET_EXISTS:opsbase>:opsbase>
+            )
+
+    ## add object: cv_op_kernel_ut_cases_obj
+    if(NOT TARGET ${AICPU_OP_KERNEL_MODULE_NAME}_cases_obj)
+      add_library(
+        ${AICPU_OP_KERNEL_MODULE_NAME}_cases_obj OBJECT
+        $<TARGET_OBJECTS:${opName}_cases_obj>
+        )
+    else()
+      target_sources(${AICPU_OP_KERNEL_MODULE_NAME}_cases_obj PRIVATE $<TARGET_OBJECTS:${opName}_cases_obj>)
+    endif()
+
+    target_link_libraries(${AICPU_OP_KERNEL_MODULE_NAME}_cases_obj PRIVATE
+        $<BUILD_INTERFACE:intf_llt_pub_asan>
+            $<BUILD_INTERFACE:intf_llt_pub_asan_cxx17>
+            -ldl
+            $<TARGET_OBJECTS:${opName}_cases_obj>
+            gtest
+            c_sec
+            Eigen3::EigenCv
+      $<$<TARGET_EXISTS:opsbase>:opsbase>
+            )
   endfunction()
 endif()

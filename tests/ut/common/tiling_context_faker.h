@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -20,12 +20,18 @@ class TilingContextPara {
 public:
     class TensorDescription {
     public:
-        TensorDescription(const gert::StorageShape& shape, ge::DataType dtype, ge::Format format) :
-            shape_(shape), dtype_(dtype), format_(format) {}
+        TensorDescription(const gert::StorageShape& shape, 
+                          ge::DataType dtype, 
+                          ge::Format format, 
+                          bool isConst = false, 
+                          void* constValue = nullptr) :
+            shape_(shape), dtype_(dtype), format_(format), isConst_(isConst), constValue_(constValue) {}
     public:
         gert::StorageShape shape_;
         ge::DataType dtype_ = ge::DT_FLOAT;
         ge::Format format_ = ge::FORMAT_ND;
+        bool isConst_ = false;
+        void* constValue_ = nullptr;
     };
 
     class OpAttr {
@@ -41,6 +47,7 @@ public:
                       const std::vector<TensorDescription>& outputTensorDesc,
                       const std::vector<OpAttr>& attrs,
                       void* compileInfo = nullptr,
+                      std::string socVersion = "Ascend910b",
                       uint64_t coreNum = 64,
                       uint64_t ubSize = 262144,
                       uint64_t tilingDataSize = 4096) : 
@@ -49,13 +56,16 @@ public:
                       outputTensorDesc_(outputTensorDesc),
                       attrs_(attrs),
                       compileInfo_(compileInfo),
+                      socVersion_(socVersion),
                       coreNum_(coreNum),
                       ubSize_(ubSize),
                       tilingDataSize_(tilingDataSize) {}
+
     TilingContextPara(const std::string& opName,
                       const std::vector<TensorDescription>& inputTensorDesc,
                       const std::vector<TensorDescription>& outputTensorDesc,
                       void* compileInfo = nullptr,
+                      std::string socVersion = "Ascend910b",
                       uint64_t coreNum = 64,
                       uint64_t ubSize = 262144,
                       uint64_t tilingDataSize = 4096) : 
@@ -63,18 +73,65 @@ public:
                       inputTensorDesc_(inputTensorDesc),
                       outputTensorDesc_(outputTensorDesc),
                       compileInfo_(compileInfo),
+                      socVersion_(socVersion),
                       coreNum_(coreNum),
                       ubSize_(ubSize),
                       tilingDataSize_(tilingDataSize) {}
 
+    TilingContextPara(const std::string& opName,
+                      const std::vector<TensorDescription>& inputTensorDesc,
+                      const std::vector<TensorDescription>& outputTensorDesc,
+                      const std::vector<OpAttr>& attrs,
+                      const std::vector<uint32_t>& inputInstanceNum,
+                      const std::vector<uint32_t>& outputInstanceNum,
+                      void* compileInfo = nullptr,
+                      std::string socVersion = "Ascend910b",
+                      uint64_t coreNum = 64,
+                      uint64_t ubSize = 262144,
+                      uint64_t tilingDataSize = 4096) : 
+                      opName_(opName),
+                      inputTensorDesc_(inputTensorDesc),
+                      outputTensorDesc_(outputTensorDesc),
+                      attrs_(attrs),
+                      inputInstanceNum_(inputInstanceNum),
+                      outputInstanceNum_(outputInstanceNum),
+                      compileInfo_(compileInfo),
+                      socVersion_(socVersion),
+                      coreNum_(coreNum),
+                      ubSize_(ubSize),
+                      tilingDataSize_(tilingDataSize) {}
+
+    TilingContextPara(const std::string& opName,
+                      const std::vector<TensorDescription>& inputTensorDesc,
+                      const std::vector<TensorDescription>& outputTensorDesc,
+                      const std::vector<uint32_t>& inputInstanceNum,
+                      const std::vector<uint32_t>& outputInstanceNum,
+                      void* compileInfo = nullptr,
+                      std::string socVersion = "Ascend910b",
+                      uint64_t coreNum = 64,
+                      uint64_t ubSize = 262144,
+                      uint64_t tilingDataSize = 4096) : 
+                      opName_(opName),
+                      inputTensorDesc_(inputTensorDesc),
+                      outputTensorDesc_(outputTensorDesc),
+                      inputInstanceNum_(inputInstanceNum),
+                      outputInstanceNum_(outputInstanceNum),
+                      compileInfo_(compileInfo),
+                      socVersion_(socVersion),
+                      coreNum_(coreNum),
+                      ubSize_(ubSize),
+                      tilingDataSize_(tilingDataSize) {}
 public:
     std::string opName_;
+    std::vector<uint32_t> inputInstanceNum_;
+    std::vector<uint32_t> outputInstanceNum_;
     std::vector<TensorDescription> inputTensorDesc_;
     std::vector<TensorDescription> outputTensorDesc_;
     std::vector<OpAttr> attrs_;
     uint64_t coreNum_        = 64;
     uint64_t ubSize_         = 262144;
     uint64_t tilingDataSize_ = 4096;
+    std::string socVersion_ = "Ascend910b";
     void* compileInfo_ = nullptr;
 };
 
@@ -96,21 +153,40 @@ public:
     TilingContextFaker& NodeOutputTd(int32_t index, ge::DataType dtype, ge::Format originFormat,
                                      ge::Format storageFormat);
 
-    template<typename T, typename = typename std::enable_if<
-        std::disjunction<
-            std::is_same<T, bool>,
-            std::is_same<T, int64_t>,
-            std::is_same<T, float>,
-            std::is_same<T, const AscendString &>,
-            std::is_same<T, const std::vector<bool> &>,
-            std::is_same<T, const std::vector<int64_t> &>,
-            std::is_same<T, const std::vector<float> &>,
-            std::is_same<T, const std::vector<AscendString> &>,
-            std::is_same<T, const std::vector<std::vector<int64_t>> &>
-        >::value
-    >::type>
-    TilingContextFaker& Attr(const std::string& attrName, T attr) {
-        OpTilingContextBuilder::MutableOpInfo().Attr(attrName.c_str(), attr);
+    TilingContextFaker& Attr(const std::string& attrName, bool attr) {
+        OpTilingContextBuilder::AppendAttr(attr);
+        return *this;
+    }
+    TilingContextFaker& Attr(const std::string& attrName, int64_t attr) {
+        OpTilingContextBuilder::AppendAttr(attr);
+        return *this;
+    }
+    TilingContextFaker& Attr(const std::string& attrName, float attr) {
+        OpTilingContextBuilder::AppendAttr(attr);
+        return *this;
+    }
+    TilingContextFaker& Attr(const std::string& attrName, const ge::AscendString& attr) {
+        OpTilingContextBuilder::AppendAttr(attr);
+        return *this;
+    }
+    TilingContextFaker& Attr(const std::string& attrName, const std::vector<bool>& attr) {
+        OpTilingContextBuilder::AppendAttr(attr);
+        return *this;
+    }
+    TilingContextFaker& Attr(const std::string& attrName, const std::vector<int64_t>& attr) {
+        OpTilingContextBuilder::AppendAttr(attr);
+        return *this;
+    }
+    TilingContextFaker& Attr(const std::string& attrName, const std::vector<float>& attr) {
+        OpTilingContextBuilder::AppendAttr(attr);
+        return *this;
+    }
+    TilingContextFaker& Attr(const std::string& attrName, const std::vector<ge::AscendString>& attr) {
+        OpTilingContextBuilder::AppendAttr(attr);
+        return *this;
+    }
+    TilingContextFaker& Attr(const std::string& attrName, const std::vector<std::vector<int64_t>>& attr) {
+        OpTilingContextBuilder::AppendAttr(attr);
         return *this;
     }
 

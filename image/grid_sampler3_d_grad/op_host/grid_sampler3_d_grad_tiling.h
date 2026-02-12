@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -31,6 +31,7 @@ namespace optiling {
 struct Tiling4GridSampler3DGradCompileInfo {
     uint32_t coreNum;
     uint64_t ubSizePlatForm;
+    bool isDavid{false};
 };
 
 struct InputParamsInfo {
@@ -46,6 +47,7 @@ struct InputParamsInfo {
     uint32_t interpolation = 0;
     uint32_t padding = 0;
     uint32_t alignCorners = 0;
+    bool isDavid = false;
 };
 
 constexpr uint16_t MAX_CORE_CONT = 50;
@@ -67,6 +69,8 @@ TILING_DATA_FIELD_DEF(uint32_t, pNumPerCore);
 TILING_DATA_FIELD_DEF(uint32_t, tailPNum);
 TILING_DATA_FIELD_DEF(uint32_t, group);
 TILING_DATA_FIELD_DEF(uint32_t, ubFactorElement);
+TILING_DATA_FIELD_DEF(uint32_t, isDeterministic);
+TILING_DATA_FIELD_DEF(uint32_t, tailBNum);
 
 END_TILING_DATA_DEF;
 REGISTER_TILING_DATA_CLASS(GridSampler3DGrad, GridSampler3DGradTilingData)

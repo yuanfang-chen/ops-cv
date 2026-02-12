@@ -1,12 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 /*!
  * \file grid_sampler_2d_slide_window.h
@@ -15,7 +15,8 @@
 #ifndef GRID_SAMPLER_2D_SLIDE_WINDOW
 #define GRID_SAMPLER_2D_SLIDE_WINDOW
 
-#include "kernel_operator.h"
+#include "kernel_vec_intf.h"
+#include "pad/broadcast.h"
 #include "kernel_tiling/kernel_tiling.h"
 #include "grid_sampler_2d_common.h"
 
@@ -42,7 +43,7 @@ class GridSampler2DSlideWindow {
 public:
     __aicore__ inline GridSampler2DSlideWindow(){};
     __aicore__ inline void Init(
-        GM_ADDR x, GM_ADDR gird, GM_ADDR y, GM_ADDR workspace, const GridSampleTilingData *tilingData);
+        GM_ADDR x, GM_ADDR gird, GM_ADDR y, GM_ADDR workspace, const GridSampleTilingData *tilingData, TPipe pipeIn);
     __aicore__ inline void Process();
 
 private:
@@ -211,8 +212,14 @@ private:
     const int32_t TRANSE_MUL_WEGHT_LOOPS = 2;
     const int64_t CHANNEL_BLOCK_X_IN_LOCAL = 8;
 
+#if (defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3003 || __NPU_ARCH__ == 3113))
+    const int64_t X_UB_SIZE_4_GENERAL = 40960;
+    const int64_t OUT_UB_SIZE_4_GENERAL = 16384; 
+#else
     const int64_t X_UB_SIZE_4_GENERAL = 81920;
     const int64_t OUT_UB_SIZE_4_GENERAL = 32768;
+#endif
+
     const int64_t GRID_UB_SIZE_4_GENERAL = 4096;
     const int64_t Y_UB_SIZE_4_GENERAL = 2048;
     const int64_t OUT_VAL_NUM = 4096;
@@ -304,15 +311,16 @@ __aicore__ inline void GridSampler2DSlideWindow<T>::ParseTilingData(const GridSa
 
 template <typename T>
 __aicore__ inline void GridSampler2DSlideWindow<T>::Init(
-    GM_ADDR x, GM_ADDR gird, GM_ADDR y, GM_ADDR workspace, const GridSampleTilingData *tilingData)
+    GM_ADDR x, GM_ADDR gird, GM_ADDR y, GM_ADDR workspace, const GridSampleTilingData *tilingData, TPipe pipeIn)
 {
+    pipe = pipeIn;
     blockIDX = GetBlockIdx();
     // 初始化tiling
     ParseTilingData(tilingData);
 
     gmX_.SetGlobalBuffer((__gm__ T *)x);
-    gmGrid_.SetGlobalBuffer((__gm__ T *)gird);
     gmWorkspace_.SetGlobalBuffer((__gm__ T *)workspace);
+    gmGrid_.SetGlobalBuffer((__gm__ T *)gird);
     gmY_.SetGlobalBuffer((__gm__ T *)y);
 
     // buffer申请初始化
@@ -393,8 +401,8 @@ __aicore__ inline void GridSampler2DSlideWindow<T>::ClipXYCoordinates(
     Adds(inputYIntTmpUb, inputTensorStruct2D.iYIntUb, 0, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
-    Cast(inputTensorStruct2D.iXFpUb, inputXIntTmpUb, RoundMode::CAST_NONE, CAL_H_W_BLOCK);
-    Cast(inputTensorStruct2D.iYFpUb, inputYIntTmpUb, RoundMode::CAST_NONE, CAL_H_W_BLOCK);
+    Cast(inputTensorStruct2D.iXFpUb, inputTensorStruct2D.iXIntUb, RoundMode::CAST_NONE, CAL_H_W_BLOCK);
+    Cast(inputTensorStruct2D.iYFpUb, inputTensorStruct2D.iYIntUb, RoundMode::CAST_NONE, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
     LocalTensor<uint8_t> maskUb = maskBuf_.Get<uint8_t>(MASK_UB_SIZE * 3);
     LocalTensor<uint8_t> maskXUb = wMaskUb;
@@ -1042,7 +1050,6 @@ __aicore__ inline void GridSampler2DSlideWindow<T>::PointBilinear(
     pointBilinearParam.outBaseOffset =
         (int64_t)processParam.nIdx * gridHW_ * inputC_ + processParam.hwIdx * CAL_H_W_BLOCK;
     pointBilinearParam.maskOffset = 0;
-    PipeBarrier<PIPE_ALL>();
 
     // 按vmask(128)分块，循环处理
     for (int32_t loop_idx = 0; loop_idx < trans_loop; loop_idx++) {

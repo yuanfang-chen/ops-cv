@@ -4,8 +4,13 @@
 
 |产品             |  是否支持  |
 |:-------------------------|:----------:|
+|  <term>Ascend 950PR/Ascend 950DT</term>   |     √    |
 |  <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>   |     √    |
-|  <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>     |     √    |
+|  <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>     |     √    |
+|  <term>Atlas 200I/500 A2 推理产品</term>    |     ×    |
+|  <term>Atlas 推理系列产品</term>    |     ×    |
+|  <term>Atlas 训练系列产品</term>    |     √    |
+
 
 ## 功能说明
 
@@ -13,34 +18,33 @@
 - 计算公式：
   - 计算流程：
 
-    1. 根据grid存储的（x，y）值，计算出映射到x上坐标，坐标和alignCorner、  paddingMode有关。
-    2. 根据输入的interpolateMode，选择使用bilinear、nearest不同插值模式计算该坐标周围点分配到梯度的权重值。
+    1. 根据grid存储的(x, y)值，计算出映射到input上的坐标，这些坐标和align_corners、padding_mode有关。
+    2. 根据输入的interpolation_mode，选择使用bilinear、nearest不同插值模式计算该坐标周围点分配到梯度的权重值。
     3. 根据grad存储的梯度值乘上对应点的权重值，计算出最终dx、dgrid的结果。
   
   - 其中：
       grad、input、grid、dx、dgrid的尺寸如下：
-    
+
       $$
-      grad: (N,C,H_{in},W_{in})\\
-      input: (N,C,H_{in},W_{in})\\
-      grid: (N,H_{out},W_{out},2)\\
-      dx: (N,C,H_{in},W_{in})\\
-      dgrid: (N,H_{out},W_{out},2)
+      grad: (N, C, H_{out}, W_{out})\\
+      input: (N, C, H_{in}, W_{in})\\
+      grid: (N, H_{out}, W_{out}, 2)\\
+      dx: (N, C, H_{in}, W_{in})\\
+      dgrid: (N, H_{out}, W_{out}, 2)
       $$
   
-      其中grad、input、grid、dx、dgrid中的N是一致的，input和dx中的C是一致的，grid和dgrid中的H_{out}、W_{out}是一致的，grid最后一维大小为2，表示input像素位置信息为(x,  y)，一般会将x和y的取值范围归一化到[-1,1]之间，(-1,1)表示左上角坐标，(1,1)表示  右下角坐标。
-    
-    
-    - 对于超出范围的坐标，会根据paddingMode进行不同处理：
+      其中grad、input、grid、dx、dgrid中的N是一致的，grad、input和dx中的C是一致的，input和dx中的$H_{in}$、$W_{in}$是一致的，grad、grid和dgrid中的$H_{out}$、$W_{out}$是一致的，grid最后一维大小为2，表示input像素位置信息为(x, y)，会将x和y的取值范围归一化到[-1, 1]之间，(-1, 1)表示左上角坐标，(1, -1)表示右下角坐标。
+
+    - 对于超出范围的坐标，会根据padding_mode进行不同处理：
   
-      - paddingMode="zeros"，表示对越界位置用0填充。
-      - paddingMode="border"，表示对越界位置用边界值填充。
+      - padding_mode="zeros"，表示对越界位置用0填充。
+      - padding_mode="border"，表示对越界位置用边界值填充。
+      - paddingMode="reflection"，表示对越界位置用边界值的对称值填充。
   
-    - 对input采样时，会根据interpolationMode进行不同处理：
+    - 对input采样时，会根据interpolation_mode进行不同处理：
   
-      - interpolationMode="bilinear"，取(x,y)周围四个坐标的加权平均值。
-      - interpolationMode="nearest"，表示取input中距离(x,y)最近的坐标值。
- 
+      - interpolation_mode="bilinear"，表示取input中(x, y)周围四个坐标的加权平均值。
+      - interpolation_mode="nearest"，表示取input中距离(x, y)最近的坐标值。
 
 ## 参数说明
 
@@ -70,14 +74,14 @@
     <tr>
       <td>x</td>
       <td>输入</td>
-      <td>表示反向传播的输入张量，对应公式描述中的`input`。shape仅支持四维，且需满足x、grid、grad的N轴、H轴、W轴的值保持一致，x和grad的C轴的值保持一致，`x`最后两维的维度值不可为0。</td>
+      <td>表示反向传播的输入张量，对应公式描述中的`input`。shape仅支持四维，且需满足`x`和`grad`的N轴和C轴的值保持一致，`x`最后两维的维度值不可为0。</td>
       <td>FLOAT16、FLOAT32、DOUBLE、BFLOAT16</td>
       <td>NHWC</td>
     </tr>
     <tr>
       <td>grid</td>
       <td>输入</td>
-      <td>表示采用像素位置的张量，对应公式描述中的`grid`。shape仅支持四维，且需满足grid和grad的H轴的值保持一致，grid和grad的W轴的值保持一致。，`grid`最后一维的值等于2。</td>
+      <td>表示采用像素位置的张量，对应公式描述中的`grid`。shape仅支持四维，且需满足`grid`和`grad`的N轴、H轴、W轴的值保持一致，`grid`最后一维的值等于2。</td>
       <td>FLOAT16、FLOAT32、DOUBLE、BFLOAT16</td>
       <td>ND</td>
     </tr>
@@ -86,13 +90,12 @@
       <td>可选属性</td>
       <td><ul><li>表示插值模式，对应公式描述中的`interpolation_mode`。支持bilinear（0：双线性插值）和nearest（1：最邻近插值）。</li><li>默认值为"bilinear"。</li></ul></td>
       <td>STRING</td>
-      <td>STRING</td>
       <td>-</td>
     </tr>
     <tr>
       <td>padding_mode</td>
       <td>可选属性</td>
-      <td><ul><li>用于表示填充模式，对应公式描述中的`padding_mode`。支持zeros(0)、border(1)两种模式。</li><li>默认值为"zeros"。</li></ul></td>
+      <td><ul><li>用于表示填充模式，对应公式描述中的`padding_mode`。支持0：zeros、1：border、2：reflection三种模式。</li><li>默认值为"zeros"。</li></ul></td>
       <td>STRING</td>
       <td>-</td>
     </tr>
@@ -123,10 +126,7 @@
 
 ## 约束说明
 
-无。
-<!--
-GridSampler2DGrad默认为非确定性实现，暂不支持确定性实现，[确定性计算](./docs/context/确定性计算.md)配置后不会生效。
--->
+无
 
 ## 调用说明
 
@@ -134,5 +134,3 @@ GridSampler2DGrad默认为非确定性实现，暂不支持确定性实现，[�
 | ---------------- | --------------------------- | --------------------------------------------------- |
 | aclnn接口  | [test_aclnn_grid_sampler2_d_backward](examples/test_aclnn_grid_sampler2_d_backward.cpp) | 通过[aclnnGridSampler2DBackward](docs/aclnnGridSampler2DBackward.md)接口方式调用GridSampler2DGrad算子。 |
 | 图模式 | -  | 通过[算子IR](op_graph/grid_sampler2_d_grad_proto.h)构图方式调用GridSampler2DGrad算子。         |
-
-<!--[test_geir_grid_sampler2_d_grad](examples/test_geir_grid_sampler2_d_grad.cpp)-->

@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of 
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, 
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. 
  * See LICENSE in the root of the software repository for the full text of the License.
  */
  
@@ -13,8 +13,7 @@
 #define private public
 #define protected public
 #endif
-#include "aicpu_read_file.h"
-#include "aicpu_test_utils.h"
+#include "utils/aicpu_test_utils.h"
 #include "cpu_kernel_utils.h"
 #include "node_def_builder.h"
 #undef private
@@ -63,46 +62,6 @@ void CalcExpectWithDiffShape(const NodeDef &node_def, bool expect_out[]) {
       .Input({"x1", data_types[0], shapes[0], datas[0]})             \
       .Input({"x2", data_types[1], shapes[1], datas[1]})             \
       .Output({"y", data_types[2], shapes[2], datas[2]})
-
-// read input and output data from files which generate by your python file
-template <typename T1, typename T2, typename T3>
-void RunIMGWarpOffsetsKernel(vector<string> data_files,
-                             vector<DataType> data_types,
-                             vector<vector<int64_t>> &shapes) {
-  // read data from file for input1
-  string data_path = ktestcaseFilePath + data_files[0];
-  uint64_t input1_size = CalTotalElements(shapes, 0);
-  T1 *input1 = new T1[input1_size];
-  bool status = ReadFile(data_path, input1, input1_size);
-  EXPECT_EQ(status, true);
-
-  // read data from file for input2
-  data_path = ktestcaseFilePath + data_files[1];
-  uint64_t input2_size = CalTotalElements(shapes, 1);
-  T2 *input2 = new T2[input2_size];
-  status = ReadFile(data_path, input2, input2_size);
-  EXPECT_EQ(status, true);
-
-  uint64_t output_size = CalTotalElements(shapes, 2);
-  T3 *output = new T3[output_size];
-  vector<void *> datas = {(void *)input1, (void *)input2, (void *)output};
-
-  CREATE_NODEDEF(shapes, data_types, datas);
-  RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
-
-  // read data from file for expect ouput
-  data_path = ktestcaseFilePath + data_files[2];
-  T3 *output_exp = new T3[output_size];
-  status = ReadFile(data_path, output_exp, output_size);
-  EXPECT_EQ(status, true);
-
-  bool compare = CompareResult(output, output_exp, output_size);
-  EXPECT_EQ(compare, true);
-  delete[] input1;
-  delete[] input2;
-  delete[] output;
-  delete[] output_exp;
-}
 
 TEST_F(TEST_IMAGE_WARP_OFFSETS_UT, NO_KERNEL_FAILED) {
   vector<DataType> data_types = {DT_UINT64, DT_UINT64, DT_UINT64};

@@ -1,12 +1,13 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+
 /*!
  * \file upsample_nearest3d_grad.h
  * \brief
@@ -23,7 +24,6 @@ namespace UpsampleNearest3dGrad {
 using namespace AscendC;
 
 constexpr MatmulConfig MDL_CFG = GetMDLConfig(true, false, 0, false, false, false, true);
-
 constexpr int32_t BUFFER_NUM = 1;
 constexpr int8_t D_DIRECTION = 0;
 constexpr int8_t H_DIRECTION = 1;
@@ -246,12 +246,12 @@ __aicore__ inline void UpsampleNearest3dGradND<T>::DirectionExpansion(int8_t dir
 
     int64_t slideStart = slideStarts[direction];
     int64_t slideEnd = slideEnds[direction];
-    // �����������������
+    // 计算批量分组的数据
     if (slideStart < slideEnd) {
-        CalculateIntermediateTensor(direction, slideStart, slideEnd - slideStart, scale);
         for (int64_t index = slideStart; index < slideEnd; index += slideSize) {
             int64_t length = Min(slideSize, slideEnd - index);
-            CalculateRadioTensor(direction, index - slideStart, length, index);
+            CalculateIntermediateTensor(direction, index, length, scale);
+            CalculateRadioTensor(direction, 0, length, index);
             CopyRadioTensorToGm();
             if (singleCoreK > 0 && direction == W_DIRECTION) {
                 CalculateWidthExtension(index, 0, inputRows[direction], length);
@@ -267,7 +267,7 @@ __aicore__ inline void UpsampleNearest3dGradND<T>::DirectionExpansion(int8_t dir
     int64_t tailSlideEnd = tailSlideEnds[direction];
     int64_t tailRowStart = tailRowStarts[direction];
     int64_t tailRowEnd = tailRowEnds[direction];
-    // ����β�鲿������
+    // 处理尾块部分数据
     if (tailSlideStart < tailSlideEnd) {
         int64_t length = tailSlideEnd - tailSlideStart;
         CalculateIntermediateTensor(direction, tailSlideStart, length, scale);
@@ -305,7 +305,7 @@ __aicore__ inline void UpsampleNearest3dGradND<T>::CalculateIntermediateTensor(
         PipeBarrier<PIPE_V>();
     }
 
-    Ceil(srcIndexTensor, srcIndexTensor, actualLength);
+    Cast(srcIndexTensor, srcIndexTensor, RoundMode::CAST_CEIL, actualLength);
     PipeBarrier<PIPE_V>();
     Mins(srcIndexTensor, srcIndexTensor, static_cast<float>(outputSize), actualLength);
     PipeBarrier<PIPE_V>();
@@ -326,7 +326,7 @@ template <typename T>
 __aicore__ inline void UpsampleNearest3dGradND<T>::CalculateRadioTensor(
     int8_t direction, int64_t xIndex, int64_t length, int64_t startIdx)
 {
-    // ����Ȩ�ؾ���
+    // 计算权重矩阵
     xMin = static_cast<int64_t>(srcIndexTensor.GetValue(xIndex));
     int64_t xOutIndex = xMin - weightMin;
     if (xOutIndex < 0) {

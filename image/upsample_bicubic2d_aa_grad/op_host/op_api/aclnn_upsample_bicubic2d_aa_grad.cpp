@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -24,6 +24,7 @@
 #include "opdev/op_log.h"
 #include "opdev/tensor_view_utils.h"
 #include "opdev/make_op_executor.h"
+#include "common/aclnn_check.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -110,6 +111,8 @@ static bool CheckInputElement(
     int64_t outC = 0;
     int64_t outH = 0;
     int64_t outW = 0;
+    int64_t inputN = (*inputSize)[DIM_ZERO];
+    int64_t inputC = (*inputSize)[DIM_ONE];
     int64_t inputH = (*inputSize)[DIM_TWO];
     int64_t inputW = (*inputSize)[DIM_THREE];
 
@@ -123,20 +126,14 @@ static bool CheckInputElement(
     OP_CHECK(realScalesH >= MIN_SUPPORT_SCALE && realScalesW >= MIN_SUPPORT_SCALE,
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
             "scalesH and scalesW are too large, scalesH [%f], scalesW [%f].",
-            realScalesH,
-            realScalesW),
+            realScalesH, realScalesW),
         return false);
 
     OP_CHECK(outN > 0 && inputH > 0 && inputW > 0 && outC > 0 && outH > 0 && outW > 0,
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
             "Input and output sizes should greater than 0, bug got input (N: %ld, C: %ld,"
             " H: %ld, W: %ld) output (H: %ld, W: %ld)",
-            outN,
-            outC,
-            inputH,
-            inputW,
-            outH,
-            outW),
+            outN, outC, inputH, inputW, outH, outW),
         return false);
     OP_CHECK(
         (gradOutput->GetStorageFormat() == op::Format::FORMAT_ND ||
@@ -147,6 +144,18 @@ static bool CheckInputElement(
             op::ToString(gradOutput->GetStorageFormat()).GetString(),
             op::ToString(out->GetStorageFormat()).GetString()),
         return false);
+    if (!IsRegBase()) {
+        OP_CHECK(outN <= INT32_MAX && outC <= INT32_MAX && outH <= INT32_MAX && outW <= INT32_MAX,
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                "GradOutput sizes should not be greater than %d, bug got gradOutput(%ld, %ld, %ld, %ld)",
+                INT32_MAX, outN, outC, outH, outW),
+            return false);
+        OP_CHECK(inputN <= INT32_MAX && inputC <= INT32_MAX && inputH <= INT32_MAX && inputW <= INT32_MAX,
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                "InputSize should not be greater than %d, bug got inputSize[%ld, %ld, %ld, %ld]",
+                INT32_MAX, inputN, inputC, inputH, inputW),
+            return false);
+    }
     return true;
 }
 
@@ -206,8 +215,6 @@ aclnnStatus aclnnUpsampleBicubic2dAAGradGetWorkspaceSize(const aclTensor *gradOu
     // 固定写法，将输入out转换成连续的tensor
     auto out_contiguous = l0op::Contiguous(out, uniqueExecutor.get());
     CHECK_RET(out_contiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-    auto dtype = gradOutput->GetDataType();
 
     CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 

@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "aclnn/aclnn_base.h"
@@ -21,12 +21,14 @@
 #include "aclnn_kernels/common/op_error_check.h"
 #include "upsample_nearest_exact3d_grad.h"
 #include "aclnn_upsample_nearest_exact3d_backward.h"
+#include "common/aclnn_check.h"
 
 using namespace op;
 #ifdef __cplusplus
 extern "C" {
 #endif
 
+namespace {
 // 根据API定义，需要列出所能支持的所有dtype
 static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_BF16};
@@ -108,7 +110,7 @@ static bool CheckInputElement(
         inputD > 0 && inputH > 0 && inputW > 0 && outD > 0 && outH > 0 && outW > 0,
         OP_LOGE(
             ACLNN_ERR_PARAM_INVALID,
-            "Input and output sizes should greater than 0, bug got input (H: %ld,"
+            "Input and output sizes should greater than 0, but got input (H: %ld,"
             " W: %ld) output (H: %ld, W: %ld)",
             inputH, inputW, outH, outW),
         return false);
@@ -143,6 +145,36 @@ static bool CheckInputElement(
     return true;
 }
 
+static bool CheckUplimit(const aclTensor* gradOut, const aclTensor* gradInput)
+{
+    if (IsRegBase()) {
+        return true;
+    }
+    int64_t gradOutN = gradOut->GetViewShape().GetDim(DIM_ZERO);
+    int64_t gradOutC = gradOut->GetViewShape().GetDim(DIM_ONE);
+    int64_t gradOutD = gradOut->GetViewShape().GetDim(DIM_TWO);
+    int64_t gradOutH = gradOut->GetViewShape().GetDim(DIM_THREE);
+    int64_t gradOutW = gradOut->GetViewShape().GetDim(DIM_FOUR);
+    int64_t inputN = gradOut->GetViewShape().GetDim(DIM_ZERO);
+    int64_t inputC = gradOut->GetViewShape().GetDim(DIM_ONE);
+    int64_t inputD = gradOut->GetViewShape().GetDim(DIM_TWO);
+    int64_t inputH = gradOut->GetViewShape().GetDim(DIM_THREE);
+    int64_t inputW = gradOut->GetViewShape().GetDim(DIM_FOUR);
+
+    OP_CHECK(gradOutN <= INT32_MAX && gradOutC <= INT32_MAX && gradOutD <= INT32_MAX && gradOutH <= INT32_MAX && gradOutW <= INT32_MAX,
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+            "GradOut sizes should not be greater than %d, but got gradOut(%ld, %ld, %ld, %ld, %ld)",
+            INT32_MAX, gradOutN, gradOutC, gradOutD, gradOutH, gradOutW),
+        return false);
+    OP_CHECK(inputN <= INT32_MAX && inputC <= INT32_MAX && inputD <= INT32_MAX && inputH <= INT32_MAX && inputW <= INT32_MAX,
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+            "GradInput sizes should not be greater than %d, but got gradInput(%ld, %ld, %ld, %ld, %ld)",
+            INT32_MAX, inputN, inputC, inputD, inputH , inputW),
+        return false);
+    return true;
+}
+
+
 static aclnnStatus CheckParams(
     const aclTensor* gradOut, const aclIntArray* outputSize, const aclIntArray* inputSize, double scalesD,
     double scalesH, double scalesW, const aclTensor* gradInput)
@@ -161,8 +193,12 @@ static aclnnStatus CheckParams(
         CheckInputElement(gradOut, gradInput, outputSize, inputSize, scalesD, scalesH, scalesW),
         ACLNN_ERR_PARAM_INVALID);
 
+    // 5. 校验上边界
+    CHECK_RET(CheckUplimit(gradOut, gradInput), ACLNN_ERR_PARAM_INVALID);
+
     return ACLNN_SUCCESS;
 }
+} // namespace
 
 aclnnStatus aclnnUpsampleNearestExact3dBackwardGetWorkspaceSize(
     const aclTensor* gradOut, const aclIntArray* outputSize, const aclIntArray* inputSize, double scalesD,

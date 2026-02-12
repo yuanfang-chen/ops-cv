@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -16,6 +16,7 @@
 #define UPSAMPLE_NEAREST3D_310P_H
 
 #include <type_traits>
+#include "upsample_nearest3d_struct.h"
 #include "kernel_operator.h"
 
 namespace UpsampleNearest3d {
@@ -41,7 +42,7 @@ public:
 
     __aicore__ inline UpsampleNearest3dND310p(){};
     __aicore__ inline void Init(
-        GM_ADDR x, GM_ADDR y, bool isNearestExact, GM_ADDR workspace, UpsampleNearest3dTilingData *tilingData);
+        GM_ADDR x, GM_ADDR y, bool isNearestExact, GM_ADDR workspace, const UpsampleNearest3dTilingData* tilingData);
     __aicore__ inline void Process();
 
 private:
@@ -64,7 +65,7 @@ private:
         return a > b ? a : b;
     };
     __aicore__ inline void ClearGM();
-    __aicore__ inline void ParseTilingData(UpsampleNearest3dTilingData *tilingData);
+    __aicore__ inline void ParseTilingData(const UpsampleNearest3dTilingData* tilingData);
     __aicore__ inline void GatherData(int64_t slideIndex, int64_t rowStart, int64_t rowEnd);
     __aicore__ inline void CopyIn(int64_t inputOffset, DataCopyParams repeatParams);
     __aicore__ inline void ComputeAndCopyOut(
@@ -148,7 +149,7 @@ private:
 
 template <typename T>
 __aicore__ inline void UpsampleNearest3dND310p<T>::Init(
-    GM_ADDR x, GM_ADDR y, bool isNearestExact, GM_ADDR workspace, UpsampleNearest3dTilingData *tilingData)
+    GM_ADDR x, GM_ADDR y, bool isNearestExact, GM_ADDR workspace, const UpsampleNearest3dTilingData* tilingData)
 {
     blockIdx = GetBlockIdx();
 
@@ -165,9 +166,9 @@ __aicore__ inline void UpsampleNearest3dND310p<T>::Init(
     pipe.InitBuffer(workQueue, BUFFER_NUM, DEFAULT_SYNC_UB_SIZE * sizeof(int32_t));
     pipe.InitBuffer(clearTensorBuff, DEFAULT_CLEAR_UB_SIZE * sizeof(T));
     pipe.InitBuffer(syncTensorBuff, DEFAULT_SYNC_UB_SIZE * sizeof(int32_t));
-    inTensorsGM.SetGlobalBuffer((__gm__ T *)x);
-    outTensorsGM.SetGlobalBuffer((__gm__ T *)y);
-    syncGM.SetGlobalBuffer((__gm__ int32_t *)workspace, DEFAULT_SYNC_UB_SIZE * sizeof(int32_t));
+    inTensorsGM.SetGlobalBuffer((__gm__ T*)x);
+    outTensorsGM.SetGlobalBuffer((__gm__ T*)y);
+    syncGM.SetGlobalBuffer((__gm__ int32_t*)workspace, DEFAULT_SYNC_UB_SIZE * sizeof(int32_t));
 }
 
 template <typename T>
@@ -195,7 +196,7 @@ __aicore__ inline void UpsampleNearest3dND310p<T>::Process()
 
     int64_t slideStart = blockIdx * eachCoreSlideNum;
     int64_t slideEnd = slideStart + eachCoreSlideNum;
-    // �����������������
+    // 计算批量分组的数据
     if (slideStart < slideEnd) {
         for (int64_t slideIndex = slideStart; slideIndex < slideEnd; slideIndex++) {
             GatherData(slideIndex, 0, inputRow);
@@ -204,7 +205,7 @@ __aicore__ inline void UpsampleNearest3dND310p<T>::Process()
 
     int64_t groupIndex = blockIdx / groupCoreNum;
     if (groupIndex < remainder) {
-        // ����β�鲿������
+        // 处理尾块部分数据
         int64_t slideIndex = tailStartSlideNum + groupIndex;
         int64_t blockIdxInGroup = blockIdx % groupCoreNum;
         int64_t tailRowStart = blockIdxInGroup * tailAvergingRow;
@@ -221,7 +222,7 @@ __aicore__ inline void UpsampleNearest3dND310p<T>::Process()
 template <typename T>
 __aicore__ inline void UpsampleNearest3dND310p<T>::ClearGM()
 {
-    // ����GM
+    // 清理GM
     int64_t totalBlockNum = (totalNum + blockSize - 1) / blockSize;
     int64_t preCoreBlockCnt = totalBlockNum / needCoreNum;
     int64_t tailBlockCnt = totalBlockNum % needCoreNum;
@@ -336,12 +337,12 @@ __aicore__ inline void UpsampleNearest3dND310p<T>::CopyOutProcess(int64_t offset
     int64_t copyOutCnt = copyOutBlock * blockSize;
     int64_t offset = offsetTemp;
     if ((offset + copyOutCnt) > totalNum) {
-        // ������������ݿ鳬��1�����飬��ǰ��n-1�������ȿ���
+        // 如果拷贝的数据块超过1个整块，把前面n-1个整块先拷出
         if (copyOutBlock > 1) {
             CopyOut(offset, dstLocal, (copyOutBlock - 1) * blockSize);
             offset += (copyOutBlock - 1) * blockSize;
         }
-        // �������һ����
+        // 处理最后一个块
         LocalTensor<T> tailTensor = clearTensorBuff.Get<T>();
         Duplicate(tailTensor, (T)0, blockSize);
         int64_t copyOutTailCnt = dataCount - (copyOutBlock - 1) * blockSize;
@@ -512,7 +513,7 @@ __aicore__ inline void UpsampleNearest3dND310p<T>::CalculateGatherOffsetW()
 }
 
 template <typename T>
-__aicore__ inline void UpsampleNearest3dND310p<T>::ParseTilingData(UpsampleNearest3dTilingData *tilingData)
+__aicore__ inline void UpsampleNearest3dND310p<T>::ParseTilingData(const UpsampleNearest3dTilingData* tilingData)
 {
     batches = tilingData->batches;
     for (int8_t i = 0; i < 3; i++) {
@@ -540,5 +541,21 @@ __aicore__ inline void UpsampleNearest3dND310p<T>::ParseTilingData(UpsampleNeare
 
     blockSize = 32 / sizeof(T);
 }
-}  // namespace UpsampleNearest3d
+
+template <int D_T_X, int D_T_Y>
+__aicore__ inline void UpsampleNearest3d310pKernelImpl(
+    __gm__ uint8_t* x, __gm__ uint8_t* y, bool isNearestExact, GM_ADDR userWS,
+    const UpsampleNearest3dTilingData* tilingData)
+{
+    if constexpr (D_T_X == UPSAMPLE_NEAREST3D_TPL_FP16 && D_T_Y == UPSAMPLE_NEAREST3D_TPL_FP16) {
+        UpsampleNearest3d::UpsampleNearest3dND310p<half> op;
+        op.Init(x, y, isNearestExact, userWS, tilingData);
+        op.Process();
+    } else if constexpr (D_T_X == UPSAMPLE_NEAREST3D_TPL_FP32 && D_T_Y == UPSAMPLE_NEAREST3D_TPL_FP32) {
+        UpsampleNearest3d::UpsampleNearest3dND310p<float> op;
+        op.Init(x, y, isNearestExact, userWS, tilingData);
+        op.Process();
+    }
+}
+} // namespace UpsampleNearest3d
 #endif

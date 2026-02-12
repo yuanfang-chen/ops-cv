@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -60,6 +60,7 @@ constexpr uint32_t BEST_PERFORMANCE_BATCH_SIZE_3 = 1024;
 
 constexpr uint32_t MAX_DATA_NUM = 8192;
 constexpr uint32_t RESERVED_NUM = 4;
+constexpr uint8_t SCHEDULE_MODE = 1;
 
 static constexpr uint16_t SOC_VERSION_310 = 200;
 static constexpr uint16_t SOC_VERSION_910 = 220;
@@ -158,6 +159,29 @@ static bool CheckShapes(gert::TilingContext* context, int64_t w, int64_t h, int6
     OP_CHECK_IF(
         !(w > 0 && h > 0 && d > 0),
         OP_LOGE(context->GetNodeName(), "shape should bigger than 0, but got shape (D: %ld,H: %ld, W: %ld)", d, h, w),
+        return false);
+    return true;
+}
+
+static bool CheckShapeMaxLimit(gert::TilingContext* context, UpsampleTrilinearTilingData& tiling)
+{
+    OP_CHECK_IF(
+        tiling.get_input_w() > INT32_MAX,
+        OP_LOGE(context->GetNodeName(), "The shape exceeds the limit. Input_w must less than 2147483647."),
+        return false);
+    OP_CHECK_IF(
+        tiling.get_output_d() > INT32_MAX,
+        OP_LOGE(context->GetNodeName(), "The shape exceeds the limit. Output_d must less than 2147483647."),
+        return false);
+    OP_CHECK_IF(
+        tiling.get_output_w() * tiling.get_output_h() > INT32_MAX,
+        OP_LOGE(context->GetNodeName(), "The shape exceeds the limit. Output_h * output_w must less than 2147483647."),
+        return false);
+    OP_CHECK_IF(
+        tiling.get_batches() * tiling.get_input_d() * tiling.get_input_h() > INT32_MAX,
+        OP_LOGE(
+            context->GetNodeName(),
+            "The shape exceeds the limit. Output_n * output_c * output_d * output_h must less than 2147483647."),
         return false);
     return true;
 }
@@ -270,10 +294,10 @@ static uint32_t calcIndxPerCoreInTailBlockW(
     uint32_t group_tail_w)
 {
     uint32_t batch = tiling.get_batches() * tiling.get_input_d() * tiling.get_input_h();
-    vector<uint32_t> tailGroupBlockStartInxList(core_num, 0);
-    vector<uint32_t> tailGroupBlockEndInxList(core_num, 0);
-    vector<uint32_t> tailGroupSlideStartInxList(core_num, 0);
-    vector<uint32_t> tailGroupSlideEndInxList(core_num, 0);
+    vector<uint32_t> tailGroupBlockStartInxList(MAX_CORE_COUNT, 0);
+    vector<uint32_t> tailGroupBlockEndInxList(MAX_CORE_COUNT, 0);
+    vector<uint32_t> tailGroupSlideStartInxList(MAX_CORE_COUNT, 0);
+    vector<uint32_t> tailGroupSlideEndInxList(MAX_CORE_COUNT, 0);
     uint32_t slide_num = tiling.get_output_w() / (SLIDE_SIZE * core_num);
     uint32_t tail_block_start;
     uint32_t last_slide_idx = slide_num > 0 ? core_num * slide_num * SLIDE_SIZE - 1 : 0;
@@ -332,10 +356,10 @@ static uint32_t calcIndxPerCoreInTailBlock(
         slide_num = tiling.get_output_d() / (SLIDE_SIZE * core_num);
     }
     last_slide_index = slide_num > 0 ? core_num * slide_num * SLIDE_SIZE - 1 : 0;
-    vector<uint32_t> tailGroupBlockStartInxList(core_num, 0);
-    vector<uint32_t> tailGroupBlockEndInxList(core_num, 0);
-    vector<uint32_t> tailGroupSlideStartInxList(core_num, 0);
-    vector<uint32_t> tailGroupSlideEndInxList(core_num, 0);
+    vector<uint32_t> tailGroupBlockStartInxList(MAX_CORE_COUNT, 0);
+    vector<uint32_t> tailGroupBlockEndInxList(MAX_CORE_COUNT, 0);
+    vector<uint32_t> tailGroupSlideStartInxList(MAX_CORE_COUNT, 0);
+    vector<uint32_t> tailGroupSlideEndInxList(MAX_CORE_COUNT, 0);
     uint32_t core_num_cur_group;
     uint32_t coreRealNeedNum = 0;
     size_t free_core = 0;
@@ -400,13 +424,13 @@ static uint32_t calcIndxPerCoreInTailBlock(
     return coreRealNeedNum;
 }
 
-static uint32_t calcIndxPerCore(UpsampleTrilinearTilingData& tiling, uint32_t core_num, int64_t batches, int direction)
+static uint32_t calcIndxPerCore(UpsampleTrilinearTilingData& tiling, uint32_t core_num, int direction)
 {
     int64_t direc_length;
-    vector<uint32_t> tailGroupBlockStartInxList(core_num, 0);
-    vector<uint32_t> tailGroupBlockEndInxList(core_num, 0);
-    vector<uint32_t> tailGroupSlideStartInxList(core_num, 0);
-    vector<uint32_t> tailGroupSlideEndInxList(core_num, 0);
+    vector<uint32_t> tailGroupBlockStartInxList(MAX_CORE_COUNT, 0);
+    vector<uint32_t> tailGroupBlockEndInxList(MAX_CORE_COUNT, 0);
+    vector<uint32_t> tailGroupSlideStartInxList(MAX_CORE_COUNT, 0);
+    vector<uint32_t> tailGroupSlideEndInxList(MAX_CORE_COUNT, 0);
     if ((DIREC_WIDTH == direction && FloatEqual(tiling.get_scale_w(), 1.0)) ||
         (DIREC_HEIGHT == direction && FloatEqual(tiling.get_scale_h(), 1.0))) {
         SetTailGroupList(tiling, direction, tailGroupSlideStartInxList.data(), tailGroupSlideEndInxList.data());
@@ -559,8 +583,9 @@ static ge::graphStatus Tiling4UpsampleTrilinear(gert::TilingContext* context)
     const auto align_corners = GetOptionalAttr<bool>(attrs, SCALES_IDX, false);
 
     auto output_storage_shape = context->GetOutputShape(0)->GetStorageShape();
-    if (!CheckShapes(context, output_storage_shape.GetDim(outwIdx), output_storage_shape.GetDim(outhIdx),
-        output_storage_shape.GetDim(outdIdx))) {
+    if (!CheckShapes(
+            context, output_storage_shape.GetDim(outwIdx), output_storage_shape.GetDim(outhIdx),
+            output_storage_shape.GetDim(outdIdx))) {
         return ge::GRAPH_FAILED;
     }
     tiling.set_output_w(output_storage_shape.GetDim(outwIdx));
@@ -605,20 +630,24 @@ static ge::graphStatus Tiling4UpsampleTrilinear(gert::TilingContext* context)
     tiling.set_total_core_num(maxCoreNum);
     const int64_t batch = input_storage_shape.GetDim(batchIdx);
     const int64_t channel = input_storage_shape.GetDim(channelIdx);
-    tiling.set_batches(batch * channel);
+    tiling.set_batches(batch * channel); 
 
+    if (!CheckShapeMaxLimit(context, tiling)) {
+        return ge::GRAPH_FAILED;
+    }
     uint32_t coreRealNeedNum = 0;
     if (socVersionType == SOC_VERSION_310) {
         coreRealNeedNum = GetNeedCoreNum(tiling, maxCoreNum);
         coreRealNeedNum = coreRealNeedNum < 1 ? 1 : coreRealNeedNum;
         context->SetBlockDim(maxCoreNum);
         tiling.set_real_core_num(coreRealNeedNum);
+        if ((batch * channel) % (32 / data_type_size) != 0) {
+            context->SetScheduleMode(SCHEDULE_MODE);
+        }
     } else {
-        uint32_t core_real_need_num_w = calcIndxPerCore(
-            tiling, maxCoreNum, batch * channel * tiling.get_input_d() * tiling.get_input_h(), DIREC_WIDTH);
-        uint32_t core_real_need_num_h =
-            calcIndxPerCore(tiling, maxCoreNum, batch * channel * tiling.get_input_d(), DIREC_HEIGHT);
-        uint32_t core_real_need_num_d = calcIndxPerCore(tiling, maxCoreNum, batch * channel, DIREC_DEEPTH);
+        uint32_t core_real_need_num_w = calcIndxPerCore(tiling, maxCoreNum, DIREC_WIDTH);
+        uint32_t core_real_need_num_h = calcIndxPerCore(tiling, maxCoreNum, DIREC_HEIGHT);
+        uint32_t core_real_need_num_d = calcIndxPerCore(tiling, maxCoreNum, DIREC_DEEPTH);
         coreRealNeedNum = std::max(core_real_need_num_w, std::max(core_real_need_num_h, core_real_need_num_d));
 
         if (!SetTCubeTilingW(context, batch * channel, tiling, dataType)) {
@@ -631,6 +660,7 @@ static ge::graphStatus Tiling4UpsampleTrilinear(gert::TilingContext* context)
             return ge::GRAPH_FAILED;
         }
         context->SetBlockDim(coreRealNeedNum);
+        context->SetScheduleMode(SCHEDULE_MODE);
     }
 
     size_t* currentWorkspace = context->GetWorkspaceSizes(1);
@@ -653,8 +683,8 @@ static ge::graphStatus TilingPrepare4UpsampleTrilinear(gert::TilingParseContext*
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     compileInfo->totalCoreNum = ascendcPlatform.GetCoreNumAic();
     compileInfo->socVersionType = SOC_VERSION_910;
-    auto socVersion = ascendcPlatform.GetSocVersion();
-    if (socVersion == platform_ascendc::SocVersion::ASCEND310P) {
+    auto npuArch = ascendcPlatform.GetCurNpuArch();
+    if (npuArch == NpuArch::DAV_2002) {
         compileInfo->totalCoreNum = ascendcPlatform.GetCoreNumAiv();
         compileInfo->socVersionType = SOC_VERSION_310;
     }

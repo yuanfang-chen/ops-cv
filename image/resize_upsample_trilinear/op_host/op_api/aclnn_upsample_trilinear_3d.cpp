@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -25,12 +25,14 @@
 #include "opdev/make_op_executor.h"
 #include "aclnn_kernels/reshape.h"
 #include "common/level2_base.h"
+#include "common/aclnn_check.h"
 
 using namespace op;
 #ifdef __cplusplus
 extern "C" {
 #endif
 
+namespace {
 static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_DOUBLE, op::DataType::DT_BF16};
 static const std::initializer_list<op::DataType> ASCEND310P_DTYPE_SUPPORT_LIST = {
@@ -48,8 +50,8 @@ static bool CheckNotNull(const aclTensor* self, const aclIntArray* outputSize, c
 
 static bool CheckDtypeValid(const aclTensor* self, const aclTensor* out)
 {
-    auto curSoc = GetCurrentPlatformInfo().GetSocVersion();
-    if (curSoc == op::SocVersion::ASCEND310P || curSoc == op::SocVersion::ASCEND310B) {
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    if (curArch == NpuArch::DAV_2002 || curArch == NpuArch::DAV_3002) {
         OP_CHECK_DTYPE_NOT_SUPPORT(self, ASCEND310P_DTYPE_SUPPORT_LIST, return false);
     } else {
         OP_CHECK_DTYPE_NOT_SUPPORT(self, DTYPE_SUPPORT_LIST, return false);
@@ -60,8 +62,9 @@ static bool CheckDtypeValid(const aclTensor* self, const aclTensor* out)
 
 static bool CheckIsPlatform310p(const aclTensor* self)
 {
-    if (GetCurrentPlatformInfo().GetSocVersion() == op::SocVersion::ASCEND310P ||
-        GetCurrentPlatformInfo().GetSocVersion() == op::SocVersion::ASCEND310B) {
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    if (curArch == NpuArch::DAV_2002 ||
+        curArch == NpuArch::DAV_3002) {
         OP_CHECK_DTYPE_NOT_SUPPORT(self, ASCEND310P_DTYPE_SUPPORT_LIST, return false);
     } else {
         return false;
@@ -143,7 +146,7 @@ static float ComputeScales(float scale, uint32_t inputSize, uint32_t outputSize)
         if (outputSize != 0) {
             return (static_cast<float>(inputSize) / outputSize);
         } else {
-            static_cast<float>(0);
+            return static_cast<float>(0);
         }
     }
 }
@@ -164,6 +167,37 @@ static float AsComputeScale(bool alignCorners, int64_t inputSize, int64_t output
     }
 }
 
+static bool CheckUplimit(const aclTensor* self, const aclTensor* out)
+{
+    if (IsRegBase()) {
+        return true;
+    }
+    int64_t inN = self->GetViewShape().GetDim(DIM_ZERO);
+    int64_t inC = self->GetViewShape().GetDim(DIM_ONE);
+    int64_t inD = self->GetViewShape().GetDim(DIM_TWO);
+    int64_t inH = self->GetViewShape().GetDim(DIM_THREE);
+    int64_t inW = self->GetViewShape().GetDim(DIM_FOUR);
+    int64_t outN = out->GetViewShape().GetDim(DIM_ZERO);
+    int64_t outC = out->GetViewShape().GetDim(DIM_ONE);
+    int64_t outD = out->GetViewShape().GetDim(DIM_TWO);
+    int64_t outH = out->GetViewShape().GetDim(DIM_THREE);
+    int64_t outW = out->GetViewShape().GetDim(DIM_THREE);
+
+    OP_CHECK(
+        inN <= INT32_MAX && inC <= INT32_MAX && inD <= INT32_MAX && inH <= INT32_MAX && inW <= INT32_MAX,
+        OP_LOGE(
+            ACLNN_ERR_PARAM_INVALID, "Self sizes should not be greater than %d, bug got self(%ld, %ld, %ld, %ld, %ld)",
+            INT32_MAX, inN, inC, inD, inH, inW),
+        return false);
+    OP_CHECK(
+        outN <= INT32_MAX && outC <= INT32_MAX && outD <= INT32_MAX && outH <= INT32_MAX && outW <= INT32_MAX,
+        OP_LOGE(
+            ACLNN_ERR_PARAM_INVALID, "Out sizes should not be greater than %d, bug got out(%ld, %ld, %ld, %ld, %ld)",
+            INT32_MAX, outN, outC, outD, outH, outW),
+        return false);
+    return true;
+}
+
 static aclnnStatus CheckParams(const aclTensor* self, const aclIntArray* outputSize, const aclTensor* out)
 {
     // 1. 检查参数是否为空指针
@@ -178,6 +212,8 @@ static aclnnStatus CheckParams(const aclTensor* self, const aclIntArray* outputS
     // 4. 检查输入元素是否合法
     CHECK_RET(CheckInputElement(self, outputSize, out), ACLNN_ERR_PARAM_INVALID);
 
+    // 5. 校验上边界
+    CHECK_RET(CheckUplimit(self, out), ACLNN_ERR_PARAM_INVALID);
     return ACLNN_SUCCESS;
 }
 
@@ -211,6 +247,7 @@ static bool CheckScales(float scaleW, float scaleH, float scaleD)
 {
     return (scaleW <= MAX_SUPPORT_SCALE && scaleH <= MAX_SUPPORT_SCALE && scaleD <= MAX_SUPPORT_SCALE);
 }
+} // namespace
 
 aclnnStatus aclnnUpsampleTrilinear3dGetWorkspaceSize(
     const aclTensor* self, const aclIntArray* outputSize, bool alignCorners, double scalesD, double scalesH,
@@ -241,7 +278,6 @@ aclnnStatus aclnnUpsampleTrilinear3dGetWorkspaceSize(
         scalesList.push_back(scalesD);
         scalesList.push_back(scalesH);
         scalesList.push_back(scalesW);
-        outputSize = uniqueExecutor.get()->AllocIntArray({}, 0);
     }
     const aclFloatArray* scales = uniqueExecutor->AllocFloatArray(scalesList.data(), scalesList.size());
     CHECK_RET(scales != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -260,14 +296,13 @@ aclnnStatus aclnnUpsampleTrilinear3dGetWorkspaceSize(
     float scalesH1 = 0.0;
     float scalesW1 = 0.0;
 
-    if (outputSize->Size() == DIM_THREE) {
-        selfShape[DIM_TWO] = (*outputSize)[DIM_ZERO];
-        selfShape[DIM_THREE] = (*outputSize)[DIM_ONE];
-        selfShape[DIM_FOUR] = (*outputSize)[DIM_TWO];
-    } else {
-        selfShape[DIM_TWO] *= (*scales)[DIM_ZERO];
-        selfShape[DIM_THREE] *= (*scales)[DIM_ONE];
-        selfShape[DIM_FOUR] *= (*scales)[DIM_TWO];
+    selfShape[DIM_TWO] = (*outputSize)[DIM_ZERO];
+    selfShape[DIM_THREE] = (*outputSize)[DIM_ONE];
+    selfShape[DIM_FOUR] = (*outputSize)[DIM_TWO];
+
+    uint64_t size = 0;
+    ret = aclGetFloatArraySize(castScales, &size);
+    if (ret == ACLNN_SUCCESS && size == DIM_THREE) {
         scalesD1 = (*castScales)[DIM_ZERO];
         scalesH1 = (*castScales)[DIM_ONE];
         scalesW1 = (*castScales)[DIM_TWO];

@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -56,28 +56,25 @@ const aclTensor* UpsampleTrilinear3dNcdhw(
     float scalesH = 0.0;
     float scalesW = 0.0;
 
-    auto socVer = GetCurrentPlatformInfo().GetSocVersion();
-    auto dimZero = DIM_ZERO;
-    auto dimOne = DIM_ONE;
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
     auto dimTwo = DIM_TWO;
     auto dimThree = DIM_THREE;
     auto dimFour = DIM_FOUR;
 
-    if ((socVer == SocVersion::ASCEND310P) && CheckType(self->GetDataType(), AICORE_310P_SUPPORT_LIST) &&
+    if ((curArch == NpuArch::DAV_2002) && CheckType(self->GetDataType(), AICORE_310P_SUPPORT_LIST) &&
         CheckScales(checkScaleW, checkScaleH, checkScaleD)) {
         dimTwo = DIM_ZERO;
         dimThree = DIM_ONE;
         dimFour = DIM_TWO;
     }
 
-    if (outputSize->Size() == DIM_THREE) {
-        selfShape[dimTwo] = (*outputSize)[DIM_ZERO];
-        selfShape[dimThree] = (*outputSize)[DIM_ONE];
-        selfShape[dimFour] = (*outputSize)[DIM_TWO];
-    } else {
-        selfShape[dimTwo] *= (*scales)[DIM_ZERO];
-        selfShape[dimThree] *= (*scales)[DIM_ONE];
-        selfShape[dimFour] *= (*scales)[DIM_TWO];
+    selfShape[dimTwo] = (*outputSize)[DIM_ZERO];
+    selfShape[dimThree] = (*outputSize)[DIM_ONE];
+    selfShape[dimFour] = (*outputSize)[DIM_TWO];
+
+    uint64_t size = 0;
+    auto ret = aclGetFloatArraySize(castScales, &size);
+    if (ret == ACLNN_SUCCESS && size == DIM_THREE) {
         scalesD = (*castScales)[DIM_ZERO];
         scalesH = (*castScales)[DIM_ONE];
         scalesW = (*castScales)[DIM_TWO];
@@ -85,14 +82,17 @@ const aclTensor* UpsampleTrilinear3dNcdhw(
     op::Shape outShape;
     op::ToShape(selfShape.data(), selfShape.size(), outShape);
     auto dataType = self->GetDataType();
-    if ((socVer == SocVersion::ASCEND910B || socVer == SocVersion::ASCEND910_93) &&
+    if ((curArch == NpuArch::DAV_2201) &&
         CheckType(self->GetDataType(), AICORE_DTYPE_SUPPORT_LIST) &&
         CheckScales(checkScaleW, checkScaleH, checkScaleD)) {
         if (op::DataType::DT_FLOAT16 == dataType || op::DataType::DT_BF16 == dataType) {
             self = l0op::Cast(self, op::DataType::DT_FLOAT, executor);
+            OP_CHECK(
+                self != nullptr, OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "ResizeUpsampleTrilinearAiCore cast self failed."),
+                return nullptr);
         }
         const aclTensor* out = executor->AllocTensor(outShape, op::DataType::DT_FLOAT, self->GetStorageFormat());
-        auto ret = ADD_TO_LAUNCHER_LIST_AICORE(
+        ret = ADD_TO_LAUNCHER_LIST_AICORE(
             ResizeUpsampleTrilinear, OP_INPUT(self), OP_OUTPUT(out),
             OP_ATTR(outputSize, alignCorners, scalesD, scalesH, scalesW));
         OP_CHECK(
@@ -108,17 +108,20 @@ const aclTensor* UpsampleTrilinear3dNcdhw(
         }
         return out;
     } else if (
-        (socVer == SocVersion::ASCEND310P) && CheckType(self->GetDataType(), AICORE_310P_SUPPORT_LIST) &&
+        (curArch == NpuArch::DAV_2002) && CheckType(self->GetDataType(), AICORE_310P_SUPPORT_LIST) &&
         CheckScales(checkScaleW, checkScaleH, checkScaleD)) {
         if (op::DataType::DT_FLOAT16 == dataType) {
             self = l0op::Cast(self, op::DataType::DT_FLOAT, executor);
+            OP_CHECK(
+                self != nullptr, OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "ResizeUpsampleTrilinearAiCore cast self failed."),
+                return nullptr);
         }
         const aclTensor* out = executor->AllocTensor(outShape, op::DataType::DT_FLOAT, self->GetStorageFormat());
-        auto ret = ADD_TO_LAUNCHER_LIST_AICORE(
+        auto aicoreRet = ADD_TO_LAUNCHER_LIST_AICORE(
             ResizeUpsampleTrilinear, OP_INPUT(self), OP_OUTPUT(out),
             OP_ATTR(outputSize, alignCorners, scalesD, scalesH, scalesW));
         OP_CHECK(
-            ret == ACLNN_SUCCESS,
+            aicoreRet == ACLNN_SUCCESS,
             OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "ResizeUpsampleTrilinear310PAiCore ADD_TO_LAUNCHER_LIST_AICORE failed."),
             return nullptr);
         if (op::DataType::DT_FLOAT16 == dataType) {
@@ -128,12 +131,19 @@ const aclTensor* UpsampleTrilinear3dNcdhw(
     } else {
         if (op::DataType::DT_BF16 == dataType) {
             self = l0op::Cast(self, op::DataType::DT_FLOAT, executor);
+            OP_CHECK(
+                self != nullptr, OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "ResizeUpsampleTrilinearAiCore cast self failed."),
+                return nullptr);
+        }
+        ret = aclGetFloatArraySize(scales, &size);
+        if (ret == ACLNN_SUCCESS && size == DIM_THREE) {
+            outputSize = executor->AllocIntArray({}, 0);
         }
 
         const aclTensor* out = executor->AllocTensor(outShape, self->GetDataType(), self->GetStorageFormat());
         CHECK_RET(out != nullptr, nullptr);
         static internal::AicpuTaskSpace space("UpsampleTrilinear3d");
-        auto ret = ADD_TO_LAUNCHER_LIST_AICPU(
+        ret = ADD_TO_LAUNCHER_LIST_AICPU(
             UpsampleTrilinear3d, OP_ATTR_NAMES({"output_size", "scales", "align_corners"}), OP_INPUT(self),
             OP_OUTPUT(out), OP_ATTR(outputSize, scales, alignCorners));
         CHECK_RET(ret == ACLNN_SUCCESS, nullptr);

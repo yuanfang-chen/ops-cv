@@ -1,12 +1,12 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 /*!
  * \file grid_sampler_3d_common.h
@@ -15,7 +15,7 @@
 #ifndef GIRD_SAMPLER_3D_COMMON
 #define GIRD_SAMPLER_3D_COMMON
 
-#include "kernel_operator.h"
+#include "kernel_vec_intf.h"
 #include "kernel_tiling/kernel_tiling.h"
 #include "grid_sample_common.h"
 
@@ -128,7 +128,7 @@ __aicore__ inline void initBufTensor(TBuf<QuePosition::VECCALC> bufferMaskXBuf_,
     bufZPattern.SetValue(NUM_5, gatherMask2);
 }
 
-__aicore__ inline void ParseTilingData(const GridSampleTilingData *tilingData, GridSampleCommonParam &commonParam)
+__aicore__ inline void ParseTilingData(const GridSampleTilingData* __restrict__ tilingData, GridSampleCommonParam &commonParam)
 {
     commonParam.coreNum_ = tilingData->coreNumVar;
     commonParam.inputN_ = tilingData->inN;
@@ -301,9 +301,9 @@ __aicore__ inline void ClipCoordinates(InputTensorStruct inputTensorStruct, Loca
     Adds(inputZIntTmpUb, inputTensorStruct.iZIntUb, 0, CAL_D_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
-    Cast(inputTensorStruct.iXFpUb, inputXIntTmpUb, RoundMode::CAST_NONE, CAL_D_H_W_BLOCK);
-    Cast(inputTensorStruct.iYFpUb, inputYIntTmpUb, RoundMode::CAST_NONE, CAL_D_H_W_BLOCK);
-    Cast(inputTensorStruct.iZFpUb, inputZIntTmpUb, RoundMode::CAST_NONE, CAL_D_H_W_BLOCK);
+    Cast(inputTensorStruct.iXFpUb, inputTensorStruct.iXIntUb, RoundMode::CAST_NONE, CAL_D_H_W_BLOCK);
+    Cast(inputTensorStruct.iYFpUb, inputTensorStruct.iYIntUb, RoundMode::CAST_NONE, CAL_D_H_W_BLOCK);
+    Cast(inputTensorStruct.iZFpUb, inputTensorStruct.iZIntUb, RoundMode::CAST_NONE, CAL_D_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
     LocalTensor<uint8_t> maskUb = indexBuffer.maskBuf_.Get<uint8_t>(MASK_UB_SIZE * NUM_5);
     LocalTensor<uint8_t> maskXUb = wMaskUb;

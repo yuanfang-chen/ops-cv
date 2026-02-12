@@ -4,7 +4,7 @@
 
 //#include "runtime/mem.h"
 //#include "runtime/dev.h"
-//#include "runtime/context.h"
+//#include "acl/acl_rt.h"
 
 #include "op_api_ut_common/inner/rts_interface.h"
 #include "op_api_ut_common/inner/types.h"

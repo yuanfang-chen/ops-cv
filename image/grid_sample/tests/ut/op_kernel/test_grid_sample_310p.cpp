@@ -1,12 +1,13 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+
 #include <array>
 #include <vector>
 #include <iostream>
@@ -16,11 +17,12 @@
 #include "tikicpulib.h"
 #include "impl/dav_c220/kfc/kfc_log.h"
 #include "data_utils.h"
-#include "test_grid_sample_310p.h"
-
-#include <cstdint>
+#include "../../../op_host/grid_sample_tiling.h"
+#include "tiling_context_faker.h"
+#include "tiling_case_executor.h"
 
 using namespace std;
+using namespace optiling;
 
 extern "C" void grid_sample(uint8_t *x, uint8_t *grid, uint8_t *y, uint8_t *workspace, uint8_t *tiling);
 
@@ -48,38 +50,39 @@ TEST_F(grid_sample_310p_test, test_case_fp32_test08)
     size_t inputByteSize = N * x_h * x_w * C * sizeof(int32_t);
     size_t gridByteSize = N * grid_h * grid_w * dim * sizeof(int32_t);
     size_t outputByteSize = N * grid_h * grid_w * C * sizeof(int32_t);
-    size_t tiling_data_size = sizeof(GridSampleTilingData);
+    struct GridSampleCompileInfo {
+        int64_t coreNum = 48;
+    }compileInfo;
+    string socVersion = "Ascend310p";
+    gert::TilingContextPara tilingContextPara("GridSample",
+                                                {{{{2, 2, 2, 1}, {2, 2, 2, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                {{{2, 2, 2, 2}, {2, 2, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+                                                {{{{2, 1, 2, 2}, {2, 1, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+                                                {gert::TilingContextPara::OpAttr("interpolation_mode", Ops::Cv::AnyValue::CreateFrom<std::string>("bilinear")),
+                                                gert::TilingContextPara::OpAttr("padding_mode", Ops::Cv::AnyValue::CreateFrom<std::string>("zeros")),
+                                                gert::TilingContextPara::OpAttr("align_corners", Ops::Cv::AnyValue::CreateFrom<bool>(true)),
+                                                gert::TilingContextPara::OpAttr("channel_last", Ops::Cv::AnyValue::CreateFrom<bool>(true)),
+                                                gert::TilingContextPara::OpAttr("scheduler_mode", Ops::Cv::AnyValue::CreateFrom<int64_t>(1))},
+                                                &compileInfo, socVersion);
+    TilingInfo tilingInfo;
+    auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
+    EXPECT_EQ(tilingRet, true);
 
     uint8_t *x = (uint8_t *)AscendC::GmAlloc(inputByteSize);
     uint8_t *grid = (uint8_t *)AscendC::GmAlloc(gridByteSize);
     uint8_t *y = (uint8_t *)AscendC::GmAlloc(outputByteSize);
 
-    uint8_t *workspace = (uint8_t *)AscendC::GmAlloc(16 * 2);
-    uint8_t *tiling = (uint8_t *)AscendC::GmAlloc(tiling_data_size);
-    uint32_t blockDim = 48;
+    uint32_t numBlocks = tilingInfo.blockNum;
+    uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(tilingInfo.workspaceSizes[0]);
+    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(tilingInfo.tilingDataSize);
+    std::memcpy(tiling, tilingInfo.tilingData.get(), tilingInfo.tilingDataSize);
+    ICPU_SET_TILING_KEY(tilingInfo.tilingKey);
 
     char *path_ = get_current_dir_name();
     string path(path_);
 
-    GridSampleTilingData *tilingDatafromBin = reinterpret_cast<GridSampleTilingData *>(tiling);
-    tilingDatafromBin->coreNumVar = 48;
-    tilingDatafromBin->inN = 2;
-    tilingDatafromBin->inC = 1;
-    tilingDatafromBin->inH = 2;
-    tilingDatafromBin->inW = 2;
-    tilingDatafromBin->outH = 2;
-    tilingDatafromBin->outW = 2;
-    tilingDatafromBin->interpolationMode = 0;
-    tilingDatafromBin->paddingMode = 0;
-    tilingDatafromBin->alignCorners = 1;
-    tilingDatafromBin->channelLast = 1;
-    tilingDatafromBin->needCoreNum = 2;
-    tilingDatafromBin->preCoreNum = 0;
-    tilingDatafromBin->preNumPerCore = 0;
-    tilingDatafromBin->postNumPerCore = 0;
-
-    ICPU_SET_TILING_KEY(2001220);
-    ICPU_RUN_KF(grid_sample, blockDim, x, grid, y, workspace, (uint8_t *)(tilingDatafromBin));
+    AscendC::SetKernelMode(KernelMode::AIV_MODE);
+    ICPU_RUN_KF(grid_sample, numBlocks, x, grid, y, workspace, tiling);
 
     AscendC::GmFree(x);
     AscendC::GmFree(grid);
@@ -101,38 +104,39 @@ TEST_F(grid_sample_310p_test, test_case_fp32_test11)
     size_t inputByteSize = N * x_h * x_w * C * sizeof(int32_t);
     size_t gridByteSize = N * grid_h * grid_w * dim * sizeof(int32_t);
     size_t outputByteSize = N * grid_h * grid_w * C * sizeof(int32_t);
-    size_t tiling_data_size = sizeof(GridSampleTilingData);
+    struct GridSampleCompileInfo {
+        int64_t coreNum = 48;
+    }compileInfo;
+    string socVersion = "Ascend310p";
+    gert::TilingContextPara tilingContextPara("GridSample",
+                                                {{{{2, 64, 16, 16}, {2, 64, 16, 16}}, ge::DT_FLOAT, ge::FORMAT_ND},
+                                                {{{2, 8, 64, 2}, {2, 8, 64, 2}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+                                                {{{{2, 64, 8, 64}, {2, 64, 8, 64}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+                                                {gert::TilingContextPara::OpAttr("interpolation_mode", Ops::Cv::AnyValue::CreateFrom<std::string>("nearest")),
+                                                gert::TilingContextPara::OpAttr("padding_mode", Ops::Cv::AnyValue::CreateFrom<std::string>("border")),
+                                                gert::TilingContextPara::OpAttr("align_corners", Ops::Cv::AnyValue::CreateFrom<bool>(false)),
+                                                gert::TilingContextPara::OpAttr("channel_last", Ops::Cv::AnyValue::CreateFrom<bool>(true)),
+                                                gert::TilingContextPara::OpAttr("scheduler_mode", Ops::Cv::AnyValue::CreateFrom<int64_t>(1))},
+                                                &compileInfo, socVersion);
+    TilingInfo tilingInfo;
+    auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
+    EXPECT_EQ(tilingRet, true);
 
     uint8_t *x = (uint8_t *)AscendC::GmAlloc(inputByteSize);
     uint8_t *grid = (uint8_t *)AscendC::GmAlloc(gridByteSize);
     uint8_t *y = (uint8_t *)AscendC::GmAlloc(outputByteSize);
 
-    uint8_t *workspace = (uint8_t *)AscendC::GmAlloc(16 * 2);
-    uint8_t *tiling = (uint8_t *)AscendC::GmAlloc(tiling_data_size);
-    uint32_t blockDim = 48;
+    uint32_t numBlocks = tilingInfo.blockNum;
+    uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(tilingInfo.workspaceSizes[0]);
+    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(tilingInfo.tilingDataSize);
+    std::memcpy(tiling, tilingInfo.tilingData.get(), tilingInfo.tilingDataSize);
+    ICPU_SET_TILING_KEY(tilingInfo.tilingKey);
 
     char *path_ = get_current_dir_name();
     string path(path_);
 
-    GridSampleTilingData *tilingDatafromBin = reinterpret_cast<GridSampleTilingData *>(tiling);
-    tilingDatafromBin->coreNumVar = 48;
-    tilingDatafromBin->inN = 2;
-    tilingDatafromBin->inC = 64;
-    tilingDatafromBin->inH = 16;
-    tilingDatafromBin->inW = 16;
-    tilingDatafromBin->outH = 8;
-    tilingDatafromBin->outW = 64;
-    tilingDatafromBin->interpolationMode = 1;
-    tilingDatafromBin->paddingMode = 1;
-    tilingDatafromBin->alignCorners = 0;
-    tilingDatafromBin->channelLast = 1;
-    tilingDatafromBin->needCoreNum = 48;
-    tilingDatafromBin->preCoreNum = 0;
-    tilingDatafromBin->preNumPerCore = 0;
-    tilingDatafromBin->postNumPerCore = 0;
-
-    ICPU_SET_TILING_KEY(1001220);
-    ICPU_RUN_KF(grid_sample, blockDim, x, grid, y, workspace, (uint8_t *)(tilingDatafromBin));
+    AscendC::SetKernelMode(KernelMode::AIV_MODE);
+    ICPU_RUN_KF(grid_sample, numBlocks, x, grid, y, workspace, tiling);
 
     AscendC::GmFree(x);
     AscendC::GmFree(grid);

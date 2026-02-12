@@ -1,10 +1,10 @@
 /**
- * This program is free software, you can redistribute it and/or modify.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -23,6 +23,7 @@
 #include "opdev/tensor_view_utils.h"
 #include "opdev/make_op_executor.h"
 #include "common/level2_base.h"
+#include "common/aclnn_check.h"
 #include "aclnn_upsample_nearest_3d.h"
 
 using namespace op;
@@ -33,6 +34,9 @@ extern "C" {
 // 根据API定义，需要列出所能支持的所有dtype
 static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_DOUBLE, op::DataType::DT_BF16};
+static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST_REGBASE = {
+    op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_DOUBLE,
+    op::DataType::DT_BF16, op::DataType::DT_UINT8};
 static const std::initializer_list<op::DataType> ASCEND310P_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16};
 
@@ -46,9 +50,11 @@ static bool CheckNotNull(const aclTensor *self, const aclIntArray *outputSize, c
 
 static bool CheckDtypeValid(const aclTensor *self, const aclTensor *out)
 {
-    auto curSoc = GetCurrentPlatformInfo().GetSocVersion();
-    if (curSoc == op::SocVersion::ASCEND310P) {
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    if (curArch == NpuArch::DAV_2002) {
         OP_CHECK_DTYPE_NOT_SUPPORT(self, ASCEND310P_DTYPE_SUPPORT_LIST, return false);
+    } else if (IsRegBase(curArch)) {
+        OP_CHECK_DTYPE_NOT_SUPPORT(self, DTYPE_SUPPORT_LIST_REGBASE, return false);
     } else {
         OP_CHECK_DTYPE_NOT_SUPPORT(self, DTYPE_SUPPORT_LIST, return false);
     }
@@ -60,6 +66,7 @@ static bool CheckShape(const aclTensor *self, const aclIntArray *outputSize, con
 {
     size_t outputSizeNum = outputSize->Size();
     OP_CHECK_WRONG_DIMENSION(self, UPSAMPLE_DIM_LIMIT, return false);
+    OP_CHECK_WRONG_DIMENSION(out, UPSAMPLE_DIM_LIMIT, return false);
     OP_CHECK(outputSizeNum == UPSAMPLE_EXPECT_SIZE,
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "It is expected output_size equals to 3, but got size %zu", outputSizeNum),
         return false);
@@ -87,8 +94,6 @@ static bool CheckShape(const aclTensor *self, const aclIntArray *outputSize, con
 static bool CheckInputElement(const aclTensor *self, const aclIntArray *outputSize)
 {
     auto selfShape = self->GetViewShape();
-    size_t dimNum = selfShape.GetDimNum();
-    int64_t outN = selfShape.GetDim(DIM_ZERO);
     int64_t outC = selfShape.GetDim(DIM_ONE);
     int64_t inputD = selfShape.GetDim(DIM_TWO);
     int64_t inputH = selfShape.GetDim(DIM_THREE);
@@ -105,7 +110,7 @@ static bool CheckInputElement(const aclTensor *self, const aclIntArray *outputSi
 
     OP_CHECK(inputD > 0 && inputH > 0 && inputW > 0 && outD > 0 && outH > 0 && outW > 0,
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-            "Input and output sizes should greater than 0, bug got input (D: %ld,"
+            "Input and output sizes should greater than 0, but got input (D: %ld,"
             " H: %ld, W: %ld) output (D: %ld, H: %ld, W: %ld)",
             inputD,
             inputH,
@@ -140,7 +145,7 @@ static aclnnStatus CheckParams(const aclTensor *self, const aclIntArray *outputS
     return ACLNN_SUCCESS;
 }
 
-const aclTensor *upsampleNearest3dCompute(const aclTensor *selfContiguous, const aclIntArray *outputSize,
+static const aclTensor *upsampleNearest3dCompute(const aclTensor *selfContiguous, const aclIntArray *outputSize,
     const aclFloatArray *scales, const aclFloatArray *castScales, aclOpExecutor *executor)
 {
     if (selfContiguous->GetStorageFormat() == op::Format::FORMAT_NDHWC) {
@@ -185,7 +190,6 @@ aclnnStatus aclnnUpsampleNearest3dGetWorkspaceSize(const aclTensor *self, const 
         uniqueExecutor.ReleaseTo(executor);
         return ACLNN_SUCCESS;
     }
-
     // 固定写法，将输入self转换成连续的tensor
     auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
     CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
