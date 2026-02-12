@@ -331,53 +331,12 @@ static const aclTensor *GoUpsampleBilinear2DAICORE(const aclTensor *selfRefConti
         return selfRefContiguous;
     }
 
-    const int64_t permuteHWNCList[] = {0, 1, 3, 2};
-    auto permuteHWNCArray = executor->AllocIntArray(permuteHWNCList, FOURDIMS);
-
-    const aclTensor *upsampleBilinearout;
-    if (input_w == 1 && input_h != 1) {
-        auto selfTranspose = l0op::Transpose(selfRefContiguous, permuteHWNCArray, executor);
-        CHECK_RET(selfTranspose != nullptr, nullptr);
-
-        const int64_t new_out_reshape[4] = {batch, channels, output_h, output_w};
-        aclIntArray *out_shape_array = executor->AllocIntArray(new_out_reshape, FOURDIMS);
-        auto outReshape = l0op::Reshape(outContiguous, out_shape_array, executor);
-        CHECK_RET(outReshape != nullptr, nullptr);
-
-        auto outTranspose = l0op::Transpose(outReshape, permuteHWNCArray, executor);
-        CHECK_RET(outTranspose != nullptr, nullptr);
-
-        if (op::DataType::DT_BF16 == dataType || op::DataType::DT_FLOAT16 == dataType) {
-            selfTranspose = l0op::Cast(selfTranspose, op::DataType::DT_FLOAT, executor);
-            outTranspose = l0op::Cast(outTranspose, op::DataType::DT_FLOAT, executor);
-        }
-        auto outRes = l0op::UpsampleBilinear2dNcdhw(
-            selfTranspose, castSize, alignCorners, scalesW, scalesH, outTranspose, executor);
-
-        const int64_t out_reshape2[4] = {batch, channels, output_w, output_h};
-        aclIntArray *out_shape2 = executor->AllocIntArray(out_reshape2, FOURDIMS);
-        upsampleBilinearout = l0op::Reshape(outRes, out_shape2, executor);
-    } else {
-        if (op::DataType::DT_BF16 == dataType || op::DataType::DT_FLOAT16 == dataType) {
-            selfRefContiguous = l0op::Cast(selfRefContiguous, op::DataType::DT_FLOAT, executor);
-            outContiguous = l0op::Cast(outContiguous, op::DataType::DT_FLOAT, executor);
-        }
-        upsampleBilinearout = l0op::UpsampleBilinear2dNcdhw(
-            selfRefContiguous, castSize, alignCorners, scalesH, scalesW, outContiguous, executor);
-    }
+    printf("无转置与cast计算\n");
+    const aclTensor *upsampleBilinearout = l0op::UpsampleBilinear2dNcdhw(
+        selfRefContiguous, castSize, alignCorners, scalesH, scalesW,
+        outContiguous, executor);
     CHECK_RET(upsampleBilinearout != nullptr, nullptr);
-
-    const aclTensor *castOut;
-    if (op::DataType::DT_BF16 == dataType || op::DataType::DT_FLOAT16 == dataType) {
-        castOut = l0op::Cast(upsampleBilinearout, dataType, executor);
-    } else {
-        castOut = l0op::Cast(upsampleBilinearout, selfRefContiguous->GetDataType(), executor);
-    }
-
-    if (input_w == 1 && input_h != 1) {
-        castOut = l0op::Transpose(castOut, permuteHWNCArray, executor);
-    }
-    return castOut;
+    return upsampleBilinearout;
 }
 
 aclnnStatus aclnnUpsampleBilinear2dGetWorkspaceSize(const aclTensor *self, const aclIntArray *outputSize,
