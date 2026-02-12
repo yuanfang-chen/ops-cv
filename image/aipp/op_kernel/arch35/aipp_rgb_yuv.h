@@ -32,74 +32,82 @@ template <typename T, typename DataType>
 class AippRgbYuv : public AippBase<T, DataType> {
 public:
     __aicore__ inline AippRgbYuv(){};
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, GM_ADDR tiling);
-    __aicore__ inline void Process();
+    __aicore__ inline void Init(const AippTilingData& tilingData);
+    __aicore__ inline void Process(GM_ADDR x, GM_ADDR y);
 
 private:
     uint16_t blockDimX_ = MAX_TGHREAD_NUM;
-    uint32_t blockIdx_ = 0;
 };
 
 template <typename T, typename DataType>
-__aicore__ inline void AippRgbYuv<T, DataType>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR tiling)
+__aicore__ inline void AippRgbYuv<T, DataType>::Init(const AippTilingData& tilingData)
 {
-    BaseInit(x, y, tiling);
-    blockIdx_ = GetBlockIdx();
+    this->BaseInit(tilingData);
+}
+
+__aicore__ __attribute__((always_inline)) inline void Rgb2Yuv(
+    YuvPack<uint8_t>& dstYuv, uint8_t r, uint8_t g, uint8_t b, const CscParam& cscParam)
+{
+    auto yTmp = roundf(
+        static_cast<float>(cscParam.cscMatrix00 * r + cscParam.cscMatrix01 * g + cscParam.cscMatrix02 * b) / 256);
+    auto uTmp = roundf(
+        static_cast<float>(cscParam.cscMatrix10 * r + cscParam.cscMatrix11 * g + cscParam.cscMatrix12 * b) / 256);
+    auto vTmp = roundf(
+        static_cast<float>(cscParam.cscMatrix20 * r + cscParam.cscMatrix21 * g + cscParam.cscMatrix22 * b) / 256);
+
+    dstYuv.y = static_cast<uint8_t>(yTmp) + cscParam.outBias0;
+    dstYuv.u = static_cast<uint8_t>(uTmp) + cscParam.outBias1;
+    dstYuv.v = static_cast<uint8_t>(vTmp) + cscParam.outBias2;
 }
 
 template <typename T, typename DataType>
-__simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeRgb2Yuv(DataType perChannelOutDataSize) {
+__simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeRgb2Yuv(
+    GM_ADDR inputGM, GM_ADDR outputGM, const AippTilingData tD, uint32_t blockIdx, uint32_t blockNum,
+    uint64_t batchSize, uint64_t perChannelInDataSize, uint64_t perChannelOutDataSize)
+{
+    uint32_t inputSizeH = tD.inputSizeH;
+    uint32_t inputSizeW = tD.inputSizeW;
+    uint32_t cropSizeH = tD.cropParam.cropSizeH;
+    uint32_t cropSizeW = tD.cropParam.cropSizeW;
+    uint32_t cropStartPosH = tD.cropParam.cropStartPosH;
+    uint32_t cropStartPosW = tD.cropParam.cropStartPosW;
 
-    for (DataType idx = Simt::GetThreadIdx() + block_idx * Simt::GetThreadNum(); idx < totalNum_;
-        idx += blockNum_ * Simt::GetThreadNum()) {
-        DataType nIdx = idx / perChannelOutDataSize;
-        DataType newIdx = idx - nIdx * perChannelOutDataSize;
-        DataType hIdx = newIdx / cropSizeW_;
-        DataType wIdx = newIdx - cropSizeW_;
+    for (DataType idx = Simt::GetThreadIdx() + blockIdx * Simt::GetThreadNum(); idx < batchSize;
+         idx += blockNum * Simt::GetThreadNum()) {
+        DataType nIdx = idx / (cropSizeH * cropSizeW);
+        DataType newIdx = idx - nIdx * cropSizeH * cropSizeW;
+        DataType hIdx = newIdx / cropSizeW;
+        DataType wIdx = newIdx - hIdx * cropSizeW;
 
-        DataType dstYIdx = nIdx * (perChannelOutDataSize * YUV_CHANNEL_NUM) + hIdx * cropSizeW_ + wIdx;
-        DataType dstUIdx = dstYIdx + perChannelOutDataSize;
-        DataType dstVIdx = dstYIdx + DIGIT_TWO * perChannelOutDataSize;
+        YuvPack<DataType> dstYuvIdx;
+        dstYuvIdx.y = nIdx * perChannelOutDataSize * YUV_CHANNEL_NUM + hIdx * cropSizeW + wIdx;
+        dstYuvIdx.u = dstYuvIdx.y + perChannelOutDataSize;
+        dstYuvIdx.v = dstYuvIdx.u + perChannelOutDataSize;
 
-        DataType srcHIdx = hIdx;
-        DataType srcWIdx = wIdx;
-        DataType rgbBaseIdx = nIdx * cropSizeH_ * cropSizeW_ * RGB_CHANNEL_NUM +
-                                srcHIdx * cropSizeW_ + srcWIdx;
-        DataType rIdx = rgbBaseIdx;
-        DataType gIdx = rgbBaseIdx + cropSizeW_ * cropSizeH_;
-        DataType bIdx = rgbBaseIdx + DIGIT_TWO * cropSizeW_ * cropSizeH_;
+        RgbPack<DataType> srcRgbIdx;
+        srcRgbIdx.r = nIdx * perChannelInDataSize * RGB_CHANNEL_NUM + (cropStartPosH + hIdx) * inputSizeH +
+                      (cropStartPosW + wIdx);
+        srcRgbIdx.g = srcRgbIdx.r + perChannelInDataSize;
+        srcRgbIdx.b = srcRgbIdx.g + perChannelInDataSize;
 
-        int16_t rSinged = static_cast<int16_t>(inputGM[rIdx]);
-        int16_t gSinged = static_cast<int16_t>(inputGM[gIdx]);
-        int16_t bSinged = static_cast<int16_t>(inputGM[bIdx]);
-
-        uint8_t dstY = static_cast<uint8_t>(roundf(static_cast<float>(tD->cscMatrix00 * rSinged +
-            tD->cscMatrix01 * gSinged +tD->cscMatrix02 * bSinged) / 256)) + tD->outBias0;
-        uint8_t dstU = static_cast<uint8_t>(roundf(static_cast<float>(tD->cscMatrix10 * rSinged +
-            tD->cscMatrix11 * gSinged +tD->cscMatrix12 * bSinged) / 256)) + tD->outBias1;
-        uint8_t dstV = static_cast<uint8_t>(roundf(static_cast<float>(tD->cscMatrix20 * rSinged +
-            tD->cscMatrix21 * gSinged +tD->cscMatrix22 * bSinged) / 256)) + tD->outBias2;
-
-        if constexpr (sizeof(T) == DIGIT_TWO) {
-            outputGM[dstYIdx] = (static_cast<T>(dstY - tD->dtcPixelMeanChn0) - static_cast<T>(tD->dtcPixelMinChn0)) *
-                static_cast<T>(tD->dtcPixelVarReciChn0);
-            outputGM[dstUIdx] = (static_cast<T>(dstU - tD->dtcPixelMeanChn1) - static_cast<T>(tD->dtcPixelMinChn1)) *
-                static_cast<T>(tD->dtcPixelVarReciChn1);
-            outputGM[dstVIdx] = (static_cast<T>(dstV - tD->dtcPixelMeanChn2) - static_cast<T>(tD->dtcPixelMinChn2)) *
-                static_cast<T>(tD->dtcPixelVarReciChn2);
-        } else {
-            outputGM[dstYIdx] = dstY;
-            outputGM[dstUIdx] = dstU;
-            outputGM[dstVIdx] = dstV;
-        }
+        YuvPack<uint8_t> dstYuv;
+        Rgb2Yuv(dstYuv, inputGM[srcRgbIdx.r], inputGM[srcRgbIdx.g], inputGM[srcRgbIdx.b], tD.cscParam);
+        DataConversion(outputGM[dstYuvIdx.y], dstYuv.y, tD.dtcParam, 0);
+        DataConversion(outputGM[dstYuvIdx.u], dstYuv.u, tD.dtcParam, 1);
+        DataConversion(outputGM[dstYuvIdx.v], dstYuv.v, tD.dtcParam, 2);
     }
 }
 
 template <typename T, typename DataType>
-__aicore__ inline void AippRgbYuv<T, DataType>::Process() {
+__aicore__ inline void AippRgbYuv<T, DataType>::Process(GM_ADDR x, GM_ADDR y)
+{
+    DataType perChannelInDataSize = this->tilingData_.inputSizeH * this->tilingData_.inputSizeW;
+    auto imageOutputSize = this->tilingData_.cropParam.cropSizeH * this->tilingData_.cropParam.cropSizeW;
+    DataType perChannelOutDataSize = (this->tilingData_.outputFormat == NCHW_FORMAT_INDEX) ? imageOutputSize : 1;
 
-    DataType perChannelOutDataSize = this->cropSizeH_ * this->cropSizeW_;
-    Simt::VF_CALL<SimtComputeRgb2Yuv<T, DataType>>(Simt::Dim3(blockDimX_), perChannelOutDataSize);
+    Simt::VF_CALL<Aipp_Kernel::SimtComputeRgb2Yuv<T, DataType>>(
+        Simt::Dim3(this->blockDimX_), x, y, this->tilingData_, this->blockIdx_, this->blockNum_, this->totalNum_,
+        perChannelInDataSize, perChannelOutDataSize);
 }
-}  // namespace Aipp
-#endif  // AIPP_OP_KERNEL_ARCH35_RGB_YUV_H
+} // namespace Aipp_Kernel
+#endif // AIPP_OP_KERNEL_ARCH35_RGB_YUV_H

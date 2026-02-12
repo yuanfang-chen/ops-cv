@@ -24,7 +24,7 @@
 using namespace Aipp_Kernel;
 
 extern "C" __global__ __aicore__ void Aipp(
-    GM_ADDR images,GM_ADDR params, GM_ADDR features, GM_ADDR workspace, GM_ADDR tiling)
+    GM_ADDR images, GM_ADDR params, GM_ADDR features, GM_ADDR workspace, GM_ADDR tiling)
 {
     if (workspace == nullptr) {
         return;
@@ -38,13 +38,17 @@ extern "C" __global__ __aicore__ void Aipp(
     REGISTER_TILING_DEFAULT(AippTilingData);
     GET_TILING_DATA(tilingData, tiling);
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
-    if(TILING_KEY_IS(FORMAT_RGB_INDICE_UINT32)) {
+    if (TILING_KEY_IS(FORMAT_RGB_INDICE_UINT32)) {
         Aipp_Kernel::AippRgb<DTYPE_FEATURES, uint32_t> op;
-        op.Init(images, features, tilingData);
-        op.Process(tiling);     
+        op.Init(tilingData);
+        op.Process(images, features);
+    } else if (TILING_KEY_IS(FORMAT_YUV_INDICE_UINT32)) {
+        Aipp_Kernel::AippYuv<DTYPE_FEATURES, uint32_t> op;
+        op.Init(tilingData);
+        op.Process(images, features);
     } else if (TILING_KEY_IS(FORMAT_RGB_2_YUV_INDICE_UINT32)) {
         Aipp_Kernel::AippRgbYuv<DTYPE_FEATURES, uint32_t> op;
-        op.Init(images, features, tilingData);
-        op.Process(tiling);
+        op.Init(tilingData);
+        op.Process(images, features);
     }
 }
