@@ -96,6 +96,7 @@ ge::AscendString ToString(SocVersion socVersion)
         {SocVersion::ASCEND310B, "Ascend310B"},
         {SocVersion::ASCEND310C, "Ascend310C"},
         {SocVersion::ASCEND610LITE, "Ascend610LITE"},
+        {SocVersion::ASCEND950, "Ascend950"},
         {SocVersion::RESERVED_VERSION, "UnknowSocVersion"},
     };
     static const std::string reserved("UnknowSocVersion");
