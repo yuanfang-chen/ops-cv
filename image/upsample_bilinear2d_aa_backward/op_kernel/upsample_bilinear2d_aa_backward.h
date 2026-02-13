@@ -159,6 +159,8 @@ private:
     int64_t workSpaceRadioOffset = 0;
     int64_t xMin = 0;
     int64_t singleCoreK = 0;
+    int64_t singleCoreKW = 0;
+    int64_t singleCoreKH = 0;
 };
 
 template <typename T>
@@ -172,7 +174,7 @@ __aicore__ inline void UpsampleBilinear2dAABackwardND<T>::Init(
     ParseTilingData(tilingData);
 
     if (needResizeW) {
-        int64_t tensorWidthSize = (matmulTilingW->singleCoreK * sizeof(float) + 31) / 32 * 32;
+        int64_t tensorWidthSize = (singleCoreKW * sizeof(float) + 31) / 32 * 32;
         pipe.InitBuffer(centerQueueW, tensorWidthSize);
         pipe.InitBuffer(xMinQueueW, tensorWidthSize);
         pipe.InitBuffer(xSizeQueueW, tensorWidthSize);
@@ -182,7 +184,7 @@ __aicore__ inline void UpsampleBilinear2dAABackwardND<T>::Init(
     }
 
     if (needResizeH) {
-        int64_t tensorHeightSize = (matmulTilingH->singleCoreK * sizeof(float) + 31) / 32 * 32;
+        int64_t tensorHeightSize = (singleCoreKH * sizeof(float) + 31) / 32 * 32;
         pipe.InitBuffer(centerQueueH, tensorHeightSize);
         pipe.InitBuffer(xMinQueueH, tensorHeightSize);
         pipe.InitBuffer(xSizeQueueH, tensorHeightSize);
@@ -410,7 +412,7 @@ __aicore__ inline void UpsampleBilinear2dAABackwardND<T>::calculateRadioTensorW(
     SetFlag<HardEvent::V_S>(eventIDVToS);
     WaitFlag<HardEvent::V_S>(eventIDVToS);
 
-    int64_t xlength = matmulTilingW->singleCoreK;
+    int64_t xlength = singleCoreKW;
     if (xlength > inputShapes[3] - xMin) {
         xlength = inputShapes[3] - xMin;
     }
@@ -452,7 +454,7 @@ __aicore__ inline void UpsampleBilinear2dAABackwardND<T>::calculateRadioTensorH(
     SetFlag<HardEvent::V_S>(eventIDVToS);
     WaitFlag<HardEvent::V_S>(eventIDVToS);
 
-    int64_t xlength = matmulTilingH->singleCoreK;
+    int64_t xlength = singleCoreKH;
     if (xlength > inputShapes[2] - xMin) {
         xlength = inputShapes[2] - xMin;
     }
@@ -636,6 +638,8 @@ __aicore__ inline void UpsampleBilinear2dAABackwardND<T>::ParseTilingData(
 
     matmulTilingW = &tilingData->matmulTilingW;
     matmulTilingH = &tilingData->matmulTilingH;
+    singleCoreKW = matmulTilingW->singleCoreK;
+    singleCoreKH = matmulTilingH->singleCoreK;
 }
 }  // namespace UpsampleBilinear2dAABackward
 
