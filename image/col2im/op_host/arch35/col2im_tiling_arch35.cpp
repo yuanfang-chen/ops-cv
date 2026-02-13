@@ -341,7 +341,6 @@ ge::graphStatus Col2imTiling::DoTiling()
 
     OP_LOGD(context_, "End dotiling");
     return ge::GRAPH_SUCCESS;
-
 }
 
 static ge::graphStatus TilingForCol2im(gert::TilingContext *context)

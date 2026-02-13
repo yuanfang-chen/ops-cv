@@ -41,7 +41,6 @@ TEST_F(Col2im, col2im_infershape_fp16)
     int h_k = 1;
     int h = 20;
     int w = 21;
-    // int w_out = 6;
 
     std::vector<int32_t> inputSizeValues = {h, w};
     gert::InfershapeContextPara infershapeContextPara("Col2im",
