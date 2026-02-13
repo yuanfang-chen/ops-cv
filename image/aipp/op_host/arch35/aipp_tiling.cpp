@@ -415,7 +415,7 @@ ge::graphStatus AippTiling::SetCscValue()
             {AIPP_CFG_MATRIX_R2C2, &tilingData.cscParam.cscMatrix22},
         };
 
-        const std::map<string, int16_t*> CSC_BIAS_MAP = {
+        const std::map<string, uint8_t*> CSC_BIAS_MAP = {
             {AIPP_CFG_OUTPUT_BIAS_0, &tilingData.cscParam.outBias0},
             {AIPP_CFG_OUTPUT_BIAS_1, &tilingData.cscParam.outBias1},
             {AIPP_CFG_OUTPUT_BIAS_2, &tilingData.cscParam.outBias2},

@@ -28,12 +28,12 @@ struct CscParam {
     int16_t cscMatrix20 = 0;
     int16_t cscMatrix21 = 0;
     int16_t cscMatrix22 = 0;
-    int8_t outBias0 = 0;
-    int8_t outBias1 = 0;
-    int8_t outBias2 = 0;
-    int8_t inBias0 = 0;
-    int8_t inBias1 = 0;
-    int8_t inBias2 = 0;
+    uint8_t outBias0 = 0;
+    uint8_t outBias1 = 0;
+    uint8_t outBias2 = 0;
+    uint8_t inBias0 = 0;
+    uint8_t inBias1 = 0;
+    uint8_t inBias2 = 0;
 };
 
 struct CropParam {
