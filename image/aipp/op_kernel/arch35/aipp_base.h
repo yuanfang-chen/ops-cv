@@ -25,10 +25,14 @@ constexpr uint8_t MAX_CHANNEL_NUM = 4;
 constexpr uint8_t RGB_CHANNEL_NUM = 3;
 constexpr uint8_t YUV_CHANNEL_NUM = 3;
 constexpr uint8_t YUV_PER_DEAL_NUM = 4;
-constexpr uint8_t DIGIT_EIGHT = 8;
-constexpr uint8_t DIGIT_ONE = 1;
+constexpr uint8_t YUV_DEAL_NUM_0 = 0;
+constexpr uint8_t YUV_DEAL_NUM_1 = 1;
+constexpr uint8_t YUV_DEAL_NUM_2 = 2;
+constexpr uint8_t YUV_DEAL_NUM_3 = 3;
+constexpr uint8_t CHANNEL_NUM_0 = 0;
+constexpr uint8_t CHANNEL_NUM_1 = 1;
+constexpr uint8_t CHANNEL_NUM_2 = 2;
 constexpr uint8_t DIGIT_TWO = 2;
-constexpr uint8_t DIGIT_THREE = 3;
 constexpr uint8_t NCHW_FORMAT_INDEX = 1;
 constexpr uint8_t NHWC_FORMAT_INDEX = 2;
 

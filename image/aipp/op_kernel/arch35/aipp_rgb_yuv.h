@@ -80,30 +80,30 @@ __simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeRgb2Yuv(
         DataType wIdx = newIdx - hIdx * cropSizeW;
 
         YuvPack<DataType> dstYuvIdx;
-        dstYuvIdx.y = nIdx * perChannelOutDataSize * YUV_CHANNEL_NUM + hIdx * cropSizeW + wIdx;
+        dstYuvIdx.y = nIdx * cropSizeH * cropSizeW * YUV_CHANNEL_NUM + hIdx * cropSizeW + wIdx;
         dstYuvIdx.u = dstYuvIdx.y + perChannelOutDataSize;
         dstYuvIdx.v = dstYuvIdx.u + perChannelOutDataSize;
 
         RgbPack<DataType> srcRgbIdx;
-        srcRgbIdx.r = nIdx * perChannelInDataSize * RGB_CHANNEL_NUM + (cropStartPosH + hIdx) * inputSizeH +
+        srcRgbIdx.r = nIdx * cropSizeH * cropSizeW * RGB_CHANNEL_NUM + (cropStartPosH + hIdx) * inputSizeH +
                       (cropStartPosW + wIdx);
         srcRgbIdx.g = srcRgbIdx.r + perChannelInDataSize;
         srcRgbIdx.b = srcRgbIdx.g + perChannelInDataSize;
 
         YuvPack<uint8_t> dstYuv;
         Rgb2Yuv(dstYuv, inputGM[srcRgbIdx.r], inputGM[srcRgbIdx.g], inputGM[srcRgbIdx.b], tD.cscParam);
-        DataConversion(outputGM[dstYuvIdx.y], dstYuv.y, tD.dtcParam, 0);
-        DataConversion(outputGM[dstYuvIdx.u], dstYuv.u, tD.dtcParam, 1);
-        DataConversion(outputGM[dstYuvIdx.v], dstYuv.v, tD.dtcParam, 2);
+        DataConversion(outputGM[dstYuvIdx.y], dstYuv.y, tD.dtcParam, CHANNEL_NUM_0);
+        DataConversion(outputGM[dstYuvIdx.u], dstYuv.u, tD.dtcParam, CHANNEL_NUM_1);
+        DataConversion(outputGM[dstYuvIdx.v], dstYuv.v, tD.dtcParam, CHANNEL_NUM_2);
     }
 }
 
 template <typename T, typename DataType>
 __aicore__ inline void AippRgbYuv<T, DataType>::Process(GM_ADDR x, GM_ADDR y)
 {
-    DataType perChannelInDataSize = this->tilingData_.inputSizeH * this->tilingData_.inputSizeW;
+    uint64_t perChannelInDataSize = this->tilingData_.inputSizeH * this->tilingData_.inputSizeW;
     auto imageOutputSize = this->tilingData_.cropParam.cropSizeH * this->tilingData_.cropParam.cropSizeW;
-    DataType perChannelOutDataSize = (this->tilingData_.outputFormat == NCHW_FORMAT_INDEX) ? imageOutputSize : 1;
+    uint64_t perChannelOutDataSize = (this->tilingData_.outputFormat == NCHW_FORMAT_INDEX) ? imageOutputSize : 1;
 
     Simt::VF_CALL<Aipp_Kernel::SimtComputeRgb2Yuv<T, DataType>>(
         Simt::Dim3(this->blockDimX_), x, y, this->tilingData_, this->blockIdx_, this->blockNum_, this->totalNum_,

@@ -53,7 +53,8 @@ template <typename T>
 ge::graphStatus AippTiling::ParseNumAndValidateRange(
     const std::map<std::string, T*>& valueMap, int64_t minValue, int64_t maxValue)
 {
-    const std::string noParErrorLog = " not in config."; // 没有节点
+    // 没有节点 todo: 删除 noParErrorLog
+    const std::string noParErrorLog = " not in config."; 
     const std::string parseErrorLog = " failed to parse.";
     const std::string rangeErrorLog =
         " should between [" + std::to_string(minValue) + ", " + std::to_string(maxValue) + "].";
