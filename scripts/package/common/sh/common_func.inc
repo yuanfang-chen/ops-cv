@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 # -----------------------------------------------------------------------------------------------------------
 # Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # This program is free software, you can redistribute it and/or modify it under the terms and conditions of
@@ -1041,7 +1041,7 @@ is_multi_version_pkg() {
 _filelist_column() {
     local _filepath="$1"
     local _idx="$2"
-    tail -n +2 "$_filepath" | cut -d, -f${_idx} | sort | uniq
+    tail -n +2 "$_filepath" | grep -v '^#' | cut -d, -f${_idx} | sort | uniq
 }
 
 # 移除comm特性
