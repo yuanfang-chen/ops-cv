@@ -25,6 +25,7 @@ main() {
   local enable_mssanitizer=$4
   local enable_debug=$5
   local enable_oom=$6
+  local enable_dump_cce=$7
   local workdir=$(
     cd $(dirname $0)
     pwd
@@ -40,15 +41,15 @@ main() {
     }
   fi
 
-  result=$(bash build_binary_opc_gen_task.sh $op_type $soc_version $output_path $task_path $enable_debug $enable_oom)
+  result=$(bash build_binary_opc_gen_task.sh $op_type $soc_version $output_path $task_path $enable_mssanitizer $enable_debug $enable_oom $enable_dump_cce)
   local gen_res=$?
   if [ $gen_res -ne 0 ]; then
     echo -e "[ERROR] [$op_type]build binary single op gen task failed with ErrorCode[$gen_res]."
-    echo -e "Command executed: build_binary_single_op_gen_task.sh $op_type $soc_version $output_path $task_path $enable_debug $enable_oom"
+    echo -e "Command executed: build_binary_single_op_gen_task.sh $op_type $soc_version $output_path $task_path $enable_mssanitizer $enable_debug $enable_oom $enable_dump_cce"
     echo -e "Error output: \n $result"
     return
   fi
-  echo "$result\n"
+  echo "$result"
 }
 set -o pipefail
-main "$@" | gawk '{print strftime("[%Y-%m-%d %H:%M:%S]"), $0}'
+main "$@"
