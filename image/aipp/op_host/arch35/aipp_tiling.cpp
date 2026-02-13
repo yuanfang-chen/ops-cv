@@ -142,8 +142,8 @@ ge::graphStatus AippTiling::CheckInputFormat()
     auto inputImges = context_->GetInputDesc(INPUT_IMAGES_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context_, inputImges);
     auto inputFormatLocal = inputImges->GetOriginFormat();
-    OP_CHECK_IF(inputFormatLocal != ge::FORMAT_NCHW, OP_LOGE(context_->GetNodeName(),\
-        "aipp input format only support NCHW."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(inputFormatLocal != ge::FORMAT_NHWC, OP_LOGE(context_->GetNodeName(),\
+        "aipp input format only support NHWC."), return ge::GRAPH_FAILED);
 
     auto outputImges = context_->GetOutputDesc(OUTPUT_FEATURES_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context_, outputImges);
