@@ -47,9 +47,10 @@ private:
     int64_t usrWorkspaceSize_ = 1;
     uint64_t dataTypeTilingKey_ = 0;
     uint64_t tilingKey_{ 0 };
-    int64_t totalCoreNum_ = 1;
+    int64_t useCoreNum_ = 1;
     ge::DataType gardInDType_ = ge::DT_UNDEFINED;
 
+    int64_t totalCoreNum_ = 1;
     int64_t totalLength_ = 1;
     int64_t outputSizeH_ = 1;
     int64_t outputSizeW_ = 1;

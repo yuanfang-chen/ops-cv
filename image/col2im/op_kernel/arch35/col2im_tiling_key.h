@@ -19,6 +19,7 @@
 
 #define COL2IM_TPL_FP32 0
 #define COL2IM_TPL_FP16 1
+#define COL2IM_TPL_BF16 2
 
 #include "ascendc/host_api/tiling/template_argument.h"
 
