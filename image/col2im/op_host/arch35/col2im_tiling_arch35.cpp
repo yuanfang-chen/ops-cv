@@ -89,7 +89,8 @@ ge::graphStatus GetConstInputData(
 
 void Col2imTiling::SetTilingData()
 {
-    context_->SetBlockDim(totalCoreNum_);
+    useCoreNum_ = static_cast<int64_t>(Ops::Base::CeilDiv(totalLength_, Ops::Base::CeilDiv(totalLength_, totalCoreNum_)));
+    context_->SetBlockDim(useCoreNum_);
     tilingData_->totalLength = totalLength_;
     tilingData_->outputSizeH = outputSizeH_;
     tilingData_->outputSizeW = outputSizeW_;
@@ -184,9 +185,9 @@ ge::graphStatus Col2imTiling::GetPlatformInfo()
     fe::PlatFormInfos *platformInfoPtr = context_->GetPlatformInfo();
     OP_CHECK_NULL_WITH_CONTEXT(context_, platformInfoPtr);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
-    int64_t coreNum = ascendcPlatform.GetCoreNumAiv();
+    totalCoreNum_ = ascendcPlatform.GetCoreNumAiv();
     OP_CHECK_IF(
-        coreNum <= 0,
+        totalCoreNum_ <= 0,
         OP_LOGE(context_, "Failed to core num."),
         return ge::GRAPH_FAILED);
     uint64_t ubSize;
