@@ -16,7 +16,8 @@
 #include "kernel_tiling/kernel_tiling.h"
 #include "kernel_operator.h"
 #include "./arch35/upsample_bicubic2d_aa_grad_data_copy.h"
-#include "./arch35/upsample_bicubic2d_aa_grad_simt.h"
+// #include "./arch35/upsample_bicubic2d_aa_grad_simt.h"
+#include "./arch35/upsample_bicubic2d_aa_grad_simt_no_deter.h"
 #include "./arch35/upsample_bicubic2d_aa_grad_tiling_key.h"
 #include "./arch35/upsample_bicubic2d_aa_grad_tiling_data.h"
 
@@ -24,7 +25,7 @@
 using namespace AscendC;
 using namespace UpsampleBicubic2dAAGrad;
 
-template <uint64_t schId, uint64_t isInt32>
+template <uint64_t schId, uint64_t isInt32, uint64_t isDeterministic>
 __global__ __aicore__ void upsample_bicubic2d_aa_grad(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
@@ -41,13 +42,19 @@ __global__ __aicore__ void upsample_bicubic2d_aa_grad(GM_ADDR x, GM_ADDR y, GM_A
         return;
     } else {
         if constexpr(isInt32 == 1) {
-            Bicubic2dAAGradSimt<DTYPE_GRAD_OUTPUT, uint32_t, int32_t, schId> op;
+            // Bicubic2dAAGradSimt<DTYPE_GRAD_OUTPUT, uint32_t, int32_t, schId> op;
+            // op.Init(x, y, &tilingData);
+            // op.Process();
+            Bicubic2dAAGradSimtNoDeter<DTYPE_GRAD_OUTPUT, uint32_t, int32_t, schId> op;
             op.Init(x, y, &tilingData);
-            op.Process();
+            op.Process();            
         } else {
             // Bicubic2dAAGradSimt<DTYPE_X, uint64_t, int64_t, schId> op;
             // op.Init(x, y, &tilingData);
             // op.Process();
+            Bicubic2dAAGradSimtNoDeter<DTYPE_GRAD_OUTPUT, uint64_t, int64_t, schId> op;
+            op.Init(x, y, &tilingData);
+            op.Process();        
         }
         return;
     }

@@ -51,7 +51,8 @@ public:
             .ParamType(REQUIRED)
             .DataType(xDtype)
             .Format(xFormat)
-            .UnknownShapeFormat(xFormat);
+            .UnknownShapeFormat(xFormat)
+            .InitValue({{ScalarType::FLOAT32, 0}, {ScalarType::FLOAT16, 0}, {ScalarType::FLOAT16, 0}});
         regbaseConfig.DynamicCompileStaticFlag(true)
             .DynamicRankSupportFlag(true)
             .DynamicShapeSupportFlag(true)

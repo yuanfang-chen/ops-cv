@@ -55,6 +55,7 @@ struct BaseTilingData {
     float supportW = 0.0;
     int32_t isInt32 = 1;
     int32_t schId = 0;
+    int32_t isDeterministic = 0;
     int32_t coreNum = 0;
     int32_t ubSize = 0;
     int32_t realCoreNum = 0;
@@ -125,14 +126,25 @@ void UpsampleBicubic2dAAGradRegbaseTiling::CalTilingData()
         baseTiling_.schId = CONST_0; // 纯copy模板
         baseTiling_.isInt32 = 0;
         ComputeDataCopy();
-    } else {
-        OP_LOGI(context_, "enter simt nchw");
+    } else if (baseTiling_.isDeterministic) {
+        OP_LOGI(context_, "enter simt nchw deterministic");
         int64_t coreNum = static_cast<int64_t>(baseTiling_.coreNum);
         if (outNCHW < coreNum) {
             baseTiling_.realCoreNum = static_cast<int32_t>(outNCHW);
         }
         baseTiling_.schId = CONST_1; // nchw 分线程
         int64_t allNum = outNCHW;
+        baseTiling_.blkProcessNum = allNum / static_cast<int64_t>(baseTiling_.realCoreNum);
+        baseTiling_.tailBlockNum = static_cast<int32_t>(allNum % static_cast<int64_t>(baseTiling_.realCoreNum));
+    } else {
+        OP_LOGI(context_, "enter simt nchw non-deterministic");
+        int64_t coreNum = static_cast<int64_t>(baseTiling_.coreNum);
+        int64_t inNCHW = baseTiling_.dimN * baseTiling_.dimC * baseTiling_.inH * baseTiling_.inW;
+        if (inNCHW < coreNum) {
+            baseTiling_.realCoreNum = static_cast<int32_t>(inNCHW);
+        }
+        baseTiling_.schId = CONST_1; // nchw 分线程
+        int64_t allNum = inNCHW;
         baseTiling_.blkProcessNum = allNum / static_cast<int64_t>(baseTiling_.realCoreNum);
         baseTiling_.tailBlockNum = static_cast<int32_t>(allNum % static_cast<int64_t>(baseTiling_.realCoreNum));
     }
@@ -338,14 +350,15 @@ ge::graphStatus UpsampleBicubic2dAAGradRegbaseTiling::DoTiling()
     PrintTilingData();
     uint64_t schId = static_cast<uint64_t>(baseTiling_.schId);
     uint64_t isInt32 = static_cast<uint64_t>(baseTiling_.isInt32);
-    const uint64_t tilingKey = GET_TPL_TILING_KEY((uint64_t)schId, (uint64_t)isInt32);
-    OP_LOGI(context_, "tilingKey %lu, schId %lu, isInt32 %lu, realCoreNum %d", tilingKey, schId, isInt32,
-        baseTiling_.realCoreNum);
-    // printf("tilingKey %lu, schId %lu, isInt32 %lu, realCoreNum %d\n", tilingKey, schId, isInt32,
+    uint64_t isDeterministic = static_cast<uint64_t>(baseTiling_.isDeterministic);
+    const uint64_t tilingKey = GET_TPL_TILING_KEY((uint64_t)schId, (uint64_t)isInt32, (uint64_t)isDeterministic);
+    OP_LOGI(context_, "tilingKey %lu, schId %lu, isInt32 %lu, isDeterministic %lu, realCoreNum %d", tilingKey, schId, isInt32,
+        isDeterministic, baseTiling_.realCoreNum);
+    // printf("tilingKey %lu, schId %lu, isInt32 %lu, isDeterministic %lu, realCoreNum %d\n", tilingKey, schId, isInt32,
     //     baseTiling_.realCoreNum);
     context_->SetTilingKey(tilingKey);
     context_->SetBlockDim(baseTiling_.realCoreNum);
-
+    context_->SetNeedAtomic(true);
     size_t *workspaces = context_->GetWorkspaceSizes(1);
     OP_CHECK_NULL_WITH_CONTEXT(context_, workspaces);
     workspaces[0] = WORKSPACE_SIZE;
