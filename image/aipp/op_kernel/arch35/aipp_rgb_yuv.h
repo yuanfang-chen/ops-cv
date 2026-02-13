@@ -48,12 +48,12 @@ __aicore__ inline void AippRgbYuv<T, DataType>::Init(const AippTilingData& tilin
 __aicore__ __attribute__((always_inline)) inline void Rgb2Yuv(
     YuvPack<uint8_t>& dstYuv, uint8_t r, uint8_t g, uint8_t b, const CscParam& cscParam)
 {
-    auto yTmp = roundf(
-        static_cast<float>(cscParam.cscMatrix00 * r + cscParam.cscMatrix01 * g + cscParam.cscMatrix02 * b) / 256);
-    auto uTmp = roundf(
-        static_cast<float>(cscParam.cscMatrix10 * r + cscParam.cscMatrix11 * g + cscParam.cscMatrix12 * b) / 256);
-    auto vTmp = roundf(
-        static_cast<float>(cscParam.cscMatrix20 * r + cscParam.cscMatrix21 * g + cscParam.cscMatrix22 * b) / 256);
+    auto yTmp = roundf(static_cast<float>(cscParam.cscMatrix00 * r + cscParam.cscMatrix01 * g +
+        cscParam.cscMatrix02 * b) / CSC_MATRIX_SCALE);
+    auto uTmp = roundf(static_cast<float>(cscParam.cscMatrix10 * r + cscParam.cscMatrix11 * g +
+        cscParam.cscMatrix12 * b) / CSC_MATRIX_SCALE);
+    auto vTmp = roundf(static_cast<float>(cscParam.cscMatrix20 * r + cscParam.cscMatrix21 * g +
+        cscParam.cscMatrix22 * b) / CSC_MATRIX_SCALE);
 
     dstYuv.y = static_cast<uint8_t>(yTmp) + cscParam.outBias0;
     dstYuv.u = static_cast<uint8_t>(uTmp) + cscParam.outBias1;
@@ -85,7 +85,7 @@ __simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeRgb2Yuv(
         dstYuvIdx.v = dstYuvIdx.u + perChannelOutDataSize;
 
         RgbPack<DataType> srcRgbIdx;
-        srcRgbIdx.r = nIdx * cropSizeH * cropSizeW * RGB_CHANNEL_NUM + (cropStartPosH + hIdx) * inputSizeH +
+        srcRgbIdx.r = nIdx * inputSizeH * inputSizeW * RGB_CHANNEL_NUM + (cropStartPosH + hIdx) * inputSizeH +
                       (cropStartPosW + wIdx);
         srcRgbIdx.g = srcRgbIdx.r + perChannelInDataSize;
         srcRgbIdx.b = srcRgbIdx.g + perChannelInDataSize;

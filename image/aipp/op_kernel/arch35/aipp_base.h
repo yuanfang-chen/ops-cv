@@ -21,6 +21,7 @@
 namespace Aipp_Kernel {
 using namespace AscendC;
 constexpr uint32_t MAX_TGHREAD_NUM = 256;
+constexpr uint32_t CSC_MATRIX_SCALE = 256;
 constexpr uint8_t MAX_CHANNEL_NUM = 4;
 constexpr uint8_t RGB_CHANNEL_NUM = 3;
 constexpr uint8_t YUV_CHANNEL_NUM = 3;

@@ -91,11 +91,11 @@ __aicore__ __attribute__((always_inline)) inline void Yuv2Rgb(
     auto bTmp = y - cscParam.inBias2;
 
     dstRgb.r = static_cast<uint8_t>(roundf(static_cast<float>(cscParam.cscMatrix00 * rTmp +
-            cscParam.cscMatrix01 * gTmp + cscParam.cscMatrix02 * bTmp) / 256));
+            cscParam.cscMatrix01 * gTmp + cscParam.cscMatrix02 * bTmp) / CSC_MATRIX_SCALE));
     dstRgb.g = static_cast<uint8_t>(roundf(static_cast<float>(cscParam.cscMatrix10 * rTmp +
-            cscParam.cscMatrix11 * gTmp + cscParam.cscMatrix12 * bTmp) / 256));
+            cscParam.cscMatrix11 * gTmp + cscParam.cscMatrix12 * bTmp) / CSC_MATRIX_SCALE));
     dstRgb.b = static_cast<uint8_t>(roundf(static_cast<float>(cscParam.cscMatrix00 * rTmp +
-            cscParam.cscMatrix21 * gTmp + cscParam.cscMatrix22 * bTmp) / 256));
+            cscParam.cscMatrix21 * gTmp + cscParam.cscMatrix22 * bTmp) / CSC_MATRIX_SCALE));
 }
 
 template <typename T, typename DataType>
@@ -123,7 +123,8 @@ __simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeYuv(
         DataType srcYIdx[YUV_PER_DEAL_NUM];
         ComputeSrcIdx(srcYIdx, coord, cropStartPosH, cropStartPosW, inputSizeW, perBatchInDataSize);
         DataType srcUIdx = coord.nIdx * perBatchInDataSize + inputSizeH * inputSizeW +
-                           ((cropStartPosH + 2 * coord.hIdx) >> 1) * inputSizeW + (cropStartPosW + 2 * coord.wIdx);
+                           ((cropStartPosH + DIGIT_TWO * coord.hIdx) >> 1) * inputSizeW +
+                           (cropStartPosW + DIGIT_TWO * coord.wIdx);
         DataType srcVIdx = srcUIdx + 1;
 
         for (uint8_t i = 0; i < YUV_PER_DEAL_NUM; i++) {
@@ -148,7 +149,7 @@ __aicore__ inline void AippYuv<T, DataType>::Process(GM_ADDR x, GM_ADDR y)
 
     uint64_t batchSize =
         this->tilingData_.batchNum * (this->tilingData_.inputSizeH >> 1) * (this->tilingData_.inputSizeW >> 1);
-    uint64_t perBatchInDataSize = (imageInputSize + imageInputSize >> 1);
+    uint64_t perBatchInDataSize = imageInputSize + (imageInputSize >> 1);
     uint64_t perBatchOutDataSize = imageOutputSize * RGB_CHANNEL_NUM;
     uint64_t perChannelOutDataSize = (this->tilingData_.outputFormat == NCHW_FORMAT_INDEX) ? imageOutputSize : 1;
 
