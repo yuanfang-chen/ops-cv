@@ -21,7 +21,6 @@
 #include "util/shape_util.h"
 #include "infershape_utils.h"
 
-
 using namespace ge;
 using namespace std;
 

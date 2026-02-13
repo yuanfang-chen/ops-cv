@@ -33,7 +33,6 @@ struct Col2imRegBaseTilingData {
     int64_t colH;
     int64_t colW;
 
-
     std::string toString() const {
         return "totalLength = " + std::to_string(totalLength) + ", outputSizeH = " + std::to_string(outputSizeH) 
                 + ", outputSizeW = " + std::to_string(outputSizeW) + ", kernelSizeH = " + std::to_string(kernelSizeH)

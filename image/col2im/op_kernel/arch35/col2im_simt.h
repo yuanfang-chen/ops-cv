@@ -136,6 +136,5 @@ __aicore__ inline void Col2imSimt<ACC_T, D_T>::Process()
         static_cast<uint32_t>(tiling_->colW), shiftGW_, mGW_, shiftGWH_, mGWH_, 
         shiftSW_, mSW_, shiftSH_, mSH_, shiftDH_, mDH_, shiftDW_, mDW_);
 }
-
 }
 #endif

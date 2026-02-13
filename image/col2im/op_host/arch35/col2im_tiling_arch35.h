@@ -64,7 +64,6 @@ private:
     int64_t strideW_ = 1;
     int64_t colH_ = 1;
     int64_t colW_ = 1;
-
 };
 } // namespace optiling
 #endif

@@ -56,7 +56,6 @@ public:
             .DynamicShapeSupportFlag(true)
             .ExtendCfgInfo("opFile.value", "col2im_apt");
         this->AICore().AddConfig("ascend950", aicoreConfig);
-
     }
 };
 
