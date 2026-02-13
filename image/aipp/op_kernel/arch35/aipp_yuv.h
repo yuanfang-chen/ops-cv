@@ -143,11 +143,12 @@ __aicore__ inline void AippYuv<T, DataType>::Process(GM_ADDR x, GM_ADDR y)
 {
     auto imageInputSize = this->tilingData_.inputSizeH * this->tilingData_.inputSizeW;
     auto imageOutputSize = this->tilingData_.cropParam.cropSizeH * this->tilingData_.cropParam.cropSizeW;
-    DataType perBatchInDataSize = imageInputSize * RGB_CHANNEL_NUM;
-    DataType perChannelOutDataSize = (this->tilingData_.outputFormat == NCHW_FORMAT_INDEX) ? imageOutputSize : 1;
+    uint64_t batchSize = this->tilingData_.batchNum * (imageInputSize >> 2);
+    uint64_t perBatchInDataSize = (imageInputSize + imageInputSize >> 1);
+    uint64_t perChannelOutDataSize = (this->tilingData_.outputFormat == NCHW_FORMAT_INDEX) ? imageOutputSize : 1;
 
     Simt::VF_CALL<Aipp_Kernel::SimtComputeYuv<T, DataType>>(
-        Simt::Dim3(this->blockDimX_), x, y, this->tilingData_, this->blockIdx_, this->blockNum_, this->totalNum_,
+        Simt::Dim3(this->blockDimX_), x, y, this->tilingData_, this->blockIdx_, this->blockNum_, batchSize,
         perBatchInDataSize, perChannelOutDataSize);
 }
 
