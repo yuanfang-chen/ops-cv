@@ -104,7 +104,7 @@ private:
     DataCopyExtParams copyParams_{1,1,0,0,0};
 };
 
-template <bool alignCorners>
+template <typename T, bool isCutH, bool alignCorners>
 __aicore__ inline int64_t ComputeOriIds(int64_t dstIds, int64_t maxIds, float scale, float bais)
 {
     int64_t srcIds = 0;
@@ -451,8 +451,8 @@ template <typename T, bool isCutH, bool alignCorners>
 __aicore__ inline void ResizeGatherNchw<T, isCutH, alignCorners>::ComputeAllHw()
 {
     ComputeIds(dstHwNum_); // 次模版做的是hw可以一次放下，不切h
-    int64_t ncLoopTimes = if blockIdx_ == realCoreNum_ - 1 ? tailTimes_ : beforeTimes_;
-    int64_t ncLoopTailNum = if blockIdx_ == realCoreNum_ - 1 ? tailTNum_ : beforeTNum_;
+    int64_t ncLoopTimes = blockIdx_ == realCoreNum_ - 1 ? tailTimes_ : beforeTimes_;
+    int64_t ncLoopTailNum = blockIdx_ == realCoreNum_ - 1 ? tailTNum_ : beforeTNum_;
     for (int64_t i = 0; i < ncLoopTimes; i++) {
         // nc分核分ub， 一次搬入x个hw，hw合轴
         int64_t onceNum = i == ncLoopTimes - 1 ? ncLoopTailNum : ubFactor_;
