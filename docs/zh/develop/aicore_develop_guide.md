@@ -412,12 +412,129 @@ __aicore__ inline void AddExample<T>::Process()
 export LD_LIBRARY_PATH=${ASCEND_HOME_PATH}/opp/vendors/${vendor_name}_cv/op_api/lib:${LD_LIBRARY_PATH}
 ```
 
-- **UT验证**
+### UT验证
 
   算子开发过程中，可通过UT验证（如Tiling）方式进行快速验证，如需查看详细实现，请参考[Tiling UT](../../../examples/add_example/tests/ut/op_host/test_add_example_tiling.cpp)。
   执行UT验证的命令，请参考[算子调用](../invocation/quick_op_invocation.md)
 
-- **aclnn调用验证**
+UT目录结构如下：
+```
+${op_name} 
+...                                                     # 其他交付件
+└── tests                                               # 测试交付件     
+    └── ut                                              # UT实现
+        ├── op_api
+        │   └── test_aclnn_${api_name}.cpp              # aclnn UT实现
+        ├── op_host
+        │   ├── arch35                                  # 芯片类型
+        │   │   └── test_${op_name}_tiling_arch35.cpp   # tiling UT实现
+        │   └── test_${op_name}_infershape.cpp          # infershape UT实现
+        └── op_kernel
+            └── test_${api_name}.cpp                    # Kernel UT实现
+```
+
+#### Kernel UT
+
+Kernel UT用于验证Device侧Kernel逻辑是否正确，在给定输入/Tiling参数后，Kernel能否正确执行、输出是否符合预期，推荐在算子开发阶段同步补齐。可参考如下已有样例：
+- [AddExample Kernel UT](../../../examples/add_example/tests/ut/op_kernel/test_add_example.cpp)
+
+**1. 组织结构与命名建议**
+- **头文件**：建议统一包含`gtest/gtest.h`、`tikicpulib.h`、`data_utils.h`与Tiling头文件。
+    - 直接引用`op_host/${op_name}_tiling.h`
+    - 或在UT目录提供轻量适配头（如`examples/add_example/tests/ut/op_kernel/add_example_tiling.h`）
+    - 若Kernel为模板函数，可在UT中直接`#include "../../../op_kernel/${op_name}.cpp"`触发实例化（参考`AddExample`）
+- **测试类**：继承`testing::Test`，实现`SetUpTestCase/TearDownTestCase`统一做数据准备与清理（如拷贝数据目录、chmod、生成bin）。
+- **命名**：测试类建议`${OpName}KernelTest`，用例名建议`test_case_xxx`，可读性更高。
+
+测试类示例：
+```CPP
+class ${OpName}KernelTest : public testing::Test {
+protected:
+    static void SetUpTestCase()
+    {
+        std::cout << "${OpName}KernelTest SetUp" << std::endl;
+        // 在此统一准备测试数据
+    }
+    static void TearDownTestCase()
+    {
+        std::cout << "${OpName}KernelTest TearDown" << std::endl;
+    }
+};
+```
+
+**2. 用例基本流程**
+1) 设定输入shape/format/dtype，初次上手可参考`${op_name}_def.cpp`算子信息库。
+    - 若某输入在信息库中标记为`ValueDepend`，UT中需同时准备该输入的**真实数据值**。
+2) 准备输入/输出/Workspace/Tiling缓冲区（`AscendC::GmAlloc`）。
+3) 准备Tiling数据（手动构造或由Tiling函数生成）。
+4) 设置`ICPU_SET_TILING_KEY`与`AscendC::SetKernelMode`。
+5) 使用`ICPU_RUN_KF`执行Kernel。
+6) 结果校验并释放资源（`AscendC::GmFree`）。
+
+简化示例：
+```CPP
+extern "C" __global__ __aicore__ void ${op_name}(GM_ADDR x, GM_ADDR y, GM_ADDR z,
+                                                GM_ADDR workspace, GM_ADDR tiling);
+
+TEST_F(${OpName}KernelTest, test_case_basic)
+{
+    // 1.设定输入shape/format/dtype，必要时准备ValueDepend输入值
+    // 2.申请输入/输出/workspace/tiling内存
+    uint8_t* x = (uint8_t*)AscendC::GmAlloc(...);
+    uint8_t* y = (uint8_t*)AscendC::GmAlloc(...);
+    uint8_t* z = (uint8_t*)AscendC::GmAlloc(...);
+    uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(...);
+    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(sizeof(${op_name}TilingData));
+
+    // 3.准备tiling数据（手动构造或由tiling函数生成）
+    auto* tilingData = reinterpret_cast<${op_name}TilingData*>(tiling);
+    tilingData->... = ...;
+
+    // 4.设置tiling key并执行kernel
+    ICPU_SET_TILING_KEY(tilingKey);
+    AscendC::SetKernelMode(KernelMode::AIV_MODE);
+    ICPU_RUN_KF(${op_name}, blockDim, x, y, z, workspace, tiling);
+
+    // 5.结果校验
+    EXPECT_EQ(..., ...);
+
+    // 6.释放资源
+    AscendC::GmFree(x);
+    AscendC::GmFree(y);
+    AscendC::GmFree(z);
+    AscendC::GmFree(workspace);
+    AscendC::GmFree(tiling);
+}
+```
+
+**3. Tiling数据准备方式**
+- **手动构造**：适合字段少、逻辑简单。参考[AddExample Kernel UT](../../../examples/add_example/tests/ut/op_kernel/test_add_example.cpp)。
+- **调用Tiling函数自动生成**：适合字段多、依赖属性/shape复杂。可复用`tests/ut/common/tiling_context_faker.h`与`tiling_case_executor.h`。示例：
+
+```CPP
+gert::TilingContextPara para("OpName",
+    {{{{2, 2, 2, 1}, {2, 2, 2, 1}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+    {{{{2, 1, 2, 2}, {2, 1, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+    {gert::TilingContextPara::OpAttr("attr", AnyValue::CreateFrom<int64_t>(1))},
+    &compileInfo);
+
+TilingInfo tilingInfo;
+ASSERT_TRUE(ExecuteTiling(para, tilingInfo));
+uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(tilingInfo.tilingDataSize);
+std::memcpy(tiling, tilingInfo.tilingData.get(), tilingInfo.tilingDataSize);
+ICPU_SET_TILING_KEY(tilingInfo.tilingKey);
+uint32_t blockDim = tilingInfo.blockNum;
+```
+
+**4. 数据生成与结果比对**
+- 可使用`tests/ut/op_kernel/data_utils.h`的`ReadFile/WriteFile`读写二进制。
+- 结合`gen_data.py`/`compare_data.py`脚本生成与比对数据，可参考`add_example`的`add_example_data`目录：
+  [gen_data.py](../../../examples/add_example/tests/ut/op_kernel/add_example_data/gen_data.py)、
+  [compare_data.py](../../../examples/add_example/tests/ut/op_kernel/add_example_data/compare_data.py)。
+- 简单算子可直接在UT中计算期望值并比对。
+    - 浮点比较建议使用`EXPECT_NEAR/ASSERT_NEAR`并设置合理容差。
+
+### aclnn调用验证
 
   开发好的算子完成编译部署后，可通过aclnn方式验证功能，方法请参考[算子调用方式](../invocation/op_invocation.md)。
 
