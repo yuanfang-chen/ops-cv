@@ -97,6 +97,7 @@ private:
     int64_t srcInHSize_ = 0; // 输出对应的输入h大小， 不一定是全部输入，tiling去控制
     int64_t srcInWAlignSize_ = 0;
     int64_t dstHwAlignNum_ = 0;
+    int64_t srcHwAlign_ = 0;
     float bias_ = 0.0f;
     // tiling params
     const ResizeNearestNeighborV2TilingData *tiling_;
@@ -158,9 +159,14 @@ __aicore__ inline void ResizeGatherNchw<T, isCutH, alignCorners>::Init(
     }
     srcInWSize_ = tilingData->splitCountDesW; // 输出对应的输入w大小， 不一定是全部输入，tiling去控制
     srcInHSize_ = tilingData->splitCountDesH; // 输出对应的输入h大小， 不一定是全部输入，tiling去控制
-    srcInWAlignSize_ = (srcInWSize_ + blockNumSize - 1 )/ blockNumSize * blockNumSize;
+    srcInWAlignSize_ = (srcInWSize_ + blockNumSize - 1 ) / blockNumSize * blockNumSize;
     
-    dstHwAlignNum_ = (dstHwNum_ + blockNumSize - 1 )/ blockNumSize * blockNumSize;
+    dstHwAlignNum_ = (dstHwNum_ + blockNumSize - 1 ) / blockNumSize * blockNumSize;
+    if (srcInWSize_ == srcWSize_) {
+        srcHwAlign_  = (srcHwNum_ + blockNumSize - 1 ) / blockNumSize * blockNumSize;
+    } else {
+        srcHwAlign_  = (srcInHSize_*srcInWAlignSize_ + blockNumSize - 1 ) / blockNumSize * blockNumSize;
+    }
     pipe.InitBuffer(inQue_, bufferNum, xUb_);
     pipe.InitBuffer(outQue_, bufferNum, yUb_);
     pipe.InitBuffer(idxBuf_, idsUb_);  // 坐标为float类型
@@ -290,6 +296,7 @@ __aicore__ inline void ResizeGatherNchw<T, isCutH, alignCorners>::ComputeIds(int
     uint32_t remainNum = 0;
     uint16_t times = 0;
     uint32_t oneTimeNum = vlLenB32_;
+    int32_t vfLen = vlLenB32_;
     if (num > vlLenB32_) {
         remainNum = num - vlLenB32_;
         times = CeilDivision(remainNum, vlLenB32_);
@@ -366,7 +373,8 @@ __aicore__ inline void ResizeGatherNchw<T, isCutH, alignCorners>::ComputeIds(int
             Mins(wIdxInt32C, wIdxInt32, maxW, pregRemainB32);
             Mins(hIdxInt32C, hIdxInt32, maxH, pregRemainB32);
             Mul(hIdxInt32C, hIdxInt32C, srcWids, pregRemainB32);
-            Add(idxReg, hIdxInt32C, srcWids, pregRemainB32); //对应的输入的hw合为1维的坐标完成
+            Add(idxReg, hIdxInt32C, wIdxInt32C, pregRemainB32); //对应的输入的hw合为1维的坐标完成
+            AscendC::MicroAPI::AddrReg dstOffset = AscendC::MicroAPI::CreateAddrReg<int32_t>(i, vfLen);
             DataCopy(idxUbRemainAddr, idxReg, pregRemainB32); //对应的输入的hw合为1维的坐标完成
         }
     }
@@ -383,10 +391,12 @@ __aicore__ inline void ResizeGatherNchw<T, isCutH, alignCorners>::GatherOutput(L
     auto dstUbAddr = (__ubuf__ T *)outUb.GetPhyAddr();
     
     uint32_t dstHwAlign = dstHwAlignNum_;
+    uint32_t srcHwAlign = srcHwAlign_;
     auto dstUbAddr1 = (__ubuf__ T *)outUb[dstHwAlign].GetPhyAddr();
     uint32_t vfLen = vlSize_;
     uint16_t ubFactorTimes = ubFactor > 1 ? static_cast<uint16_t>(ubFactor) - 1 : 0;
     uint32_t hwNum = dstHwNum;
+    uint32_t hwNum1 = dstHwNum;
     __VEC_SCOPE__
     {
         AscendC::MicroAPI::RegTensor<uint32_t> idxRegL;
@@ -420,7 +430,7 @@ __aicore__ inline void ResizeGatherNchw<T, isCutH, alignCorners>::GatherOutput(L
         }
         // 从第二行开始处理
         for (uint16_t jj = 0; jj < times; jj++) {
-            preg = AscendC::MicroAPI::UpdateMask<T>(hwNum);
+            preg = AscendC::MicroAPI::UpdateMask<T>(hwNum1);
             AscendC::MicroAPI::AddrReg srcIdxOffset = AscendC::MicroAPI::CreateAddrReg<uint32_t>(jj, vfLen);
             if constexpr(sizeof(T) == sizeof(float)) {
                 AscendC::MicroAPI::DataCopy(idxRegT, idxUbAddr, srcIdxOffset);
@@ -431,12 +441,12 @@ __aicore__ inline void ResizeGatherNchw<T, isCutH, alignCorners>::GatherOutput(L
             for (uint16_t i = 0; i < ubFactorTimes; i++) {
                 AscendC::MicroAPI::AddrReg outOffset = AscendC::MicroAPI::CreateAddrReg<T>(jj, vfLen, i, dstHwAlign);
                 if constexpr(sizeof(T) == sizeof(float)) {
-                    Adds(idxRegT, idxRegT, dstHwAlign, preg);
+                    Adds(idxRegT, idxRegT, srcHwAlign, preg);
                     DataCopyGather(dstReg, srcUbAddr, idxRegT, preg);
                     AscendC::MicroAPI::DataCopy(dstUbAddr1, dstReg, outOffset, preg);
                 } else {
-                    Adds(idxRegL, idxRegL, dstHwAlign, preg);
-                    Adds(idxRegH, idxRegH, dstHwAlign, preg);
+                    Adds(idxRegL, idxRegL, srcHwAlign, preg);
+                    Adds(idxRegH, idxRegH, srcHwAlign, preg);
                     MicroAPI::Pack<uint16_t, uint32_t, AscendC::MicroAPI::HighLowPart::LOWEST>(idxLower, idxRegL);
                     MicroAPI::Pack<uint16_t, uint32_t, AscendC::MicroAPI::HighLowPart::HIGHEST>(idxHigher, idxRegH);
                     Or(idxRegB16T, idxLower, idxHigher, preg);
@@ -456,7 +466,7 @@ __aicore__ inline void ResizeGatherNchw<T, isCutH, alignCorners>::ComputeAllHw()
     for (int64_t i = 0; i < ncLoopTimes; i++) {
         // nc分核分ub， 一次搬入x个hw，hw合轴
         int64_t onceNum = i == ncLoopTimes - 1 ? ncLoopTailNum : ubFactor_;
-        int64_t srcOffset = blockIdx_ * blockFactor_ * i * ubFactor_;
+        int64_t srcOffset = (blockIdx_ * blockFactor_ + i * ubFactor_)*srcHwNum_;
         LocalTensor<T> xLocal = inQue_.AllocTensor<T>();
         if (srcInWSize_ == srcWSize_) {
             copyParams_.blockCount = onceNum;
@@ -492,7 +502,8 @@ __aicore__ inline void ResizeGatherNchw<T, isCutH, alignCorners>::ComputeAllHw()
         copyParams_.blockLen = dstHwNum_ * sizeof(T);
         copyParams_.srcStride = 0;
         copyParams_.dstStride = 0;
-        AscendC::DataCopyPad(yGm_[srcOffset], yLocal, copyParams_);
+        int64_t outOffset = (blockIdx_ * blockFactor_ + i * ubFactor_)*dstHwNum_;
+        AscendC::DataCopyPad(yGm_[outOffset], yLocal, copyParams_);
         outQue_.FreeTensor(yLocal);
     }
 }
@@ -566,11 +577,11 @@ __aicore__ inline void ResizeGatherNchw<T, isCutH, alignCorners>::ComputeCutH()
         int64_t hoWoStart = hoStart * dstWAlginSize_;
         int64_t allSize = onceHsize * dstWAlginSize_;
 
-        int64_t hiStart = ComputeOriIds<alignCorners>(hoStart, srcHSize_ - 1, hScale_, bais_);
+        int64_t hiStart = ComputeOriIds(hoStart, srcHSize_ - 1, hScale_, bias_);
         int64_t hiWiStart = hiStart * srcInWAlignSize_; //srcInWAlignSize_  srcWAlignSize_
         ComputeOriIdxVector(hoWoStart, hiWiStart, allSize);
         int64_t hoEnd = hoStart + onceHsize - 1;
-        int64_t hiEnd = ComputeOriIds<alignCorners>(hoEnd, srcHSize_ - 1, hScale_, bais_);
+        int64_t hiEnd = ComputeOriIds(hoEnd, srcHSize_ - 1, hScale_, bias_);
         int64_t hiSize = hiEnd - hiStart + 1;
         for (int64_t nc=0; nc < beforeTimes_; nc ++) { // nc分核, 这个就是每个核循环多少次
             LocalTensor<T> xLocal = inQue_.AllocTensor<T>();
