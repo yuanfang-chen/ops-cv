@@ -53,8 +53,6 @@ template <typename T>
 ge::graphStatus AippTiling::ParseNumAndValidateRange(
     const std::map<std::string, T*>& valueMap, int64_t minValue, int64_t maxValue)
 {
-    // 没有节点 todo: 删除 noParErrorLog
-    const std::string noParErrorLog = " not in config."; 
     const std::string parseErrorLog = " failed to parse.";
     const std::string rangeErrorLog =
         " should between [" + std::to_string(minValue) + ", " + std::to_string(maxValue) + "].";
@@ -84,7 +82,8 @@ uint64_t AippTiling::GetTilingKey() const
         (bool)tilingData.cscParam.cscSwitch) {
         tilingKey = FORMAT_YUV_INDICE_UINT32;
     }
-    if (tilingData.imageFormat == IMAGE_FORMART_MAP.at(IMAGE_FORMAT_RGB888_U8) && (bool)tilingData.cscParam.cscSwitch) {
+    if (tilingData.imageFormat == IMAGE_FORMART_MAP.at(IMAGE_FORMAT_RGB888_U8) && 
+        (bool)tilingData.cscParam.cscSwitch) {
         tilingKey = FORMAT_RGB_SWITCH_OPEN_UINT32;
     }
     if (tilingKey == 0) {
@@ -167,10 +166,11 @@ ge::graphStatus AippTiling::CheckInputFormat()
 
 ge::graphStatus AippTiling::CheckAippCfg()
 {
-    OP_CHECK_IF(aippCfg.size() == 0, OP_LOGE(context_->GetNodeName(), "aippCfg is empty."), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(aippCfg.find(AIPP_MODE) == aippCfg.end(), \
+    OP_CHECK_IF(aippCfg.size() == 0, 
+        OP_LOGE(context_->GetNodeName(), "aippCfg is empty."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(aippCfg.find(AIPP_MODE) == aippCfg.end(),
         OP_LOGE(context_->GetNodeName(), "aippCfg has no aipp_mode."), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(aippCfg.at(AIPP_MODE) != AIPP_MODE_STATIC, \
+    OP_CHECK_IF(aippCfg.at(AIPP_MODE) != AIPP_MODE_STATIC,
         OP_LOGE(context_->GetNodeName(), "aippCfg value is not static."), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
@@ -440,7 +440,8 @@ ge::graphStatus AippTiling::SetCscValue()
         bool hasOutBiasFlag = aippCfg.find(AIPP_CFG_OUTPUT_BIAS_0) != aippCfg.end() &&
                               aippCfg.find(AIPP_CFG_OUTPUT_BIAS_1) != aippCfg.end() &&
                               aippCfg.find(AIPP_CFG_OUTPUT_BIAS_2) != aippCfg.end();
-        if (hasInBiasFlag && !hasOutBiasFlag) {
+        // todo: 增加 csc 开启标志
+        if ( hasInBiasFlag && !hasOutBiasFlag) {
             tilingData.cscParam.outBias0 = tilingData.cscParam.inBias0;
             tilingData.cscParam.outBias1 = tilingData.cscParam.inBias1;
             tilingData.cscParam.outBias2 = tilingData.cscParam.inBias2;
@@ -472,7 +473,8 @@ ge::graphStatus AippTiling::SetDTCValue()
 
     OP_CHECK_IF(
         ParseNumAndValidateRange(DTC_MEAN_MAP, 0, MAX_RGB_BOUND) != ge::GRAPH_SUCCESS,
-        OP_LOGE(context_->GetNodeName(), "DTC_MEAN_MAP parse and validate range failed."), return ge::GRAPH_FAILED);
+        OP_LOGE(context_->GetNodeName(), "DTC_MEAN_MAP parse and validate range failed."),
+        return ge::GRAPH_FAILED);
 
     OP_CHECK_IF(
         ParseNumAndValidateRange(DTC_MIN_RECI_MAP, MIN_CHN_BOUND, MAX_CHN_BOUND) != ge::GRAPH_SUCCESS,

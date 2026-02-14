@@ -64,9 +64,9 @@ constexpr size_t INPUT_PARAMS_IDX = 1;
 constexpr size_t OUTPUT_FEATURES_IDX = 0;
 constexpr size_t ATTR_AIPP_CONFIG_PATH_IDX = 0;
 constexpr size_t IMAGE_BATCH_DIM = 0;
-constexpr size_t IMAGE_CHANNEL_DIM = 1;
-constexpr size_t IMAGE_H_DIM = 2;
-constexpr size_t IMAGE_W_DIM = 3;
+constexpr size_t IMAGE_H_DIM = 1;
+constexpr size_t IMAGE_W_DIM = 2;
+constexpr size_t IMAGE_CHANNEL_DIM = 3;
 
 const string IMAGE_FORMAT_RGB888_U8 = "RGB888_U8";
 const string IMAGE_FORMAT_YUV420SP_U8 = "YUV420SP_U8";
