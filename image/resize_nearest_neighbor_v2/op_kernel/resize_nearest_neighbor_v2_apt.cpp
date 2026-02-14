@@ -19,6 +19,7 @@
 #include "./arch35/resize_nearest_neighbor_v2_data_copy_small_c.h"
 #include "./arch35/resize_nearest_neighbor_v2_data_copy_nhwc.h"
 #include "./arch35/resize_nearest_neighbor_v2_tiling_key.h"
+#include "./arch35/resize_nearest_neighbor_v2_gather.h"
 
 using namespace AscendC;
 
@@ -58,6 +59,13 @@ __global__ __aicore__ void resize_nearest_neighbor_v2(GM_ADDR x, GM_ADDR size, G
         op.Process();
         return;
     }
+
+    if constexpr (schId == TPL_SCH_MODE_GATHER) {
+ 	    ResizeNearestNeighborV2::ResizeNearestNeighborV2Gather<DTYPE_X> op;
+	    op.Init(x, size, y, userWS, &tilingData);
+	    op.Process();
+	    return;
+	}
     if constexpr (schId == TPL_SCH_MODE_DATA_COPY_NOT_ALL_W_OUT) {
         // n或者h分核，输入对应的1,w,c,输出是xo,wo,c一次放不下，需循环搬出
         ResizeNearestNeighborV2::ResizeNearestNeighborV2NHWC<DTYPE_X, 0> op;

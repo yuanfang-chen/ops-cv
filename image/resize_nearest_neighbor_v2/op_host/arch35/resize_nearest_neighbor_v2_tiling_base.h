@@ -31,6 +31,7 @@ BEGIN_TILING_DATA_DEF(ResizeNearestNeighborV2TilingData)
  TILING_DATA_FIELD_DEF(int64_t, lenSrcW);
  TILING_DATA_FIELD_DEF(int64_t, lenDesH);
  TILING_DATA_FIELD_DEF(int64_t, lenDesW);
+ TILING_DATA_FIELD_DEF(int64_t, lenDstHwcNum);
  TILING_DATA_FIELD_DEF(int64_t, condition);
  TILING_DATA_FIELD_DEF(int64_t, switchParams);
  TILING_DATA_FIELD_DEF(int64_t, splitBlockFactor);
