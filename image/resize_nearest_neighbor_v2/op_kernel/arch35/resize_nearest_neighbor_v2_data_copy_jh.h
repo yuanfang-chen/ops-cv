@@ -57,48 +57,26 @@ __aicore__ inline void TILING_KEY_DATA_COPY_NHWC_JH<T>::ComputeJhCutHw(
 {
     LocalTensor<T> inputUb = this->xQue_.template AllocTensor<T>();
     for (int64_t howo = 0; howo < loopParams.hwOnceLoop; howo++) {
-        int64_t ho = (hwBlockOffset + loopParams.hw * tilingData_->wcLoop + howo) / tilingData_->lenDesW;
-        int64_t wo = (hwBlockOffset + loopParams.hw * tilingData_->wcLoop + howo) % tilingData_->lenDesW;
-        int64_t h = this->Min(this->Floor(static_cast<float>((ho + bias_) * hScale_)), srcHSize_ - 1);
-        int64_t w = this->Min(this->Floor(static_cast<float>((wo + bias_) * wScale_)), srcWSize_ - 1);
-        int64_t inputOffset = srcNOffset + loopParams.no * tilingData_->lenCAlign + h * tilingData_->wcNum + w * lenC;
-        copyParams.blockCount = loopParams.nLoopOnce;
-        copyParams.blockLen = lenC * sizeof(T);
-        copyParams.srcStride = (tilingData_->hwcNum - lenC) * sizeof(T);
-        copyParams.dstStride = (loopParams.hwOnceLoop * lenC - lenC) * sizeof(T) / BIT32;
-        DataCopyPad(inputUb[howo * lenC], inputGm_[inputOffset], copyParams, padParams);
-    }
-    xQue_.EnQue(inputUb);
-    int64_t outputOffset = nBlockOffset + loopParams.no * tilingData_->lenDstHwcNum + hwBlockOffset * lenC +
-                           loopParams.hw * tilingData_->wcLoop * tilingData_->lenC;
-    LocalTensor<T> outputUb = xQue_.DeQue<T>();
-    copyParams.blockCount = loopParams.nLoopOnce;
-    copyParams.blockLen = loopParams.hwOnceLoop * lenC * sizeof(T);
-    copyParams.srcStride = 0;
-    copyParams.dstStride = (tilingData_->dstHwcNum - loopParams.hwOnceLoop * lenC) * sizeof(T);
-    DataCopyPad(outputGm_[outputOffset], outputUb, copyParams);
-    xQue_.FreeTensor(outputUb);
-}
-
-template <typename T>
-__aicore__ inline void TILING_KEY_DATA_COPY_NHWC_JH<T>::ComputeJhCutHw2(
-    jhParams &loopParams, int64_t srcNOffset, int64_t nBlockOffset, int64_t hwBlockOffset)
-{
-    LocalTensor<T> inputUb = xQue_.AllocTensor<T>();
-    for (int64_t howo = 0; howo < loopParams.hwOnceLoop; howo++) {
-        int64_t ho = (hwBlockOffset + loopParams.hw * tilingData_->wcLoop + howo) / tilingData_->lenDesW;
-        int64_t wo = (hwBlockOffset + loopParams.hw * tilingData_->wcLoop + howo) % tilingData_->lenDesW;
-        int64_t h = this->Min(this->Round(static_cast<float>(ho * hScale_)), srcHSize_ - 1);
-        int64_t w = this->Min(this->Round(static_cast<float>(wo * wScale_)), srcWSize_ - 1);
-        int64_t inputOffset = srcNOffset + loopParams.no * tilingData_->lenCAlign + h * tilingData_->wcNum + w * lenC;
-        copyParams.blockCount = loopParams.nLoopOnce;
-        copyParams.blockLen = lenC * sizeof(T);
-        copyParams.srcStride = (tilingData_->hwcNum - lenC) * sizeof(T);
-        copyParams.dstStride = (loopParams.hwOnceLoop * lenC - lenC) * sizeof(T) / BIT32;
-        DataCopyPad(inputUb[howo * lenC], inputGm_[inputOffset], copyParams, padParams);
+        int64_t ho = (hwBlockOffset + loopParams.hw * this->tilingData_->wcLoop + howo) / this->tilingData_->lenDesW;
+        int64_t wo = (hwBlockOffset + loopParams.hw * this->tilingData_->wcLoop + howo) % this->tilingData_->lenDesW;
+        int64_t h, w;
+        if (mode == 0) {
+            h = this->Min(this->Floor(static_cast<float>((ho + this->bias_) * this->hScale_)), this->srcHSize_ - 1);
+            w = this->Min(this->Floor(static_cast<float>((wo + this->bias_) * this->wScale_)), this->srcWSize_ - 1);
+        } else {
+            h = this->Min(this->Round(static_cast<float>(ho * this->hScale_)), this->srcHSize_ - 1);
+            w = this->Min(this->Round(static_cast<float>(wo * this->wScale_)), this->srcWSize_ - 1);
+        }
+        int64_t inputOffset =
+            srcNOffset + loopParams.no * this->tilingData_->lenCAlign + h * this->tilingData_->wcNum + w * this->lenC_;
+        this->copyParams_.blockCount = loopParams.nLoopOnce;
+        this->copyParams_.blockLen = this->lenC_ * sizeof(T);
+        this->copyParams_.srcStride = (this->tilingData_->hwcNum - this->lenC_) * sizeof(T);
+        this->copyParams_.dstStride = (loopParams.hwOnceLoop * this->lenC_ - this->lenC_) * sizeof(T) / BIT32;
+        DataCopyPad(inputUb[howo * this->lenC_], this->inputGm_[inputOffset], this->copyParams_, this->padParams_);
     }
     this->xQue_.EnQue(inputUb);
-    int64_t outputOffset = nBlockOffset + loopParams.no * this->tilingData_->alignCorners +
+    int64_t outputOffset = nBlockOffset + loopParams.no * this->tilingData_->lenDstHwcNum +
                            hwBlockOffset * this->lenC_ + loopParams.hw * this->tilingData_->wcLoop * this->lenC_;
     LocalTensor<T> outputUb = this->xQue_.template DeQue<T>();
     this->copyParams_.blockCount = loopParams.nLoopOnce;
