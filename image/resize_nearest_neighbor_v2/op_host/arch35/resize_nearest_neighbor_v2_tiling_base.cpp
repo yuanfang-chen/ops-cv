@@ -48,6 +48,7 @@ constexpr uint64_t SCHEDULE_ID_SIMT_INPUT_EQ_ONE = 5;
 constexpr uint64_t SCHEDULE_ID_NHWC_W_OUT_ALL = 6;
 constexpr uint64_t SCHEDULE_ID_NHWC_NOT_W_OUT_ALL = 7;
 constexpr uint64_t SCHEDULE_ID_NHWC_CORE_NH = 8;
+constexpr uint64_t SCHEDULE_ID_GATHER = 9
 constexpr float ENLARGE_SCALE_THRESHOLD = 4;
 constexpr float REDUCE_SCALE_THRESHOLD = 0.25;
 constexpr int64_t ONE_BLOCK_SIZE = 32;
@@ -252,6 +253,9 @@ bool ResizeNearestNeighborV2AscendCTilingImpl::IsMatchTilingStrategy03() const {
     // The scale must be within the range [0.25, 4]
     if ((scaleW_ > ENLARGE_SCALE_THRESHOLD) || (scaleW_ < REDUCE_SCALE_THRESHOLD) ||
         (scaleH_ > ENLARGE_SCALE_THRESHOLD) || (scaleH_ < REDUCE_SCALE_THRESHOLD)) {
+        return false;
+    }
+    if (!alignCorners_ && ((originalScaleH_ > 0.0f) || (originalScaleW_ > 0.0f))) {
         return false;
     }
 
@@ -570,6 +574,8 @@ void ResizeNearestNeighborV2AscendCTilingImpl::MatchTilingStrategyAndSetTilingKe
         alignCorners_ = static_cast<int64_t>(0);
         halfPixelCenters_ = static_cast<int64_t>(0);
         idxUseInt32_ = static_cast<uint64_t>(0);
+    } else if (IsMatchTilingStrategy03()) {
+        schId_ = SCHEDULE_ID_GATHER;
     } else {
         idxUseInt32_ = xShape_.GetShapeSize() < UINT32_MAX && yShape_.GetShapeSize() < UINT32_MAX;
         if (lenSrcH_ == lenDesH_ && lenSrcW_ == lenDesW_) {
@@ -707,6 +713,10 @@ void ResizeNearestNeighborV2AscendCTilingImpl::TilingStrategy()
             DoTilingUb2Ub();
             break;
         }
+        case SCHEDULE_ID_GATHER: {
+            DoTilingStrategyGather();
+            break;
+        }
         default: {
             realCoreNum_ = (yShape_.GetShapeSize() < coreNum_) ? yShape_.GetShapeSize() : coreNum_;
             splitBlockFactor_ = Ops::Base::FloorDiv(yShape_.GetShapeSize(), realCoreNum_);
@@ -719,7 +729,7 @@ void ResizeNearestNeighborV2AscendCTilingImpl::TilingStrategy()
 void ResizeNearestNeighborV2AscendCTilingImpl::FillTilingData() {
     tilingData_.set_realCoreNum(realCoreNum_);
     tilingData_.set_ubSize(ubSize_);
-    tilingData_.set_alignCorners(lenDstHwcNum_);
+    tilingData_.set_alignCorners(alignCorners_);
     tilingData_.set_halfPixelCenters(halfPixelCenters_);
     tilingData_.set_lenN(lenN_);
     tilingData_.set_lenC(lenC_);
@@ -727,6 +737,7 @@ void ResizeNearestNeighborV2AscendCTilingImpl::FillTilingData() {
     tilingData_.set_lenSrcW(lenSrcW_);
     tilingData_.set_lenDesH(lenDesH_);
     tilingData_.set_lenDesW(lenDesW_);
+    tilingData_.set_lenDstHwcNum(lenDstHwcNum_);
     tilingData_.set_condition(condition_);
     tilingData_.set_switchParams(switchParams_);
     tilingData_.set_splitBlockFactor(splitBlockFactor_);
@@ -763,12 +774,13 @@ void ResizeNearestNeighborV2AscendCTilingImpl::FillTilingData() {
 void ResizeNearestNeighborV2AscendCTilingImpl::PrintTilingData() {
     OP_LOGI(context_->GetNodeName(),
             "tilingData is realCoreNum:%ld, ubSize: %ld, alignCorners:%ld, halfPixelCenters:%ld, \
-            lenN:%ld, lenC:%ld, lenSrcH:%ld, lenSrcW:%ld, lenDesH:%ld, lenDesW:%ld, \
+            lenN:%ld, lenC:%ld, lenSrcH:%ld, lenSrcW:%ld, lenDesH:%ld, lenDesW:%ld, lenDstHwcNum:%ld \
             condition:%ld, switchParams:%ld, splitBlockFactor:%ld, splitBlockTailFactor: %ld, lenCAlign: %ld, \
             hwcNum: %ld, dstHwcNum:%ld, wcNum:%ld, dstWcNum:%ld, nLoop: %ld, nLoopTimesBefore: %ld, \
             nLoopTimesLast is %ld, nLoopTailLast: %ld, wcLoop: %ld, wcLoopTimesBefore: %ld, \
-            wcLoopTailBefore: %ld, wcLoopTimesLast: %ld, wcLoopTailLast: %ld, \
-            splitFactorDesH %ld, splitFactorTailDesW %ld, splitFactorDesW %ld, scaleW: %f, scaleH：%f",
+            wcLoopTailBefore: %ld, wcLoopTimesLast: %ld, wcLoopTailLast: %ld, splitFactorDesW: %ld, \
+ 	        splitFactorDesH: %ld, splitFactorTailDesW: %ld, splitFactorTailDesH: %ld, splitCountDesW: %ld, \
+ 	        splitCountDesH: %ld, splitBlockFullCount: %ld, scaleW: %f, scaleH: %f",
             tilingData_.get_realCoreNum(),
             tilingData_.get_ubSize(),
             tilingData_.get_alignCorners(),
@@ -779,6 +791,7 @@ void ResizeNearestNeighborV2AscendCTilingImpl::PrintTilingData() {
             tilingData_.get_lenSrcW(),
             tilingData_.get_lenDesH(),
             tilingData_.get_lenDesW(),
+            tilingData_.get_lenDstHwcNum(),
             tilingData_.get_condition(),
             tilingData_.get_switchParams(),
             tilingData_.get_splitBlockFactor(),
@@ -797,6 +810,13 @@ void ResizeNearestNeighborV2AscendCTilingImpl::PrintTilingData() {
             tilingData_.get_wcLoopTailBefore(),
             tilingData_.get_wcLoopTimesLast(),
             tilingData_.get_wcLoopTailLast(),
+            tilingData_.get_splitFactorDesW(),
+ 	        tilingData_.get_splitFactorDesH(),
+ 	        tilingData_.get_splitFactorTailDesW(),
+ 	        tilingData_.get_splitFactorTailDesH(),
+ 	        tilingData_.get_splitCountDesW(),
+ 	        tilingData_.get_splitCountDesH(),
+ 	        tilingData_.get_splitBlockFullCount(),
             tilingData_.get_splitFactorDesH(),
             tilingData_.get_splitFactorTailDesW(),
             tilingData_.get_splitFactorDesW(),
