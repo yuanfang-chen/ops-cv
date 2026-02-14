@@ -48,6 +48,7 @@ constexpr uint64_t SCHEDULE_ID_SIMT_INPUT_EQ_ONE = 5;
 constexpr uint64_t SCHEDULE_ID_NHWC_W_OUT_ALL = 6;
 constexpr uint64_t SCHEDULE_ID_NHWC_NOT_W_OUT_ALL = 7;
 constexpr uint64_t SCHEDULE_ID_NHWC_CORE_NH = 8;
+constexpr uint64_t SCHEDULE_ID_GATHER = 9
 constexpr float ENLARGE_SCALE_THRESHOLD = 4;
 constexpr float REDUCE_SCALE_THRESHOLD = 0.25;
 constexpr int64_t ONE_BLOCK_SIZE = 32;
@@ -252,6 +253,9 @@ bool ResizeNearestNeighborV2AscendCTilingImpl::IsMatchTilingStrategy03() const {
     // The scale must be within the range [0.25, 4]
     if ((scaleW_ > ENLARGE_SCALE_THRESHOLD) || (scaleW_ < REDUCE_SCALE_THRESHOLD) ||
         (scaleH_ > ENLARGE_SCALE_THRESHOLD) || (scaleH_ < REDUCE_SCALE_THRESHOLD)) {
+        return false;
+    }
+    if (!alignCorners_ && ((originalScaleH_ > 0.0f) || (originalScaleW_ > 0.0f))) {
         return false;
     }
 
@@ -570,6 +574,8 @@ void ResizeNearestNeighborV2AscendCTilingImpl::MatchTilingStrategyAndSetTilingKe
         alignCorners_ = static_cast<int64_t>(0);
         halfPixelCenters_ = static_cast<int64_t>(0);
         idxUseInt32_ = static_cast<uint64_t>(0);
+    } else if (IsMatchTilingStrategy03()) {
+        schId_ = SCHEDULE_ID_GATHER;
     } else {
         idxUseInt32_ = xShape_.GetShapeSize() < UINT32_MAX && yShape_.GetShapeSize() < UINT32_MAX;
         if (lenSrcH_ == lenDesH_ && lenSrcW_ == lenDesW_) {
@@ -705,6 +711,10 @@ void ResizeNearestNeighborV2AscendCTilingImpl::TilingStrategy()
         case SCHEDULE_ID_NHWC_W_OUT_ALL:
         case SCHEDULE_ID_NHWC_NOT_W_OUT_ALL: {
             DoTilingUb2Ub();
+            break;
+        }
+        case SCHEDULE_ID_GATHER: {
+            DoTilingStrategyGather();
             break;
         }
         default: {
