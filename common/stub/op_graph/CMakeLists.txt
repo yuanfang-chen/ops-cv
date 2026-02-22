@@ -25,11 +25,12 @@ target_link_libraries(
                 c_sec
                 -Wl,--no-as-needed
                 register
-                $<$<TARGET_EXISTS:opsbase>:opsbase>
                 -Wl,--as-needed
                 -Wl,--whole-archive
                 rt2_registry_static
                 -Wl,--no-whole-archive
+                unified_dlog
+                ascendalog
         )
  # 生成 es_math 
   add_es_library_and_whl(
