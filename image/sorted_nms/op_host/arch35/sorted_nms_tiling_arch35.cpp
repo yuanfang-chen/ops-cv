@@ -275,7 +275,7 @@ namespace optiling {
     tilingData_->vectorCoreNum = vectorCoreNum_;
     tilingData_->selectedMaskGmBytes = (boxesNum_ + WORKSPACE_ALIGNED_BYTES - 1) / WORKSPACE_ALIGNED_BYTES * WORKSPACE_ALIGNED_BYTES;
     tilingData_->iouMaskGmBytes = blockNum_ * WORKSPACE_PER_BLOCK;
-    int32_t boxesElementBytes = inputDtype_ == ge::DT_FLOAT16 ? sizeof(half) : sizeof(float);
+    int32_t boxesElementBytes = inputDtype_ == ge::DT_FLOAT16 ? sizeof(uint16_t) : sizeof(float);
     tilingData_->sortedBoxesGmBytes = boxesNum_ * ELEMENT_NUM * boxesElementBytes;
 
     OP_LOGD(tilingContext_, "set workspace size");

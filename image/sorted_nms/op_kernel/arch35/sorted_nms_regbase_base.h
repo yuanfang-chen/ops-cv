@@ -50,6 +50,8 @@ constexpr static int32_t INDEX_X2 = 2;
 constexpr static int32_t INDEX_Y2 = 3;
 static constexpr MultiCopyConfig copyConfig = { false, 0, 0, false };
 
+constexpr static int32_t THREAD_NUM = 256;
+
 constexpr static MicroAPI::CastTrait castTraitB16ToB32 = {
     MicroAPI::RegLayout::ZERO, MicroAPI::SatMode::UNKNOWN,
     MicroAPI::MaskMergeMode::ZEROING, RoundMode::UNKNOWN};
@@ -83,6 +85,21 @@ __aicore__ inline void CopyInReg(MicroAPI::RegTensor<float>& vregIn, __ubuf__ T*
     }
 }
 
+template<typename T>
+__simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) void sortBoxesSimtVF( 
+    __gm__ int32_t* indexGm,  __gm__ T* xGm, __gm__ T* yGm,
+    uint32_t coreOffset, uint32_t curBoxesNum, uint32_t magic, uint32_t shift
+){
+    for(uint32_t localIdx = Simt::GetThreadIdx(); localIdx < curBoxesNum; localIdx += Simt::GetThreadNum()){
+        uint32_t dstGlobalIdx = localIdx + coreOffset;
+        uint32_t originRowIdx = Simt::UintDiv(dstGlobalIdx, magic, shift);     // 这里magic和shift要单独使用GetUintDivMagicAndShift计算
+        uint32_t originColIdx = dstGlobalIdx - originRowIdx * ELEMENT_NUM;
+        uint32_t srcRowIdx = indexGm[originRowIdx];
+        uint32_t srcGlobalIdx = srcRowIdx * ELEMENT_NUM + originColIdx;
+        yGm[dstGlobalIdx] = xGm[srcGlobalIdx];
+    }
+}
+
 // sortedNMS
 template<typename T, typename sortedScoresT>
 class SortedNMSRegbase {
@@ -93,11 +110,12 @@ public:
     }
     __aicore__ inline void Init(
         GM_ADDR boxes, GM_ADDR sortedScores, GM_ADDR inputIndices, GM_ADDR maxOutputSize, GM_ADDR iouThreshold, 
-        GM_ADDR scoreThreshold, GM_ADDR selectedIndices, GM_ADDR workspace, const SortedNMSTilingData &tilingData);
+        GM_ADDR scoreThreshold, GM_ADDR selectedIndices, GM_ADDR selectedIndicesShape, GM_ADDR workspace, const SortedNMSTilingData &tilingData);
     __aicore__ inline void Process();
 
 private:
     __aicore__ inline void UpdateBoxesNum();
+    __aicore__ inline void SortAllBoxesByIndex();
     __aicore__ inline void PreProcess();
     __aicore__ inline void PostProcess();
     __aicore__ inline void PreInitUB();
@@ -287,7 +305,7 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::Process()
 
     UpdateBoxesNum();
     // sort boxes
-    
+    SortAllBoxesByIndex();
     if (boxesNum_ <= 0 || maxOutputSize_ <=0) {
         return;
     }
@@ -351,6 +369,27 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::UpdateBoxesNum()
         blockPerHead_ = (blockNum_ + usedCoreNum_ - 1) / usedCoreNum_;
         tailGroupSize_ = boxesNum_ - (groupNum_ - 1) * groupSize_;
     }
+}
+
+template<typename T, typename sortedScoresT>
+__aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::SortAllBoxesByIndex()
+{
+    uint32_t magic = 0;
+    uint32_t shift = 0;
+    SyncAll();
+    GetUintDivMagicAndShift(magic, shift, static_cast<uint32_t>(ELEMENT_NUM));
+    int64_t headBlockCount = Ops::Base::CeilDiv(boxesNum_ * ELEMENT_NUM, usedCoreNum_);
+    int64_t tailBlockCount = headBlockCount - 1;
+    int64_t headCoreNum = boxesNum_ * ELEMENT_NUM - tailBlockCount * usedCoreNum_;
+    int64_t coreBlockStart = blockIdx_ < headCoreNum ?
+            blockIdx_ * headBlockCount: headCoreNum * headBlockCount + (blockIdx_ - headCoreNum) * tailBlockCount;
+    int64_t curBlockSize = blockIdx_ < headCoreNum ? headBlockCount: tailBlockCount;
+    Simt::VF_CALL<sortBoxesSimtVF<T>>(
+        Simt::Dim3(THREAD_NUM),
+        (__gm__ int32_t*)inputIndicesGm_.GetPhyAddr(), (__gm__ T*)boxesGm_.GetPhyAddr(), (__gm__ T*)sortedBoxesGm_.GetPhyAddr(),
+        (uint32_t)coreBlockStart, (uint32_t)curBlockSize, magic, shift
+    );
+    SyncAll();
 }
 
 template<typename T, typename sortedScoresT>
@@ -478,8 +517,8 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::CopyIn(
     MultiCopyParams<T, INPUT_DIM_NUM> dstParams{dstLoopInfo, 0};
 
     // sortedNMS
-    DataCopy<T, INPUT_DIM_NUM, copyConfig>(refBoxesUb, boxesGm_[refOffset], refParams);
-    DataCopy<T, INPUT_DIM_NUM, copyConfig>(dstBoxesUb, boxesGm_[dstOffset], dstParams);
+    DataCopy<T, INPUT_DIM_NUM, copyConfig>(refBoxesUb, sortedScoresGm_[refOffset], refParams);
+    DataCopy<T, INPUT_DIM_NUM, copyConfig>(dstBoxesUb, sortedScoresGm_[dstOffset], dstParams);
 
     refBoxesQue_.EnQue(refBoxesUb);
     dstBoxesQue_.EnQue(dstBoxesUb);
