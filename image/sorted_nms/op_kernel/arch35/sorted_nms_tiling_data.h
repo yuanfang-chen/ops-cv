@@ -29,6 +29,10 @@ struct SortedNMSTilingData {
     int64_t blockPerHead{0};
     int32_t vectorCoreNum{0};
     int32_t offset{0};
+    // 以下三项和workspace有关，三项之和即为总共所需的workspace大小
+    int64_t selectedMaskGmBytes{0};     // 存uint8类型的selecedMask所需的字节数，会有冗余，按最大可能需要的字节数计算
+    int64_t iouMaskGmBytes{0};          // 存压缩后的iouMask矩阵所需的总字节数
+    int64_t sortedBoxesGmBytes{0};      // 存按index重新排列后的boxes所需的字节数
 };
 
 #endif // SORTED_NMS_TILING_DATA_H_

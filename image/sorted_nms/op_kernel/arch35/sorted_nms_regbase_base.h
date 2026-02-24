@@ -138,6 +138,9 @@ private:
         groupSize_ = tilingData.groupSize;
         vectorCoreNum_ = tilingData.vectorCoreNum;
         offset_ = tilingData.offset;
+        selectedMaskGmBytes_ = tilingData.selectedMaskGmBytes;
+        iouMaskGmBytes_ = tilingData.iouMaskGmBytes;
+        sortedBoxesGmBytes_ = tilingData.sortedBoxesGmBytes;
         tailGroupSize_ = boxesNum_ - (groupNum_ - 1) * groupSize_;
         bytesPerBlock_ = groupSize_ * groupSize_ / BIT_PER_BYTE;
         alignedElementsPerRow_ = Ops::Base::CeilAlign(ELEMENT_NUM, static_cast<int64_t>(ALIGNED_UB_BYTES / sizeof(T)));
@@ -164,6 +167,7 @@ private:
 
     // sortedNMS
     GlobalTensor<T> boxesGm_;
+    GlobalTensor<T> sortedBoxesGm_;
     GlobalTensor<sortedScoresT> sortedScoresGm_;
     GlobalTensor<int32_t> inputIndicesGm_;
     GlobalTensor<int32_t> maxOutputSizeGm_;
@@ -207,6 +211,10 @@ private:
     int64_t curCoreProcessNum_ = 0;
     int64_t blockStart_ = 0;
     int64_t bytesPerBlock_ = 0;
+
+    int64_t selectedMaskGmBytes_ = 0;     // 存uint8类型的selecedMask所需的字节数，会有冗余，按最大可能需要的字节数计算
+    int64_t iouMaskGmBytes_ = 0;          // 存压缩后的iouMask矩阵所需的总字节数
+    int64_t sortedBoxesGmBytes_ = 0;      // 存按index重新排列后的boxes所需的字节数
 };
 
 template<typename T, typename sortedScoresT>
@@ -238,7 +246,8 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::Init(
     maxOutputSize_ = maxOutputSizeGm_.GetValue(0);
     selectedIndicesGm_.SetGlobalBuffer((__gm__ int32_t*)selectedIndices, maxOutputSize_);
     selectedMaskGm_.SetGlobalBuffer((__gm__ uint8_t*)workspace, boxesNum_);   
-    tempMaskGm_.SetGlobalBuffer((__gm__ int32_t*)workspace + boxesNum_ / sizeof(int32_t), blockNum_ * (bytesPerBlock_ / sizeof(int32_t)));
+    tempMaskGm_.SetGlobalBuffer((__gm__ int32_t*)(workspace + selectedMaskGmBytes_), iouMaskGmBytes_ / sizeof(int32_t));
+    sortedBoxesGm_.SetGlobalBuffer((__gm__ T*)(workspace + selectedMaskGmBytes_ + iouMaskGmBytes_), sortedBoxesGmBytes_ / sizeof(T));
 
     iouThreshold_ = static_cast<float>(iouThresholdGm_.GetValue(0)) * EnlargementFactor;
     iouCompareEnlarged_ = iouThreshold_ + EnlargementFactor;
@@ -277,7 +286,8 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::Process()
     }
 
     UpdateBoxesNum();
-
+    // sort boxes
+    
     if (boxesNum_ <= 0 || maxOutputSize_ <=0) {
         return;
     }

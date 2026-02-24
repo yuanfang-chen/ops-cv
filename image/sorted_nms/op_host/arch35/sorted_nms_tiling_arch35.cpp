@@ -35,6 +35,7 @@ namespace {
   constexpr int32_t DIM_NUM_ONE = 1;
   constexpr int32_t DIM_NUM_TWO = 2;
   constexpr int32_t ELEMENT_NUM = 4;
+  constexpr int32_t WORKSPACE_ALIGNED_BYTES = 32;
   constexpr uint32_t SYS_WORKSPACE_SIZE = 16777216;
   constexpr uint32_t WORKSPACE_PER_BLOCK = BASE_BLOCK_SIZE * BASE_BLOCK_SIZE / 8; // 128 kb
   constexpr uint32_t SORTED_NMS_TILINGKEY = 10000;
@@ -153,6 +154,7 @@ namespace optiling {
     auto inputDesc = tilingContext_->GetInputDesc(INDEX_ZERO);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, inputDesc);
     auto inputDtype = inputDesc->GetDataType();
+    inputDtype_ = inputDtype;
     OP_CHECK_IF(
         inputDtype != ge::DT_FLOAT16 && inputDtype != ge::DT_FLOAT,
         OP_LOGE(
@@ -271,6 +273,10 @@ namespace optiling {
     tilingData_->headCoreNum = headCoreNum_;
     tilingData_->blockPerHead = blockPerHead_;
     tilingData_->vectorCoreNum = vectorCoreNum_;
+    tilingData_->selectedMaskGmBytes = (boxesNum_ + WORKSPACE_ALIGNED_BYTES - 1) / WORKSPACE_ALIGNED_BYTES * WORKSPACE_ALIGNED_BYTES;
+    tilingData_->iouMaskGmBytes = blockNum_ * WORKSPACE_PER_BLOCK;
+    int32_t boxesElementBytes = inputDtype_ == ge::DT_FLOAT16 ? sizeof(half) : sizeof(float);
+    tilingData_->sortedBoxesGmBytes = boxesNum_ * ELEMENT_NUM * boxesElementBytes;
 
     OP_LOGD(tilingContext_, "set workspace size");
     // set workspace size
@@ -278,7 +284,7 @@ namespace optiling {
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, workspace_size);
     workspace_size[0] = SYS_WORKSPACE_SIZE;
     // todo: 需要确认workspace空间，单位为字节数
-    workspace_size[0] += (blockNum_ * WORKSPACE_PER_BLOCK + boxesNum_ * sizeof(int32_t));
+    workspace_size[0] += (tilingData_->iouMaskGmBytes + tilingData_->selectedMaskGmBytes + tilingData_->sortedBoxesGmBytes);
 
     OP_LOGD(tilingContext_, "get tiling key");
     OP_LOGD(tilingContext_, "tiling key is:%lu", TILING_KEY_FOR_REGBASE);
