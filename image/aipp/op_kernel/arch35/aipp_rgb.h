@@ -43,7 +43,7 @@ __aicore__ inline void AippRgb<T, DataType>::Init(const AippTilingData& tilingDa
 
 template <typename T, typename DataType>
 __simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeRgb(
-    GM_ADDR inputGM, GM_ADDR outputGM, const AippTilingData tD,
+    __gm__ uint8_t* inputGM, __gm__ T* outputGM, const AippTilingData tD,
     uint32_t blockIdx, uint32_t blockNum, uint64_t batchSize)
 {
     uint8_t outputFormat = tD.outputFormat;
@@ -58,6 +58,7 @@ __simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeRgb(
     DataType threadIdxX = Simt::GetThreadIdx<0>();
     for (DataType idx = Simt::GetThreadIdx<1>() + blockIdx * Simt::GetThreadNum<1>(); idx < batchSize;
          idx += blockNum * Simt::GetThreadNum<1>()) {
+
         DataType nIdx = idx / (cropSizeH * cropSizeW);
         DataType newIdx = idx - nIdx * cropSizeH * cropSizeW;
         DataType hIdx = newIdx / cropSizeW;
@@ -65,17 +66,15 @@ __simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeRgb(
 
         DataType dstIdx = 0;
         if (outputFormat == NCHW_FORMAT_INDEX) {
-            DataType dstIdx = nIdx * (cropSizeH * cropSizeW * channelNum) +
+            dstIdx = nIdx * (cropSizeH * cropSizeW * channelNum) +
                           threadIdxX * (cropSizeH * cropSizeW) + hIdx * cropSizeW + wIdx;
         } else {
-            DataType dstIdx = nIdx * (cropSizeH * cropSizeW * channelNum) +
+            dstIdx = nIdx * (cropSizeH * cropSizeW * channelNum) +
                           hIdx * (cropSizeW * channelNum) + wIdx * channelNum + threadIdxX;
         }
 
         DataType srcIdx = nIdx * (inputSizeH * inputSizeW * channelNum) +
-                          threadIdxX * (inputSizeH * inputSizeW) + (cropStartPosH + hIdx) * inputSizeW +
-                          (cropStartPosW + wIdx);
-
+                          (cropStartPosH + hIdx) * inputSizeW * channelNum + (cropStartPosW + wIdx) * channelNum + threadIdxX;
         DataConversion(outputGM[dstIdx], inputGM[srcIdx], tD.dtcParam, threadIdxX);
     }
 }
@@ -84,7 +83,7 @@ template <typename T, typename DataType>
 __aicore__ inline void AippRgb<T, DataType>::Process(GM_ADDR x, GM_ADDR y)
 {
     Simt::VF_CALL<Aipp_Kernel::SimtComputeRgb<T, DataType>>(Simt::Dim3(this->blockDimX_, this->blockDimY_), 
-        x, y, this->tilingData_, this->blockIdx_, this->blockNum_, this->totalNum_);
+        (__gm__ uint8_t*)x, (__gm__ T*)y, this->tilingData_, this->blockIdx_, this->blockNum_, this->totalNum_);
 }
 
 }  // namespace Aipp_Kernel

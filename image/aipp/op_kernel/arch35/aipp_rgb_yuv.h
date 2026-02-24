@@ -55,16 +55,18 @@ __aicore__ __attribute__((always_inline)) inline void Rgb2Yuv(
     auto vTmp = roundf(static_cast<float>(cscParam.cscMatrix20 * r + cscParam.cscMatrix21 * g +
         cscParam.cscMatrix22 * b) / CSC_MATRIX_SCALE);
 
-    dstYuv.y = static_cast<uint8_t>(yTmp) + cscParam.outBias0;
-    dstYuv.u = static_cast<uint8_t>(uTmp) + cscParam.outBias1;
-    dstYuv.v = static_cast<uint8_t>(vTmp) + cscParam.outBias2;
+    dstYuv.y = static_cast<uint8_t>(yTmp) + static_cast<uint8_t>(cscParam.outBias0);
+    dstYuv.u = static_cast<uint8_t>(uTmp) + static_cast<uint8_t>(cscParam.outBias1);
+    dstYuv.v = static_cast<uint8_t>(vTmp) + static_cast<uint8_t>(cscParam.outBias2);
 }
 
 template <typename T, typename DataType>
 __simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeRgb2Yuv(
-    GM_ADDR inputGM, GM_ADDR outputGM, const AippTilingData tD, uint32_t blockIdx, uint32_t blockNum,
+    __gm__ uint8_t* inputGM, __gm__ T* outputGM,
+    const AippTilingData tD, uint32_t blockIdx, uint32_t blockNum,
     uint64_t batchSize, uint64_t perChannelInDataSize, uint64_t perChannelOutDataSize)
 {
+    uint8_t outputFormat = tD.outputFormat;
     uint32_t inputSizeH = tD.inputSizeH;
     uint32_t inputSizeW = tD.inputSizeW;
     uint32_t cropSizeH = tD.cropParam.cropSizeH;
@@ -80,15 +82,21 @@ __simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeRgb2Yuv(
         DataType wIdx = newIdx - hIdx * cropSizeW;
 
         YuvPack<DataType> dstYuvIdx;
-        dstYuvIdx.y = nIdx * cropSizeH * cropSizeW * YUV_CHANNEL_NUM + hIdx * cropSizeW + wIdx;
-        dstYuvIdx.u = dstYuvIdx.y + perChannelOutDataSize;
-        dstYuvIdx.v = dstYuvIdx.u + perChannelOutDataSize;
+        if (outputFormat == NCHW_FORMAT_INDEX) {
+            dstYuvIdx.y = nIdx * cropSizeH * cropSizeW * YUV_CHANNEL_NUM + hIdx * cropSizeW  + wIdx;
+            dstYuvIdx.u = dstYuvIdx.y + cropSizeH * cropSizeW;
+            dstYuvIdx.v = dstYuvIdx.u + cropSizeH * cropSizeW;
+        } else {
+            dstYuvIdx.y = nIdx * cropSizeH * cropSizeW * YUV_CHANNEL_NUM + hIdx * cropSizeW * YUV_CHANNEL_NUM + wIdx * YUV_CHANNEL_NUM;
+            dstYuvIdx.u = dstYuvIdx.y + 1;
+            dstYuvIdx.v = dstYuvIdx.u + 1;
+        }
 
         RgbPack<DataType> srcRgbIdx;
-        srcRgbIdx.r = nIdx * inputSizeH * inputSizeW * RGB_CHANNEL_NUM + (cropStartPosH + hIdx) * inputSizeH +
-                      (cropStartPosW + wIdx);
-        srcRgbIdx.g = srcRgbIdx.r + perChannelInDataSize;
-        srcRgbIdx.b = srcRgbIdx.g + perChannelInDataSize;
+        srcRgbIdx.r = nIdx * inputSizeH * inputSizeW * RGB_CHANNEL_NUM + (cropStartPosH + hIdx) * inputSizeW * RGB_CHANNEL_NUM +
+                      (cropStartPosW + wIdx) * RGB_CHANNEL_NUM;
+        srcRgbIdx.g = srcRgbIdx.r + 1;
+        srcRgbIdx.b = srcRgbIdx.g + 1;
 
         YuvPack<uint8_t> dstYuv;
         Rgb2Yuv(dstYuv, inputGM[srcRgbIdx.r], inputGM[srcRgbIdx.g], inputGM[srcRgbIdx.b], tD.cscParam);
@@ -106,7 +114,7 @@ __aicore__ inline void AippRgbYuv<T, DataType>::Process(GM_ADDR x, GM_ADDR y)
     uint64_t perChannelOutDataSize = (this->tilingData_.outputFormat == NCHW_FORMAT_INDEX) ? imageOutputSize : 1;
 
     Simt::VF_CALL<Aipp_Kernel::SimtComputeRgb2Yuv<T, DataType>>(
-        Simt::Dim3(this->blockDimX_), x, y, this->tilingData_, this->blockIdx_, this->blockNum_, this->totalNum_,
+        Simt::Dim3(this->blockDimX_), (__gm__ uint8_t*)x, (__gm__ T*)y, this->tilingData_, this->blockIdx_, this->blockNum_, this->totalNum_,
         perChannelInDataSize, perChannelOutDataSize);
 }
 } // namespace Aipp_Kernel
