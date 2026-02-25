@@ -324,8 +324,12 @@ void UpsampleLinear1dTiling::getTCubeTiling_w()
     mmTiling_w.SetOrgShape(input_shapes[N_INDEX] * input_shapes[C_INDEX] * input_shapes[H_INDEX],
         output_shapes[W_INDEX],
         input_shapes[W_INDEX]);
-    uint64_t matmulBlockPerTime = tilingData.get_matmulBlockPerTime();
-    mmTiling_w.SetShape(matmulBlockPerTime, slide_size_w, singleCoreK_w);
+    if(dataTypeSize == 4) {
+        mmTiling_w.SetShape(input_shapes[N_INDEX] * input_shapes[C_INDEX] * input_shapes[H_INDEX], slide_size_w, singleCoreK_w);
+    } else {
+        uint64_t matmulBlockPerTime = tilingData.get_matmulBlockPerTime();
+        mmTiling_w.SetShape(matmulBlockPerTime, slide_size_w, singleCoreK_w);
+    }
     if (mmTiling_w.GetTiling(tilingData.matmulTiling_w) == -1) {
         return;
     }
