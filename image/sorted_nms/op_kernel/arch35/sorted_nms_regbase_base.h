@@ -38,6 +38,7 @@ constexpr static int64_t INPUT_DIM_NUM = 2;
 
 // sortedNMS
 constexpr static int64_t ELEMENT_NUM = 4;
+constexpr static int64_t OUTPUT_SHAPE_DIM = 2;
 constexpr static float EnlargementFactor = 10.0f;
 
 constexpr static int64_t BIT_PER_BYTE = 8;
@@ -188,6 +189,7 @@ private:
     GlobalTensor<T> sortedBoxesGm_;
     GlobalTensor<sortedScoresT> sortedScoresGm_;
     GlobalTensor<int32_t> inputIndicesGm_;
+    GlobalTensor<int64_t> inputIndicesShapeGm_;
     GlobalTensor<int32_t> maxOutputSizeGm_;
     GlobalTensor<T> iouThresholdGm_;
     GlobalTensor<sortedScoresT> scoreThresholdGm_;
@@ -258,6 +260,7 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::Init(
     boxesGm_.SetGlobalBuffer((__gm__ T*)boxes, boxesNum_ * ELEMENT_NUM);
     sortedScoresGm_.SetGlobalBuffer((__gm__ sortedScoresT*)sortedScores, boxesNum_);
     inputIndicesGm_.SetGlobalBuffer((__gm__ int32_t*)inputIndices, boxesNum_);
+    inputIndicesShapeGm_.SetGlobalBuffer((__gm__ int64_t*)selectedIndicesShape, OUTPUT_SHAPE_DIM);
     maxOutputSizeGm_.SetGlobalBuffer((__gm__ int32_t*)maxOutputSize);
     iouThresholdGm_.SetGlobalBuffer((__gm__ T*)iouThreshold);
     scoreThresholdGm_.SetGlobalBuffer((__gm__ sortedScoresT*)scoreThreshold);
@@ -479,6 +482,12 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::PostProcess()
             CopyOut<false>(curColIdx, dstCount, curOutputCount, totalOutputCount, preTotalOutputCount);
         }
         SyncAll<true>();
+    }
+    if (blockIdx_ == 0) {
+        int64_t finalShape = totalOutputCount >= maxOutputSize_ ? maxOutputSize_ : totalOutputCount;
+        inputIndicesShapeGm_.SetValue(0, 1);
+        inputIndicesShapeGm_.SetValue(1, finalShape);
+        DataCacheCleanAndInvalid<int32_t, CacheLine::SINGLE_CACHE_LINE, DcciDst::CACHELINE_OUT>(inputIndicesShapeGm_);
     }
 }
 
