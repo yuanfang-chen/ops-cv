@@ -54,10 +54,10 @@ struct DtcParam {
     float dtcPixelMinChn1 = 0;
     float dtcPixelMinChn2 = 0;
     float dtcPixelMinChn3 = 0;
-    float dtcPixelVarReciChn0 = 0;
-    float dtcPixelVarReciChn1 = 0;
-    float dtcPixelVarReciChn2 = 0;
-    float dtcPixelVarReciChn3 = 0;
+    float dtcPixelVarReciChn0 = 1;
+    float dtcPixelVarReciChn1 = 1;
+    float dtcPixelVarReciChn2 = 1;
+    float dtcPixelVarReciChn3 = 1;
 };
 
 struct AippTilingData {
