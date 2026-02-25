@@ -29,22 +29,22 @@ class Nearest3dGradSimt {
 public:
     __aicore__ inline Nearest3dGradSimt(){};
 
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, const UpsampleNearest3dGradRegBaseTilingData *__restrict tiling);
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, const UpsampleNearest3dGradRegBaseTilingData* __restrict tiling);
     __aicore__ inline void Process();
 
 private:
-    const UpsampleNearest3dGradRegBaseTilingData *tilingData;
+    const UpsampleNearest3dGradRegBaseTilingData* tilingData;
     int32_t blockIdx = 0;
     GlobalTensor<T1> inputGm;
     GlobalTensor<T1> outputGm;
 };
 
 template <typename T1, typename T2, bool isExtra, uint64_t schId>
-__aicore__ inline void Nearest3dGradSimt<T1, T2, isExtra, schId>::Init(GM_ADDR x, GM_ADDR y,
-    const UpsampleNearest3dGradRegBaseTilingData *__restrict tiling)
+__aicore__ inline void Nearest3dGradSimt<T1, T2, isExtra, schId>::Init(
+    GM_ADDR x, GM_ADDR y, const UpsampleNearest3dGradRegBaseTilingData* __restrict tiling)
 {
-    inputGm.SetGlobalBuffer((__gm__ T1 *)x);
-    outputGm.SetGlobalBuffer((__gm__ T1 *)y);
+    inputGm.SetGlobalBuffer((__gm__ T1*)x);
+    outputGm.SetGlobalBuffer((__gm__ T1*)y);
     blockIdx = GetBlockIdx();
     tilingData = tiling;
 }
@@ -78,15 +78,15 @@ __aicore__ inline void Nearest3dGradSimt<T1, T2, isExtra, schId>::Process()
     T2 lenSrcH = static_cast<T2>(tilingData->inH);
     T2 lenSrcD = static_cast<T2>(tilingData->inD);
     if constexpr (sizeof(T2) == sizeof(uint64_t)) {
-        Simt::VF_CALL<calleeInt64<T1, T2, isExtra, schId>>(Simt::Dim3(THREAD_NUM_B64),
-            (__gm__ T1 *)(inputGm.GetPhyAddr()), (__gm__ T1 *)(outputGm.GetPhyAddr()), blkStartOffset, blkProcessNum,
-            lenN, lenC, mD, shiftD, mH, shiftH, mW, shiftW, lenSrcD, lenSrcH, lenSrcW, lenDstD, lenDstH, lenDstW,
-            tilingData->scaleD, tilingData->scaleH, tilingData->scaleW);
+        Simt::VF_CALL<calleeInt64<T1, T2, isExtra, schId>>(
+            Simt::Dim3(THREAD_NUM_B64), (__gm__ T1*)(inputGm.GetPhyAddr()), (__gm__ T1*)(outputGm.GetPhyAddr()),
+            blkStartOffset, blkProcessNum, lenN, lenC, mD, shiftD, mH, shiftH, mW, shiftW, lenSrcD, lenSrcH, lenSrcW,
+            lenDstD, lenDstH, lenDstW, tilingData->scaleD, tilingData->scaleH, tilingData->scaleW);
     } else {
-        Simt::VF_CALL<calleeInt32<T1, T2, isExtra, schId>>(Simt::Dim3(THREAD_NUM_B32),
-            (__gm__ T1 *)(inputGm.GetPhyAddr()), (__gm__ T1 *)(outputGm.GetPhyAddr()), blkStartOffset, blkProcessNum,
-            lenN, lenC, mD, shiftD, mH, shiftH, mW, shiftW, lenSrcD, lenSrcH, lenSrcW, lenDstD, lenDstH, lenDstW,
-            tilingData->scaleD, tilingData->scaleH, tilingData->scaleW);
+        Simt::VF_CALL<calleeInt32<T1, T2, isExtra, schId>>(
+            Simt::Dim3(THREAD_NUM_B32), (__gm__ T1*)(inputGm.GetPhyAddr()), (__gm__ T1*)(outputGm.GetPhyAddr()),
+            blkStartOffset, blkProcessNum, lenN, lenC, mD, shiftD, mH, shiftH, mW, shiftW, lenSrcD, lenSrcH, lenSrcW,
+            lenDstD, lenDstH, lenDstW, tilingData->scaleD, tilingData->scaleH, tilingData->scaleW);
     }
 }
 } // namespace UpsampleNearest3dGrad

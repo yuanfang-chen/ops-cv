@@ -20,7 +20,6 @@
 #include "./arch35/upsample_nearest3d_grad_tiling_key.h"
 #include "./arch35/upsample_nearest3d_grad_tiling_data.h"
 
-
 using namespace AscendC;
 using namespace UpsampleNearest3dGrad;
 
@@ -40,7 +39,7 @@ __global__ __aicore__ void upsample_nearest3d_grad(GM_ADDR x, GM_ADDR y, GM_ADDR
         op.Process();
         return;
     } else {
-        if constexpr(isUint32 == 1) {
+        if constexpr (isUint32 == 1) {
             Nearest3dGradSimt<DTYPE_GRAD_OUTPUT, uint32_t, false, schId> op;
             op.Init(x, y, &tilingData);
             op.Process();

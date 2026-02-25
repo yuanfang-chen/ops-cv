@@ -29,23 +29,24 @@ const uint64_t SCH_ID_2 = 2;
 const uint64_t SCH_ID_3 = 3;
 
 template <typename T2, bool isExtra>
-__aicore__ __attribute__((always_inline)) inline void ComputeOri(T2 idx, T2 limtData, float scale, T2 &origD)
+__aicore__ __attribute__((always_inline)) inline void ComputeOrig(T2 idx, T2 limit, float scale, T2& orig)
 {
     if constexpr (isExtra) {
-        origD = Simt::Ceil((static_cast<float>(idx) * scale - 0.5f));
+        orig = Simt::Ceil((static_cast<float>(idx) * scale - 0.5f));
     } else {
-        origD = Simt::Ceil((static_cast<float>(idx) * scale));
+        orig = Simt::Ceil((static_cast<float>(idx) * scale));
     }
-    origD = Simt::Min(origD, limtData);
+    orig = Simt::Min(orig, limit);
 }
 
 template <typename T1, typename T2, bool isExtra, uint64_t schId>
-__aicore__ __attribute__((always_inline)) inline void SimtCompute(__gm__ T1 *inputGm, __gm__ T1 *outputGm,
-    T2 blkStartOffset, T2 blkProcessNum, T2 lenN, T2 lenC, T2 mD, T2 shiftD, T2 mH, T2 shiftH, T2 mW, T2 shiftW,
-    T2 lenSrcD, T2 lenSrcH, T2 lenSrcW, T2 lenDstD, T2 lenDstH, T2 lenDstW, float scaleD, float scaleH, float scaleW)
+__aicore__ __attribute__((always_inline)) inline void SimtCompute(
+    __gm__ T1* inputGm, __gm__ T1* outputGm, T2 blkStartOffset, T2 blkProcessNum, T2 lenN, T2 lenC, T2 mD, T2 shiftD,
+    T2 mH, T2 shiftH, T2 mW, T2 shiftW, T2 lenSrcD, T2 lenSrcH, T2 lenSrcW, T2 lenDstD, T2 lenDstH, T2 lenDstW,
+    float scaleD, float scaleH, float scaleW)
 {
     for (T2 idx = static_cast<T2>(Simt::GetThreadIdx()); idx < blkProcessNum;
-        idx += static_cast<T2>(Simt::GetThreadNum<0>())) {
+         idx += static_cast<T2>(Simt::GetThreadNum<0>())) {
         T2 yGmIdx = blkStartOffset + idx;
         T2 W = 0, H = 0, D = 0, C = 0, N = 0;
         T2 tempRes = Simt::UintDiv(yGmIdx, mW, shiftW);
@@ -66,8 +67,7 @@ __aicore__ __attribute__((always_inline)) inline void SimtCompute(__gm__ T1 *inp
             N = Simt::UintDiv(tempRes1, mD, shiftD);
             D = tempRes1 - N * lenDstD;
         }
-        T2 origD = 0, origH = 0, origW = 0;
-        T2 origDUp = 0, origHUp = 0, origWUp = 0;
+        T2 origD = 0, origH = 0, origW = 0, origDUp = 0, origHUp = 0, origWUp = 0;
         ComputeOri<T2, isExtra>(D, lenSrcD, scaleD, origD);
         ComputeOri<T2, isExtra>(H, lenSrcH, scaleH, origH);
         ComputeOri<T2, isExtra>(W, lenSrcW, scaleW, origW);
@@ -78,68 +78,102 @@ __aicore__ __attribute__((always_inline)) inline void SimtCompute(__gm__ T1 *inp
         T2 lenSrcDhw = lenSrcD * lenSrcHw;
         T2 lenDstDhw = lenDstD * lenDstH * lenDstW;
         if constexpr (schId == SCH_ID_3) {
-            T1 grad = 0;
-            for (T2 d = origD; d < origDUp; d++) {
-                for (T2 h = origH; h < origHUp; h++) {
-                    for (T2 w = origW; w < origWUp; w++) {
-                        T2 srcOffset = N * lenSrcDhw + d * lenSrcHw + h * lenSrcW + w;
-                        grad += inputGm[srcOffset];
-                    }
-                }
-            }
-            outputGm[yGmIdx] = grad;
+            ComputeForSplitNcdhw(
+                inputGm, outputGm, lenSrcW, lenSrcHw, lenSrcDhw, N, origD, origDUp, origH, origHUp, origW, origWUp,
+                yGmIdx);
         }
         if constexpr (schId == SCH_ID_1) {
-            for (T2 nc = 0; nc < lenN; nc++) {
-                T1 grad = 0;
-                T2 srcNcOffset = nc * lenSrcDhw;
-                for (T2 d = origD; d < origDUp; d++) {
-                    for (T2 h = origH; h < origHUp; h++) {
-                        for (T2 w = origW; w < origWUp; w++) {
-                            T2 srcOffset = srcNcOffset + d * lenSrcHw + h * lenSrcW + w;
-                            grad += inputGm[srcOffset];
-                        }
-                    }
-                }
-                T2 outOffset = nc * lenDstDhw + yGmIdx;
-                outputGm[outOffset] = grad;
-            }
+            ComputeForSplitDhw(
+                inputGm, outputGm, lenN, lenSrcW, lenSrcHw, lenSrcDhw, lenDstDhw, origD, origDUp, origH, origHUp, origW,
+                origWUp, yGmIdx);
         }
         if constexpr (schId == SCH_ID_2) {
-            for (T2 n = 0; n < lenN; n++) {
-                T1 grad = 0;
-                T2 srcNcOffset = (n * lenC + C) * lenSrcDhw;
-                for (T2 d = origD; d < origDUp; d++) {
-                    for (T2 h = origH; h < origHUp; h++) {
-                        for (T2 w = origW; w < origWUp; w++) {
-                            T2 srcOffset = srcNcOffset + d * lenSrcHw + h * lenSrcW + w;
-                            grad += inputGm[srcOffset];
-                        }
-                    }
-                }
-                T2 outOffset = n * lenC * lenDstDhw + yGmIdx;
-                outputGm[outOffset] = grad;
-            }
+            ComputeForSplitCdhw(
+                inputGm, outputGm, lenN, lenC, lenSrcW, lenSrcHw, lenSrcDhw, lenDstDhw, C, origD, origDUp, origH,
+                origHUp, origW, origWUp, yGmIdx);
         }
     }
 }
 
-template <typename T1, typename T2, bool isExtra, uint64_t schId>
-__simt_vf__ LAUNCH_BOUND(THREAD_NUM_B32)__aicore__ void calleeInt32(__gm__ T1 *inputGm, __gm__ T1 *outputGm,
-    T2 blkStartOffset, T2 blkProcessNum, T2 lenN, T2 lenC, T2 mD, T2 shiftD, T2 mH, T2 shiftH, T2 mW, T2 shiftW,
-    T2 lenSrcD, T2 lenSrcH, T2 lenSrcW, T2 lenDstD, T2 lenDstH, T2 lenDstW, float scaleD, float scaleH, float scaleW)
+template <typename T2, bool isExtra>
+__aicore__ __attribute__((always_inline)) inline void ComputeForSplitNcdhw(
+    __gm__ T1* inputGm, __gm__ T1* outputGm, T2 lenSrcW, T2 lenSrcHw, T2 lenSrcDhw, T2 N, T2 origD, T2 origDUp,
+    T2 origH, T2 origHUp, T2 origW, T2 origWUp, T2 yGmIdx)
 {
-    SimtCompute<T1, T2, isExtra, schId>(inputGm, outputGm, blkStartOffset, blkProcessNum, lenN, lenC, mD, shiftD, mH,
-        shiftH, mW, shiftW, lenSrcD, lenSrcH, lenSrcW, lenDstD, lenDstH, lenDstW, scaleD, scaleH, scaleW);
+    T1 grad = 0;
+    for (T2 d = origD; d < origDUp; d++) {
+        for (T2 h = origH; h < origHUp; h++) {
+            for (T2 w = origW; w < origWUp; w++) {
+                T2 srcOffset = N * lenSrcDhw + d * lenSrcHw + h * lenSrcW + w;
+                grad += inputGm[srcOffset];
+            }
+        }
+    }
+    outputGm[yGmIdx] = grad;
+}
+
+template <typename T2, bool isExtra>
+__aicore__ __attribute__((always_inline)) inline void ComputeForSplitDhw(
+    __gm__ T1* inputGm, __gm__ T1* outputGm, T2 lenN, T2 lenSrcW, T2 lenSrcHw, T2 lenSrcDhw, T2 lenDstDhw, T2 origD,
+    T2 origDUp, T2 origH, T2 origHUp, T2 origW, T2 origWUp, T2 yGmIdx)
+{
+    for (T2 nc = 0; nc < lenN; nc++) {
+        T1 grad = 0;
+        T2 srcNcOffset = nc * lenSrcDhw;
+        for (T2 d = origD; d < origDUp; d++) {
+            for (T2 h = origH; h < origHUp; h++) {
+                for (T2 w = origW; w < origWUp; w++) {
+                    T2 srcOffset = srcNcOffset + d * lenSrcHw + h * lenSrcW + w;
+                    grad += inputGm[srcOffset];
+                }
+            }
+        }
+        T2 outOffset = nc * lenDstDhw + yGmIdx;
+        outputGm[outOffset] = grad;
+    }
+}
+
+template <typename T2, bool isExtra>
+__aicore__ __attribute__((always_inline)) inline void ComputeForSplitCdhw(
+    __gm__ T1* inputGm, __gm__ T1* outputGm, T2 lenN, T2 lenC, T2 lenSrcW, T2 lenSrcHw, T2 lenSrcDhw, T2 lenDstDhw,
+    T2 C, T2 origD, T2 origDUp, T2 origH, T2 origHUp, T2 origW, T2 origWUp, T2 yGmIdx)
+{
+    for (T2 n = 0; n < lenN; n++) {
+        T1 grad = 0;
+        T2 srcNcOffset = (n * lenC + C) * lenSrcDhw;
+        for (T2 d = origD; d < origDUp; d++) {
+            for (T2 h = origH; h < origHUp; h++) {
+                for (T2 w = origW; w < origWUp; w++) {
+                    T2 srcOffset = srcNcOffset + d * lenSrcHw + h * lenSrcW + w;
+                    grad += inputGm[srcOffset];
+                }
+            }
+        }
+        T2 outOffset = n * lenC * lenDstDhw + yGmIdx;
+        outputGm[outOffset] = grad;
+    }
 }
 
 template <typename T1, typename T2, bool isExtra, uint64_t schId>
-__simt_vf__ LAUNCH_BOUND(THREAD_NUM_B64)__aicore__ void calleeInt64(__gm__ T1 *inputGm, __gm__ T1 *outputGm,
-    T2 blkStartOffset, T2 blkProcessNum, T2 lenN, T2 lenC, T2 mD, T2 shiftD, T2 mH, T2 shiftH, T2 mW, T2 shiftW,
-    T2 lenSrcD, T2 lenSrcH, T2 lenSrcW, T2 lenDstD, T2 lenDstH, T2 lenDstW, float scaleD, float scaleH, float scaleW)
+__simt_vf__ LAUNCH_BOUND(THREAD_NUM_B32) __aicore__ void calleeInt32(
+    __gm__ T1* inputGm, __gm__ T1* outputGm, T2 blkStartOffset, T2 blkProcessNum, T2 lenN, T2 lenC, T2 mD, T2 shiftD,
+    T2 mH, T2 shiftH, T2 mW, T2 shiftW, T2 lenSrcD, T2 lenSrcH, T2 lenSrcW, T2 lenDstD, T2 lenDstH, T2 lenDstW,
+    float scaleD, float scaleH, float scaleW)
 {
-    SimtCompute<T1, T2, isExtra, schId>(inputGm, outputGm, blkStartOffset, blkProcessNum, lenN, lenC, mD, shiftD, mH,
-        shiftH, mW, shiftW, lenSrcD, lenSrcH, lenSrcW, lenDstD, lenDstH, lenDstW, scaleD, scaleH, scaleW);
+    SimtCompute<T1, T2, isExtra, schId>(
+        inputGm, outputGm, blkStartOffset, blkProcessNum, lenN, lenC, mD, shiftD, mH, shiftH, mW, shiftW, lenSrcD,
+        lenSrcH, lenSrcW, lenDstD, lenDstH, lenDstW, scaleD, scaleH, scaleW);
+}
+
+template <typename T1, typename T2, bool isExtra, uint64_t schId>
+__simt_vf__ LAUNCH_BOUND(THREAD_NUM_B64) __aicore__ void calleeInt64(
+    __gm__ T1* inputGm, __gm__ T1* outputGm, T2 blkStartOffset, T2 blkProcessNum, T2 lenN, T2 lenC, T2 mD, T2 shiftD,
+    T2 mH, T2 shiftH, T2 mW, T2 shiftW, T2 lenSrcD, T2 lenSrcH, T2 lenSrcW, T2 lenDstD, T2 lenDstH, T2 lenDstW,
+    float scaleD, float scaleH, float scaleW)
+{
+    SimtCompute<T1, T2, isExtra, schId>(
+        inputGm, outputGm, blkStartOffset, blkProcessNum, lenN, lenC, mD, shiftD, mH, shiftH, mW, shiftW, lenSrcD,
+        lenSrcH, lenSrcW, lenDstD, lenDstH, lenDstW, scaleD, scaleH, scaleW);
 }
 } // namespace UpsampleNearest3dGrad
 #endif // UPSAMPLE_NEAREST3D_GRAD_SIMT_BASE_H

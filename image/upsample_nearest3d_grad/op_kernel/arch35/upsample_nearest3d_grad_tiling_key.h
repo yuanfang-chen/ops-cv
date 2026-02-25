@@ -22,34 +22,21 @@
 #define SCH_MODE_2 2 // cdhw 分线程
 #define SCH_MODE_3 3 // ncdhw 分线程
 
-#define UPSAMPLE_NEAREST3D_GRAD_TPL_KEY_DECL()                     \
-    ASCENDC_TPL_UINT_DECL(schId,                                   \
-        ASCENDC_TPL_8_BW,                                          \
-        ASCENDC_TPL_UI_LIST,                                       \
-        SCH_MODE_0,                                                \
-        SCH_MODE_1,                                                \
-        SCH_MODE_2,                                                \
-        SCH_MODE_3),                                               \
-    ASCENDC_TPL_UINT_DECL(isUint32,                                \
-        ASCENDC_TPL_8_BW,                                          \
-        ASCENDC_TPL_UI_LIST,                                       \
-        0,                                                         \
-        1)
+#define UPSAMPLE_NEAREST3D_GRAD_TPL_KEY_DECL()                                                         \
+    ASCENDC_TPL_UINT_DECL(                                                                             \
+        schId, ASCENDC_TPL_8_BW, ASCENDC_TPL_UI_LIST, SCH_MODE_0, SCH_MODE_1, SCH_MODE_2, SCH_MODE_3), \
+        ASCENDC_TPL_UINT_DECL(isUint32, ASCENDC_TPL_8_BW, ASCENDC_TPL_UI_LIST, 0, 1)
 
-#define UPSAMPLE_NEAREST3D_GRAD_COPY_TPL_KEY_SEL()                 \
-    ASCENDC_TPL_UINT_SEL(schId, ASCENDC_TPL_UI_LIST, SCH_MODE_0),  \
-        ASCENDC_TPL_UINT_SEL(isUint32, ASCENDC_TPL_UI_LIST, 0)     \
+#define UPSAMPLE_NEAREST3D_GRAD_COPY_TPL_KEY_SEL() \
+    ASCENDC_TPL_UINT_SEL(schId, ASCENDC_TPL_UI_LIST, SCH_MODE_0), ASCENDC_TPL_UINT_SEL(isUint32, ASCENDC_TPL_UI_LIST, 0)
 
-#define UPSAMPLE_NEAREST3D_GRAD_ELSE_TPL_KEY_SEL()                 \
-    ASCENDC_TPL_UINT_SEL(schId,                                    \
-        ASCENDC_TPL_UI_LIST,                                       \
-        SCH_MODE_1,                                                \
-        SCH_MODE_2,                                                \
-        SCH_MODE_3),                                               \
+#define UPSAMPLE_NEAREST3D_GRAD_ELSE_TPL_KEY_SEL()                                        \
+    ASCENDC_TPL_UINT_SEL(schId, ASCENDC_TPL_UI_LIST, SCH_MODE_1, SCH_MODE_2, SCH_MODE_3), \
         ASCENDC_TPL_UINT_SEL(isUint32, ASCENDC_TPL_UI_LIST, 0, 1)
 
 ASCENDC_TPL_ARGS_DECL(UpsampleNearest3dGrad, UPSAMPLE_NEAREST3D_GRAD_TPL_KEY_DECL());
-ASCENDC_TPL_SEL(ASCENDC_TPL_ARGS_SEL(UPSAMPLE_NEAREST3D_GRAD_COPY_TPL_KEY_SEL()),
+ASCENDC_TPL_SEL(
+    ASCENDC_TPL_ARGS_SEL(UPSAMPLE_NEAREST3D_GRAD_COPY_TPL_KEY_SEL()),
     ASCENDC_TPL_ARGS_SEL(UPSAMPLE_NEAREST3D_GRAD_ELSE_TPL_KEY_SEL()));
 
 #endif

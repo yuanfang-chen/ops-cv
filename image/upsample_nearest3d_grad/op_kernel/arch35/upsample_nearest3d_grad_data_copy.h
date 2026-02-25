@@ -12,8 +12,8 @@
  * \file upsample_nearest3d_grad_data_copy.h
  * \brief upsample_nearest3d_grad_data_copy.h
  */
-#ifndef UPSAMPLE_NEAREST3D_DATA_COPY_H
-#define UPSAMPLE_NEAREST3D_DATA_COPY_H
+#ifndef UPSAMPLE_NEAREST3D_GRAD_DATA_COPY_H
+#define UPSAMPLE_NEAREST3D_GRAD_DATA_COPY_H
 
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
@@ -28,8 +28,8 @@ class Nearest3dGradDataCopy {
 public:
     __aicore__ inline Nearest3dGradDataCopy(){};
 
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, TPipe *pipeIn,
-        const UpsampleNearest3dGradRegBaseTilingData *__restrict tiling);
+    __aicore__ inline void Init(
+        GM_ADDR x, GM_ADDR y, TPipe* pipeIn, const UpsampleNearest3dGradRegBaseTilingData* __restrict tiling);
     __aicore__ inline void Process();
 
 private:
@@ -38,7 +38,7 @@ private:
     __aicore__ inline void CopyOut(int64_t yOffsetInGM, int64_t length);
 
 private:
-    const UpsampleNearest3dGradRegBaseTilingData *tilingData;
+    const UpsampleNearest3dGradRegBaseTilingData* tilingData;
 
     TQueBind<QuePosition::VECIN, QuePosition::VECOUT, 1> dataQue;
 
@@ -48,21 +48,21 @@ private:
     int32_t tailBlockNum = 0;
     int32_t blockIdx = 0;
     int32_t realCoreNum = 0;
-    TPipe *pipe;
+    TPipe* pipe;
     GlobalTensor<uint8_t> xGM;
     GlobalTensor<uint8_t> yGM;
-    DataCopyPadExtParams<uint8_t> padParams{ false, 0, 0, 0 };
-    DataCopyExtParams gm2ubParams{ 1, 1, 0, 0, 0 };
+    DataCopyPadExtParams<uint8_t> padParams{false, 0, 0, 0};
+    DataCopyExtParams gm2ubParams{1, 1, 0, 0, 0};
 };
 
 template <typename T1>
-__aicore__ inline void Nearest3dGradDataCopy<T1>::Init(GM_ADDR x, GM_ADDR y, TPipe *pipeIn,
-    const UpsampleNearest3dGradRegBaseTilingData *__restrict tiling)
+__aicore__ inline void Nearest3dGradDataCopy<T1>::Init(
+    GM_ADDR x, GM_ADDR y, TPipe* pipeIn, const UpsampleNearest3dGradRegBaseTilingData* __restrict tiling)
 {
     pipe = pipeIn;
     tilingData = tiling;
-    xGM.SetGlobalBuffer((__gm__ uint8_t *)x);
-    yGM.SetGlobalBuffer((__gm__ uint8_t *)y);
+    xGM.SetGlobalBuffer((__gm__ uint8_t*)x);
+    yGM.SetGlobalBuffer((__gm__ uint8_t*)y);
     ubFactor = tilingData->ubFactor;
     totalLength = tilingData->blkProcessNum;
     tailBlockNum = tilingData->tailBlockNum;
@@ -115,4 +115,4 @@ __aicore__ inline void Nearest3dGradDataCopy<T1>::Process()
 }
 } // namespace UpsampleNearest3dGrad
 
-#endif // UPSAMPLE_NEAREST3D_DATA_COPY_H
+#endif // UPSAMPLE_NEAREST3D_GRAD_DATA_COPY_H
