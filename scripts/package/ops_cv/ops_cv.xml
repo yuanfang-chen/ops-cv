@@ -39,6 +39,10 @@
         <path value="opp/script" install_mod="550"/>
         <path value="opp/bin" install_mod="550"/>
         <path value="opp/include" install_mod="550"/>
+        <path value="opp/include/aclnnop" install_mod="550"/>
+        <path value="opp/include/aclnnop/level2" install_mod="550"/>
+        <path value="$(TARGET_ENV)/include/aclnnop" install_mod="550"/>
+        <path value="$(TARGET_ENV)/include/aclnnop/level2" install_mod="550"/>
         <path value="opp/lib64" install_mod="550"/>
         <path value="opp/built-in" install_mod="550"/>
         <path value="opp/built-in/op_impl" install_mod="550"/>
