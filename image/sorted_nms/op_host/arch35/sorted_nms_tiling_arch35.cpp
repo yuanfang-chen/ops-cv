@@ -296,7 +296,7 @@ namespace optiling {
     OP_CHECK_IF(ret != EOK, OP_LOGE(tilingContext_, "Save tiling data to buffer failed!"), return ge::GRAPH_FAILED);
     rawTilingData->SetDataSize(tilingDataSize);
     tilingContext_->SetTilingKey(TILING_KEY_FOR_REGBASE);
-    tilingContext_->SetBlockDim(usedCoreNum_);
+    tilingContext_->SetBlockDim(vectorCoreNum_);
     tilingContext_->SetScheduleMode(SCHEDULE_MODE);
     OP_LOGD(tilingContext_, "SetTilingData succ");
     return ge::GRAPH_SUCCESS;
