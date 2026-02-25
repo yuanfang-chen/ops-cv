@@ -9,7 +9,97 @@
     <file_info value="opapi_cv_lib" copy_type="delivery" src_path="" dst_path="built-in/op_impl/ai_core/tbe/op_api/lib/linux/$(ARCH)/" install_path="$(TARGET_ENV)/lib64/">
         <file value="libopapi_cv.so" install_mod="550"/>
     </file_info>
-    <file_info copy_type="delivery" src_path="" dst_path="built-in/op_impl/ai_core/tbe/op_api/include" install_path="$(TARGET_ENV)/include/" install_type="all">
+    <!-- <file_info copy_type="delivery" src_path="" dst_path="built-in/op_impl/ai_core/tbe/op_api/include" install_path="$(TARGET_ENV)/include/" install_type="all">
         <file value="aclnnop" install_mod="550"/>
+    </file_info> -->
+    <file_info copy_type="delivery" src_path="" dst_path="built-in/op_impl/ai_core/tbe/op_api/include/aclnnop" install_path="$(TARGET_ENV)/include/aclnnop" install_type="all">
+        <file value="aclnn_roi_align_v2_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_roi_align_v2_backward.h"/>
+        <file value="aclnn_iou.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_iou.h"/>
+        <file value="aclnn_non_max_suppression.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_non_max_suppression.h"/>
+        <file value="aclnn_roi_align.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_roi_align.h"/>
+        <file value="aclnn_roi_align_v2.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_roi_align_v2.h"/>
+        <file value="aclnn_ops_cv.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_ops_cv.h"/>
+        <file value="aclnn_mrgba_custom.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_mrgba_custom.h"/>
+        <file value="aclnn_background_replace.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_background_replace.h"/>
+        <file value="aclnn_blend_images_custom.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_blend_images_custom.h"/>
+        <file value="aclnn_upsample_nearest_exact1d.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_upsample_nearest_exact1d.h"/>
+        <file value="aclnn_upsample_nearest_exact2d.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_upsample_nearest_exact2d.h"/>
+        <file value="aclnn_resize.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_resize.h"/>
+        <file value="aclnn_im2col_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_im2col_backward.h"/>
+        <file value="aclnn_upsample_bilinear2d_aa.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_upsample_bilinear2d_aa.h"/>
+        <file value="aclnn_upsample_nearest_exact2d_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_upsample_nearest_exact2d_backward.h"/>
+        <file value="aclnn_upsample_nearest_exact1d_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_upsample_nearest_exact1d_backward.h"/>
+        <file value="aclnn_upsample_trilinear_3d_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_upsample_trilinear_3d_backward.h"/>
+        <file value="aclnn_upsample_bilinear_2d.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_upsample_bilinear_2d.h"/>
+        <file value="aclnn_upsample_nearest_exact3d_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_upsample_nearest_exact3d_backward.h"/>
+        <file value="aclnn_upsample_linear_1d.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_upsample_linear_1d.h"/>
+        <file value="aclnn_upsample_nearest_1d_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_upsample_nearest_1d_backward.h"/>
+        <file value="aclnn_upsample_nearest_2d_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_upsample_nearest_2d_backward.h"/>
+        <file value="aclnn_grid_sampler2d_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_grid_sampler2d_backward.h"/>
+        <file value="aclnn_upsample_trilinear_3d.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_upsample_trilinear_3d.h"/>
+        <file value="aclnn_three_interpolate_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_three_interpolate_backward.h"/>
+        <file value="aclnn_upsample_linear_1d_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_upsample_linear_1d_backward.h"/>
+        <file value="aclnn_upsample_bilinear_2d_backward_v2.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_upsample_bilinear_2d_backward_v2.h"/>
+        <file value="aclnn_upsample_nearest_3d_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_upsample_nearest_3d_backward.h"/>
+        <file value="aclnn_upsample_bicubic_2d.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_upsample_bicubic_2d.h"/>
+        <file value="aclnn_grid_sampler2d.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_grid_sampler2d.h"/>
+        <file value="aclnn_grid_sampler3d.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_grid_sampler3d.h"/>
+        <file value="aclnn_upsample_bilinear2d_aa_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_upsample_bilinear2d_aa_backward.h"/>
+        <file value="aclnn_grid_sampler3d_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_grid_sampler3d_backward.h"/>
+        <file value="aclnn_upsample_nearest_3d.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_upsample_nearest_3d.h"/>
+        <file value="aclnn_upsample_nearest_1d_v2.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_upsample_nearest_1d_v2.h"/>
+        <file value="aclnn_upsample_nearest_2d_v2.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_upsample_nearest_2d_v2.h"/>
+        <file value="aclnn_upsample_nearest_1d.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_upsample_nearest_1d.h"/>
+        <file value="aclnn_upsample_nearest_2d.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_upsample_nearest_2d.h"/>
+        <file value="aclnn_upsample_bilinear_2d_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_upsample_bilinear_2d_backward.h"/>
+        <file value="aclnn_upsample_nearest_exact3d.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_upsample_nearest_exact3d.h"/>
+        <file value="aclnn_upsample_bicubic2d_aa.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_upsample_bicubic2d_aa.h"/>
+        <file value="aclnn_upsample_bicubic_2d_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_upsample_bicubic_2d_backward.h"/>
+        <file value="aclnn_upsample_bicubic2d_aa_grad.h" install_mod="550" install_softlink="opp/include/aclnnop/aclnn_upsample_bicubic2d_aa_grad.h"/>
+    </file_info>
+    <file_info copy_type="delivery" src_path="" dst_path="built-in/op_impl/ai_core/tbe/op_api/include/aclnnop/level2" install_path="$(TARGET_ENV)/include/aclnnop/level2" install_type="all">
+        <file value="aclnn_roi_align_v2_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_roi_align_v2_backward.h"/>
+        <file value="aclnn_iou.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_iou.h"/>
+        <file value="aclnn_non_max_suppression.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_non_max_suppression.h"/>
+        <file value="aclnn_roi_align.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_roi_align.h"/>
+        <file value="aclnn_roi_align_v2.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_roi_align_v2.h"/>
+        <file value="aclnn_ops_cv.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_ops_cv.h"/>
+        <file value="aclnn_mrgba_custom.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_mrgba_custom.h"/>
+        <file value="aclnn_background_replace.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_background_replace.h"/>
+        <file value="aclnn_blend_images_custom.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_blend_images_custom.h"/>
+        <file value="aclnn_upsample_nearest_exact1d.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_upsample_nearest_exact1d.h"/>
+        <file value="aclnn_upsample_nearest_exact2d.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_upsample_nearest_exact2d.h"/>
+        <file value="aclnn_resize.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_resize.h"/>
+        <file value="aclnn_im2col_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_im2col_backward.h"/>
+        <file value="aclnn_upsample_bilinear2d_aa.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_upsample_bilinear2d_aa.h"/>
+        <file value="aclnn_upsample_nearest_exact2d_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_upsample_nearest_exact2d_backward.h"/>
+        <file value="aclnn_upsample_nearest_exact1d_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_upsample_nearest_exact1d_backward.h"/>
+        <file value="aclnn_upsample_trilinear_3d_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_upsample_trilinear_3d_backward.h"/>
+        <file value="aclnn_upsample_bilinear_2d.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_upsample_bilinear_2d.h"/>
+        <file value="aclnn_upsample_nearest_exact3d_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_upsample_nearest_exact3d_backward.h"/>
+        <file value="aclnn_upsample_linear_1d.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_upsample_linear_1d.h"/>
+        <file value="aclnn_upsample_nearest_1d_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_upsample_nearest_1d_backward.h"/>
+        <file value="aclnn_upsample_nearest_2d_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_upsample_nearest_2d_backward.h"/>
+        <file value="aclnn_grid_sampler2d_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_grid_sampler2d_backward.h"/>
+        <file value="aclnn_upsample_trilinear_3d.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_upsample_trilinear_3d.h"/>
+        <file value="aclnn_three_interpolate_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_three_interpolate_backward.h"/>
+        <file value="aclnn_upsample_linear_1d_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_upsample_linear_1d_backward.h"/>
+        <file value="aclnn_upsample_bilinear_2d_backward_v2.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_upsample_bilinear_2d_backward_v2.h"/>
+        <file value="aclnn_upsample_nearest_3d_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_upsample_nearest_3d_backward.h"/>
+        <file value="aclnn_upsample_bicubic_2d.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_upsample_bicubic_2d.h"/>
+        <file value="aclnn_grid_sampler2d.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_grid_sampler2d.h"/>
+        <file value="aclnn_grid_sampler3d.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_grid_sampler3d.h"/>
+        <file value="aclnn_upsample_bilinear2d_aa_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_upsample_bilinear2d_aa_backward.h"/>
+        <file value="aclnn_grid_sampler3d_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_grid_sampler3d_backward.h"/>
+        <file value="aclnn_upsample_nearest_3d.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_upsample_nearest_3d.h"/>
+        <file value="aclnn_upsample_nearest_1d_v2.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_upsample_nearest_1d_v2.h"/>
+        <file value="aclnn_upsample_nearest_2d_v2.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_upsample_nearest_2d_v2.h"/>
+        <file value="aclnn_upsample_nearest_1d.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_upsample_nearest_1d.h"/>
+        <file value="aclnn_upsample_nearest_2d.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_upsample_nearest_2d.h"/>
+        <file value="aclnn_upsample_bilinear_2d_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_upsample_bilinear_2d_backward.h"/>
+        <file value="aclnn_upsample_nearest_exact3d.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_upsample_nearest_exact3d.h"/>
+        <file value="aclnn_upsample_bicubic2d_aa.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_upsample_bicubic2d_aa.h"/>
+        <file value="aclnn_upsample_bicubic_2d_backward.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_upsample_bicubic_2d_backward.h"/>
+        <file value="aclnn_upsample_bicubic2d_aa_grad.h" install_mod="550" install_softlink="opp/include/aclnnop/level2/aclnn_upsample_bicubic2d_aa_grad.h"/>
     </file_info>
 </block>
