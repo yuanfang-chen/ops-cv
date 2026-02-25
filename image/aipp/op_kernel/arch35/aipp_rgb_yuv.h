@@ -62,9 +62,8 @@ __aicore__ __attribute__((always_inline)) inline void Rgb2Yuv(
 
 template <typename T, typename DataType>
 __simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeRgb2Yuv(
-    __gm__ uint8_t* inputGM, __gm__ T* outputGM,
-    const AippTilingData tD, uint32_t blockIdx, uint32_t blockNum,
-    uint64_t batchSize, uint64_t perChannelInDataSize, uint64_t perChannelOutDataSize)
+    __gm__ uint8_t* inputGM, __gm__ T* outputGM, const AippTilingData tD,
+    uint32_t blockIdx, uint32_t blockNum, uint64_t batchSize)
 {
     uint8_t outputFormat = tD.outputFormat;
     uint32_t inputSizeH = tD.inputSizeH;
@@ -109,13 +108,8 @@ __simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeRgb2Yuv(
 template <typename T, typename DataType>
 __aicore__ inline void AippRgbYuv<T, DataType>::Process(GM_ADDR x, GM_ADDR y)
 {
-    uint64_t perChannelInDataSize = this->tilingData_.inputSizeH * this->tilingData_.inputSizeW;
-    auto imageOutputSize = this->tilingData_.cropParam.cropSizeH * this->tilingData_.cropParam.cropSizeW;
-    uint64_t perChannelOutDataSize = (this->tilingData_.outputFormat == NCHW_FORMAT_INDEX) ? imageOutputSize : 1;
-
-    Simt::VF_CALL<Aipp_Kernel::SimtComputeRgb2Yuv<T, DataType>>(
-        Simt::Dim3(this->blockDimX_), (__gm__ uint8_t*)x, (__gm__ T*)y, this->tilingData_, this->blockIdx_, this->blockNum_, this->totalNum_,
-        perChannelInDataSize, perChannelOutDataSize);
+    Simt::VF_CALL<Aipp_Kernel::SimtComputeRgb2Yuv<T, DataType>>(Simt::Dim3(this->blockDimX_),
+        (__gm__ uint8_t*)x, (__gm__ T*)y, this->tilingData_, this->blockIdx_, this->blockNum_, this->totalNum_);
 }
 } // namespace Aipp_Kernel
 #endif // AIPP_OP_KERNEL_ARCH35_RGB_YUV_H
