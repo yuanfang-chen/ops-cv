@@ -17,6 +17,10 @@
 #include "register/tilingdata_base.h"
 #include "upsample_nearest3d_grad_tiling.h"
 
+#include <string>
+#include "tiling/platform/platform_ascendc.h"
+#include "tiling_base/tiling_util.h"
+
 namespace optiling {
 constexpr int64_t BEST_PERFORMANCE_SIZE_1 = 16;
 constexpr int64_t BEST_PERFORMANCE_SIZE_2 = 32;
@@ -48,6 +52,7 @@ constexpr uint8_t W_INDEX = 2;
 constexpr uint8_t SCHEDULE_MODE = 1;
 
 constexpr int64_t WORK_SPACE_SIZE = 16 * 1024 * 1024;
+const std::string EXACT_3D_GRAD_TYPE = "UpsampleNearestExact3dGrad";
 
 class UpsampleNearest3dGradTiling
 {
@@ -152,6 +157,12 @@ ge::graphStatus UpsampleNearest3dGradTiling::Init() const
 
 ge::graphStatus UpsampleNearest3dGradTiling::RunBigKernelTiling()
 {
+    bool regBase = Ops::Cv::OpTiling::IsRegbaseSocVersion(tilingContext);
+    std::string opType(tilingContext->GetNodeType());
+    if (regBase && (opType != EXACT_3D_GRAD_TYPE)) {
+        OP_LOGI(tilingContext->GetNodeName(), "Enter Tiling4UpsampleNearest3dGradRegbase");
+        return Tiling4UpsampleNearest3dGradRegbase(tilingContext);
+    }
     // 获取输入矩阵
     auto srcTensor = tilingContext->GetInputTensor(0);
     if (srcTensor == nullptr) {
