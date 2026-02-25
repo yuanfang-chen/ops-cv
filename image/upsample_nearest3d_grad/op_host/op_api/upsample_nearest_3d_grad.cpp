@@ -25,6 +25,7 @@
 #include "opdev/common_types.h"
 #include "opdev/platform.h"
 #include "aclnn_kernels/cast.h"
+#include "common/aclnn_check.h"
 
 using namespace op;
 
@@ -93,7 +94,7 @@ const aclTensor* UpsampleNearest3dGradNcdhw(
     // npu实现
     auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
     if (CheckNearest3dGradScales(gradOut, inputSize, castScales) &&
-        (curArch == NpuArch::DAV_2201) &&
+        (curArch == NpuArch::DAV_2201 || IsRegBase(curArch)) &&
         CheckType(dataType, AICORE_DTYPE_SUPPORT_LIST)) {
         if (op::DataType::DT_BF16 == dataType || op::DataType::DT_FLOAT16 == dataType) {
             gradOut = l0op::Cast(gradOut, op::DataType::DT_FLOAT, executor);
