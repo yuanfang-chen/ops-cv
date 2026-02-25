@@ -88,17 +88,16 @@ __aicore__ __attribute__((always_inline)) inline void DataConversion(
 {
     if constexpr (sizeof(T) == DIGIT_TWO) {
         if (channelIndex == 0) {
-            dst = static_cast<T>(
-                    (static_cast<float>(src - dtcParam.dtcPixelMeanChn0) - dtcParam.dtcPixelMinChn0)
-                    * dtcParam.dtcPixelVarReciChn0);
+            dst = (static_cast<T>(src - dtcParam.dtcPixelMeanChn0) - static_cast<T>(dtcParam.dtcPixelMinChn0)) *
+                  static_cast<T>(dtcParam.dtcPixelVarReciChn0);
         } else if (channelIndex == 1) {
-            dst = static_cast<T>(
-                    (static_cast<float>(src - dtcParam.dtcPixelMeanChn1) - dtcParam.dtcPixelMinChn1)
-                    * dtcParam.dtcPixelVarReciChn1);
+            dst = (static_cast<T>(src - dtcParam.dtcPixelMeanChn1) - static_cast<T>(dtcParam.dtcPixelMinChn1)) *
+                  static_cast<T>(dtcParam.dtcPixelVarReciChn1);
         } else if (channelIndex == 2) {
-            dst = static_cast<T>(
-                    (static_cast<float>(src - dtcParam.dtcPixelMeanChn2) - dtcParam.dtcPixelMinChn2)
-                    * dtcParam.dtcPixelVarReciChn2);
+            dst = (static_cast<T>(src - dtcParam.dtcPixelMeanChn2) - static_cast<T>(dtcParam.dtcPixelMinChn2)) *
+                  static_cast<T>(dtcParam.dtcPixelVarReciChn2);
+        } else {
+            dst = 0;
         }
     } else {
         dst = src;
