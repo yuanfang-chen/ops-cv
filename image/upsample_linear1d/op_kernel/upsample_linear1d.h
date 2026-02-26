@@ -66,8 +66,8 @@ private:
     __aicore__ inline void AfterMatMul(int64_t inOffset, int64_t outOffset, int64_t numCol, uint16_t numRow, uint16_t rowStart);
     __aicore__ inline void part1(uint64_t inputWorkStartOffset, int64_t rowOffset, int64_t m_i);
     __aicore__ inline void part3(uint64_t outputWorkStartOffset, int64_t rowOffset, int64_t m_i, int64_t index, int16_t length);
-    __aicore__ inline void tailPart1(uint64_t inputWorkStartOffset, int64_t rowOffset);
-    __aicore__ inline void tailPart3(uint64_t outputWorkStartOffset, int64_t rowOffset, int64_t index, int16_t length);
+    __aicore__ inline void tailPart1(uint64_t inputWorkStartOffset, int64_t rowOffset, int64_t mmLoopTimes, int64_t mmLoopTailTimes, int64_t mmLoopTailNum);
+    __aicore__ inline void tailPart3(uint64_t outputWorkStartOffset, int64_t rowOffset, int64_t index, int16_t length, int64_t mmLoopTimes, int64_t mmLoopTailTimes, int64_t mmLoopTailNum);
 
 private:
     // 系数矩阵下标队列
@@ -414,7 +414,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::part3(uint64_t outputWorkStartOffs
 }
 
 template <typename T>
-__aicore__ inline void UpsampleLinear1dND<T>::tailPart1(uint64_t inputWorkStartOffset, int64_t rowOffset)
+__aicore__ inline void UpsampleLinear1dND<T>::tailPart1(uint64_t inputWorkStartOffset, int64_t rowOffset, int64_t mmLoopTimes, int64_t mmLoopTailTimes, int64_t mmLoopTailNum)
 {
     int64_t preOutOffset = inputWorkStartOffset;
     int64_t rowNum = 0;
@@ -438,7 +438,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::tailPart1(uint64_t inputWorkStartO
 }
 
 template <typename T>
-__aicore__ inline void UpsampleLinear1dND<T>::tailPart3(uint64_t outputWorkStartOffset, int64_t rowOffset, int64_t index, int16_t length)
+__aicore__ inline void UpsampleLinear1dND<T>::tailPart3(uint64_t outputWorkStartOffset, int64_t rowOffset, int64_t index, int16_t length, int64_t mmLoopTimes, int64_t mmLoopTailTimes, int64_t mmLoopTailNum)
 {
     int64_t afterInOffset = outputWorkStartOffset;
     int64_t rowNum = 0;
@@ -488,7 +488,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::RowLoopFunc(int64_t index, int16_t
 
     if (mmBlockTail > 0) {
         if ASCEND_IS_AIV {
-            tailPart1(inputWorkStartOffset, rowOffset);
+            tailPart1(inputWorkStartOffset, rowOffset, mmLoopTimes, mmLoopTailTimes, mmLoopTailNum);
         }
         if ASCEND_IS_AIV {
             CrossCoreSetFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
@@ -502,7 +502,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::RowLoopFunc(int64_t index, int16_t
         calculateWidthExtension(index, matmulRowStart, matmulRowEnd, inputWorkStartOffset, outputWorkStartOffset);
 
         if ASCEND_IS_AIV {
-            tailPart3(outputWorkStartOffset, rowOffset, index, length);
+            tailPart3(outputWorkStartOffset, rowOffset, index, length, mmLoopTimes, mmLoopTailTimes, mmLoopTailNum);
         }
     }
 }
