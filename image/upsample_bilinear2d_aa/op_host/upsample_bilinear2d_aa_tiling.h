@@ -66,6 +66,7 @@ TILING_DATA_FIELD_DEF_STRUCT(TCubeTiling, matmulTiling_h);
 END_TILING_DATA_DEF;
 
 REGISTER_TILING_DATA_CLASS(UpsampleBilinear2dAA, UpsampleBilinearAATilingData)
+ge::graphStatus Tiling4UpsampleBilinear2dAARegbase(gert::TilingContext* context);
 }  // namespace optiling
 
 #endif  // OPS_BUILT_IN_OP_TILING_RUNTIME_UPSAMPLE_BILINEAR_AA_TILING_H
