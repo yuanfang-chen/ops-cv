@@ -37,6 +37,7 @@ constexpr static int64_t INPUT_DIM_NUM = 2;
 
 // sortedNMS
 constexpr static int64_t ELEMENT_NUM = 4;
+constexpr static int64_t OUTPUT_SHAPE_DIM = 2;
 constexpr static float EnlargementFactor = 10.0f;
 
 constexpr static int64_t BIT_PER_BYTE = 8;
@@ -92,7 +93,7 @@ public:
     }
     __aicore__ inline void Init(
         GM_ADDR boxes, GM_ADDR sortedScores, GM_ADDR inputIndices, GM_ADDR maxOutputSize, GM_ADDR iouThreshold, 
-        GM_ADDR scoreThreshold, GM_ADDR selectedIndices, GM_ADDR workspace, const SortedNMSRegbaseTilingData &tilingData);
+        GM_ADDR scoreThreshold, GM_ADDR selectedIndices, GM_ADDR selectedIndicesShape, GM_ADDR workspace, const SortedNMSRegbaseTilingData &tilingData);
     __aicore__ inline void Process();
 
 private:
@@ -165,6 +166,7 @@ private:
     GlobalTensor<T> boxesGm_;
     GlobalTensor<sortedScoresT> sortedScoresGm_;
     GlobalTensor<int32_t> inputIndicesGm_;
+    GlobalTensor<int32_t> inputIndicesShapeGm_;
     GlobalTensor<int32_t> maxOutputSizeGm_;
     GlobalTensor<T> iouThresholdGm_;
     GlobalTensor<sortedScoresT> scoreThresholdGm_;
@@ -211,7 +213,7 @@ private:
 template<typename T, typename sortedScoresT>
 __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::Init(
     GM_ADDR boxes, GM_ADDR sortedScores, GM_ADDR inputIndices, GM_ADDR maxOutputSize, GM_ADDR iouThreshold, 
-    GM_ADDR scoreThreshold, GM_ADDR selectedIndices, GM_ADDR workspace, const SortedNMSRegbaseTilingData &tilingData)
+    GM_ADDR scoreThreshold, GM_ADDR selectedIndices, GM_ADDR selectedIndicesShape, GM_ADDR workspace, const SortedNMSRegbaseTilingData &tilingData)
 {
     
     ParseTilingData(tilingData);
@@ -231,6 +233,7 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::Init(
     boxesGm_.SetGlobalBuffer((__gm__ T*)boxes, boxesNum_ * ELEMENT_NUM);
     sortedScoresGm_.SetGlobalBuffer((__gm__ sortedScoresT*)sortedScores, boxesNum_);
     inputIndicesGm_.SetGlobalBuffer((__gm__ int32_t*)inputIndices, boxesNum_);
+    inputIndicesShapeGm_.SetGlobalBuffer((__gm__ int32_t*)selectedIndicesShape, OUTPUT_SHAPE_DIM);
     maxOutputSizeGm_.SetGlobalBuffer((__gm__ int32_t*)maxOutputSize);
     iouThresholdGm_.SetGlobalBuffer((__gm__ T*)iouThreshold);
     scoreThresholdGm_.SetGlobalBuffer((__gm__ sortedScoresT*)scoreThreshold);
@@ -424,6 +427,12 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::PostProcess()
             CopyOut<false>(curColIdx, dstCount, curOutputCount, totalOutputCount, preTotalOutputCount);
         }
         SyncAll<true>();
+    }
+    if (blockIdx_ == 0) {
+        int64_t finalShape = totalOutputCount >= maxOutputSize_ ? maxOutputSize_ : totalOutputCount;
+        inputIndicesShapeGm_.SetValue(0, 1);
+        inputIndicesShapeGm_.SetValue(1, finalShape);
+        DataCacheCleanAndInvalid<int32_t, CacheLine::SINGLE_CACHE_LINE, DcciDst::CACHELINE_OUT>(inputIndicesShapeGm_);
     }
 }
 

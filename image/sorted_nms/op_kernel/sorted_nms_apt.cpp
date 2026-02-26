@@ -29,7 +29,7 @@ using namespace SortedNMSOp;
 
 extern "C" __global__ __aicore__ void sorted_nms(
     GM_ADDR boxes, GM_ADDR sortedScores, GM_ADDR inputIndices, GM_ADDR maxOutputSize, GM_ADDR iouThreshold, 
-    GM_ADDR scoreThreshold, GM_ADDR selectedIndices, GM_ADDR workspace, GM_ADDR tiling)
+    GM_ADDR scoreThreshold, GM_ADDR selectedIndices, GM_ADDR selectedIndicesShape, GM_ADDR workspace, GM_ADDR tiling)
 {
     if (workspace == nullptr) {
         return;
@@ -43,7 +43,7 @@ extern "C" __global__ __aicore__ void sorted_nms(
     TPipe pipe;
     if (TILING_KEY_IS(TILING_KEY_FOR_REGBASE)) {
         SortedNMSRegbase<DTYPE_BOXES, DTYPE_SORTED_SCORES> op(&pipe);
-        op.Init(boxes, sortedScores, inputIndices, maxOutputSize, iouThreshold, scoreThreshold, selectedIndices, workspace, tilingData);
+        op.Init(boxes, sortedScores, inputIndices, maxOutputSize, iouThreshold, scoreThreshold, selectedIndices, selectedIndicesShape, workspace, tilingData);
         op.Process();
         return;
     }
