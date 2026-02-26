@@ -17,6 +17,7 @@
 #include "tiling_base/tiling_templates_registry.h"
 #include "roi_pooling_with_argmax_tiling.h"
 #include "util/math_util.h"
+#include "log/log.h"
 
 using namespace AscendC;
 using namespace ge;
@@ -49,10 +50,10 @@ uint64_t RoiPoolingWithArgmaxSimtTiling::GetTilingKey() const {
 }
 
 ge::graphStatus RoiPoolingWithArgmaxSimtTiling::PostTiling() {
-  OP_CHECK(context_->GetRawTilingData()->GetCapacity() < tiling.GetDataSize(),
-           OP_LOGE(context_, "tiling data's[%zu] is larger than capacity[%zu].", tiling.GetDataSize(),
-                   context_->GetRawTilingData()->GetCapacity()),
-           return ge::GRAPH_FAILED);
+  OP_CHECK_IF(context_->GetRawTilingData()->GetCapacity() < tiling.GetDataSize(),
+              OP_LOGE(context_, "tiling data's[%zu] is larger than capacity[%zu].", tiling.GetDataSize(),
+                      context_->GetRawTilingData()->GetCapacity()),
+              return ge::GRAPH_FAILED);
   tiling.SaveToBuffer(context_->GetRawTilingData()->GetData(), context_->GetRawTilingData()->GetCapacity());
   context_->GetRawTilingData()->SetDataSize(tiling.GetDataSize());
   return ge::GRAPH_SUCCESS;
