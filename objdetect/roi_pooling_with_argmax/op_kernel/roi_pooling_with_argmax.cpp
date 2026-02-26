@@ -10,24 +10,25 @@
 
 /*!
  * \file roi_pooling_with_argmax.cpp
- * \brief
+ * \brief roi_pooling_with_argmax kernel entry (Ascend950 arch35)
  */
 
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
-#include "roi_pooling_with_argmax.h"
-#include "roi_pooling_with_argmax_tiling_data.h"
-#include "roi_pooling_with_argmax_tiling_key.h"
+#include "./arch35/roi_pooling_with_argmax_simt.h"
+#include "./arch35/roi_pooling_with_argmax_tiling_key.h"
 
-extern "C" __global__ __aicore__ void roi_pooling_with_argmax(GM_ADDR x, GM_ADDR rois, GM_ADDR roi_actual_num,
-                                                               GM_ADDR y, GM_ADDR indices, 
-                                                               GM_ADDR workspace, GM_ADDR tiling) {
-    AscendC::TPipe pipeBase;
-    if (TILING_KEY_IS(SIMT_NCHW_TILING_KEY_INT32)) {
-        GET_TILING_DATA_WITH_STRUCT(RoiPoolingWithArgmaxTilingData, tilingDataIn, tiling);
-        const RoiPoolingWithArgmaxTilingData* __restrict tilingData = &tilingDataIn;
-        RoiPoolingWithArgmax<DTYPE_X, int32_t> op(tilingData);
+template <uint64_t schId>
+__global__ __aicore__ void roi_pooling_with_argmax(GM_ADDR x, GM_ADDR rois, GM_ADDR roi_actual_num, GM_ADDR y,
+                                                  GM_ADDR indices, GM_ADDR workspace, GM_ADDR tiling) {
+    (void)workspace;
+    GET_TILING_DATA(tilingData, tiling);
+    if constexpr (schId == TPL_SCH_MODE_SIMT_INT32) {
+        RoiPoolingWithArgmax<DTYPE_X, int32_t> op(&tilingData);
         op.Init(x, rois, roi_actual_num, y, indices);
         op.Process();
     }
 }
+
+template __global__ __aicore__ void roi_pooling_with_argmax<TPL_SCH_MODE_SIMT_INT32>(
+    GM_ADDR x, GM_ADDR rois, GM_ADDR roi_actual_num, GM_ADDR y, GM_ADDR indices, GM_ADDR workspace, GM_ADDR tiling);

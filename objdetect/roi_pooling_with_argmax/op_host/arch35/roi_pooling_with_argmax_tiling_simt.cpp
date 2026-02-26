@@ -10,12 +10,13 @@
 
 /*!
  * \file roi_pooling_with_argmax_tiling_simt.cpp
- * \brief
+ * \brief Ascend950(arch35) SIMT tiling impl
  */
-#include <cctype>
+
 #include <algorithm>
 #include "tiling_base/tiling_templates_registry.h"
-#include "roi_pooling_with_argmax_tiling.h"
+#include "roi_pooling_with_argmax_tiling_base.h"
+#include "../../op_kernel/arch35/roi_pooling_with_argmax_tiling_key.h"
 #include "util/math_util.h"
 #include "log/log.h"
 
@@ -41,12 +42,14 @@ ge::graphStatus RoiPoolingWithArgmaxSimtTiling::DoOpTiling() {
   context_->SetBlockDim(blockNum);
   tiling.set_threadNums(threads);
   tiling.set_blockNums(blockNum);
+  const uint64_t tilingKey = GET_TPL_TILING_KEY(TPL_SCH_MODE_SIMT_INT32);
+  context_->SetTilingKey(tilingKey);
   PrintTilingData();
   return ge::GRAPH_SUCCESS;
 }
 
 uint64_t RoiPoolingWithArgmaxSimtTiling::GetTilingKey() const {
-  return SIMT_NCHW_TILING_KEY_INT32;
+  return GET_TPL_TILING_KEY(TPL_SCH_MODE_SIMT_INT32);
 }
 
 ge::graphStatus RoiPoolingWithArgmaxSimtTiling::PostTiling() {
@@ -59,8 +62,7 @@ ge::graphStatus RoiPoolingWithArgmaxSimtTiling::PostTiling() {
   return ge::GRAPH_SUCCESS;
 }
 
-void RoiPoolingWithArgmaxSimtTiling::PrintTilingData() const
-{
+void RoiPoolingWithArgmaxSimtTiling::PrintTilingData() const {
   OP_LOGD("RoiPoolingWithArgmaxSimtTiling", "[RoiPoolingWithArgmaxSimtTiling] PrintTilingData start running");
   auto nodeName = context_->GetNodeName();
   OP_LOGD(nodeName, "tiling.threadNums: " + std::to_string(tiling.get_threadNums()));

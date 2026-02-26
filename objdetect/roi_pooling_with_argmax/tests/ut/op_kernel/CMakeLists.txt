@@ -10,9 +10,9 @@
 
 if (UT_TEST_ALL OR OP_KERNEL_UT)
 set(roi_pooling_with_argmax_tiling_files
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/roi_pooling_with_argmax_tiling.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/roi_pooling_with_argmax_tiling_base.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/roi_pooling_with_argmax_tiling_simt.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/arch35/roi_pooling_with_argmax_tiling.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/arch35/roi_pooling_with_argmax_tiling_base.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_host/arch35/roi_pooling_with_argmax_tiling_simt.cpp
     )
     # 使用AddOpTestCase
     # param1：算子名称，以kernel方式命名
