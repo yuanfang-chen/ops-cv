@@ -91,6 +91,8 @@ private:
     inline float compute_scale_value(
         const int64_t input_size, const int64_t output_size, const bool align_corner, const float scale) const;
     bool getWorkSpace(const uint32_t needCoreNum, const int64_t ubSize, const uint8_t modeNum);
+    void getWorkspaceBlock(const uint64_t input_h, const uint64_t mPerTime, const uint64_t slide_size, uint64_t& matmulBlockPerTime);
+    bool getWorkLoopInfo(const int64_t ubSize, const uint64_t radioMatrixWorkspaceSize, const uint64_t singleCoreKAlign, const uint64_t slide_size);
     void getShapes(const uint8_t mode);
     void setSlideSize(const uint32_t coreNumPlatFormInfo, const uint8_t mode);
     inline int64_t calculateSlideSize(const uint32_t coreNumPlatFormInfo, uint8_t direction);
@@ -227,15 +229,11 @@ inline bool FloatEqual(const float a, const float b)
 ge::graphStatus UpsampleLinear1dTiling::RunBigKernelTiling(const uint8_t modeNum)
 {
     auto srcTensor = tilingContext->GetInputTensor(0);
-    if (srcTensor == nullptr) {
+    auto temp = tilingContext->GetInputDesc(0);
+    if (srcTensor == nullptr || temp == nullptr) {
         return ge::GRAPH_FAILED;
     }
     get_scale_from_out(modeNum);
-
-    auto temp = tilingContext->GetInputDesc(0);
-    if (temp == nullptr) {
-        return ge::GRAPH_FAILED;
-    }
 
     ge::DataType srcDtype = ge::DT_UNDEFINED;
     srcDtype = temp->GetDataType();
@@ -388,11 +386,11 @@ void UpsampleLinear1dTiling::getWorkspaceBlock(
         matmulBlockPerTime = input_h;
         matmulBlockTail = 0;
     } else {
-        matmulLoopTimes = input_h / matmulBlockPerTime;
+        matmulLoopTimes = matmulBlockPerTime == 0 ? 0 : input_h / matmulBlockPerTime;
         matmulBlockTail = input_h - matmulLoopTimes * matmulBlockPerTime;
     }
     if (matmulBlockPerTime >= mPerTime) {
-        loopTimes = matmulBlockPerTime / mPerTime;
+        loopTimes = mPerTime == 0 ? 0 : matmulBlockPerTime / mPerTime;
         loopTail = matmulBlockPerTime - loopTimes * mPerTime;
     } else {
         matmulBlockPerTime = mPerTime;
@@ -405,7 +403,7 @@ void UpsampleLinear1dTiling::getWorkspaceBlock(
     // 搬入搬出尾块大小
     uint64_t loopTailTail = 0;
     if (matmulBlockTail > mPerTime) {
-        loopTailTimes = matmulBlockTail / mPerTime;
+        loopTailTimes = mPerTime == 0 ? 0 : matmulBlockTail / mPerTime;
         loopTailTail = matmulBlockTail - loopTailTimes * mPerTime;
     } else if (matmulBlockTail > 0) {
         loopTailTimes = 0;
@@ -435,9 +433,7 @@ bool UpsampleLinear1dTiling::getWorkLoopInfo(
     uint64_t mPerTime = ubEnable / (4 * singleCoreKAlign + 4 * slide_size);
     mPerTime = mPerTime / blockSizeNum * blockSizeNum;
     uint64_t tailAvergingRowsW = tilingData.get_tailAvergingRowsW();
-    if (mPerTime >= input_h) {
-        mPerTime = input_h;
-    }
+    mPerTime = mPerTime >= input_h ? input_h : mPerTime;
     uint64_t matmulBlockPerTime = (workspaceEnablePerCore - radioMatrixWorkspaceSize) / (4 * (singleCoreKAlign + slide_size));
     matmulBlockPerTime = matmulBlockPerTime / blockSizeNum * blockSizeNum;
     getWorkspaceBlock(matmulBlockPerTime, input_h, mPerTime, slide_size);
