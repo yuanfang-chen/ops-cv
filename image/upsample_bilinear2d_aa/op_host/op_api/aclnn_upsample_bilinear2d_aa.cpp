@@ -20,9 +20,11 @@
 #include "opdev/op_dfx.h"
 #include "opdev/op_executor.h"
 #include "opdev/op_log.h"
+#include "opdev/platform.h"
 #include "opdev/tensor_view_utils.h"
 #include "opdev/make_op_executor.h"
 #include "aclnn_upsample_bilinear2d_aa.h"
+#include "common/aclnn_check.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -164,8 +166,9 @@ static aclnnStatus CheckParams(
     // 4. 检查输入元素是否合法
     CHECK_RET(CheckInputElement(input, outputSize), ACLNN_ERR_PARAM_INVALID);
 
-    CHECK_RET(CheckMaxScaleSupport(input, outputSize, scalesH, scalesW), ACLNN_ERR_PARAM_INVALID);
-
+    if (!(IsRegBase())) {
+        CHECK_RET(CheckMaxScaleSupport(input, outputSize, scalesH, scalesW), ACLNN_ERR_PARAM_INVALID);
+    }
     return ACLNN_SUCCESS;
 }
 
@@ -203,24 +206,30 @@ aclnnStatus aclnnUpsampleBilinear2dAAGetWorkspaceSize(const aclTensor *input, co
         upsampleOut = selfContiguous;
     } else {
         auto dtype = input->GetDataType();
+        float realScalesH = scalesH > 0 ? static_cast<float>(scalesH) : 0;
+        float realScalesW = scalesW > 0 ? static_cast<float>(scalesW) : 0;
+        auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
         // 将fp16/bf16类型转为fp32处理，保证精度
-        if (dtype == op::DataType::DT_BF16 || dtype == op::DataType::DT_FLOAT16) {
-            selfContiguous = l0op::Cast(selfContiguous, op::DataType::DT_FLOAT, uniqueExecutor.get());
+        if (!(IsRegBase(curArch))) {
+            if (dtype == op::DataType::DT_BF16 || dtype == op::DataType::DT_FLOAT16) {
+                selfContiguous = l0op::Cast(selfContiguous, op::DataType::DT_FLOAT, uniqueExecutor.get());
+            }
+            CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+            // 使用double类型计算1/scale，避免tiling中用float计算造成精度损失
+            realScalesH = scalesH > 0 ? static_cast<float>(1.0 / scalesH) : 0;
+            realScalesW = scalesW > 0 ? static_cast<float>(1.0 / scalesW) : 0;
         }
-        CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-        // 使用double类型计算1/scale，避免tiling中用float计算造成精度损失
-        const float realScalesH = scalesH > 0 ? static_cast<float>(1.0 / scalesH) : 0;
-        const float realScalesW = scalesW > 0 ? static_cast<float>(1.0 / scalesW) : 0;
-
         // 调用算子计算
         upsampleOut = l0op::UpsampleBilinear2dAA(
             selfContiguous, outputSize, out, alignCorners, realScalesH, realScalesW, uniqueExecutor.get());
         CHECK_RET(upsampleOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-        if (dtype == op::DataType::DT_BF16) {
-            upsampleOut = l0op::Cast(upsampleOut, op::DataType::DT_BF16, uniqueExecutor.get());
-        } else if (dtype == op::DataType::DT_FLOAT16) {
-            upsampleOut = l0op::Cast(upsampleOut, op::DataType::DT_FLOAT16, uniqueExecutor.get());
+        if (!(IsRegBase(curArch))) {
+            if (dtype == op::DataType::DT_BF16) {
+                upsampleOut = l0op::Cast(upsampleOut, op::DataType::DT_BF16, uniqueExecutor.get());
+            } else if (dtype == op::DataType::DT_FLOAT16) {
+                upsampleOut = l0op::Cast(upsampleOut, op::DataType::DT_FLOAT16, uniqueExecutor.get());
+            }
         }
         CHECK_RET(upsampleOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
     }
