@@ -69,10 +69,12 @@
    将上述 channels、fmHeight、fmWidth、roiNumber、poolH、poolW、spatialH、spatialW 写入 `RoiPoolingWithArgmaxTilingData`。
 
 5. **计算 Block 数**  
+   - **划分依据**：按**输出的一维展平下标**划分，不按 N/C/H/W 等维度切块。输出共有 `outputDataCount = roiNumber * channels * poolH * poolW` 个点，每个点对应一个下标 `idx ∈ [0, outputDataCount)`，Kernel 里由各 block 的线程以 grid-stride 方式共同覆盖这段下标。  
    - 输出元素总数：`outputDataCount = roiNumber * channels * poolH * poolW`  
-   - 每 block 线程数：`threads = min(outputDataCount, 1024)`  
+   - 每 block 线程数：`threads = min(outputDataCount, 1024)`（与 Kernel 入口 `dim3{1024,1,1}` 一致）  
    - `blockNum = min(ceil(outputDataCount / threads), 64)`  
-   - 调用 `context->SetBlockDim(blockNum)`。
+   - 调用 `context->SetBlockDim(blockNum)`。  
+   - 即：block 数仅表示「有多少组 1024 线程」并行跑 grid-stride，每组内线程负责的 `idx = threadIdx + blockIdx*blockDim + k*(blockNum*blockDim)`，共同覆盖整段一维下标。
 
 6. **写回 Tiling 结果**  
    - `SetTilingKey(TILING_KEY_SIMT_INT32)`（当前为 1）  
