@@ -64,8 +64,8 @@ public:
             .DynamicShapeSupportFlag(true)
             .NeedCheckSupportFlag(false)
             .PrecisionReduceFlag(true)
-            .ExtendCfgInfo("opFile.value", "roi_pooling_with_arg_max_apt");
-        this->AICore().AddConfig("ascend910_95", aiCoreConfig);
+            .ExtendCfgInfo("opFile.value", "roi_pooling_with_argmax");
+        this->AICore().AddConfig("ascend9550", aiCoreConfig);
     }
 };
  

@@ -14,7 +14,7 @@
  */
 #include <cctype>
 #include <algorithm>
-#include "tiling/tiling_templates_registry.h"
+#include "tiling_base/tiling_templates_registry.h"
 #include "roi_pooling_with_argmax_tiling.h"
 #include "util/math_util.h"
 

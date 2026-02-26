@@ -14,9 +14,7 @@
  */
 #include "register/op_impl_registry.h"
 #include "log/log.h"
-#include "runtime_util.h"
-#include "op_const.h"
-#include "op_util.h"
+#include "op_common/op_host/util/shape_util.h"
 
 using namespace ge;
 
@@ -37,43 +35,43 @@ static constexpr size_t OUTPUT_DIM3 = 3;
 
 ge::graphStatus InferShape4RoiPoolingWithArgmax(gert::InferShapeContext* context) {
   auto x_shape = context->GetInputShape(INPUT_FEATURES_IDX);
-  OPS_CHECK_NULL_WITH_CONTEXT(context, x_shape);
+  OP_CHECK_NULL_WITH_CONTEXT(context, x_shape);
   auto rois_shape = context->GetInputShape(INPUT_ROIS_IDX);
-  OPS_CHECK_NULL_WITH_CONTEXT(context, rois_shape);
+  OP_CHECK_NULL_WITH_CONTEXT(context, rois_shape);
   auto output_shape = context->GetOutputShape(OUTPUT_Y_IDX);
-  OPS_CHECK_NULL_WITH_CONTEXT(context, output_shape);
+  OP_CHECK_NULL_WITH_CONTEXT(context, output_shape);
   auto argmax_shape = context->GetOutputShape(OUTPUT_ARGMAX_IDX);
-  OPS_CHECK_NULL_WITH_CONTEXT(context, argmax_shape);
+  OP_CHECK_NULL_WITH_CONTEXT(context, argmax_shape);
 
   const gert::RuntimeAttrs* attrs = context->GetAttrs();
-  OPS_CHECK_NULL_WITH_CONTEXT(context, attrs);
+  OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
   const int64_t* pool_h_ptr = attrs->GetAttrPointer<int64_t>(ATTR_POOLED_HEIGHT_IDX);
   const int64_t* pool_w_ptr = attrs->GetAttrPointer<int64_t>(ATTR_POOLED_WIDTH_IDX);
 
-  const int64_t pool_h_shape = pool_h_ptr == nullptr ? UNKNOWN_DIM_VALUE_ : *pool_h_ptr;
-  const int64_t pool_w_shape = pool_w_ptr == nullptr ? UNKNOWN_DIM_VALUE_ : *pool_w_ptr;
+  const int64_t pool_h_shape = pool_h_ptr == nullptr ? ge::UNKNOWN_DIM : *pool_h_ptr;
+  const int64_t pool_w_shape = pool_w_ptr == nullptr ? ge::UNKNOWN_DIM : *pool_w_ptr;
 
   int64_t output_dim0;
   int64_t output_dim1;
-  if (IsUnknownRank(rois_shape)) {
-    output_dim0 = UNKNOWN_DIM_VALUE_;
+  if (Ops::Base::IsUnknownRank(*rois_shape)) {
+    output_dim0 = ge::UNKNOWN_DIM;
   } else {
     int64_t length_rois = rois_shape->GetDimNum();
-    OP_CHECK(!IsDimValid(length_rois, 0),
-             VECTOR_INFER_SHAPE_INNER_ERR_REPORT(context->GetNodeName(),
-                                                 GenInvalidDimMsg("rois_shape", length_rois, 0)),
-             return GRAPH_FAILED);
+    if (length_rois < 1) {
+      OP_LOGE(context->GetNodeName(), "rois_shape dim num %ld invalid, should be >= 1", length_rois);
+      return GRAPH_FAILED;
+    }
     output_dim0 = rois_shape->GetDim(0);
   }
 
-  if (IsUnknownRank(x_shape)) {
-    output_dim1 = UNKNOWN_DIM_VALUE_;
+  if (Ops::Base::IsUnknownRank(*x_shape)) {
+    output_dim1 = ge::UNKNOWN_DIM;
   } else {
     int64_t length_features = x_shape->GetDimNum();
-    OP_CHECK(!IsDimValid(length_features, 1),
-             VECTOR_INFER_SHAPE_INNER_ERR_REPORT(context->GetNodeName(),
-                                                 GenInvalidDimMsg("x_shape", length_features, 1)),
-             return GRAPH_FAILED);
+    if (length_features < 2) {
+      OP_LOGE(context->GetNodeName(), "x_shape dim num %ld invalid, should be >= 2", length_features);
+      return GRAPH_FAILED;
+    }
     output_dim1 = x_shape->GetDim(1);
   }
 
