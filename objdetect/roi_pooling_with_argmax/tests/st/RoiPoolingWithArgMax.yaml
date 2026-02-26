@@ -44,7 +44,9 @@ inputs:
       dim_numbers:
         values: [ 2 ]
       dim_values:
-        values: [ [ 1, 5 ], [ 4, 5 ], [ 10, 5 ] ]
+        values:
+          - [ 1, 10 ]
+          - 5
   - name: roi_actual_num
     type: tensor
     required: false
