@@ -17,6 +17,7 @@
 #include "tiling/tiling_api.h"
 #include "log/log.h"
 #include "tiling/platform/platform_ascendc.h"
+#include "tiling_base/tiling_util.h"
 #include "upsample_bilinear2d_aa_tiling.h"
 
 namespace optiling {
@@ -62,8 +63,7 @@ constexpr uint8_t SCHEDULE_MODE = 1;
 class UpsampleBilinearAATiling {
 public:
     explicit UpsampleBilinearAATiling(gert::TilingContext *context) : tilingContext(context){};
-    ge::graphStatus RunBigKernelTiling();
-
+    ge::graphStatus RunBigKernelTiling(gert::TilingContext *context);
 private:
     void setScale();
     inline float compute_scale_value(int64_t input_size, int64_t out_size,
@@ -186,8 +186,13 @@ inline bool FloatEqual(float a, float b)
     }
 };
 
-ge::graphStatus UpsampleBilinearAATiling::RunBigKernelTiling()
+ge::graphStatus UpsampleBilinearAATiling::RunBigKernelTiling(gert::TilingContext *context)
 {
+    bool regBase = Ops::Cv::OpTiling::IsRegbaseSocVersion(context);
+    if (regBase) {
+        OP_LOGI(tilingContext->GetNodeName(), "enter Tiling4UpsampleBilinear2dAARegbase");
+        return Tiling4UpsampleBilinear2dAARegbase(tilingContext);
+    }
     auto srcTensor = tilingContext->GetInputTensor(0);
     OP_CHECK_IF(srcTensor == nullptr, OP_LOGE(tilingContext->GetNodeName(), "srcTensor == nullptr"),
         return ge::GRAPH_FAILED);
@@ -516,7 +521,7 @@ static ge::graphStatus tiling4UpsampleBilinearAATiling(gert::TilingContext *cont
 {
     UpsampleBilinearAATiling tilingObject(context);
     context->SetScheduleMode(SCHEDULE_MODE);
-    return tilingObject.RunBigKernelTiling();
+    return tilingObject.RunBigKernelTiling(context);
 }
 
 static ge::graphStatus tilingPrepareTiling(gert::TilingParseContext *context)
