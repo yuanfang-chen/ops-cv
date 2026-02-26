@@ -92,7 +92,7 @@ private:
         const int64_t input_size, const int64_t output_size, const bool align_corner, const float scale) const;
     bool getWorkSpace(const uint32_t needCoreNum, const int64_t ubSize, const uint8_t modeNum);
     void getWorkspaceBlock(const uint64_t input_h, const uint64_t mPerTime, const uint64_t slide_size, uint64_t& matmulBlockPerTime);
-    bool getWorkLoopInfo(const int64_t ubSize, const uint64_t radioMatrixWorkspaceSize, const uint64_t singleCoreKAlign, const uint64_t slide_size);
+    bool getWorkLoopInfo(const int64_t ubSize, const uint64_t radioMatrixWorkspaceSize, const uint64_t singleCoreKAlign, const uint64_t slide_size, const uint32_t needCoreNum);
     void getShapes(const uint8_t mode);
     void setSlideSize(const uint32_t coreNumPlatFormInfo, const uint8_t mode);
     inline int64_t calculateSlideSize(const uint32_t coreNumPlatFormInfo, uint8_t direction);
@@ -367,7 +367,7 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
     tilingData.set_radio_matrix_size_h(slide_size_h * singleCoreK_h);
     tilingData.set_intermediate_matrix_size(intermediate_matrix_size);
     tilingData.set_singleCoreK(singleCoreKAlign);
-    bool res = getWorkLoopInfo(ubSize, radioMatrixWorkspaceSize, singleCoreKAlign, slide_size);
+    bool res = getWorkLoopInfo(ubSize, radioMatrixWorkspaceSize, singleCoreKAlign, slide_size, needCoreNum);
     return res;
 }
 
@@ -420,7 +420,7 @@ void UpsampleLinear1dTiling::getWorkspaceBlock(
 }
 
 bool UpsampleLinear1dTiling::getWorkLoopInfo(
-    const int64_t ubSize, const uint64_t radioMatrixWorkspaceSize, const uint64_t singleCoreKAlign, const uint64_t slide_size) 
+    const int64_t ubSize, const uint64_t radioMatrixWorkspaceSize, const uint64_t singleCoreKAlign, const uint64_t slide_size, const uint32_t needCoreNum) 
 {
     size_t *workspaces = tilingContext->GetWorkspaceSizes(1);
     if (workspaces == nullptr) {
@@ -436,7 +436,7 @@ bool UpsampleLinear1dTiling::getWorkLoopInfo(
     mPerTime = mPerTime >= input_h ? input_h : mPerTime;
     uint64_t matmulBlockPerTime = (workspaceEnablePerCore - radioMatrixWorkspaceSize) / (4 * (singleCoreKAlign + slide_size));
     matmulBlockPerTime = matmulBlockPerTime / blockSizeNum * blockSizeNum;
-    getWorkspaceBlock(matmulBlockPerTime, input_h, mPerTime, slide_size);
+    getWorkspaceBlock(input_h, mPerTime, slide_size, matmulBlockPerTime);
     uint64_t remainderMatmulLoopTimes = 1;
     uint64_t remainderMatmulBlockTail = 0;
     if (matmulBlockPerTime > tailAvergingRowsW) {
