@@ -44,16 +44,16 @@ __aicore__ __attribute__((always_inline)) inline void ComputeForSplitNcdhw(
     __gm__ T1* inputGm, __gm__ T1* outputGm, T2 lenSrcW, T2 lenSrcHw, T2 lenSrcDhw, T2 N, T2 origD, T2 origDUp,
     T2 origH, T2 origHUp, T2 origW, T2 origWUp, T2 yGmIdx)
 {
-    T1 grad = 0;
+    float grad = 0;
     for (T2 d = origD; d < origDUp; d++) {
         for (T2 h = origH; h < origHUp; h++) {
             for (T2 w = origW; w < origWUp; w++) {
                 T2 srcOffset = N * lenSrcDhw + d * lenSrcHw + h * lenSrcW + w;
-                grad += inputGm[srcOffset];
+                grad += static_cast<float>(inputGm[srcOffset]);
             }
         }
     }
-    outputGm[yGmIdx] = grad;
+    outputGm[yGmIdx] = static_cast<T1>(grad);
 }
 
 template <typename T1, typename T2>
@@ -62,18 +62,18 @@ __aicore__ __attribute__((always_inline)) inline void ComputeForSplitDhw(
     T2 origDUp, T2 origH, T2 origHUp, T2 origW, T2 origWUp, T2 yGmIdx)
 {
     for (T2 nc = 0; nc < lenN; nc++) {
-        T1 grad = 0;
+        float grad = 0;
         T2 srcNcOffset = nc * lenSrcDhw;
         for (T2 d = origD; d < origDUp; d++) {
             for (T2 h = origH; h < origHUp; h++) {
                 for (T2 w = origW; w < origWUp; w++) {
                     T2 srcOffset = srcNcOffset + d * lenSrcHw + h * lenSrcW + w;
-                    grad += inputGm[srcOffset];
+                    grad += static_cast<float>(inputGm[srcOffset]);
                 }
             }
         }
         T2 outOffset = nc * lenDstDhw + yGmIdx;
-        outputGm[outOffset] = grad;
+        outputGm[outOffset] = static_cast<T1>(grad);
     }
 }
 
@@ -83,18 +83,18 @@ __aicore__ __attribute__((always_inline)) inline void ComputeForSplitCdhw(
     T2 C, T2 origD, T2 origDUp, T2 origH, T2 origHUp, T2 origW, T2 origWUp, T2 yGmIdx)
 {
     for (T2 n = 0; n < lenN; n++) {
-        T1 grad = 0;
+        float grad = 0;
         T2 srcNcOffset = (n * lenC + C) * lenSrcDhw;
         for (T2 d = origD; d < origDUp; d++) {
             for (T2 h = origH; h < origHUp; h++) {
                 for (T2 w = origW; w < origWUp; w++) {
                     T2 srcOffset = srcNcOffset + d * lenSrcHw + h * lenSrcW + w;
-                    grad += inputGm[srcOffset];
+                    grad += static_cast<float>(inputGm[srcOffset]);
                 }
             }
         }
         T2 outOffset = n * lenC * lenDstDhw + yGmIdx;
-        outputGm[outOffset] = grad;
+        outputGm[outOffset] = static_cast<T1>(grad);
     }
 }
 

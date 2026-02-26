@@ -93,8 +93,17 @@ const aclTensor* UpsampleNearest3dGradNcdhw(
     auto dataType = gradOut->GetDataType();
     // npu实现
     auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    if (IsRegBase(curArch) && CheckType(dataType, AICORE_DTYPE_SUPPORT_LIST)) {
+        const aclTensor* gradInput = executor->AllocTensor(
+            gradInputStorageShape, gradInputOriginalShape, gradOut->GetDataType(), gradOut->GetStorageFormat(),
+            gradOut->GetOriginalFormat());
+        CHECK_RET(gradInput != nullptr, nullptr);
+        ADD_TO_LAUNCHER_LIST_AICORE(
+            UpsampleNearest3dGrad, OP_INPUT(gradOut), OP_OUTPUT(gradInput), OP_ATTR(inputSize, outputSize, castScales));
+        return gradInput;
+    }
     if (CheckNearest3dGradScales(gradOut, inputSize, castScales) &&
-        (curArch == NpuArch::DAV_2201 || IsRegBase(curArch)) &&
+        (curArch == NpuArch::DAV_2201) &&
         CheckType(dataType, AICORE_DTYPE_SUPPORT_LIST)) {
         if (op::DataType::DT_BF16 == dataType || op::DataType::DT_FLOAT16 == dataType) {
             gradOut = l0op::Cast(gradOut, op::DataType::DT_FLOAT, executor);
