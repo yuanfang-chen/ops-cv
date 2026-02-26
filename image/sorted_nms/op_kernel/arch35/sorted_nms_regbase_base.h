@@ -91,7 +91,8 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) void sortBoxesSimtVF(
     __gm__ int32_t* indexGm,  __gm__ T* xGm, __gm__ T* yGm,
     uint32_t coreOffset, uint32_t curBoxesNum, uint32_t magic, uint32_t shift
 ){
-    for(uint32_t localIdx = Simt::GetThreadIdx(); localIdx < curBoxesNum; localIdx += Simt::GetThreadNum()){
+    for(uint32_t localIdx = Simt::GetBlockIdx() * Simt::GetThreadNum() + Simt::GetThreadIdx(); localIdx < curBoxesNum; 
+        localIdx += Simt::GetBlockNum() * Simt::GetThreadNum()){
         uint32_t dstGlobalIdx = localIdx + coreOffset;
         uint32_t originRowIdx = Simt::UintDiv(dstGlobalIdx, magic, shift);     // 这里magic和shift要单独使用GetUintDivMagicAndShift计算
         uint32_t originColIdx = dstGlobalIdx - originRowIdx * ELEMENT_NUM;
@@ -305,14 +306,12 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::Process()
     if (blockIdx_ >= usedCoreNum_) {
         return;
     }
-
-    UpdateBoxesNum();
     // sort boxes
     SortAllBoxesByIndex();
+    UpdateBoxesNum();
     if (boxesNum_ <= 0 || maxOutputSize_ <=0) {
         return;
     }
-
     InitUB();
     PreProcess();
 
@@ -379,7 +378,7 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::SortAllBoxesByIndex()
 {
     uint32_t magic = 0;
     uint32_t shift = 0;
-    SyncAll();
+    SyncAll<true>();
     GetUintDivMagicAndShift(magic, shift, static_cast<uint32_t>(ELEMENT_NUM));
     int64_t headBlockCount = Ops::Base::CeilDiv(boxesNum_ * ELEMENT_NUM, usedCoreNum_);
     int64_t tailBlockCount = headBlockCount - 1;
@@ -392,7 +391,7 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::SortAllBoxesByIndex()
         (__gm__ int32_t*)inputIndicesGm_.GetPhyAddr(), (__gm__ T*)boxesGm_.GetPhyAddr(), (__gm__ T*)sortedBoxesGm_.GetPhyAddr(),
         (uint32_t)coreBlockStart, (uint32_t)curBlockSize, magic, shift
     );
-    SyncAll();
+    SyncAll<true>();
 }
 
 template<typename T, typename sortedScoresT>
