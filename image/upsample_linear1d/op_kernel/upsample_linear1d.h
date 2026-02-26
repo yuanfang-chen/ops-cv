@@ -130,8 +130,6 @@ private:
     int64_t loopTail;
     int64_t inputUbSize;
     int64_t outputUbSize;
-    int64_t inputNum;
-    int64_t outputNum;
     int64_t numPerBlock;
     int64_t matmulLoopTimes;
     int64_t matmulBlockTail;

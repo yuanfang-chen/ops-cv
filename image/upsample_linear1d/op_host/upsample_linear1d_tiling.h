@@ -60,8 +60,6 @@ TILING_DATA_FIELD_DEF(uint64_t, loopTimes);
 TILING_DATA_FIELD_DEF(uint64_t, loopTail);
 TILING_DATA_FIELD_DEF(uint64_t, inputUbSize);
 TILING_DATA_FIELD_DEF(uint64_t, outputUbSize);
-TILING_DATA_FIELD_DEF(uint64_t, inputNum);
-TILING_DATA_FIELD_DEF(uint64_t, outputNum);
 
 TILING_DATA_FIELD_DEF(uint64_t, loopTailTimes);
 TILING_DATA_FIELD_DEF(uint64_t, loopTailTail);

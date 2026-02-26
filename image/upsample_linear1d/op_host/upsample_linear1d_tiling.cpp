@@ -353,10 +353,6 @@ void UpsampleLinear1dTiling::getTCubeTiling_h()
 // 先只算w方向
 bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int64_t ubSize, const uint8_t mode)
 {
-    size_t *workspaces = tilingContext->GetWorkspaceSizes(1);
-    if (workspaces == nullptr) {
-        return false;
-    }
     // 中间tensor
     uint64_t intermediate_matrix_size = 0;
     if (mode == MODE_BILINEAR) {
@@ -372,38 +368,17 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
     tilingData.set_radio_matrix_size_w(slide_size_w * singleCoreK_w);
     tilingData.set_radio_matrix_size_h(slide_size_h * singleCoreK_h);
     tilingData.set_intermediate_matrix_size(intermediate_matrix_size);
-    int64_t input_h = input_shapes[0] * input_shapes[1] * input_shapes[2];
-    uint64_t ubEnable = static_cast<uint64_t>(ubSize) - UB_FREE - radioMatrixWorkspaceSize;
-    // 单核workSpace大小
-    uint64_t workspaceEnablePerCore = (1024 * 1024 * 16) / 20;
-    // 每次搬入搬出的数据量
-    uint64_t mPerTime = ubEnable / (4 * singleCoreKAlign + 4 * slide_size);
+    tilingData.set_singleCoreK(singleCoreKAlign);
+    bool res = getWorkLoopInfo(ubSize, radioMatrixWorkspaceSize, singleCoreKAlign, slide_size);
+    return res;
+}
+
+void UpsampleLinear1dTiling::getWorkspaceBlock(
+    const uint64_t input_h, const uint64_t mPerTime, const uint64_t slide_size, uint64_t& matmulBlockPerTime) {
     // 搬入搬出循环次数
     uint64_t loopTimes = 1;
     // 搬入搬出尾块大小
     uint64_t loopTail = 0;
-    // printf("1=====mPerTime=%d\n", mPerTime);
-    // 32字节对齐
-    mPerTime = mPerTime / blockSizeNum * blockSizeNum;
-    // printf("2=====mPerTime align low 32=%d\n", mPerTime);
-    uint64_t tailAvergingRowsW = tilingData.get_tailAvergingRowsW();
-    if (mPerTime >= input_h) {
-        mPerTime = input_h;
-    }
-    // else {
-    //     loopTimes = tailAvergingRowsW / mPerTime;
-    //     loopTail = tailAvergingRowsW - mPerTime * loopTimes;
-    // }
-   
-    
-    
-    // workSpace块的大小
-    uint64_t matmulBlockPerTime = (workspaceEnablePerCore - radioMatrixWorkspaceSize) / (4 * (singleCoreKAlign + slide_size));
-    matmulBlockPerTime = matmulBlockPerTime / blockSizeNum * blockSizeNum;
-    // printf("=====matmulBlockPerTime=%d\n", matmulBlockPerTime);
-
-
-    
     // matmul循环次数
     uint64_t matmulLoopTimes = 1;
     uint64_t matmulBlockTail = 0;
@@ -416,8 +391,6 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
         matmulLoopTimes = input_h / matmulBlockPerTime;
         matmulBlockTail = input_h - matmulLoopTimes * matmulBlockPerTime;
     }
-    // printf("=====matmulLoopTimes=%d\n", matmulLoopTimes);
-    // printf("=====matmulBlockTail=%d\n", matmulBlockTail);
     if (matmulBlockPerTime >= mPerTime) {
         loopTimes = matmulBlockPerTime / mPerTime;
         loopTail = matmulBlockPerTime - loopTimes * mPerTime;
@@ -426,12 +399,10 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
         loopTimes = 1;
         loopTail = 0;
     }
-    // printf("=====loopTimes=%d\n", loopTimes);
-    // printf("=====loopTail=%d\n", loopTail);
+    
     // 尾块搬入搬出循环次数
     uint64_t loopTailTimes = 1;
     // 搬入搬出尾块大小
-
     uint64_t loopTailTail = 0;
     if (matmulBlockTail > mPerTime) {
         loopTailTimes = matmulBlockTail / mPerTime;
@@ -441,10 +412,37 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
         loopTailTail = matmulBlockTail;
     }
 
-    // matmul循环次数
+    tilingData.set_loopTimes(loopTimes);
+    tilingData.set_loopTail(loopTail);
+    tilingData.set_loopTailTimes(loopTailTimes);
+    tilingData.set_loopTailTail(loopTailTail);
+    tilingData.set_matmulLoopTimes(matmulLoopTimes);
+    tilingData.set_matmulBlockTail(matmulBlockTail);
+    tilingData.set_matmulBlockPerTime(matmulBlockPerTime);
+}
+
+bool UpsampleLinear1dTiling::getWorkLoopInfo(
+    const int64_t ubSize, const uint64_t radioMatrixWorkspaceSize, const uint64_t singleCoreKAlign, const uint64_t slide_size) 
+{
+    size_t *workspaces = tilingContext->GetWorkspaceSizes(1);
+    if (workspaces == nullptr) {
+        return false;
+    }
+    uint64_t blockSizeNum = (32 / dataTypeSize);
+    int64_t input_h = input_shapes[0] * input_shapes[1] * input_shapes[2];
+    uint64_t ubEnable = static_cast<uint64_t>(ubSize) - UB_FREE - radioMatrixWorkspaceSize;
+    uint64_t workspaceEnablePerCore = (1024 * 1024 * 16) / 20;
+    uint64_t mPerTime = ubEnable / (4 * singleCoreKAlign + 4 * slide_size);
+    mPerTime = mPerTime / blockSizeNum * blockSizeNum;
+    uint64_t tailAvergingRowsW = tilingData.get_tailAvergingRowsW();
+    if (mPerTime >= input_h) {
+        mPerTime = input_h;
+    }
+    uint64_t matmulBlockPerTime = (workspaceEnablePerCore - radioMatrixWorkspaceSize) / (4 * (singleCoreKAlign + slide_size));
+    matmulBlockPerTime = matmulBlockPerTime / blockSizeNum * blockSizeNum;
+    getWorkspaceBlock(matmulBlockPerTime, input_h, mPerTime, slide_size);
     uint64_t remainderMatmulLoopTimes = 1;
     uint64_t remainderMatmulBlockTail = 0;
-    // 一次可以算完
     if (matmulBlockPerTime > tailAvergingRowsW) {
         remainderMatmulLoopTimes = 0;
         remainderMatmulBlockTail = tailAvergingRowsW;
@@ -452,11 +450,7 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
         remainderMatmulLoopTimes = tailAvergingRowsW / matmulBlockPerTime;
         remainderMatmulBlockTail = tailAvergingRowsW - remainderMatmulLoopTimes * matmulBlockPerTime;
     }
-    // printf("=====remainderMatmulLoopTimes=%d\n", remainderMatmulLoopTimes);
-    // printf("=====remainderMatmulBlockTail=%d\n", remainderMatmulBlockTail);
-    // 尾块搬入搬出循环次数
     uint64_t remainderLoopTailTimes = 1;
-    // 搬入搬出尾块大小
     uint64_t remainderLoopTailTail = 0;
     if (remainderMatmulBlockTail > mPerTime) {
         remainderLoopTailTimes = remainderMatmulBlockTail / mPerTime;
@@ -465,53 +459,22 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
         remainderLoopTailTimes = 0;
         remainderLoopTailTail = remainderMatmulBlockTail;
     }
-
-    // 单独搬入搬出申请workSpace和ub大小，
     uint64_t mPerTimeUpAlign = (mPerTime + blockSizeNum - 1) / blockSizeNum * blockSizeNum;
-    // printf("=====mPerTimeUpAlign=%d\n", mPerTimeUpAlign);
-    uint64_t inputNum = mPerTimeUpAlign * singleCoreKAlign;
-    uint64_t outputNum = mPerTimeUpAlign * slide_size;
-    // printf("=====singleCoreKAlign=%d\n", singleCoreKAlign);
-    // printf("=====slide_size=%d\n", slide_size);
-    // printf("=====inputNum=%d\n", inputNum);
-    // printf("=====outputNum=%d\n", outputNum);
-    uint64_t inputUbSize = inputNum * 4;
-    uint64_t outputUbSize = outputNum * 4;
-    
-    
-    // printf("=====loopTailTimes=%d\n", loopTailTimes);
-    // printf("=====loopTailTail=%d\n", loopTailTail);
+    uint64_t inputUbSize = mPerTimeUpAlign * singleCoreKAlign * 4;
+    uint64_t outputUbSize = mPerTimeUpAlign * slide_size * 4;
     tilingData.set_inputUbSize(inputUbSize);
     tilingData.set_outputUbSize(outputUbSize);
-    tilingData.set_inputNum(inputNum);
-    tilingData.set_outputNum(outputNum);
     tilingData.set_mPerTime(mPerTime);
-    tilingData.set_loopTimes(loopTimes);
-    tilingData.set_loopTail(loopTail);
-    tilingData.set_loopTailTimes(loopTailTimes);
-    tilingData.set_loopTailTail(loopTailTail);
-    tilingData.set_matmulLoopTimes(matmulLoopTimes);
-    tilingData.set_matmulBlockTail(matmulBlockTail);
-    // printf("=====matmulBlockPerTime=%d\n", matmulBlockPerTime);
-    tilingData.set_matmulBlockPerTime(matmulBlockPerTime);
-    tilingData.set_singleCoreK(singleCoreKAlign);
-
     tilingData.set_remainderMatmulLoopTimes(remainderMatmulLoopTimes);
     tilingData.set_remainderMatmulBlockTail(remainderMatmulBlockTail);
     tilingData.set_remainderLoopTailTimes(remainderLoopTailTimes);
     tilingData.set_remainderLoopTailTail(remainderLoopTailTail);
-
     uint64_t inputWorkSpaceSize = matmulBlockPerTime * singleCoreKAlign * 4 * needCoreNum;
     uint64_t outputWorkSpaceSize = matmulBlockPerTime * slide_size * 4 * needCoreNum;
     uint64_t middleRatioSize = radioMatrixWorkspaceSize * needCoreNum;
-    // printf("=====inputWorkSpaceSize=%d\n", inputWorkSpaceSize);
-    // printf("=====outputWorkSpaceSize=%d\n", outputWorkSpaceSize);
-    // printf("=====middleRatioSize=%d\n", middleRatioSize);
-    // printf("=====total=%d\n", middleRatioSize + inputWorkSpaceSize + outputWorkSpaceSize);
     workspaces[0] = middleRatioSize + inputWorkSpaceSize + outputWorkSpaceSize + WORK_SPACE_SIZE;
-
     return true;
-}
+};
 
 void UpsampleLinear1dTiling::getShapes(const uint8_t mode)
 {
