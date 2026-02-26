@@ -44,7 +44,7 @@ class RoiPoolingWithArgmax {
 
   private:
     template <typename scalar_t, typename idx_scalar_t, typename idx_accscalar_t>
-    __aicore__ inline void RoiPoolingWithArgMaxForward(const int64_t count, const __gm__ scalar_t* inputData,
+    __aicore__ inline void RoiPoolingWithArgmaxForward(const int64_t count, const __gm__ scalar_t* inputData,
                                                        const __gm__ scalar_t* inputRois,
                                                        const int64_t fmBatch, const int64_t channels,
                                                        const int64_t fmHeight, const int64_t fmWidth,
@@ -96,7 +96,7 @@ __aicore__ inline void RoiPoolingWithArgmax<T1, TINDEX>::Process() {
 
 template <typename T1, typename TINDEX>
 template <typename scalar_t, typename idx_scalar_t, typename idx_accscalar_t>
-__aicore__ inline void RoiPoolingWithArgmax<T1, TINDEX>::RoiPoolingWithArgMaxForward(
+__aicore__ inline void RoiPoolingWithArgmax<T1, TINDEX>::RoiPoolingWithArgmaxForward(
                                                 const int64_t count, const __gm__ scalar_t* inputData,
                                                 const __gm__ scalar_t* inputRois,
                                                 const int64_t fmBatch, const int64_t channels,
@@ -186,7 +186,7 @@ __aicore__ inline void RoiPoolingWithArgmax<T1, TINDEX>::Compute() const {
     auto indicesData = (__gm__ TINDEX*)argmax_.GetPhyAddr();
 
     int64_t count = roiNumber * channels * poolH * poolW;
-    RoiPoolingWithArgMaxForward<T1, TINDEX, int64_t>(count, inputData, inputRois,
+    RoiPoolingWithArgmaxForward<T1, TINDEX, int64_t>(count, inputData, inputRois,
                                                      fmBatch, channels, fmHeight, fmWidth,
                                                      roiNumber, poolH, poolW, spatialH, spatialW, poolChannel,
                                                      outputData, indicesData);

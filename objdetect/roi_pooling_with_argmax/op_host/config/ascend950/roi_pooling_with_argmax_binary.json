@@ -75,7 +75,7 @@
                 },
                 {
                     "name": "pool_channel",
-                    "dtype": "int",
+                    "dtype": "float",
                     "value": null
                 }
             ]
