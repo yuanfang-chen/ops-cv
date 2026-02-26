@@ -15,6 +15,7 @@
 #ifndef OPS_BUILT_IN_OP_TILING_RUNTIME_UPSAMPLE_NEAREST3D_GRAD_TILING_H
 #define OPS_BUILT_IN_OP_TILING_RUNTIME_UPSAMPLE_NEAREST3D_GRAD_TILING_H
 
+#include "register/op_impl_registry.h"
 #include "register/tilingdata_base.h"
 #include "tiling/tiling_api.h"
 
