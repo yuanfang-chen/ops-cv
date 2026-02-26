@@ -10,7 +10,8 @@
 
 /*!
  * \file roi_pooling_with_argmax.cpp
- * \brief roi_pooling_with_argmax kernel entry (Ascend950 arch35)
+ * \brief roi_pooling_with_argmax kernel entry (Ascend950 arch35)，与 resize_nearest_neighbor_v2_apt.cpp 对齐
+ * \note 若编译报 undeclared 'tilingData'，在 GET_TILING_DATA 前增加：RoiPoolingWithArgmaxTilingData tilingData;
  */
 
 #include "kernel_operator.h"
