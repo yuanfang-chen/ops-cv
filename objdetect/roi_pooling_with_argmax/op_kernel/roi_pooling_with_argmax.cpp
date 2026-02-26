@@ -39,6 +39,3 @@ __global__ __aicore__ void roi_pooling_with_argmax(GM_ADDR x, GM_ADDR rois, GM_A
         op.Process();
     }
 }
-
-template __global__ __aicore__ void roi_pooling_with_argmax<TPL_SCH_MODE_SIMT_INT32>(
-    GM_ADDR x, GM_ADDR rois, GM_ADDR roi_actual_num, GM_ADDR y, GM_ADDR indices, GM_ADDR workspace, GM_ADDR tiling);
