@@ -26,10 +26,19 @@ extern "C" __global__ __aicore__ void roi_pooling_with_argmax(GM_ADDR x, GM_ADDR
         return;
     }
 
-    GET_TILING_DATA(tilingData, tiling);  // 与 Host 侧 TilingData 布局一致，解析出 channels/fmHeight/fmWidth 等
-    if (TILING_KEY_IS(1)) {               // TILING_KEY_SIMT_INT32 = 1，走 SIMT 分支
-        Simt::VF_CALL<RoiPoolingWithArgmaxCompute<float> >(dim3{1024, 1, 1},
-        (__gm__ float*)x, (__gm__ float*)rois, (__gm__ float*)roi_actual_num, (__gm__ float*)y, (__gm__ int32_t*)indices,
-        static_cast<int32_t>(tilingData.threadNums), static_cast<int32_t>(tilingData.blockNums), tilingData);
+    GET_TILING_DATA(tilingData, tiling);
+    if (TILING_KEY_IS(1)) {
+        // Block 数由 Tiling 阶段 SetBlockDim 决定，compute 内用 GetBlockNum/GetThreadNum；只传 TilingData 中实际字段
+        Simt::VF_CALL<RoiPoolingWithArgmaxCompute<float>>(
+            dim3{1024, 1, 1},
+            (__gm__ float*)x, (__gm__ float*)rois, (__gm__ float*)roi_actual_num, (__gm__ float*)y, (__gm__ int32_t*)indices,
+            static_cast<int32_t>(tilingData.channels),
+            static_cast<int32_t>(tilingData.fmHeight),
+            static_cast<int32_t>(tilingData.fmWidth),
+            static_cast<int32_t>(tilingData.roiNumber),
+            static_cast<int32_t>(tilingData.poolH),
+            static_cast<int32_t>(tilingData.poolW),
+            tilingData.spatialH,
+            tilingData.spatialW);
     }
 }
