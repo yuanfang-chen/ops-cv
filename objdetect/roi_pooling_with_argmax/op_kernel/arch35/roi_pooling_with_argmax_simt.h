@@ -12,7 +12,8 @@
  * \file roi_pooling_with_argmax_simt.h
  * \brief Ascend950(arch35) roi_pooling_with_argmax SIMT kernel impl
  * \note 与 resize_nearest_neighbor_v2_simt.h 对齐：无 parallel_for，Process() 直接调 Compute()，循环内用 GetThreadIdx/GetThreadNum 分工；
- *       TilingData 访问用 get_*()，与生成头一致（resize 侧为 tiling_->member，视生成宏而定）。
+ *       TilingData 与 resize_nearest_neighbor_v2 一致：仅用直接成员 tilingData_->fmBatch 等（框架注入或
+ *       kernel 侧 tiling_data.h 均为 plain struct，无 get_/set_）。
  */
 
 #ifndef CANN_ROI_POOLING_WITH_ARGMAX_ARCH35_SIMT_H
@@ -24,6 +25,9 @@
 
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
+#if !defined(ROI_POOLING_WITH_ARGMAX_USE_GEN_HEADER)
+#include "roi_pooling_with_argmax_tiling_data.h"
+#endif
 
 #ifdef __CCE_KT_TEST__
 #define LAUNCH_BOUND(threads)
@@ -166,17 +170,17 @@ __aicore__ inline void RoiPoolingWithArgmax<T1, TINDEX>::RoiPoolingWithArgMaxFor
 
 template <typename T1, typename TINDEX>
 __aicore__ inline void RoiPoolingWithArgmax<T1, TINDEX>::Compute() const {
-    const int64_t fmBatch = tilingData_->get_fmBatch();
-    const int64_t channels = tilingData_->get_channels();
-    const int64_t fmHeight = tilingData_->get_fmHeight();
-    const int64_t fmWidth = tilingData_->get_fmWidth();
-
-    const int64_t roiNumber = tilingData_->get_roiNumber();
-    const int64_t poolH = tilingData_->get_poolH();
-    const int64_t poolW = tilingData_->get_poolW();
-    const float spatialH = tilingData_->get_spatialH();
-    const float spatialW = tilingData_->get_spatialW();
-    const int64_t poolChannel = tilingData_->get_poolChannel();
+    /* 与 resize_nearest_neighbor_v2 一致：直接成员访问（框架注入 / kernel 侧头均为 plain struct） */
+    const int64_t fmBatch = static_cast<int64_t>(tilingData_->fmBatch);
+    const int64_t channels = static_cast<int64_t>(tilingData_->channels);
+    const int64_t fmHeight = static_cast<int64_t>(tilingData_->fmHeight);
+    const int64_t fmWidth = static_cast<int64_t>(tilingData_->fmWidth);
+    const int64_t roiNumber = static_cast<int64_t>(tilingData_->roiNumber);
+    const int64_t poolH = tilingData_->poolH;
+    const int64_t poolW = tilingData_->poolW;
+    const float spatialH = tilingData_->spatialH;
+    const float spatialW = tilingData_->spatialW;
+    const int64_t poolChannel = tilingData_->poolChannel;
 
     auto inputData = (__gm__ T1*)x_.GetPhyAddr();
     auto inputRois = (__gm__ T1*)rois_.GetPhyAddr();
