@@ -217,7 +217,7 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::Init(
     ParseTilingData(tilingData);
 
     blockIdx_ = GetBlockIdx();
-    if (blockIdx_ >= usedCoreNum_) {
+    if (blockIdx_ >= vectorCoreNum_) {
         return;
     }
 
@@ -271,10 +271,6 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::ReInitUB()
 template<typename T, typename sortedScoresT>
 __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::Process()
 {
-    if (blockIdx_ >= usedCoreNum_) {
-        return;
-    }
-
     UpdateBoxesNum();
 
     if (boxesNum_ <= 0 || maxOutputSize_ <=0) {
@@ -345,6 +341,7 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::UpdateBoxesNum()
 template<typename T, typename sortedScoresT>
 __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::PreProcess()
 {
+    if(blockIdx_ >= usedCoreNum_) return;
     // calculate iou masks and copyout, only upper triangle part of the iou matrix will be calculated
     curCoreProcessNum_ = blockIdx_ < headCoreNum_ ? blockPerHead_ : blockPerHead_ - 1;
     blockStart_ = blockIdx_ < headCoreNum_ ? 
@@ -392,9 +389,9 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::PostProcess()
         }
         if(totalOutputCount >= maxOutputSize_) break;
         int64_t remainGroups = groupNum_ - 1 - rowIdx;
-        int64_t headCount = Ops::Base::CeilDiv(remainGroups, usedCoreNum_);
+        int64_t headCount = Ops::Base::CeilDiv(remainGroups, vectorCoreNum_);
         int64_t tailCount = headCount - 1;
-        int64_t headCoreNum = remainGroups - tailCount * usedCoreNum_;
+        int64_t headCoreNum = remainGroups - tailCount * vectorCoreNum_;
         int32_t curOutputCount = 0;
 
         // 对角线块计算
