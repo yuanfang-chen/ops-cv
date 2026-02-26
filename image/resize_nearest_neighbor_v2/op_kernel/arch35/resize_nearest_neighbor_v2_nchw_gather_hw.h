@@ -59,7 +59,7 @@ private:
         AscendC::MicroAPI::SatMode::UNKNOWN,
         AscendC::MicroAPI::MaskMergeMode::ZEROING,
         AscendC::RoundMode::CAST_FLOOR};
-     constexpr static AscendC::MicroAPI::CastTrait castInt32ToInt16 = {AscendC::MicroAPI::RegLayout::ZREO,
+     constexpr static AscendC::MicroAPI::CastTrait castInt32ToInt16 = {AscendC::MicroAPI::RegLayout::ZERO,
         AscendC::MicroAPI::SatMode::NO_SAT,
         AscendC::MicroAPI::MaskMergeMode::ZEROING};
 
@@ -73,7 +73,7 @@ private:
     GlobalTensor<T> yGm_;
 
     int32_t blockIdx_ = 0;
-    int32_t vlSize_ = Ops::Base::GetVRegSize() / sizeof(T);
+    int32_t vlLen_ = Ops::Base::GetVRegSize() / sizeof(T);
     int32_t vlLenB32_ = Ops::Base::GetVRegSize() / sizeof(int32_t);
     float hScale_ = 0.0f;
     float wScale_ = 0.0f;
@@ -425,7 +425,7 @@ __aicore__ inline void ResizeGatherNchw<T, isCutH, alignCorners>::ComputeIds(int
 template <typename T, bool isCutH, bool alignCorners>
 __aicore__ inline void ResizeGatherNchw<T, isCutH, alignCorners>::GatherOutput(LocalTensor<T> &outUb,LocalTensor<T> &srcUb,int64_t ubFactor, int64_t dstHwNum, int64_t srcLen,int64_t srcHwStart)
 {
-    uint16_t times = CeilDivision(dstHwNum, vlSize_);
+    uint16_t times = CeilDivision(dstHwNum, vlLen_);
     LocalTensor<uint32_t> idxUb = idxBuf_.AllocTensor<uint32_t>();
     auto idxUbAddr = (__ubuf__ uint32_t *)idxUb.GetPhyAddr();
     auto idxUbAddrH = (__ubuf__ uint32_t *)idxUb[vlLenB32_].GetPhyAddr();
@@ -435,7 +435,7 @@ __aicore__ inline void ResizeGatherNchw<T, isCutH, alignCorners>::GatherOutput(L
     
     uint32_t dstHwAlign = dstHwAlignNum_;
     auto dstUbAddr1 = (__ubuf__ T *)outUb[dstHwAlign].GetPhyAddr();
-    uint32_t vfLen = vlSize_;
+    uint32_t vfLen = vlLen_;
     uint32_t srcLenNum = srcLen;
     uint16_t ubFactorTimes = ubFactor > 1 ? static_cast<uint16_t>(ubFactor) - 1 : 0;
     uint16_t timesNc = ubFactorTimes == 0 ? 0 : 1;
@@ -448,7 +448,7 @@ __aicore__ inline void ResizeGatherNchw<T, isCutH, alignCorners>::GatherOutput(L
         AscendC::MicroAPI::RegTensor<uint32_t> idxRegH;
         AscendC::MicroAPI::RegTensor<uint32_t> idxLower;
         AscendC::MicroAPI::RegTensor<uint32_t> idxHigher;
-        AscendC::MicroAPI::RegTensor<uint16_t> idxLower16
+        AscendC::MicroAPI::RegTensor<uint16_t> idxLower16;
         AscendC::MicroAPI::RegTensor<uint16_t> idxHigher16;
         AscendC::MicroAPI::RegTensor<uint32_t> idxRegT;
         AscendC::MicroAPI::RegTensor<uint16_t> idxRegB16T;
@@ -457,7 +457,7 @@ __aicore__ inline void ResizeGatherNchw<T, isCutH, alignCorners>::GatherOutput(L
         AscendC::MicroAPI::RegTensor<T> dstReg;
         AscendC::MicroAPI::MaskReg preg;
         AscendC::MicroAPI::MaskReg pregB32;
-        AscendC::MicroAPI::MaskReg maskAll = AscendC::MicroAPI::CreateMask<float, AscendC::MicroAPI::MaskPattern::ALL>();
+        AscendC::MicroAPI::MaskReg maskAll = AscendC::MicroAPI::CreateMask<uint32_t, AscendC::MicroAPI::MaskPattern::ALL>();
         // 先处理第一行的hw
         Duplicate<uint32_t>(startReg, srcHwNum);
         for (uint16_t j=0; j < times; j++) {
@@ -471,15 +471,10 @@ __aicore__ inline void ResizeGatherNchw<T, isCutH, alignCorners>::GatherOutput(L
             } else {
                 AscendC::MicroAPI::DataCopy(idxRegL, idxUbAddr, srcIdxOffset);
                 AscendC::MicroAPI::DataCopy(idxRegH, idxUbAddrH, srcIdxOffset);
-                AscendC::MicroAPI::Sub(idxRegL, idxRegL, startReg, preg);
-                AscendC::MicroAPI::Sub(idxRegH, idxRegH, startReg, preg);
-                // sub后需要把坐标位置cast成uint16
-                MicroAPI::Pack(idxLower, idxRegL);
-                MicroAPI::Pack(idxHigher, idxRegH);
-                Cast<uint16_t, uint32_t, castInt32ToInt16>(idxLower16, idxLower, maskAll);
-                Cast<uint16_t, uint32_t, castInt32ToInt16>(idxHigher16, idxHigher, maskAll);
-                MicroAPI::DeInterleave(deInter0, deInter1, idxLower16, idxHigher16);
-                DataCopyGather(dstReg, srcUbAddr, deInter1, preg);
+                AscendC::MicroAPI::Sub(idxRegL, idxRegL, startReg, maskAll);
+                AscendC::MicroAPI::Sub(idxRegH, idxRegH, startReg, maskAll);
+                MicroAPI::DeInterleave(deInter0, deInter1, (MicroAPI::RegTensor<uint16_t>&)idxRegL, (MicroAPI::RegTensor<uint16_t>&)idxRegH);
+                DataCopyGather(dstReg, srcUbAddr, deInter0, preg);
                 AscendC::MicroAPI::AddrReg dstOffset = AscendC::MicroAPI::CreateAddrReg<T>(j, vfLen);
                 AscendC::MicroAPI::DataCopy(dstUbAddr, dstReg, dstOffset, preg);
             }
@@ -495,8 +490,8 @@ __aicore__ inline void ResizeGatherNchw<T, isCutH, alignCorners>::GatherOutput(L
                 } else {
                     AscendC::MicroAPI::DataCopy(idxRegL, idxUbAddr, srcIdxOffset);
                     AscendC::MicroAPI::DataCopy(idxRegH, idxUbAddrH, srcIdxOffset);
-                    AscendC::MicroAPI::Sub(idxRegL, idxRegL, startReg, preg);
-                    AscendC::MicroAPI::Sub(idxRegH, idxRegH, startReg, preg);
+                    AscendC::MicroAPI::Sub(idxRegL, idxRegL, startReg, maskAll);
+                    AscendC::MicroAPI::Sub(idxRegH, idxRegH, startReg, maskAll);
                 }
                 for (uint16_t i = 0; i < ubFactorTimes; i++) {
                     AscendC::MicroAPI::AddrReg outOffset = AscendC::MicroAPI::CreateAddrReg<T>(jj, vfLen, i, dstHwAlign);
@@ -505,17 +500,11 @@ __aicore__ inline void ResizeGatherNchw<T, isCutH, alignCorners>::GatherOutput(L
                         DataCopyGather(dstReg, srcUbAddr, idxRegT, preg);
                         AscendC::MicroAPI::DataCopy(dstUbAddr1, dstReg, outOffset, preg);
                     } else {
-                        Adds(idxRegL, idxRegL, srcLenNum, preg);
-                        Adds(idxRegH, idxRegH, srcLenNum, preg);
-                        //MicroAPI::Pack<uint16_t, uint32_t, AscendC::MicroAPI::HighLowPart::LOWEST>(idxLower, idxRegL);
-                        //MicroAPI::Pack<uint16_t, uint32_t, AscendC::MicroAPI::HighLowPart::HIGHEST>(idxHigher, idxRegH);
-                        //Or(idxRegB16T, idxLower, idxHigher, preg);
-                        MicroAPI::Pack(idxLower, idxRegL);
-                        MicroAPI::Pack(idxHigher, idxRegH);
-                        Cast<uint16_t, uint32_t, castInt32ToInt16>(idxLower16, idxLower, maskAll);
-                        Cast<uint16_t, uint32_t, castInt32ToInt16>(idxHigher16, idxHigher, maskAll);
-                        MicroAPI::DeInterleave(deInter0, deInter1, idxLower16, idxHigher16);
-                        DataCopyGather(dstReg, srcUbAddr, deInter1, preg);
+                        Adds(idxRegL, idxRegL, srcLenNum, maskAll);
+                        Adds(idxRegH, idxRegH, srcLenNum, maskAll);
+
+                        MicroAPI::DeInterleave(deInter0, deInter1, (MicroAPI::RegTensor<uint16_t>&)idxRegL, (MicroAPI::RegTensor<uint16_t>&)idxRegH);
+                        DataCopyGather(dstReg, srcUbAddr, deInter0, preg);
                         AscendC::MicroAPI::DataCopy(dstUbAddr1, dstReg, outOffset, preg);
                     }
                 }
@@ -587,13 +576,13 @@ __aicore__ inline void ResizeGatherNchw<T, isCutH, alignCorners>::DataCopyOut(Lo
 template <typename T, bool isCutH, bool alignCorners>
 __aicore__ inline void ResizeGatherNchw<T, isCutH, alignCorners>::ComputeDataCopyGather(LocalTensor<T> &srcUb, LocalTensor<T> &outUb,int64_t num)
 {
-    uint16_t times = CeilDivision(num, vlSize_);
-    LocalTensor<uint32_t> idxUb = idxDstBuf_.AllocTensor<uint32_t>();
+    uint16_t times = CeilDivision(num, vlLen_);
+    LocalTensor<uint32_t> idxUb = idxDstBuf_.Get<uint32_t>();
     auto idxUbAddr = (__ubuf__ uint32_t *)idxUb.GetPhyAddr();
     auto idxUbAddrH = (__ubuf__ uint32_t *)idxUb[vlLenB32_].GetPhyAddr();
     auto srcUbAddr = (__ubuf__ T *)srcUb.GetPhyAddr();
     auto dstUbAddr = (__ubuf__ T *)outUb.GetPhyAddr();
-    uint32_t vfLen = vlSize_;
+    uint32_t vfLen = vlLen_;
     uint32_t onceSize = num;
     __VEC_SCOPE__
     {
@@ -621,15 +610,9 @@ __aicore__ inline void ResizeGatherNchw<T, isCutH, alignCorners>::ComputeDataCop
             } else {
                 AscendC::MicroAPI::DataCopy(idxRegL, idxUbAddr, srcIdxOffset);
                 AscendC::MicroAPI::DataCopy(idxRegH, idxUbAddrH, srcIdxOffset);
-                //MicroAPI::Pack<uint16_t, uint32_t, AscendC::MicroAPI::HighLowPart::LOWEST>(idxLower, idxRegL);
-                //MicroAPI::Pack<uint16_t, uint32_t, AscendC::MicroAPI::HighLowPart::HIGHEST>(idxHigher, idxRegH);
-               // Or(idxRegB16T, idxLower, idxHigher, preg);
-                MicroAPI::Pack(idxLower, idxRegL);
-                MicroAPI::Pack(idxHigher, idxRegH);
-                Cast<uint16_t, uint32_t, castInt32ToInt16>(idxLower16, idxLower, maskAll);
-                Cast<uint16_t, uint32_t, castInt32ToInt16>(idxHigher16, idxHigher, maskAll);
-                MicroAPI::DeInterleave(deInter0, deInter1, idxLower16, idxHigher16);
-                DataCopyGather(dstReg, srcUbAddr, deInter1, preg);
+                MicroAPI::DeInterleave(deInter0, deInter1, (MicroAPI::RegTensor<uint16_t>&)idxRegL, (MicroAPI::RegTensor<uint16_t>&)idxRegH);
+
+                DataCopyGather(dstReg, srcUbAddr, deInter0, preg);
                 AscendC::MicroAPI::AddrReg dstOffset = AscendC::MicroAPI::CreateAddrReg<T>(j, vfLen);
                 AscendC::MicroAPI::DataCopy(dstUbAddr, dstReg, dstOffset, preg);
             }
