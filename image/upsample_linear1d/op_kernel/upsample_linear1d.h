@@ -188,15 +188,19 @@ __aicore__ inline void UpsampleLinear1dND<T>::PreLoad(
     WaitFlag<HardEvent::MTE2_MTE3>(event_mte2_mte3_0);
 
     LocalTensor<float> inputLocalFp32 = inputBuf.Get<float>();
-    DataCopyParams copyInParams{
+    DataCopyExtParams copyInParams{
         static_cast<uint16_t>(numRow),
-        static_cast<uint16_t>(numCol * sizeof(T)),
-        static_cast<uint16_t>((input_shapes[3] - numCol) * sizeof(T)),
+        static_cast<uint32_t>(numCol * sizeof(T)),
+        static_cast<uint32_t>((input_shapes[3] - numCol) * sizeof(T)),
+        0,
         0
     };
-    DataCopyPadParams padParams{true, 0, 0, 0};
-    padParams.rightPadding = numColAlign - numCol;
-    padParams.paddingValue = 0;
+    DataCopyPadExtParams<T> padParams{
+        true, 
+        static_cast<uint8_t>(0),
+        static_cast<uint8_t>(numColAlign - numCol),
+        static_cast<uint8_t>(0.0)
+    };
     event_t event_v_mte2_0 = static_cast<event_t>(pipe.FetchEventID(HardEvent::V_MTE2));
     LocalTensor<T> inputLocal = inputLocalFp32.ReinterpretCast<T>()[calCount];
     DataCopyPad(inputLocal, inTensorsGM[inOffset], copyInParams, padParams);
@@ -215,10 +219,11 @@ __aicore__ inline void UpsampleLinear1dND<T>::PreLoad(
     SetFlag<HardEvent::V_MTE3>(event_v_mte3_0);
     WaitFlag<HardEvent::V_MTE3>(event_v_mte3_0);
 
-    DataCopyParams copyOutParams{
+    DataCopyExtParams copyOutParams{
         static_cast<uint16_t>(numRow),
-        static_cast<uint16_t>(numCol * sizeof(float)),
-        static_cast<uint16_t>(((numColAlign - numCol) * sizeof(float)) / 32),
+        static_cast<uint32_t>(numCol * sizeof(float)),
+        static_cast<uint32_t>(((numColAlign - numCol) * sizeof(float)) / 32),
+        0,
         0
     };
     DataCopyPad(intermediateTensorGm[outOffset], inputLocalFp32, copyOutParams);
