@@ -199,7 +199,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::PreLoad(
         true, 
         static_cast<uint8_t>(0),
         static_cast<uint8_t>(numColAlign - numCol),
-        static_cast<uint8_t>(0.0)
+        static_cast<T>(0.0)
     };
     event_t event_v_mte2_0 = static_cast<event_t>(pipe.FetchEventID(HardEvent::V_MTE2));
     LocalTensor<T> inputLocal = inputLocalFp32.ReinterpretCast<T>()[calCount];
