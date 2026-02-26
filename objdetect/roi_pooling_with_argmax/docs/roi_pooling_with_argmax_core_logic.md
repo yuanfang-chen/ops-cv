@@ -108,6 +108,14 @@ Tiling 不改变计算语义，只确定「有多少个 block」以及把 Kernel
 
 **对单个输出点 (n, c, ph, pw) 的步骤**：
 
+其中 **(n, c, ph, pw)** 表示当前要计算的**一个输出元素**在输出张量中的位置：
+- **n**：第几个 ROI（0 ~ roi_number-1），对应 `rois[n]` 这条框；
+- **c**：第几个通道（0 ~ channels-1），与输入特征图 x 的通道维一致；
+- **ph**：该 ROI 池化结果在**高度**上的格子下标（0 ~ pooled_h-1）；
+- **pw**：该 ROI 池化结果在**宽度**上的格子下标（0 ~ pooled_w-1）。
+
+即：输出 `y` 和 `argmax` 的 shape 为 `(num_rois, C, pooled_h, pooled_w)`，`(n, c, ph, pw)` 就是该输出张量中的一个下标四元组，对应一个池化格点。
+
 1. **从 idx 反解 (n, c, ph, pw)**  
    `pw = idx % poolW`，`ph = (idx / poolW) % poolH`，`c = (idx / poolW / poolH) % channels`，`n = idx / (poolW * poolH * channels)`。
 
