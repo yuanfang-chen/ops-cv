@@ -61,8 +61,6 @@ struct UpsampleLinear1dTilingData {
     uint64_t loopTail;
     uint64_t inputUbSize;
     uint64_t outputUbSize;
-    uint64_t inputNum;
-    uint64_t outputNum;
     uint64_t matmulLoopTimes;
     uint64_t matmulBlockTail;
     uint64_t matmulBlockPerTime;
@@ -125,8 +123,6 @@ struct UpsampleLinear1dTilingData {
     (tilingData).loopTail = tilingDataPointer->loopTail;                                 \
     (tilingData).inputUbSize = tilingDataPointer->inputUbSize;                           \
     (tilingData).outputUbSize = tilingDataPointer->outputUbSize;                         \
-    (tilingData).inputNum = tilingDataPointer->inputNum;                                 \
-    (tilingData).outputNum = tilingDataPointer->outputNum;                               \
     (tilingData).matmulLoopTimes = tilingDataPointer->matmulLoopTimes;                         \
     (tilingData).matmulBlockTail = tilingDataPointer->matmulBlockTail;                                 \
     (tilingData).matmulBlockPerTime = tilingDataPointer->matmulBlockPerTime;                               \
