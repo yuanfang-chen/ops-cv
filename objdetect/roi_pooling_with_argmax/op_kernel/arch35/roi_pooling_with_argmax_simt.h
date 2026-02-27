@@ -24,7 +24,6 @@ template <typename dT>
 __simt_vf__ LAUNCH_BOUND(2048) inline void RoiPoolingWithArgmaxCompute(
     __gm__ dT* x,
     __gm__ dT* rois,
-    __gm__ dT* roi_actual_num,
     __gm__ dT* y,
     __gm__ int32_t* argmax,
     const int32_t channels,

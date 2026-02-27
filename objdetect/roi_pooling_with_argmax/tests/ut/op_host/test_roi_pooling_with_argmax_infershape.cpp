@@ -40,10 +40,11 @@ TEST_F(RoiPoolingWithArgmax, RoiPoolingWithArgmax_infershape_case_0)
                                                       {{{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
                                                       {{{}, {}}, ge::DT_INT32, ge::FORMAT_ND}},
                                                       {gert::InfershapeContextPara::OpAttr("pooled_h", Ops::Cv::AnyValue::CreateFrom<int64_t>(3)),
+                                                      {{{}, {}}, ge::DT_INT32, ge::FORMAT_ND}},
+                                                      {gert::InfershapeContextPara::OpAttr("pooled_h", Ops::Cv::AnyValue::CreateFrom<int64_t>(3)),
                                                        gert::InfershapeContextPara::OpAttr("pooled_w", Ops::Cv::AnyValue::CreateFrom<int64_t>(3)),
                                                        gert::InfershapeContextPara::OpAttr("spatial_scale_h", Ops::Cv::AnyValue::CreateFrom<float>(1.0f)),
-                                                       gert::InfershapeContextPara::OpAttr("spatial_scale_w", Ops::Cv::AnyValue::CreateFrom<float>(1.0f)),
-                                                       gert::InfershapeContextPara::OpAttr("pool_channel", Ops::Cv::AnyValue::CreateFrom<int64_t>(16))});
+                                                       gert::InfershapeContextPara::OpAttr("spatial_scale_w", Ops::Cv::AnyValue::CreateFrom<float>(1.0f))});
     std::vector<std::vector<int64_t>> expectOutputShape = {{2, 16, 3, 3}, {2, 16, 3, 3}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
@@ -58,8 +59,7 @@ TEST_F(RoiPoolingWithArgmax, RoiPoolingWithArgmax_infershape_case_1)
                                                       {gert::InfershapeContextPara::OpAttr("pooled_h", Ops::Cv::AnyValue::CreateFrom<int64_t>(2)),
                                                        gert::InfershapeContextPara::OpAttr("pooled_w", Ops::Cv::AnyValue::CreateFrom<int64_t>(2)),
                                                        gert::InfershapeContextPara::OpAttr("spatial_scale_h", Ops::Cv::AnyValue::CreateFrom<float>(0.5f)),
-                                                       gert::InfershapeContextPara::OpAttr("spatial_scale_w", Ops::Cv::AnyValue::CreateFrom<float>(0.5f)),
-                                                       gert::InfershapeContextPara::OpAttr("pool_channel", Ops::Cv::AnyValue::CreateFrom<int64_t>(8))});
+                                                       gert::InfershapeContextPara::OpAttr("spatial_scale_w", Ops::Cv::AnyValue::CreateFrom<float>(0.5f))});
     std::vector<std::vector<int64_t>> expectOutputShape = {{3, 8, 2, 2}, {3, 8, 2, 2}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }

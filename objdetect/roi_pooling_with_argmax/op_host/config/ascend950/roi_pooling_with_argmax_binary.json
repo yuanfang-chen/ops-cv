@@ -10,7 +10,9 @@
                     "dtype": "float32",
                     "format": "ND",
                     "paramType": "required",
-                    "shape": [-2],
+                    "shape": [
+                        -2
+                    ],
                     "format_match_mode": "FormatAgnostic"
                 },
                 {
@@ -19,16 +21,9 @@
                     "dtype": "float32",
                     "format": "ND",
                     "paramType": "required",
-                    "shape": [-2],
-                    "format_match_mode": "FormatAgnostic"
-                },
-                {
-                    "name": "roi_actual_num",
-                    "index": 2,
-                    "dtype": "int32",
-                    "format": "ND",
-                    "paramType": "optional",
-                    "shape": [-2],
+                    "shape": [
+                        -2
+                    ],
                     "format_match_mode": "FormatAgnostic"
                 }
             ],
@@ -39,7 +34,9 @@
                     "dtype": "float32",
                     "format": "ND",
                     "paramType": "required",
-                    "shape": [-2],
+                    "shape": [
+                        -2
+                    ],
                     "format_match_mode": "FormatAgnostic"
                 },
                 {
@@ -48,7 +45,9 @@
                     "dtype": "int32",
                     "format": "ND",
                     "paramType": "required",
-                    "shape": [-2],
+                    "shape": [
+                        -2
+                    ],
                     "format_match_mode": "FormatAgnostic"
                 }
             ],
@@ -70,11 +69,6 @@
                 },
                 {
                     "name": "spatial_scale_w",
-                    "dtype": "float",
-                    "value": null
-                },
-                {
-                    "name": "pool_channel",
                     "dtype": "float",
                     "value": null
                 }
@@ -89,7 +83,9 @@
                     "dtype": "float16",
                     "format": "ND",
                     "paramType": "required",
-                    "shape": [-2],
+                    "shape": [
+                        -2
+                    ],
                     "format_match_mode": "FormatAgnostic"
                 },
                 {
@@ -98,16 +94,9 @@
                     "dtype": "float16",
                     "format": "ND",
                     "paramType": "required",
-                    "shape": [-2],
-                    "format_match_mode": "FormatAgnostic"
-                },
-                {
-                    "name": "roi_actual_num",
-                    "index": 2,
-                    "dtype": "int32",
-                    "format": "ND",
-                    "paramType": "optional",
-                    "shape": [-2],
+                    "shape": [
+                        -2
+                    ],
                     "format_match_mode": "FormatAgnostic"
                 }
             ],
@@ -118,7 +107,9 @@
                     "dtype": "float16",
                     "format": "ND",
                     "paramType": "required",
-                    "shape": [-2],
+                    "shape": [
+                        -2
+                    ],
                     "format_match_mode": "FormatAgnostic"
                 },
                 {
@@ -127,7 +118,9 @@
                     "dtype": "int32",
                     "format": "ND",
                     "paramType": "required",
-                    "shape": [-2],
+                    "shape": [
+                        -2
+                    ],
                     "format_match_mode": "FormatAgnostic"
                 }
             ],
@@ -150,11 +143,6 @@
                 {
                     "name": "spatial_scale_w",
                     "dtype": "float",
-                    "value": null
-                },
-                {
-                    "name": "pool_channel",
-                    "dtype": "int",
                     "value": null
                 }
             ]

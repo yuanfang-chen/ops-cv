@@ -31,12 +31,10 @@
 aclnnStatus aclnnRoiPoolingWithArgmaxGetWorkspaceSize(
   const aclTensor   *x,
   const aclTensor   *rois,
-  const aclTensor   *roi_actual_num,
   int64_t            pooled_h,
   int64_t            pooled_w,
   double             spatial_scale_h,
   double             spatial_scale_w,
-  int64_t            pool_channel,
   const aclTensor   *y,
   const aclTensor   *argmax,
   uint64_t          *workspaceSize,
@@ -98,16 +96,6 @@ aclnnStatus aclnnRoiPoolingWithArgmax(
       <td>√</td>
     </tr>
     <tr>
-      <td>roi_actual_num（aclTensor*）</td>
-      <td>输入</td>
-      <td>每个 batch 中实际有效的 ROI 数量（可选）。</td>
-      <td>可为空指针；若提供则为一维或标量，数据类型 INT32。</td>
-      <td>INT32</td>
-      <td>ND</td>
-      <td>1 或 0</td>
-      <td>-</td>
-    </tr>
-    <tr>
       <td>pooled_h（int64_t）</td>
       <td>输入</td>
       <td>池化输出高度。</td>
@@ -141,16 +129,6 @@ aclnnStatus aclnnRoiPoolingWithArgmax(
       <td>spatial_scale_w（double）</td>
       <td>输入</td>
       <td>ROI 坐标映射到特征图时在宽度方向的缩放比例。</td>
-      <td>必须大于 0。</td>
-      <td>-</td>
-      <td>-</td>
-      <td>-</td>
-      <td>-</td>
-    </tr>
-    <tr>
-      <td>pool_channel（int64_t）</td>
-      <td>输入</td>
-      <td>参与池化的通道数（与特征图通道维度一致）。</td>
       <td>必须大于 0。</td>
       <td>-</td>
       <td>-</td>
@@ -365,7 +343,7 @@ int main() {
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 输入: x [N,C,H,W], rois [num_rois, 5], roi_actual_num (可选); 输出: y, argmax
+  // 输入: x [N,C,H,W], rois [num_rois, 5]; 输出: y, argmax
   std::vector<int64_t> xShape = {2, 16, 25, 42};
   std::vector<int64_t> roisShape = {2, 5};
   std::vector<int64_t> roiActualNumShape = {1};

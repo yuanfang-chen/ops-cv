@@ -17,7 +17,7 @@
 #include "./arch35/roi_pooling_with_argmax_simt.h"
 using namespace AscendC;
 // Kernel 入口：从 tiling 解析 TilingData，按 TilingKey 选择 SIMT 实现并传入 TilingData 中的参数
-extern "C" __global__ __aicore__ void roi_pooling_with_argmax(GM_ADDR x, GM_ADDR rois, GM_ADDR roi_actual_num, GM_ADDR y,
+extern "C" __global__ __aicore__ void roi_pooling_with_argmax(GM_ADDR x, GM_ADDR rois, GM_ADDR y,
                                                   GM_ADDR indices, GM_ADDR workspace, GM_ADDR tiling) {
 
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
@@ -31,7 +31,7 @@ extern "C" __global__ __aicore__ void roi_pooling_with_argmax(GM_ADDR x, GM_ADDR
         // Block 数由 Tiling 阶段 SetBlockDim 决定，compute 内用 GetBlockNum/GetThreadNum；只传 TilingData 中实际字段
         Simt::VF_CALL<RoiPoolingWithArgmaxCompute<float>>(
             dim3{1024, 1, 1},
-            (__gm__ float*)x, (__gm__ float*)rois, (__gm__ float*)roi_actual_num, (__gm__ float*)y, (__gm__ int32_t*)indices,
+            (__gm__ float*)x, (__gm__ float*)rois, (__gm__ float*)y, (__gm__ int32_t*)indices,
             static_cast<int32_t>(tilingData.channels),
             static_cast<int32_t>(tilingData.fmHeight),
             static_cast<int32_t>(tilingData.fmWidth),
