@@ -92,7 +92,7 @@ public:
     }
     __aicore__ inline void Init(
         GM_ADDR boxes, GM_ADDR sortedScores, GM_ADDR inputIndices, GM_ADDR maxOutputSize, GM_ADDR iouThreshold, 
-        GM_ADDR scoreThreshold, GM_ADDR selectedIndices, GM_ADDR workspace, const SortedNMSRegbaseTilingData &tilingData);
+        GM_ADDR scoreThreshold, GM_ADDR selectedIndices, GM_ADDR selectedIndicesShape, GM_ADDR workspace, const SortedNMSRegbaseTilingData &tilingData);
     __aicore__ inline void Process();
 
 private:
@@ -169,6 +169,7 @@ private:
     GlobalTensor<T> iouThresholdGm_;
     GlobalTensor<sortedScoresT> scoreThresholdGm_;
     GlobalTensor<int32_t> selectedIndicesGm_;
+    GlobalTensor<int32_t> selectedIndicesShapeGm_;
     GlobalTensor<uint8_t> selectedMaskGm_;
     GlobalTensor<int32_t> tempMaskGm_;
 
@@ -211,7 +212,7 @@ private:
 template<typename T, typename sortedScoresT>
 __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::Init(
     GM_ADDR boxes, GM_ADDR sortedScores, GM_ADDR inputIndices, GM_ADDR maxOutputSize, GM_ADDR iouThreshold, 
-    GM_ADDR scoreThreshold, GM_ADDR selectedIndices, GM_ADDR workspace, const SortedNMSRegbaseTilingData &tilingData)
+    GM_ADDR scoreThreshold, GM_ADDR selectedIndices, GM_ADDR selectedIndicesShape, GM_ADDR workspace, const SortedNMSRegbaseTilingData &tilingData)
 {
     
     ParseTilingData(tilingData);
@@ -236,6 +237,7 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::Init(
     scoreThresholdGm_.SetGlobalBuffer((__gm__ sortedScoresT*)scoreThreshold);
     maxOutputSize_ = maxOutputSizeGm_.GetValue(0);
     selectedIndicesGm_.SetGlobalBuffer((__gm__ int32_t*)selectedIndices, maxOutputSize_);
+    selectedIndicesShapeGm_.SetGlobalBuffer((__gm__ int32_t*)selectedIndicesShape, 2);
     selectedMaskGm_.SetGlobalBuffer((__gm__ uint8_t*)workspace, boxesNum_);   
     tempMaskGm_.SetGlobalBuffer((__gm__ int32_t*)workspace + boxesNum_ / sizeof(int32_t), blockNum_ * (bytesPerBlock_ / sizeof(int32_t)));
 
@@ -273,7 +275,7 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::Process()
 {
     UpdateBoxesNum();
 
-    if (boxesNum_ <= 0 || maxOutputSize_ <=0) {
+    if (boxesNum_ <= 0 || maxOutputSize_ <= 0) {
         return;
     }
 
