@@ -27,7 +27,6 @@ struct UpsampleLinear1dCompileInfo {
 };
 
 BEGIN_TILING_DATA_DEF(UpsampleLinear1dTilingData)
-TILING_DATA_FIELD_DEF(int64_t, mode);
 TILING_DATA_FIELD_DEF(bool, align_corners);
 TILING_DATA_FIELD_DEF(int64_t, slide_size_w);
 TILING_DATA_FIELD_DEF(int64_t, slide_size_h);

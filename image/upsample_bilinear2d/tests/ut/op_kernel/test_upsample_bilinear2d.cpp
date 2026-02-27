@@ -62,7 +62,6 @@ TEST_F(upsample_bilinear2d_test, test_case_float_1)
     ReadFile(fileName, inputByteSize, x, inputByteSize);
 
     UpsampleBilinear2dTilingData *tilingDatafromBin = reinterpret_cast<UpsampleBilinear2dTilingData *>(tiling);
-    tilingDatafromBin->mode = 1;
     tilingDatafromBin->align_corners = false;
     tilingDatafromBin->slide_size_w = 64;
     tilingDatafromBin->slide_size_h = 64;

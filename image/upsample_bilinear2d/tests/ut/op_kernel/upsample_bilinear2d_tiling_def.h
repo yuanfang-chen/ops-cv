@@ -74,7 +74,6 @@ struct UpsampleBilinear2dTilingData {
 #define GET_TILING_DATA(tilingData, tilingPointer)                                       \
     UpsampleBilinear2dTilingData tilingData;                                               \
     INIT_TILING_DATA(UpsampleBilinear2dTilingData, tilingDataPointer, tilingPointer);      \
-    (tilingData).mode = tilingDataPointer->mode;                                         \
     (tilingData).align_corners = tilingDataPointer->align_corners;                       \
     (tilingData).slide_size_w = tilingDataPointer->slide_size_w;                         \
     (tilingData).slide_size_h = tilingDataPointer->slide_size_h;                         \

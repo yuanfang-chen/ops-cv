@@ -25,7 +25,6 @@
 constexpr uint16_t MAX_TENSOR_CONT = 192;
 
 struct UpsampleLinear1dTilingData {
-    int64_t mode;
     bool align_corners;
     int64_t slide_size_w;
     int64_t slide_size_h;
@@ -92,7 +91,6 @@ struct UpsampleLinear1dTilingData {
 #define GET_TILING_DATA(tilingData, tilingPointer)                                       \
     UpsampleLinear1dTilingData tilingData;                                               \
     INIT_TILING_DATA(UpsampleLinear1dTilingData, tilingDataPointer, tilingPointer);      \
-    (tilingData).mode = tilingDataPointer->mode;                                         \
     (tilingData).align_corners = tilingDataPointer->align_corners;                       \
     (tilingData).slide_size_w = tilingDataPointer->slide_size_w;                         \
     (tilingData).slide_size_h = tilingDataPointer->slide_size_h;                         \

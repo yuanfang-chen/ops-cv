@@ -64,7 +64,6 @@ TEST_F(upsample_linear1d_test, test_case_float_1)
     ReadFile(fileName, inputByteSize, x, inputByteSize);
 
     UpsampleLinear1dTilingData *tilingDatafromBin = reinterpret_cast<UpsampleLinear1dTilingData *>(tiling);
-    tilingDatafromBin->mode = 1;
     tilingDatafromBin->align_corners = false;
     tilingDatafromBin->slide_size_w = 128;
     tilingDatafromBin->slide_size_h = 16;
