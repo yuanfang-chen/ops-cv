@@ -15,7 +15,7 @@
 #include <iostream>
 #include <vector>
 #include <gtest/gtest.h>
-#include "../../../op_host/arch35/roi_pooling_with_argmax_tiling_base.h"
+#include "../../../op_host/arch35/roi_pooling_with_argmax_tiling_arch35.h"
 #include "tiling_case_executor.h"
 #include "tiling_context_faker.h"
 
@@ -47,12 +47,11 @@ TEST_F(TilingForRoiPoolingWithArgmax, roi_pooling_with_argmax_tiling_case0)
                                                 {gert::TilingContextPara::OpAttr("pooled_h", Ops::Cv::AnyValue::CreateFrom<int64_t>(3)),
                                                     gert::TilingContextPara::OpAttr("pooled_w", Ops::Cv::AnyValue::CreateFrom<int64_t>(3)),
                                                     gert::TilingContextPara::OpAttr("spatial_scale_h", Ops::Cv::AnyValue::CreateFrom<float>(1.0f)),
-                                                    gert::TilingContextPara::OpAttr("spatial_scale_w", Ops::Cv::AnyValue::CreateFrom<float>(1.0f)),
-                                                    gert::TilingContextPara::OpAttr("pool_channel", Ops::Cv::AnyValue::CreateFrom<int64_t>(16)),},
+                                                    gert::TilingContextPara::OpAttr("spatial_scale_w", Ops::Cv::AnyValue::CreateFrom<float>(1.0f))},
                                                 &compileInfo);
-    uint64_t expectTilingKey = 500001;
-    // Tiling data format: threadNums blockNums channels fmHeight fmWidth roiNumber poolH poolW spatialH spatialW
-    string expectTilingData = "256 1 16 25 42 2 3 3 1 1 ";
+    uint64_t expectTilingKey = 0;
+    // Tiling data: channels fmHeight fmWidth roiNumber poolH poolW spatialH spatialW (RoiPoolingWithArgmaxRegBaseTilingData)
+    string expectTilingData = "16 25 42 2 3 3 1 1 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
