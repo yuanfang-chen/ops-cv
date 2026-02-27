@@ -140,11 +140,11 @@ namespace optiling {
     auto out_shape = tilingContext_->GetOutputShape(INDEX_ZERO);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, out_shape);
     const gert::Shape& out_storage_shape = Ops::Cv::OpTiling::EnsureNotScalar(out_shape->GetStorageShape());
-    OP_CHECK_IF(
-      out_storage_shape.GetDimNum() != INDEX_ONE,
-      OP_LOGE(tilingContext_, " selected_indices shape only supports 1-D, got dim num:%lu.", 
-              out_storage_shape.GetDimNum()),
-      return ge::GRAPH_FAILED);
+    // OP_CHECK_IF(
+    //   out_storage_shape.GetDimNum() != INDEX_ONE,
+    //   OP_LOGE(tilingContext_, " selected_indices shape only supports 1-D, got dim num:%lu.", 
+    //           out_storage_shape.GetDimNum()),
+    //   return ge::GRAPH_FAILED);
 
     return ge::GRAPH_SUCCESS;
   }
@@ -228,12 +228,12 @@ namespace optiling {
     auto selected_indices = tilingContext_->GetOutputDesc(INDEX_ZERO);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, selected_indices);
     auto selected_indices_dtype = selected_indices->GetDataType();
-    OP_CHECK_IF(
-        selected_indices_dtype != ge::DT_INT32,
-        OP_LOGE(
-            tilingContext_, "Output selected_indices dtype not supported, only support DT_INT32, got %s",
-            ge::TypeUtils::DataTypeToSerialString(selected_indices_dtype).c_str()),
-        return ge::GRAPH_FAILED);
+    // OP_CHECK_IF(
+    //     selected_indices_dtype != ge::DT_INT32,
+    //     OP_LOGE(
+    //         tilingContext_, "Output selected_indices dtype not supported, only support DT_INT32, got %s",
+    //         ge::TypeUtils::DataTypeToSerialString(selected_indices_dtype).c_str()),
+    //     return ge::GRAPH_FAILED);
 
     return ge::GRAPH_SUCCESS;
   }
