@@ -27,16 +27,12 @@ constexpr uint16_t MAX_TENSOR_CONT = 192;
 struct UpsampleLinear1dTilingData {
     bool align_corners;
     int64_t slide_size_w;
-    int64_t slide_size_h;
     int64_t dataType;
     float scale_w;
-    float scale_h;
 
     uint64_t intermediate_matrix_size;
     uint32_t radio_matrix_size_w;
-    uint32_t radio_matrix_size_h;
     uint32_t need_core_num_w;
-    uint32_t need_core_num_h;
 
     int64_t input_shapes[4] = {0, 0, 0, 0};
     int64_t output_shapes[4] = {0, 0, 0, 0};
@@ -47,13 +43,6 @@ struct UpsampleLinear1dTilingData {
     int64_t groupCoreNumW;
     int64_t tailAvergingRowsW;
     int64_t remainderW;
-
-    int64_t eachCoreSlideNumH;
-    int64_t tailStartSlideNumH;
-    int64_t slideNumH;
-    int64_t groupCoreNumH;
-    int64_t tailAvergingRowsH;
-    int64_t remainderH;
 
     uint64_t mPerTime;
     uint64_t loopTimes;
@@ -73,7 +62,6 @@ struct UpsampleLinear1dTilingData {
     uint64_t remainderLoopTailTail;
 
     TCubeTiling matmulTiling_w;
-    TCubeTiling matmulTiling_h;
 };
 
 #define COPY_ARR(arrA, arrB, count)        \
@@ -93,29 +81,18 @@ struct UpsampleLinear1dTilingData {
     INIT_TILING_DATA(UpsampleLinear1dTilingData, tilingDataPointer, tilingPointer);      \
     (tilingData).align_corners = tilingDataPointer->align_corners;                       \
     (tilingData).slide_size_w = tilingDataPointer->slide_size_w;                         \
-    (tilingData).slide_size_h = tilingDataPointer->slide_size_h;                         \
     (tilingData).dataType = tilingDataPointer->dataType;                                 \
     (tilingData).scale_w = tilingDataPointer->scale_w;                                   \
-    (tilingData).scale_h = tilingDataPointer->scale_h;                                   \
     (tilingData).intermediate_matrix_size = tilingDataPointer->intermediate_matrix_size; \
     (tilingData).radio_matrix_size_w = tilingDataPointer->radio_matrix_size_w;           \
-    (tilingData).radio_matrix_size_h = tilingDataPointer->radio_matrix_size_h;           \
     (tilingData).need_core_num_w = tilingDataPointer->need_core_num_w;                   \
-    (tilingData).need_core_num_h = tilingDataPointer->need_core_num_h;                   \
     (tilingData).eachCoreSlideNumW = tilingDataPointer->eachCoreSlideNumW;               \
     (tilingData).tailStartSlideNumW = tilingDataPointer->tailStartSlideNumW;             \
     (tilingData).slideNumW = tilingDataPointer->slideNumW;                               \
     (tilingData).groupCoreNumW = tilingDataPointer->groupCoreNumW;                       \
     (tilingData).tailAvergingRowsW = tilingDataPointer->tailAvergingRowsW;               \
     (tilingData).remainderW = tilingDataPointer->remainderW;                             \
-    (tilingData).eachCoreSlideNumH = tilingDataPointer->eachCoreSlideNumH;               \
-    (tilingData).tailStartSlideNumH = tilingDataPointer->tailStartSlideNumH;             \
-    (tilingData).slideNumH = tilingDataPointer->slideNumH;                               \
-    (tilingData).groupCoreNumH = tilingDataPointer->groupCoreNumH;                       \
-    (tilingData).tailAvergingRowsH = tilingDataPointer->tailAvergingRowsH;               \
-    (tilingData).remainderH = tilingDataPointer->remainderH;                             \
     (tilingData).matmulTiling_w = tilingDataPointer->matmulTiling_w;                     \
-    (tilingData).matmulTiling_h = tilingDataPointer->matmulTiling_h;                     \
     (tilingData).mPerTime = tilingDataPointer->mPerTime;                                 \
     (tilingData).loopTimes = tilingDataPointer->loopTimes;                               \
     (tilingData).loopTail = tilingDataPointer->loopTail;                                 \

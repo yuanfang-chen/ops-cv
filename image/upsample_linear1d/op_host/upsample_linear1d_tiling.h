@@ -29,16 +29,12 @@ struct UpsampleLinear1dCompileInfo {
 BEGIN_TILING_DATA_DEF(UpsampleLinear1dTilingData)
 TILING_DATA_FIELD_DEF(bool, align_corners);
 TILING_DATA_FIELD_DEF(int64_t, slide_size_w);
-TILING_DATA_FIELD_DEF(int64_t, slide_size_h);
 TILING_DATA_FIELD_DEF(int64_t, dataType);
 TILING_DATA_FIELD_DEF(float, scale_w);
-TILING_DATA_FIELD_DEF(float, scale_h);
 
 TILING_DATA_FIELD_DEF(uint64_t, intermediate_matrix_size);
 TILING_DATA_FIELD_DEF(uint32_t, radio_matrix_size_w);
-TILING_DATA_FIELD_DEF(uint32_t, radio_matrix_size_h);
 TILING_DATA_FIELD_DEF(uint32_t, need_core_num_w);
-TILING_DATA_FIELD_DEF(uint32_t, need_core_num_h);
 
 TILING_DATA_FIELD_DEF(int64_t, eachCoreSlideNumW);
 TILING_DATA_FIELD_DEF(int64_t, tailStartSlideNumW);
@@ -46,13 +42,6 @@ TILING_DATA_FIELD_DEF(int64_t, slideNumW);
 TILING_DATA_FIELD_DEF(int64_t, groupCoreNumW);
 TILING_DATA_FIELD_DEF(int64_t, tailAvergingRowsW);
 TILING_DATA_FIELD_DEF(int64_t, remainderW);
-
-TILING_DATA_FIELD_DEF(int64_t, eachCoreSlideNumH);
-TILING_DATA_FIELD_DEF(int64_t, tailStartSlideNumH);
-TILING_DATA_FIELD_DEF(int64_t, slideNumH);
-TILING_DATA_FIELD_DEF(int64_t, groupCoreNumH);
-TILING_DATA_FIELD_DEF(int64_t, tailAvergingRowsH);
-TILING_DATA_FIELD_DEF(int64_t, remainderH);
 
 TILING_DATA_FIELD_DEF(uint64_t, mPerTime);
 TILING_DATA_FIELD_DEF(uint64_t, loopTimes);
@@ -78,7 +67,6 @@ TILING_DATA_FIELD_DEF_ARR(int64_t, 4, input_shapes);
 TILING_DATA_FIELD_DEF_ARR(int64_t, 4, output_shapes);
 
 TILING_DATA_FIELD_DEF_STRUCT(TCubeTiling, matmulTiling_w);
-TILING_DATA_FIELD_DEF_STRUCT(TCubeTiling, matmulTiling_h);
 
 END_TILING_DATA_DEF;
 

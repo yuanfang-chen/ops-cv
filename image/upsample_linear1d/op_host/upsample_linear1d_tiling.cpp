@@ -92,18 +92,16 @@ private:
     bool getWorkLoopInfo(const int64_t ubSize, const uint64_t radioMatrixWorkspaceSize, const uint64_t singleCoreKAlign, const uint64_t slide_size, const uint32_t needCoreNum);
     void getShapes();
     void setSlideSize(const uint32_t coreNumPlatFormInfo);
-    inline int64_t calculateSlideSize(const uint32_t coreNumPlatFormInfo, uint8_t direction);
-    inline int64_t getSlideSizeByScale(const uint32_t coreNumPlatFormInfo, uint8_t direction, float real_scale);
+    inline int64_t calculateSlideSize(const uint32_t coreNumPlatFormInfo);
+    inline int64_t getSlideSizeByScale(const uint32_t coreNumPlatFormInfo, float real_scale);
     uint8_t GetDataTypeSize() const;
     uint64_t GetDataTypeVal() const;
     uint32_t GetNeedCoreNum(const uint32_t coreNumPlatFormInfo);
     uint32_t GetNeedCoreNumW(const uint32_t coreNumPlatform, uint8_t isCalculate, int64_t slide_size);
-    uint32_t GetNeedCoreNumH(const uint32_t coreNumPlatform, uint8_t isCalculate, int64_t slide_size);
     void FillTilingData();
     void getTCubeTiling_w();
-    void getTCubeTiling_h();
     inline bool CheckScales(
-        const gert::TilingContext *context, const float scales_w, const float scales_h) const;
+        const gert::TilingContext *context, const float scales_w) const;
     inline int64_t getSingleCoreK(const int64_t slideSize, const float scale, const bool alignCorners) const;
     template <typename T1, typename T2>
     inline T1 CeilA2B(T1 a, T2 b) const;
@@ -113,7 +111,6 @@ private:
 
 private:
     int64_t slide_size_w{16};
-    int64_t slide_size_h{16};
     UpsampleLinear1dTilingData tilingData;
     gert::TilingContext *tilingContext = nullptr;
     ge::DataType dataType = ge::DT_UNDEFINED;
@@ -121,9 +118,7 @@ private:
     gert::Shape input_shape;
     gert::Shape output_shape;
     const bool *align_corners{nullptr};
-    float scale_h = 0.0f;
     float scale_w = 0.0f;
-    float realScale_h{0.0f};
     float realScale_w{0.0f};
 
     int64_t output_shapes[4] = {0};
@@ -136,17 +131,13 @@ private:
         BEST_PERFORMANCE_SIZE_128};
 
     TCubeTiling matmulTiling_w;
-    TCubeTiling matmulTiling_h;
     int64_t singleCoreK_w = 0;
-    int64_t singleCoreK_h = 0;
     uint32_t coreNumPlatForm = 20;
 };
 
 void UpsampleLinear1dTiling::setScale()
 {
-    realScale_h = 1.0;
     realScale_w = compute_scale_value(input_shapes[W_INDEX], output_shapes[W_INDEX], *align_corners, scale_w);
-    tilingData.set_scale_h(realScale_h);
     tilingData.set_scale_w(realScale_w);
 }
 
@@ -155,7 +146,6 @@ void UpsampleLinear1dTiling::get_scale_from_out()
     const gert::RuntimeAttrs *attrs = tilingContext->GetAttrs();
     align_corners = attrs->GetAttrPointer<bool>(ALIGN_CORNERS_ATTR);
     const float *scales = attrs->GetAttrPointer<float>(SCALES_ATTR);
-    scale_h = 1.0f;
     scale_w = *scales;
 }
 
@@ -177,7 +167,7 @@ inline float UpsampleLinear1dTiling::compute_scale_value(
 }
 
 inline bool UpsampleLinear1dTiling::CheckScales(
-    const gert::TilingContext *context, const float scales_w, const float scales_h) const
+    const gert::TilingContext *context, const float scales_w) const
 {
     // 1D的放大支持800倍，缩小支持50倍
     float maxSupport = scales_w < 1 ? MAX_SUPPORT_ZOOM_SCALE : MAX_SUPPORT_SHRINK_SCALE;
@@ -239,7 +229,7 @@ ge::graphStatus UpsampleLinear1dTiling::RunBigKernelTiling()
     tilingData.set_align_corners(*align_corners);
     getShapes();
     setScale();
-    if (!CheckScales(tilingContext, realScale_w, realScale_h)) {
+    if (!CheckScales(tilingContext, realScale_w)) {
         return ge::GRAPH_FAILED;
     }
 
@@ -261,7 +251,6 @@ ge::graphStatus UpsampleLinear1dTiling::RunBigKernelTiling()
 uint32_t UpsampleLinear1dTiling::GetNeedCoreNum(const uint32_t coreNumPlatFormInfo)
 {
     uint32_t needCoreNumW = 0;
-    uint32_t needCoreNumH = 0;
     if (!FloatEqual(realScale_w, 1.0)) {
         int64_t kMinValue = getSingleCoreK(0, realScale_w, *align_corners);
         int64_t kMaxValue = getSingleCoreK(slide_size_w, realScale_w, *align_corners);
@@ -272,7 +261,7 @@ uint32_t UpsampleLinear1dTiling::GetNeedCoreNum(const uint32_t coreNumPlatFormIn
         needCoreNumW = GetNeedCoreNumW(coreNumPlatFormInfo, NUM_TWO, slide_size_w);
     }
 
-    uint32_t needCoreNum = std::max(needCoreNumW, needCoreNumH);
+    uint32_t needCoreNum = needCoreNumW;
     needCoreNum = needCoreNum < 1 ? 1 : needCoreNum;
     return needCoreNum;
 }
@@ -298,21 +287,6 @@ void UpsampleLinear1dTiling::getTCubeTiling_w()
     }
 }
 
-void UpsampleLinear1dTiling::getTCubeTiling_h()
-{
-    auto mmDataType = static_cast<matmul_tiling::DataType>(dataType);
-    matmul_tiling::MatmulApiTiling mmTiling_h;
-    mmTiling_h.SetAType(matmul_tiling::TPosition::GM, matmul_tiling::CubeFormat::ND, matmul_tiling::DataType::DT_FLOAT, false);
-    mmTiling_h.SetBType(matmul_tiling::TPosition::GM, matmul_tiling::CubeFormat::ND, matmul_tiling::DataType::DT_FLOAT, false);
-    mmTiling_h.SetCType(matmul_tiling::TPosition::GM, matmul_tiling::CubeFormat::ND, matmul_tiling::DataType::DT_FLOAT);
-    mmTiling_h.SetOrgShape(output_shapes[H_INDEX], output_shapes[W_INDEX], input_shapes[W_INDEX]);
-    mmTiling_h.SetShape(slide_size_h, output_shapes[W_INDEX], singleCoreK_h);
-
-    if (mmTiling_h.GetTiling(tilingData.matmulTiling_h) == -1) {
-        return;
-    }
-}
-
 // 先只算w方向
 bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int64_t ubSize)
 {
@@ -320,12 +294,11 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
     uint64_t intermediate_matrix_size = 0;
     // 每个核的系数矩阵，每个核申请两个workspace空间，避免相互覆盖
     uint64_t blockSizeNum = (32 / dataTypeSize);
-    uint64_t singleCoreK = singleCoreK_w > singleCoreK_h ? singleCoreK_w : singleCoreK_h;
-    uint64_t slide_size = std::max(slide_size_w, slide_size_h);
+    uint64_t singleCoreK = singleCoreK_w;
+    uint64_t slide_size = slide_size_w;
     uint64_t radioMatrixWorkspaceSize = slide_size * singleCoreK * 4;
     uint64_t singleCoreKAlign = (singleCoreK + blockSizeNum - 1) / blockSizeNum * blockSizeNum;
     tilingData.set_radio_matrix_size_w(slide_size_w * singleCoreK_w);
-    tilingData.set_radio_matrix_size_h(slide_size_h * singleCoreK_h);
     tilingData.set_intermediate_matrix_size(intermediate_matrix_size);
     tilingData.set_singleCoreK(singleCoreKAlign);
     bool res = getWorkLoopInfo(ubSize, radioMatrixWorkspaceSize, singleCoreKAlign, slide_size, needCoreNum);
@@ -449,17 +422,16 @@ void UpsampleLinear1dTiling::getShapes()
 
 void UpsampleLinear1dTiling::setSlideSize(const uint32_t coreNumPlatFormInfo)
 {
-    slide_size_w = getSlideSizeByScale(coreNumPlatFormInfo, NUM_ONE, realScale_w);
+    slide_size_w = getSlideSizeByScale(coreNumPlatFormInfo, realScale_w);
     tilingData.set_slide_size_w(slide_size_w);
-    tilingData.set_slide_size_h(slide_size_h);
 }
 
 inline int64_t UpsampleLinear1dTiling::getSlideSizeByScale(
-    const uint32_t coreNumPlatFormInfo, uint8_t direction, float real_scale)
+    const uint32_t coreNumPlatFormInfo, float real_scale)
 {
     int64_t slide_size = 16;
 
-    int64_t slideSizeBysize = calculateSlideSize(coreNumPlatFormInfo, direction);
+    int64_t slideSizeBysize = calculateSlideSize(coreNumPlatFormInfo);
     if (input_shapes[DIM_TWO] == NUM_ONE && input_shapes[DIM_THREE] == NUM_ONE) {
         slideSizeBysize = NUM_1024;
     }
@@ -477,18 +449,14 @@ inline int64_t UpsampleLinear1dTiling::getSlideSizeByScale(
     return slide_size;
 }
 
-inline int64_t UpsampleLinear1dTiling::calculateSlideSize(const uint32_t coreNumPlatFormInfo, uint8_t direction)
+inline int64_t UpsampleLinear1dTiling::calculateSlideSize(const uint32_t coreNumPlatFormInfo)
 {
     int64_t slide_size = BEST_PERFORMANCE_SIZE_16;
     uint32_t neeCoreNumMax = 0;
 
     for (uint32_t coreIndex = 0; coreIndex < NUM_FIVE; coreIndex++) {
         uint32_t res = 0;
-        if (direction == NUM_ONE) {
-            res = GetNeedCoreNumW(coreNumPlatFormInfo, NUM_ONE, slide_size_list[coreIndex]);
-        } else {
-            res = GetNeedCoreNumH(coreNumPlatFormInfo, NUM_ONE, slide_size_list[coreIndex]);
-        }
+        res = GetNeedCoreNumW(coreNumPlatFormInfo, NUM_ONE, slide_size_list[coreIndex]);
         slide_size = res >= neeCoreNumMax ? slide_size_list[coreIndex] : slide_size;
         neeCoreNumMax = std::max(res, neeCoreNumMax);
     }
@@ -604,52 +572,6 @@ uint32_t UpsampleLinear1dTiling::GetNeedCoreNumW(
         tilingData.set_need_core_num_w(needCoreNum);
     }
 
-    return needCoreNum;
-}
-
-uint32_t UpsampleLinear1dTiling::GetNeedCoreNumH(
-    const uint32_t coreNumPlatform, uint8_t isCalculate, int64_t slide_size)
-{
-    int64_t outputSize = output_shapes[2];
-    int64_t slideNum = CeilA2B(outputSize, slide_size);
-    int64_t eachCoreSlideNum = coreNumPlatform > 0 ? slideNum / coreNumPlatform : 0;
-    int64_t remainder = coreNumPlatform > 0 ? slideNum % coreNumPlatform : 0;
-
-    // Batch和W维度总数
-    int64_t batch = input_shapes[0] * input_shapes[1];
-    int64_t groupCoreNum = coreNumPlatform;
-    int64_t tailAvergingBatch = slide_size;
-    if (remainder != 0) {
-        // 按照剩余尾块数给核分组，然后每组核再均分行数
-        groupCoreNum = coreNumPlatform / remainder;
-        tailAvergingBatch = CeilA2B(batch, groupCoreNum);
-        groupCoreNum = std::min(groupCoreNum, CeilA2B(batch, tailAvergingBatch));
-    }
-
-    int64_t needCoreNum = 0;
-    int64_t tailStartSlideNum = eachCoreSlideNum * coreNumPlatform;
-
-    if (eachCoreSlideNum > 0) {
-        needCoreNum = coreNumPlatform;
-    } else if (remainder != 0) {
-        for (uint32_t coreIndexH = 0; coreIndexH < coreNumPlatform; coreIndexH++) {
-            groupCoreNum = groupCoreNum == 0 ? 1 : groupCoreNum;
-            // 尾块处理, 核数不全都一样
-            int64_t groupIndex = coreIndexH / groupCoreNum;
-            if (groupIndex < remainder) {
-                needCoreNum++;
-            }
-        }
-    }
-    if (isCalculate == NUM_TWO) {
-        tilingData.set_eachCoreSlideNumH(eachCoreSlideNum);
-        tilingData.set_tailStartSlideNumH(tailStartSlideNum);
-        tilingData.set_slideNumH(slideNum);
-        tilingData.set_groupCoreNumH(groupCoreNum);
-        tilingData.set_tailAvergingRowsH(tailAvergingBatch);
-        tilingData.set_remainderH(remainder);
-        tilingData.set_need_core_num_h(needCoreNum);
-    }
     return needCoreNum;
 }
 
