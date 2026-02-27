@@ -44,11 +44,14 @@ constexpr static int64_t BIT_PER_BYTE = 8;
 constexpr static int64_t ALIGNED_NUM_B16 = 16;
 constexpr static int64_t ALIGNED_NUM_B32 = 8;
 constexpr static int64_t ALIGNED_UB_BYTES = 32;
+constexpr static int64_t ALIGNED_GM_BYTES = 32;
 constexpr static int32_t INDEX_X1 = 0;
 constexpr static int32_t INDEX_Y1 = 1;
 constexpr static int32_t INDEX_X2 = 2;
 constexpr static int32_t INDEX_Y2 = 3;
 static constexpr MultiCopyConfig copyConfig = { false, 0, 0, false };
+
+constexpr static int32_t THREAD_NUM = 1024;
 
 constexpr static MicroAPI::CastTrait castTraitB16ToB32 = {
     MicroAPI::RegLayout::ZERO, MicroAPI::SatMode::UNKNOWN,
@@ -83,6 +86,21 @@ __aicore__ inline void CopyInReg(MicroAPI::RegTensor<float>& vregIn, __ubuf__ T*
     }
 }
 
+template<typename T>
+__simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) void sortBoxesSimtVF( 
+    __gm__ int32_t* indexGm,  __gm__ T* xGm, __gm__ T* yGm,
+    uint32_t coreOffset, uint32_t curBoxesNum, uint32_t magic, uint32_t shift
+){
+    for(uint32_t localIdx = Simt::GetThreadIdx(); localIdx < curBoxesNum; localIdx += Simt::GetThreadNum()){
+        uint32_t dstGlobalIdx = localIdx + coreOffset;
+        uint32_t originRowIdx = Simt::UintDiv(dstGlobalIdx, magic, shift);     // 这里magic和shift要单独使用GetUintDivMagicAndShift计算
+        uint32_t originColIdx = dstGlobalIdx - originRowIdx * ELEMENT_NUM;
+        uint32_t srcRowIdx = indexGm[originRowIdx];
+        uint32_t srcGlobalIdx = srcRowIdx * ELEMENT_NUM + originColIdx;
+        yGm[dstGlobalIdx] = xGm[srcGlobalIdx];
+    }
+}
+
 // sortedNMS
 template<typename T, typename sortedScoresT>
 class SortedNMSRegbase {
@@ -98,6 +116,7 @@ public:
 
 private:
     __aicore__ inline void UpdateBoxesNum();
+    __aicore__ inline void SortAllBoxesByIndex();
     __aicore__ inline void PreProcess();
     __aicore__ inline void PostProcess();
     __aicore__ inline void PreInitUB();
@@ -134,7 +153,7 @@ private:
     
     __aicore__ inline void ParseTilingData(const SortedNMSRegbaseTilingData &tilingData) {
         boxesNum_ = tilingData.boxesNum;
-        usedCoreNum_ = tilingData.usedCoreNum;
+        // usedCoreNum_ = tilingData.usedCoreNum;
         groupSize_ = tilingData.groupSize;
         vectorCoreNum_ = tilingData.vectorCoreNum;
         offset_ = tilingData.offset;
@@ -164,6 +183,7 @@ private:
 
     // sortedNMS
     GlobalTensor<T> boxesGm_;
+    GlobalTensor<T> sortedBoxesGm_;
     GlobalTensor<sortedScoresT> sortedScoresGm_;
     GlobalTensor<int32_t> inputIndicesGm_;
     GlobalTensor<int32_t> inputIndicesShapeGm_;
@@ -187,7 +207,7 @@ private:
 
     int64_t blockIdx_ = 0;
     int64_t boxesNum_ = 0;
-    int64_t usedCoreNum_ = 0;
+    // int64_t usedCoreNum_ = 0;
     int64_t vectorCoreNum_ = 0;
     
     int64_t groupSize_ = 0;
@@ -239,8 +259,12 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::Init(
     scoreThresholdGm_.SetGlobalBuffer((__gm__ sortedScoresT*)scoreThreshold);
     maxOutputSize_ = maxOutputSizeGm_.GetValue(0);
     selectedIndicesGm_.SetGlobalBuffer((__gm__ int32_t*)selectedIndices, maxOutputSize_);
-    selectedMaskGm_.SetGlobalBuffer((__gm__ uint8_t*)workspace, boxesNum_);   
-    tempMaskGm_.SetGlobalBuffer((__gm__ int32_t*)workspace + boxesNum_ / sizeof(int32_t), blockNum_ * (bytesPerBlock_ / sizeof(int32_t)));
+    GM_ADDR workspaceAddr = workspace;
+    selectedMaskGm_.SetGlobalBuffer((__gm__ uint8_t*)workspaceAddr, boxesNum_);
+    workspaceAddr += ((boxesNum_ + ALIGNED_GM_BYTES - 1) / ALIGNED_GM_BYTES * ALIGNED_GM_BYTES);
+    tempMaskGm_.SetGlobalBuffer((__gm__ int32_t*)workspaceAddr, blockNum_ * (bytesPerBlock_ / sizeof(int32_t)));
+    workspaceAddr += blockNum_ * bytesPerBlock_;
+    sortedBoxesGm_.SetGlobalBuffer((__gm__ T*)workspaceAddr, blockNum_ * ELEMENT_NUM);
 
     iouThreshold_ = static_cast<float>(iouThresholdGm_.GetValue(0)) * EnlargementFactor;
     iouCompareEnlarged_ = iouThreshold_ + EnlargementFactor;
@@ -274,9 +298,10 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::ReInitUB()
 template<typename T, typename sortedScoresT>
 __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::Process()
 {
+    if (blockIdx_ >= vectorCoreNum_) return;
     UpdateBoxesNum();
 
-    if (boxesNum_ <= 0 || maxOutputSize_ <=0 || blockIdx_ >= usedCoreNum_) {
+    if (boxesNum_ <= 0 || maxOutputSize_ <= 0) {
         return;
     }
 
@@ -333,12 +358,35 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::UpdateBoxesNum()
         // update param
         groupNum_ = (boxesNum_ + groupSize_ - 1) / groupSize_;
         blockNum_ = groupNum_ * (groupNum_ + 1) / 2;
-        usedCoreNum_ = blockNum_ > vectorCoreNum_ ? vectorCoreNum_ : blockNum_;
-        headCoreNum_ = blockNum_ % usedCoreNum_;
-        headCoreNum_ = headCoreNum_ == 0 ? usedCoreNum_ : headCoreNum_;
-        blockPerHead_ = (blockNum_ + usedCoreNum_ - 1) / usedCoreNum_;
+        // usedCoreNum_ = blockNum_ > vectorCoreNum_ ? vectorCoreNum_ : blockNum_;
+        // headCoreNum_ = blockNum_ % usedCoreNum_;
+        // headCoreNum_ = headCoreNum_ == 0 ? usedCoreNum_ : headCoreNum_;
+        // blockPerHead_ = (blockNum_ + usedCoreNum_ - 1) / usedCoreNum_;
         tailGroupSize_ = boxesNum_ - (groupNum_ - 1) * groupSize_;
+        blockPerHead_ = Ops::Base::CeilDiv(blockNum_, vectorCoreNum_);
+        headCoreNum_ = blockNum_ - (blockPerHead_ - 1) * vectorCoreNum_;
     }
+}
+
+template<typename T, typename sortedScoresT>
+__aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::SortAllBoxesByIndex()
+{
+    uint32_t magic = 0;
+    uint32_t shift = 0;
+    SyncAll<true>();
+    GetUintDivMagicAndShift(magic, shift, static_cast<uint32_t>(ELEMENT_NUM));
+    int64_t headBlockCount = Ops::Base::CeilDiv(boxesNum_ * ELEMENT_NUM, vectorCoreNum_);
+    int64_t tailBlockCount = headBlockCount - 1;
+    int64_t headCoreNum = boxesNum_ * ELEMENT_NUM - tailBlockCount * vectorCoreNum_;
+    int64_t coreBlockStart = blockIdx_ < headCoreNum ?
+            blockIdx_ * headBlockCount: headCoreNum * headBlockCount + (blockIdx_ - headCoreNum) * tailBlockCount;
+    int64_t curBlockSize = blockIdx_ < headCoreNum ? headBlockCount: tailBlockCount;
+    Simt::VF_CALL<sortBoxesSimtVF<T>>(
+        Simt::Dim3(THREAD_NUM),
+        (__gm__ int32_t*)inputIndicesGm_.GetPhyAddr(), (__gm__ T*)boxesGm_.GetPhyAddr(), (__gm__ T*)sortedBoxesGm_.GetPhyAddr(),
+        (uint32_t)coreBlockStart, (uint32_t)curBlockSize, magic, shift
+    );
+    SyncAll<true>();
 }
 
 template<typename T, typename sortedScoresT>
@@ -391,9 +439,9 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::PostProcess()
         }
         if(totalOutputCount >= maxOutputSize_) break;
         int64_t remainGroups = groupNum_ - 1 - rowIdx;
-        int64_t headCount = Ops::Base::CeilDiv(remainGroups, usedCoreNum_);
+        int64_t headCount = Ops::Base::CeilDiv(remainGroups, vectorCoreNum_);
         int64_t tailCount = headCount - 1;
-        int64_t headCoreNum = remainGroups - tailCount * usedCoreNum_;
+        int64_t headCoreNum = remainGroups - tailCount * vectorCoreNum_;
         int32_t curOutputCount = 0;
 
         // 对角线块计算
@@ -471,8 +519,8 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::CopyIn(
     MultiCopyParams<T, INPUT_DIM_NUM> dstParams{dstLoopInfo, 0};
 
     // sortedNMS
-    DataCopy<T, INPUT_DIM_NUM, copyConfig>(refBoxesUb, boxesGm_[refOffset], refParams);
-    DataCopy<T, INPUT_DIM_NUM, copyConfig>(dstBoxesUb, boxesGm_[dstOffset], dstParams);
+    DataCopy<T, INPUT_DIM_NUM, copyConfig>(refBoxesUb, sortedBoxesGm_[refOffset], refParams);
+    DataCopy<T, INPUT_DIM_NUM, copyConfig>(dstBoxesUb, sortedBoxesGm_[dstOffset], dstParams);
 
     refBoxesQue_.EnQue(refBoxesUb);
     dstBoxesQue_.EnQue(dstBoxesUb);

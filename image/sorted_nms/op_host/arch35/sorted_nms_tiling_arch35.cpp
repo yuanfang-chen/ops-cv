@@ -23,9 +23,10 @@
 
 namespace {
   constexpr int32_t MAX_BLOCK_NUM = 39936;
-  constexpr int32_t BASE_BLOCK_SIZE = 1024;
+  constexpr int32_t BASE_BLOCK_SIZE = 256;
   constexpr int32_t SCHEDULE_MODE = 1;
   constexpr int32_t ATTR_IOU_THR_INDEX = 0;
+  constexpr int32_t ALIGNED_GM_BYTES = 32;
   constexpr int32_t INDEX_ZERO = 0;
   constexpr int32_t INDEX_ONE = 1;
   constexpr int32_t INDEX_TWO = 2;
@@ -36,7 +37,7 @@ namespace {
   constexpr int32_t DIM_NUM_TWO = 2;
   constexpr int32_t ELEMENT_NUM = 4;
   constexpr uint32_t SYS_WORKSPACE_SIZE = 16777216;
-  constexpr uint32_t WORKSPACE_PER_BLOCK = BASE_BLOCK_SIZE * BASE_BLOCK_SIZE / 8; // 128 kb
+  constexpr uint32_t WORKSPACE_PER_BLOCK = BASE_BLOCK_SIZE * BASE_BLOCK_SIZE / 8;
   constexpr uint32_t SORTED_NMS_TILINGKEY = 10000;
   constexpr uint64_t TILING_KEY_FOR_REGBASE = 10000UL;
 } // namespaces
@@ -276,7 +277,9 @@ namespace optiling {
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, workspace_size);
     workspace_size[0] = SYS_WORKSPACE_SIZE;
     // todo: 需要确认workspace空间，单位为字节数
-    workspace_size[0] += (blockNum_ * WORKSPACE_PER_BLOCK + boxesNum_ * sizeof(int32_t) + boxesNum_ * ELEMENT_NUM * sizeof(float));
+    size_t totalWorkspaceBytes = blockNum_ * WORKSPACE_PER_BLOCK + (boxesNum_ + ALIGNED_GM_BYTES - 1) / ALIGNED_GM_BYTES * ALIGNED_GM_BYTES 
+                                + boxesNum_ * ELEMENT_NUM * sizeof(float);
+    workspace_size[0] += totalWorkspaceBytes;
 
     OP_LOGD(tilingContext_, "get tiling key");
     OP_LOGD(tilingContext_, "tiling key is:%lu", TILING_KEY_FOR_REGBASE);
