@@ -12,9 +12,13 @@
  * \file roi_pooling_with_argmax_infershape.cpp
  * \brief ROI Pooling With Argmax 算子推理形状与数据类型实现（风格对齐 col2im_infershape）
  */
-#include "register/op_impl_registry.h"
-#include "log/log.h"
-#include "register/tilingdata_base.h"
+ #include <numeric>
+ #include "register/op_impl_registry.h"
+ #include "log/log.h"
+ #include "register/tilingdata_base.h"
+ #include "util/math_util.h"
+ #include "util/shape_util.h"
+ #include "infershape_utils.h"
 
 using namespace ge;
 
