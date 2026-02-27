@@ -242,7 +242,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::Process()
                 // 计算系数矩阵
                 LocalTensor<float> radioTensor = radioQueue.AllocTensor<float>();
                 calculateRadioTensorW(index, length, radioTensor,
-                xMin, singleCoreK, scale_w, align_coners, 
+                xMin, singleCoreK, scale_w, align_corners, 
                 input_shapes[3], slide_size_w, pipe);
                 radioQueue.EnQue(radioTensor);
                 copyRadioTensorToGm(0);
@@ -256,7 +256,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::Process()
                 int16_t length = Min(slide_size_w, tailSlideEnd_w - index);
                 LocalTensor<float> radioTensor = radioQueue.AllocTensor<float>();
                 calculateRadioTensorW(index, length, radioTensor,
-                xMin, singleCoreK, scale_w, align_coners, 
+                xMin, singleCoreK, scale_w, align_corners, 
                 input_shapes[3], slide_size_w, pipe);
                 radioQueue.EnQue(radioTensor);
                 copyRadioTensorToGm(0);
@@ -283,7 +283,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::WDirectionExpansion(int64_t startN
             // 计算系数矩阵
             LocalTensor<float> radioTensor = radioQueue.AllocTensor<float>();
             calculateRadioTensorW(index, length, radioTensor,
-            xMin, singleCoreK, scale_w, align_coners, 
+            xMin, singleCoreK, scale_w, align_corners, 
             input_shapes[3], slide_size_w, pipe);
             radioQueue.EnQue(radioTensor);
             copyRadioTensorToGm(0);
