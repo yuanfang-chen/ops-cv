@@ -20,60 +20,47 @@
 #include "upsample_bilinear2d_tiling.h"
 
 namespace optiling {
-constexpr uint32_t BEST_PERFORMANCE_SIZE_16 = 16;
+constexpr uint32_t BEST_PERFORMANCE_SIZE_128 = 128;
 constexpr uint32_t BEST_PERFORMANCE_SIZE_32 = 32;
 constexpr uint32_t BEST_PERFORMANCE_SIZE_48 = 48;
+constexpr uint32_t BEST_PERFORMANCE_SIZE_16 = 16;
 constexpr uint32_t BEST_PERFORMANCE_SIZE_64 = 64;
-constexpr uint32_t BEST_PERFORMANCE_SIZE_128 = 128;
-
-constexpr uint32_t BEST_PERFORMANCE_SCALE_BELOW_50 = 50;
 constexpr uint32_t BEST_PERFORMANCE_SCALE_BELOW_20 = 20;
+constexpr uint32_t BEST_PERFORMANCE_SCALE_BELOW_1 = 1;
 constexpr uint32_t BEST_PERFORMANCE_SCALE_BELOW_8 = 8;
 constexpr uint32_t BEST_PERFORMANCE_SCALE_BELOW_5 = 5;
-constexpr uint32_t BEST_PERFORMANCE_SCALE_BELOW_1 = 1;
-
-constexpr float HALF_NUM = 0.5;
-
-constexpr uint32_t BYTE = 8;
-constexpr uint32_t BYTE_REPEAT = 256;  // The amount of data that can be processed by a repeat.
-constexpr uint32_t BYTE_BASIC_BLOCK = 1024;
-
 constexpr int8_t SHAPE_SIZE = 4;
-constexpr int8_t N_INDEX = 0;
+constexpr float HALF_NUM = 0.5;
+constexpr uint32_t BYTE = 8;
+
+
+
 constexpr int8_t C_INDEX = 1;
 constexpr int8_t H_INDEX = 2;
+constexpr int8_t N_INDEX = 0;
 constexpr int8_t W_INDEX = 3;
-constexpr int8_t DIM_ZERO = 0;
+
 constexpr int8_t DIM_ONE = 1;
 constexpr int8_t DIM_TWO = 2;
+constexpr int8_t DIM_ZERO = 0;
 constexpr int8_t DIM_THREE = 3;
 
 constexpr uint32_t ALIGN_CORNERS_ATTR = 0;
 constexpr uint32_t SCALES_ATTR = 1;
-
-constexpr uint64_t DATE_TYPE_FLOAT16 = 1;
 constexpr uint64_t DATE_TYPE_FLOAT = 2;
+constexpr uint64_t DATE_TYPE_FLOAT16 = 1;
 constexpr uint64_t DATE_TYPE_HALF = 3;
-
-constexpr uint64_t WORK_SPACE_SIZE = 32 * 1024 * 1024;
 constexpr uint32_t BYTE_LEN_4 = 4;
 constexpr uint32_t BYTE_LEN_2 = 2;
-
-constexpr uint32_t DIM_LEN = 4;
+constexpr uint64_t WORK_SPACE_SIZE = 32 * 1024 * 1024;
 constexpr uint32_t ADDR_ALIGN_SIZE = 512;
-
-constexpr int8_t NUM_ONE = 1;
 constexpr int8_t NUM_TWO = 2;
 constexpr int8_t NUM_FIVE = 5;
+constexpr int8_t NUM_ONE = 1;
 constexpr int64_t NUM_1024 = 1024;
-
-constexpr float MAX_SUPPORT_SHRINK_SCALE = 50.0f;
-constexpr float MAX_SUPPORT_ZOOM_SCALE = 800.0f;
-constexpr float MAX_SUPPORT_ZOOM_SCALE_REV = 0.00125f;
-
-constexpr float support = 1.0;
 constexpr int64_t max_interp_size = 2;
 constexpr int64_t max_interp_size_10 = 10;
+constexpr float MAX_SUPPORT_SHRINK_SCALE = 50.0f;
 constexpr uint8_t SCHEDULE_MODE = 1;
 
 class UpsampleBilinear2dTiling {
@@ -85,7 +72,7 @@ private:
     void setScale();
     void get_scale_from_out();
     inline float compute_scale_value(
-        const int64_t input_size, const int64_t output_size, const bool align_corner, const float scale) const;
+        const int64_t inputSize, const int64_t outputSize, const bool alignCorners, const float scale) const;
     bool getWorkSpace(const uint32_t needCoreNum);
     void getShapes();
     void setSlideSize(const uint32_t coreNumPlatFormInfo);
@@ -158,19 +145,19 @@ void UpsampleBilinear2dTiling::get_scale_from_out()
 }
 
 inline float UpsampleBilinear2dTiling::compute_scale_value(
-    const int64_t input_size, const int64_t output_size, const bool align_corner, const float scale) const
+    const int64_t inputSize, const int64_t outputSize, const bool alignCorners, const float scale) const
 {
-    if (output_size == input_size) {
+    if (outputSize == inputSize) {
         return static_cast<float>(1);
     }
-    if (align_corner) {
-        if (output_size > 1) {
-            return static_cast<float>(input_size - 1) / (output_size - 1);
+    if (alignCorners) {
+        if (outputSize > 1) {
+            return static_cast<float>(inputSize - 1) / (outputSize - 1);
         } else {
             return static_cast<float>(0);
         }
     } else {
-        return (scale > 0) ? static_cast<float>(scale) : (static_cast<float>(input_size) / output_size);
+        return (scale > 0) ? static_cast<float>(scale) : (static_cast<float>(inputSize) / outputSize);
     }
 }
 
@@ -187,13 +174,13 @@ inline bool UpsampleBilinear2dTiling::CheckScales(
     return true;
 }
 
-inline bool FloatEqual(const float a, const float b)
+inline bool FloatEqual(const float m, const float n)
 {
     const float closeTo0 = float(1e-6);
-    if (a > b) {
-        return a - b < closeTo0;
+    if (m > n) {
+        return m - n < closeTo0;
     } else {
-        return b - a < closeTo0;
+        return n - m < closeTo0;
     }
 };
 
@@ -210,27 +197,27 @@ ge::graphStatus UpsampleBilinear2dTiling::RunBigKernelTiling()
         return ge::GRAPH_FAILED;
     }
 
-    ge::DataType srcDtype = ge::DT_UNDEFINED;
-    srcDtype = temp->GetDataType();
+    ge::DataType xDtype = ge::DT_UNDEFINED;
+    xDtype = temp->GetDataType();
 
     // Determine whether all data types are consistent.
     if (dataType == ge::DT_UNDEFINED) {
-        dataType = srcDtype;
+        dataType = xDtype;
         dataTypeSize = GetDataTypeSize();
-    } else if (srcDtype != dataType) {
+    } else if (xDtype != dataType) {
         return ge::GRAPH_FAILED;
     }
-    auto src_shape = tilingContext->GetInputShape(0);
-    auto dst_shape = tilingContext->GetOutputShape(0);
+    auto srcShape = tilingContext->GetInputShape(0);
+    auto dstShape = tilingContext->GetOutputShape(0);
 
-    input_shape = src_shape->GetOriginShape();
-    output_shape = dst_shape->GetOriginShape();
+    input_shape = srcShape->GetOriginShape();
+    output_shape = dstShape->GetOriginShape();
 
-    auto compileInfo = reinterpret_cast<const UpsampleBilinear2dCompileInfo *>(tilingContext->GetCompileInfo());
-    if (compileInfo == nullptr) {
+    auto compileTilingInfo = reinterpret_cast<const UpsampleBilinear2dCompileInfo *>(tilingContext->GetCompileInfo());
+    if (compileTilingInfo == nullptr) {
         return ge::GRAPH_FAILED;
     }
-    uint32_t coreNumPlatFormInfo = compileInfo->coreNum;
+    uint32_t coreNumPlatFormInfo = compileTilingInfo->coreNum;
     if (coreNumPlatFormInfo < 1) {
         return ge::GRAPH_FAILED;
     }
@@ -362,26 +349,26 @@ void UpsampleBilinear2dTiling::setSlideSize(const uint32_t coreNumPlatFormInfo)
 }
 
 inline int64_t UpsampleBilinear2dTiling::getSlideSizeByScale(
-    const uint32_t coreNumPlatFormInfo, uint8_t direction, float real_scale)
+    const uint32_t coreNumPlatFormInfo, uint8_t direction, float realScale)
 {
-    int64_t slide_size = 16;
+    int64_t slideSize = 16;
 
     int64_t slideSizeBysize = calculateSlideSize(coreNumPlatFormInfo, direction);
     if (input_shapes[DIM_TWO] == NUM_ONE && input_shapes[DIM_THREE] == NUM_ONE) {
         slideSizeBysize = NUM_1024;
     }
-    if (real_scale <= BEST_PERFORMANCE_SCALE_BELOW_1) {
-        slide_size = std::min(static_cast<int64_t>(BEST_PERFORMANCE_SIZE_128), slideSizeBysize);
-    } else if (real_scale <= BEST_PERFORMANCE_SCALE_BELOW_5) {
-        slide_size = std::min(static_cast<int64_t>(BEST_PERFORMANCE_SIZE_64), slideSizeBysize);
-    } else if (real_scale <= BEST_PERFORMANCE_SCALE_BELOW_8) {
-        slide_size = std::min(static_cast<int64_t>(BEST_PERFORMANCE_SIZE_48), slideSizeBysize);
-    } else if (real_scale <= BEST_PERFORMANCE_SCALE_BELOW_20) {
-        slide_size = std::min(static_cast<int64_t>(BEST_PERFORMANCE_SIZE_32), slideSizeBysize);
+    if (realScale <= BEST_PERFORMANCE_SCALE_BELOW_1) {
+        slideSize = std::min(static_cast<int64_t>(BEST_PERFORMANCE_SIZE_128), slideSizeBysize);
+    } else if (realScale <= BEST_PERFORMANCE_SCALE_BELOW_5) {
+        slideSize = std::min(static_cast<int64_t>(BEST_PERFORMANCE_SIZE_64), slideSizeBysize);
+    } else if (realScale <= BEST_PERFORMANCE_SCALE_BELOW_8) {
+        slideSize = std::min(static_cast<int64_t>(BEST_PERFORMANCE_SIZE_48), slideSizeBysize);
+    } else if (realScale <= BEST_PERFORMANCE_SCALE_BELOW_20) {
+        slideSize = std::min(static_cast<int64_t>(BEST_PERFORMANCE_SIZE_32), slideSizeBysize);
     } else {
-        slide_size = std::min(static_cast<int64_t>(BEST_PERFORMANCE_SIZE_16), slideSizeBysize);
+        slideSize = std::min(static_cast<int64_t>(BEST_PERFORMANCE_SIZE_16), slideSizeBysize);
     }
-    return slide_size;
+    return slideSize;
 }
 
 inline int64_t UpsampleBilinear2dTiling::calculateSlideSize(const uint32_t coreNumPlatFormInfo, uint8_t direction)
@@ -403,12 +390,12 @@ inline int64_t UpsampleBilinear2dTiling::calculateSlideSize(const uint32_t coreN
 }
 
 template <typename T1, typename T2>
-inline auto UpsampleBilinear2dTiling::CeilA2B(T1 a, T2 b) const -> T1
+inline auto UpsampleBilinear2dTiling::CeilA2B(T1 m, T2 n) const -> T1
 {
-    if (b != 0) {
-        return (a + b - 1) / b;
+    if (n != 0) {
+        return (m + n - 1) / n;
     } else {
-        return a;
+        return m;
     }
 }
 
@@ -425,26 +412,26 @@ inline int32_t UpsampleBilinear2dTiling::Ceil(T1 x) const
 inline int64_t UpsampleBilinear2dTiling::getSingleCoreK(
     const int64_t slideSize, const float scale, const bool alignCorners) const
 {
-    float rel_idx = 0;
-    float calNum = std::max(0.0f, static_cast<float>(slideSize - 1));
+    float relIdx = 0;
+    float calSize = std::max(0.0f, static_cast<float>(slideSize - 1));
     if (alignCorners) {
-        rel_idx = scale * calNum;
+        relIdx = scale * calSize;
     } else {
-        rel_idx = std::max(static_cast<float>((calNum + HALF_NUM) * scale - HALF_NUM), static_cast<float>(0.0));
+        relIdx = std::max(static_cast<float>((calSize + HALF_NUM) * scale - HALF_NUM), static_cast<float>(0.0));
     }
-    int64_t floor_rel_idx = int32_t(rel_idx);
-    return floor_rel_idx;
+    int64_t floorRelIdx = int32_t(relIdx);
+    return floorRelIdx;
 };
 
 uint8_t UpsampleBilinear2dTiling::GetDataTypeSize() const
 {
     switch (dataType) {
-        case ge::DT_FLOAT:
-            return BYTE_LEN_4;
-        case ge::DT_FLOAT16:
-            return BYTE_LEN_2;
         case ge::DT_BF16:
             return BYTE_LEN_2;
+        case ge::DT_FLOAT16:
+            return BYTE_LEN_2;
+        case ge::DT_FLOAT:
+            return BYTE_LEN_4;
         default:
             return BYTE_LEN_4;
     }
@@ -453,12 +440,12 @@ uint8_t UpsampleBilinear2dTiling::GetDataTypeSize() const
 uint64_t UpsampleBilinear2dTiling::GetDataTypeVal() const
 {
     switch (dataType) {
-        case ge::DT_FLOAT:
-            return DATE_TYPE_FLOAT;
-        case ge::DT_FLOAT16:
-            return DATE_TYPE_FLOAT16;
         case ge::DT_BF16:
             return DATE_TYPE_HALF;
+        case ge::DT_FLOAT16:
+            return DATE_TYPE_FLOAT16;
+        case ge::DT_FLOAT:
+            return DATE_TYPE_FLOAT;
         default:
             return 0;
     }
@@ -467,47 +454,47 @@ uint64_t UpsampleBilinear2dTiling::GetDataTypeVal() const
 uint32_t UpsampleBilinear2dTiling::GetNeedCoreNumW(
     const uint32_t coreNumPlatform, uint8_t isCalculate, int64_t slide_size)
 {
-    int64_t outputSize = output_shapes[3];
-    int64_t slideNum = CeilA2B(outputSize, slide_size);
-    int64_t eachCoreSlideNum = coreNumPlatform > 0 ? slideNum / coreNumPlatform : 0;
-    int64_t remainder = coreNumPlatform > 0 ? slideNum % coreNumPlatform : 0;
+    int64_t outputSizeW = output_shapes[3];
+    int64_t slideNumW = CeilA2B(outputSizeW, slide_size);
+    int64_t eachCoreSlideNumW = coreNumPlatform > 0 ? slideNumW / coreNumPlatform : 0;
+    int64_t remainderW = coreNumPlatform > 0 ? slideNumW % coreNumPlatform : 0;
 
     // H维度总数
-    int64_t input_h = input_shapes[0] * input_shapes[1] * input_shapes[2];
-    int64_t groupCoreNum = coreNumPlatform;
+    int64_t inputNCH = input_shapes[0] * input_shapes[1] * input_shapes[2];
+    int64_t groupCoreNumW = coreNumPlatform;
     int64_t tailAvergingRows = slide_size;
 
-    if (remainder != 0) {
+    if (remainderW != 0) {
         // 获取最小分行数
         int64_t minAvergingRows = slide_size;
         // 按照剩余尾块数给核分组，然后每组核再均分行数
-        groupCoreNum = coreNumPlatform / remainder;
-        tailAvergingRows = std::max(CeilA2B(input_h, groupCoreNum), minAvergingRows);
-        groupCoreNum = std::min(groupCoreNum, CeilA2B(input_h, tailAvergingRows));
+        groupCoreNumW = coreNumPlatform / remainderW;
+        tailAvergingRows = std::max(CeilA2B(inputNCH, groupCoreNumW), minAvergingRows);
+        groupCoreNumW = std::min(groupCoreNumW, CeilA2B(inputNCH, tailAvergingRows));
     }
     int64_t needCoreNum = 0;
-    int64_t tailStartSlideNum = eachCoreSlideNum * coreNumPlatform;
+    int64_t tailStartSlideNum = eachCoreSlideNumW * coreNumPlatform;
 
-    if (eachCoreSlideNum > 0) {
+    if (eachCoreSlideNumW > 0) {
         needCoreNum = coreNumPlatform;
-    } else if (remainder != 0) {
+    } else if (remainderW != 0) {
         for (uint32_t coreIndex = 0; coreIndex < coreNumPlatform; coreIndex++) {
-            groupCoreNum = groupCoreNum == 0 ? 1 : groupCoreNum;
+            groupCoreNumW = groupCoreNumW == 0 ? 1 : groupCoreNumW;
             // 尾块处理
-            int64_t groupIndex = coreIndex / groupCoreNum;
-            if (groupIndex < remainder) {
+            int64_t groupIndex = coreIndex / groupCoreNumW;
+            if (groupIndex < remainderW) {
                 needCoreNum++;
             }
         }
     }
 
     if (isCalculate == NUM_TWO) {
-        tilingData.set_eachCoreSlideNumW(eachCoreSlideNum);
+        tilingData.set_eachCoreSlideNumW(eachCoreSlideNumW);
         tilingData.set_tailStartSlideNumW(tailStartSlideNum);
         tilingData.set_slideNumW(slideNum);
-        tilingData.set_groupCoreNumW(groupCoreNum);
+        tilingData.set_groupCoreNumW(groupCoreNumW);
         tilingData.set_tailAvergingRowsW(tailAvergingRows);
-        tilingData.set_remainderW(remainder);
+        tilingData.set_remainderW(remainderW);
         tilingData.set_need_core_num_w(needCoreNum);
     }
 
