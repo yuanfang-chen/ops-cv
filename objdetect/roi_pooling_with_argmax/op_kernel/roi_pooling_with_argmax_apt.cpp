@@ -21,9 +21,10 @@ using namespace RoiPoolingWithArgmaxOps;
 
 template <uint64_t dType>
 __global__ __aicore__ void roi_pooling_with_argmax(
-    GM_ADDR x, GM_ADDR rois, GM_ADDR y, GM_ADDR argmax, GM_ADDR workspace, GM_ADDR tiling)
+    GM_ADDR x, GM_ADDR rois, GM_ADDR roi_actual_num, GM_ADDR y, GM_ADDR argmax, GM_ADDR workspace, GM_ADDR tiling)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
+    (void)roi_actual_num;  // 算子定义保留该输入，kernel 内未使用，由 aclnn 层传占位
     GM_ADDR userWS = GetUserWorkspace(workspace);
     if (userWS == nullptr) {
         return;

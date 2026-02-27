@@ -33,6 +33,12 @@ public:
             .Format({ge::FORMAT_ND, ge::FORMAT_ND})
             .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND})
             .AutoContiguous();
+        this->Input("roi_actual_num")
+            .ParamType(OPTIONAL)
+            .DataType({ge::DT_INT32, ge::DT_INT32})
+            .Format({ge::FORMAT_ND, ge::FORMAT_ND})
+            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND})
+            .AutoContiguous();
         this->Output("y")
             .ParamType(REQUIRED)
             .DataType({ge::DT_FLOAT, ge::DT_FLOAT16})
@@ -49,6 +55,7 @@ public:
         this->Attr("pooled_w").AttrType(REQUIRED).Int();
         this->Attr("spatial_scale_h").AttrType(REQUIRED).Float();
         this->Attr("spatial_scale_w").AttrType(REQUIRED).Float();
+        this->Attr("pool_channel").AttrType(REQUIRED).Int();
 
         OpAICoreConfig aiCoreConfig;
         aiCoreConfig.DynamicCompileStaticFlag(true)
