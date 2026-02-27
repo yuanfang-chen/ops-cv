@@ -14,10 +14,8 @@
  */
 #include "register/op_def_registry.h"
 
-namespace ops 
-{
-class RoiPoolingWithArgmax : public OpDef 
-{
+namespace ops {
+class RoiPoolingWithArgmax : public OpDef {
 public:
     explicit RoiPoolingWithArgmax(const char *name) : OpDef(name)
     {
@@ -70,4 +68,4 @@ public:
 };
  
 OP_ADD(RoiPoolingWithArgmax);
-} // namespace ops
+}  // namespace ops
