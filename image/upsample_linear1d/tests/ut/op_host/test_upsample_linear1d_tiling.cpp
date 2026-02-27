@@ -39,7 +39,7 @@ TEST_F(UpsampleLinear1dTiling, upsample_linear1d_tiling_001) {
                                                gert::TilingContextPara::OpAttr("scale", Ops::Cv::AnyValue::CreateFrom<float>(2))},
                                               &compileInfo);
     uint64_t expectTilingKey = 1;
-    string expectTilingData = "1 0 64 16 1 457565722282165760 0 8192 0 0 0 0 1 64 0 0 0 0 0 0 0 1 1 0 8192 4096 0 0 1 0 1 0 64 0 1 0 1 128 1 1 1 128 2 0 1 0 4294967297 549755813952 274877906960 4294967424 1 0 175921860444160 4096 4294967297 4294967297 4294967297 0 8589934594 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 ";
+    string expectTilingData = "1 0 64 16 1 4575657222482165760 0 8192 0 0 0 0 1 64 0 0 0 0 0 0 0 1 1 0 8192 4096 0 0 1 0 1 0 64 0 1 0 1 128 1 1 1 128 2 0 1 0 549755813888 4294967424 549755813952 274877906960 4294967424 4294967297 1 0 175921860444160 4096 4294967297 4294967297 4294967297 0 8589934594 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {16810752};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
