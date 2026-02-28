@@ -43,6 +43,7 @@ TILING_DATA_FIELD_DEF(int64_t, eachCoreTaskNum);
 TILING_DATA_FIELD_DEF(int64_t, taskRemainderNum);
 TILING_DATA_FIELD_DEF(int64_t, taskNumW);
 TILING_DATA_FIELD_DEF(int64_t, taskNumH);
+TILING_DATA_FIELD_DEF(int64_t, aveBatch);
 
 TILING_DATA_FIELD_DEF_STRUCT(TCubeTiling, matmulTiling_w);
 TILING_DATA_FIELD_DEF_STRUCT(TCubeTiling, matmulTiling_h);
