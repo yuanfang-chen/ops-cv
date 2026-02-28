@@ -18,7 +18,7 @@
 #include <type_traits>
 #include "kernel_operator.h"
 #include "lib/matmul_intf.h"
-#include "../../upsample_linear1d/upsample_linear1d_common.h"
+#include "../../upsample_linear1d/op_kernel/upsample_linear_common.h"
 
 namespace UpsampleBilinear2d {
 using namespace AscendC;
