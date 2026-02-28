@@ -24,6 +24,48 @@
 namespace UpsampleBicubic2dAAGrad {
 using namespace AscendC;
 
+template <typename T3>
+static __aicore__ inline void CalculateBounds(T3 &minVal, T3 &maxVal, float center, float scale, float support, T3 lenSrc)
+{
+    if (likely(scale > 0.0f)) {
+        minVal = static_cast<T3>(Simt::Floor((center - support) / scale + 0.5f));
+        maxVal = static_cast<T3>(Simt::Floor((center + support) / scale - 0.5f)) + 1;
+        minVal = Simt::Max(minVal, static_cast<T3>(0));
+        maxVal = Simt::Min(maxVal, lenSrc);
+    } else {
+        minVal = 0;
+        maxVal = lenSrc;
+    }
+}
+
+template <typename T3>
+static __aicore__ inline float CalculateWeight(float center, float outputCenter, float invScale, float support, T3 lenDst)
+{
+    float weight = CubicFilterAA((center - outputCenter) * invScale);
+    if (weight == 0.0f) {
+        return 0.0f;
+    }
+
+    float totalWeight = 0.0f;
+    T3 minDst = static_cast<T3>(Simt::Floor(outputCenter - support - 0.5f));
+    T3 maxDst = static_cast<T3>(Simt::Floor(outputCenter + support + 0.5f)) + 1;
+    minDst = Simt::Max(minDst, static_cast<T3>(0));
+    maxDst = Simt::Min(maxDst, lenDst);
+
+    for (T3 k = minDst; k < maxDst; ++k) {
+        float outCenter = static_cast<float>(k) + 0.5f;
+        if (Simt::Abs(outCenter - outputCenter) > support) {
+            continue;
+        }
+        totalWeight += CubicFilterAA((outCenter - outputCenter) * invScale);
+    }
+
+    if (totalWeight != 0.0f) {
+        weight /= totalWeight;
+    }
+    return weight;
+}
+
 template <typename T1, typename T2, typename T3, uint64_t schId>
 __aicore__ __attribute__((always_inline)) inline void SimtCompute(__gm__ T1 *inputGm, __gm__ T1 *outputGm,
     T3 blkStartOffset, T3 blkProcessNum, T3 lenN, T3 lenC, T2 mH, T2 shiftH, T2 mW, T2 shiftW, T3 lenSrcH, 
@@ -45,81 +87,28 @@ __aicore__ __attribute__((always_inline)) inline void SimtCompute(__gm__ T1 *inp
         float centerH = static_cast<float>(H) + 0.5f;
         float centerW = static_cast<float>(W) + 0.5f;
 
+        T3 minH, maxH, minW, maxW;
+        CalculateBounds(minH, maxH, centerH, scaleH, supportH, lenSrcH);
+        CalculateBounds(minW, maxW, centerW, scaleW, supportW, lenSrcW);
 
-        T3 minH, maxH;
-        if (likely(scaleH > 0.0f)) {
-            minH = static_cast<T3>(Simt::Floor((centerH - supportH) / scaleH + 0.5f));
-            maxH = static_cast<T3>(Simt::Floor((centerH + supportH) / scaleH - 0.5f)) + 1;
-            minH = Simt::Max(minH, static_cast<T3>(0));
-            maxH = Simt::Min(maxH, lenSrcH);
-        } else {
-            minH = 0;
-            maxH = lenSrcH;
-        }
-
-        T3 minW, maxW;
-        if (likely(scaleW > 0.0f)) {
-            minW = static_cast<T3>(Simt::Floor((centerW - supportW) / scaleW + 0.5f));
-            maxW = static_cast<T3>(Simt::Floor((centerW + supportW) / scaleW - 0.5f)) + 1;
-            minW = Simt::Max(minW, static_cast<T3>(0));
-            maxW = Simt::Min(maxW, lenSrcW);
-        } else {
-            minW = 0;
-            maxW = lenSrcW;
-        }
         float value = 0.0f;
         T3 lenSrcHw = lenSrcH * lenSrcW;
 
         for (T3 h = minH; h < maxH; ++h) {
-            const float outputCenterH = (static_cast<float>(h)+ 0.5f) * scaleH;
-            float weightH = CubicFilterAA((static_cast<float>(centerH) - outputCenterH) * invScaleH);
+            const float outputCenterH = (static_cast<float>(h) + 0.5f) * scaleH;
+            float weightH = CalculateWeight(centerH, outputCenterH, invScaleH, supportH, lenDstH);
             if (weightH == 0.0f) {
                 continue;
-            }
-            float totalWeightH = 0.0f;
-            T3 minDstH = static_cast<T3>(Simt::Floor(outputCenterH - supportH - 0.5f));
-            T3 maxDstH = static_cast<T3>(Simt::Floor(outputCenterH + supportH + 0.5f)) + 1;
-            minDstH = Simt::Max(minDstH, static_cast<T3>(0));
-            maxDstH = Simt::Min(maxDstH, lenDstH);
-
-            for (T3 k = minDstH; k < maxDstH; ++k) {
-                float outCenterH = static_cast<float>(k) + 0.5f;
-                if (Simt::Abs(outCenterH - outputCenterH) > supportH) {
-                    continue;
-                }
-                totalWeightH += CubicFilterAA((outCenterH - outputCenterH) * invScaleH);
-            }
-
-            if (totalWeightH != 0.0f) {
-                weightH /= totalWeightH;
             }
 
             const T3 clampedH = Simt::Max(static_cast<T3>(0), Simt::Min(lenSrcH, h));               
             for (T3 w = minW; w < maxW; ++w) {
-                const float outputCenterW = (static_cast<float>(w)+ 0.5f) * scaleW;
-
-                float weightW = CubicFilterAA((static_cast<float>(centerW) - outputCenterW) * invScaleW);
+                const float outputCenterW = (static_cast<float>(w) + 0.5f) * scaleW;
+                float weightW = CalculateWeight(centerW, outputCenterW, invScaleW, supportW, lenDstW);
                 if (weightW == 0.0f) {
                     continue;
                 }
-                float totalWeightW = 0.0f;
-                T3 minDstW = static_cast<T3>(Simt::Floor(outputCenterW - supportW - 0.5f));
-                T3 maxDstW = static_cast<T3>(Simt::Floor(outputCenterW + supportW + 0.5f)) + 1;
-                minDstW = Simt::Max(minDstW, static_cast<T3>(0));
-                maxDstW = Simt::Min(maxDstW, lenDstW);
 
-                for (T3 k = minDstW; k < maxDstW; ++k) {
-                    float outCenterW = static_cast<float>(k) + 0.5f;
-                    if (Simt::Abs(outCenterW - outputCenterW) > supportW) {
-                        continue;
-                    }
-                    totalWeightW += CubicFilterAA((outCenterW - outputCenterW) * invScaleW);
-                }
-                float totalWeight = totalWeightH * totalWeightW;
-
-                if (totalWeight != 0.0f) {
-                    weightW /= totalWeightW;
-                }
                 const T3 clampedW = Simt::Max(static_cast<T3>(0), Simt::Min(lenSrcW - 1, w));              
                 const T3 input_idx = NC * lenSrcHw + clampedH * lenSrcW + clampedW;
                 value += inputGm[input_idx] * weightH * weightW;
