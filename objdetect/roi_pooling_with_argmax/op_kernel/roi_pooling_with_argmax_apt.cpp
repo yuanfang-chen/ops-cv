@@ -9,7 +9,7 @@
  */
 
 /*!
- * \file roi_pooling_with_argmax.cpp
+ * \file roi_pooling_with_argmax_apt.cpp
  * \brief roi_pooling_with_argmax kernel entry (Ascend950 arch35), aligned with col2im template + REGISTER_TILING_DEFAULT
  */
 
