@@ -618,12 +618,15 @@ class AdpBuilder(opdesc_parser.OpDesc):
 
 
 def write_scripts(cfgfile: str, cfgs: dict, dirs: dict, ops: list = None, op_compile_option:list = None):
+    print(f"[INFO] write_scripts: cfgfile={cfgfile}, ops={ops}", flush=True)
     batch_lists = cfgs.get(const_var.REPLAY_BATCH).split(';')
     iterator_lists = cfgs.get(const_var.REPLAY_ITERATE).split(';')
     file_map = {}
     op_descs = opdesc_parser.get_op_desc(cfgfile, batch_lists, iterator_lists, AdpBuilder,\
                                          ops, dirs.get(const_var.AUTO_GEN_DIR))
+    print(f"[INFO] write_scripts: get_op_desc returned {len(op_descs)} op(s)", flush=True)
     for op_desc in op_descs:
+        print(f"[INFO] write_scripts: write_adapt for {op_desc.op_type}", flush=True)
         op_desc.write_adapt(dirs.get(const_var.CFG_IMPL_DIR), dirs.get(const_var.CFG_OUT_DIR), op_compile_option)
         file_map[op_desc.op_type] = op_desc.op_file
     return file_map

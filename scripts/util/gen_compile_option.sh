@@ -57,6 +57,7 @@ call_write_scripts() {
     return 1
   fi
 
+  echo "[INFO] Invoking Python write_scripts for $op_type ($soc_version_lower)"
   local UTIL_DIR="${topdir}/scripts/util/"
 
   TMP_DIR=$(mktemp -d)
@@ -97,19 +98,23 @@ write_scripts(
   op_compile_list
 )
 "
+  echo "[INFO] Python write_scripts done for $op_type"
 }
 
 main() {
   echo "[INFO]execute file: $0 $*"
   local all_pairs=("$@")
+  echo "[INFO] Number of op pairs: ${#all_pairs[@]}"
   if [ ${#all_pairs[@]} -eq 0 ]; then
     echo "[WARNING] No op pairs provided"
     exit 0
   fi
   local workdir=$(cd "$(dirname $0)" && pwd)
   local topdir=$(readlink -f ${workdir}/../..)
+  echo "[INFO] topdir=$topdir"
   local binary_param_dir=${topdir}/build/tbe
   for pair in "${all_pairs[@]}"; do
+    echo "[INFO] Loop pair: $pair"
     if [[ "$pair" != *:* ]]; then
       echo "[ERROR] Invaild format: '$pair'. Expected: op_type:compute_unit"
       continue
@@ -154,6 +159,7 @@ main() {
       print arr[1]
     }')
 
+    echo "[INFO] Processing op pair: $op_type:$soc_version_lower"
     call_write_scripts "$op_type" "$soc_version_lower" "$auto_sync" "$compute_units" "$compile_options"
   done
   exit 0
