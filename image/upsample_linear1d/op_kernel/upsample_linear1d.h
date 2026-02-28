@@ -38,11 +38,11 @@ public:
 
     __aicore__ inline UpsampleLinear1dND(){};
     __aicore__ inline void Init(
-        GM_ADDR input, GM_ADDR output, GM_ADDR workspace, UpsampleLinear1dTilingData *tilingData);
+        GM_ADDR input, GM_ADDR output, GM_ADDR workspace, const UpsampleLinear1dTilingData *tilingData);
     __aicore__ inline void Process();
 
 private:
-    __aicore__ inline void ParseTilingData(UpsampleLinear1dTilingData *tilingData);
+    __aicore__ inline void ParseTilingData(const UpsampleLinear1dTilingData *tilingData);
     __aicore__ inline void WDirectionExpansion(int64_t startNum, int64_t endNum, bool isTail);
     __aicore__ inline void RowLoopFunc(int64_t index, int16_t length, int64_t rowOffset, int64_t mmLoopTimes, int64_t mmBlockTail, int64_t mmLoopTailTimes, int64_t mmLoopTailNum);
     __aicore__ inline void calculateWidthExtension(int64_t tensorCIndex, int64_t rowStart, int64_t rowEnd, uint64_t inputWorkStartOffset, uint64_t outputWorkStartOffset);
@@ -130,7 +130,7 @@ private:
 
 template <typename T>
 __aicore__ inline void UpsampleLinear1dND<T>::Init(
-    GM_ADDR input, GM_ADDR output, GM_ADDR workspace, UpsampleLinear1dTilingData *tilingData)
+    GM_ADDR input, GM_ADDR output, GM_ADDR workspace, const UpsampleLinear1dTilingData *tilingData)
 {
     blockIdx = GetBlockIdx();
     ParseTilingData(tilingData);
@@ -505,7 +505,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::calculateWidthExtension(
 }
 
 template <typename T>
-__aicore__ inline void UpsampleLinear1dND<T>::ParseTilingData(UpsampleLinear1dTilingData *tilingData)
+__aicore__ inline void UpsampleLinear1dND<T>::ParseTilingData(const UpsampleLinear1dTilingData *tilingData)
 {
     align_corners = tilingData->align_corners;
     slide_size_w = tilingData->slide_size_w;
