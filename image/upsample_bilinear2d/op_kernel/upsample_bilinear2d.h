@@ -316,21 +316,21 @@ __aicore__ inline void UpsampleBilinear2dND<T>::calculateRadioTensorW(int64_t lo
     }
     for (int64_t i = 0; i < length; i++) {
         float i_rel_idx = getCenterValue(i + loopIndex, scale_w, align_corners);
-        int64_t i_min = Min(static_cast<int64_t>(i_rel_idx), wInMaxIdx);
-        int64_t i_max = Min(i_min + (int64_t)1, wInMaxIdx);
-        int64_t yIndexOffset = i_min - xMin;
+        int64_t ii_min = Min(static_cast<int64_t>(i_rel_idx), wInMaxIdx);
+        int64_t ii_max = Min(ii_min + (int64_t)1, wInMaxIdx);
+        int64_t yIndexOffset = ii_min - xMin;
         int64_t indexMin = yIndexOffset * slide_size_w + i;
-        float i_lambda_1 = 0;
-        float i_lambda_0 = 0;
+        float ii_lambda_1 = 0;
+        float ii_lambda_0 = 0;
         int64_t indexMax = 0;
-        if (i_min == i_max) {
+        if (ii_min == ii_max) {
             radioTensor.SetValue(indexMin, 1);
         } else {
-            i_lambda_1 = getLambda(i_rel_idx, i_min);
-            i_lambda_0 = 1 - i_lambda_1;
-            radioTensor.SetValue(indexMin, i_lambda_0);
+            ii_lambda_1 = getLambda(i_rel_idx, ii_min);
+            ii_lambda_0 = 1 - ii_lambda_1;
+            radioTensor.SetValue(indexMin, ii_lambda_0);
             indexMax = (1 + yIndexOffset) * slide_size_w + i;
-            radioTensor.SetValue(indexMax, i_lambda_1);
+            radioTensor.SetValue(indexMax, ii_lambda_1);
         }
     }
     if (dataType != 2) {
@@ -441,27 +441,27 @@ __aicore__ inline void UpsampleBilinear2dND<T>::calculateWidthExtension(
     int64_t tensorCIndex, int64_t rowStart, int64_t rowEnd)
 {
     if (singleCoreK > 0) {
-        int64_t singleCoreM = matmulTiling_w->singleCoreM;
-        int64_t singleCoreN = matmulTiling_w->singleCoreN;
+        int64_t numM = matmulTiling_w->singleCoreM;
+        int64_t numN = matmulTiling_w->singleCoreN;
         // 尾块batch分批处理
         if (rowEnd != 0) {
-            singleCoreM = rowEnd - rowStart;
+            numM = rowEnd - rowStart;
         }
-        matmulW.SetOrgShape(singleCoreM, singleCoreN, input_shapes[3], singleCoreK, output_shapes[3]);
-        matmulW.SetSingleShape(singleCoreM, singleCoreN, singleCoreK);
+        matmulW.SetOrgShape(numM, numN, input_shapes[3], singleCoreK, output_shapes[3]);
+        matmulW.SetSingleShape(numM, numN, singleCoreK);
 
         if (tensorCIndex + slide_size_w > output_shapes[3]) {
-            matmulW.SetTail(singleCoreM, output_shapes[3] - tensorCIndex, singleCoreK);
+            matmulW.SetTail(numM, output_shapes[3] - tensorCIndex, singleCoreK);
         }
         int64_t xIndex = xMin + rowStart * input_shapes[3];
-        int64_t tensorCIndexWithOffset = tensorCIndex + rowStart * output_shapes[3];
+        int64_t tensorCOffset = tensorCIndex + rowStart * output_shapes[3];
 
         matmulW.SetTensorA(inTensorsGM[xIndex], false);
         matmulW.SetTensorB(intermediateTensorGm[workSpaceRadioOffset], false);
         if (FloatEqual(scale_h, 1.0)) {
-            matmulW.IterateAll(outTensorsGM[tensorCIndexWithOffset], false);
+            matmulW.IterateAll(outTensorsGM[tensorCOffset], false);
         } else {
-            matmulW.IterateAll(intermediateTensorGm[tensorCIndexWithOffset], false);
+            matmulW.IterateAll(intermediateTensorGm[tensorCOffset], false);
         }
         matmulW.End();
 
