@@ -14,24 +14,22 @@
  */
 #include "register/op_def_registry.h"
 
-namespace ops 
-{
-class RoiPoolingWithArgmax : public OpDef 
-{
+namespace ops {
+class RoiPoolingWithArgmax : public OpDef {
 public:
     explicit RoiPoolingWithArgmax(const char *name) : OpDef(name)
     {
         this->Input("x")
             .ParamType(REQUIRED)
-            .DataType({ge::DT_FLOAT, ge::DT_FLOAT16})
-            .Format({ge::FORMAT_ND, ge::FORMAT_ND})
-            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND})
+            .DataType({ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16})
+            .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
+            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
             .AutoContiguous();
         this->Input("rois")
             .ParamType(REQUIRED)
-            .DataType({ge::DT_FLOAT, ge::DT_FLOAT16})
-            .Format({ge::FORMAT_ND, ge::FORMAT_ND})
-            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND})
+            .DataType({ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16})
+            .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
+            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
             .AutoContiguous();
         this->Input("roi_actual_num")
             .ParamType(OPTIONAL)
@@ -41,9 +39,9 @@ public:
             .AutoContiguous();
         this->Output("y")
             .ParamType(REQUIRED)
-            .DataType({ge::DT_FLOAT, ge::DT_FLOAT16})
-            .Format({ge::FORMAT_ND, ge::FORMAT_ND})
-            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND})
+            .DataType({ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16})
+            .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
+            .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
             .AutoContiguous();
         this->Output("argmax")
             .ParamType(REQUIRED)
@@ -55,19 +53,16 @@ public:
         this->Attr("pooled_w").AttrType(REQUIRED).Int();
         this->Attr("spatial_scale_h").AttrType(REQUIRED).Float();
         this->Attr("spatial_scale_w").AttrType(REQUIRED).Float();
-        this->Attr("pool_channel").AttrType(REQUIRED).Float();
- 
-        OpAICoreConfig aiCoreConfig;
-        aiCoreConfig.DynamicCompileStaticFlag(true)
-            .DynamicFormatFlag(false)
+        this->Attr("pool_channel").AttrType(REQUIRED).Int();
+
+        OpAICoreConfig aicoreConfig;
+        aicoreConfig.DynamicCompileStaticFlag(true)
             .DynamicRankSupportFlag(true)
             .DynamicShapeSupportFlag(true)
-            .NeedCheckSupportFlag(false)
-            .PrecisionReduceFlag(true)
-            .ExtendCfgInfo("opFile.value", "roi_pooling_with_argmax");
-        this->AICore().AddConfig("ascend950", aiCoreConfig);
+            .ExtendCfgInfo("opFile.value", "roi_pooling_with_argmax_apt");
+        this->AICore().AddConfig("ascend950", aicoreConfig);
     }
 };
  
 OP_ADD(RoiPoolingWithArgmax);
-} // namespace ops
+}  // namespace ops
