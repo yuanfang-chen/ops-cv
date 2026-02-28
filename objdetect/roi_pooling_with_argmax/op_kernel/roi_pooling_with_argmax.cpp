@@ -58,18 +58,5 @@ __global__ __aicore__ void roi_pooling_with_argmax(GM_ADDR x, GM_ADDR rois, GM_A
             static_cast<int32_t>(tilingData->poolW),
             tilingData->spatialH,
             tilingData->spatialW);
-    } else if constexpr (dType == ROI_POOLING_WITH_ARGMAX_TPL_BF16) {
-        Simt::VF_CALL<RoiPoolingWithArgmaxCompute<bfloat16_t>>(
-            dim3{1024, 1, 1},
-            (__gm__ bfloat16_t*)x, (__gm__ bfloat16_t*)rois, (__gm__ bfloat16_t*)roi_actual_num,
-            (__gm__ bfloat16_t*)y, (__gm__ int32_t*)indices,
-            static_cast<int32_t>(tilingData->channels),
-            static_cast<int32_t>(tilingData->fmHeight),
-            static_cast<int32_t>(tilingData->fmWidth),
-            static_cast<int32_t>(tilingData->roiNumber),
-            static_cast<int32_t>(tilingData->poolH),
-            static_cast<int32_t>(tilingData->poolW),
-            tilingData->spatialH,
-            tilingData->spatialW);
     }
 }
