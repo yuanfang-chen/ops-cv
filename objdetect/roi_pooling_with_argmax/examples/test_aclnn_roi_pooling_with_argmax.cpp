@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2025-2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -7,8 +7,8 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  *
- * aclnn 测试示例：需先通过 opgen 生成 aclnnop/aclnn_roi_pooling_with_argmax.h，
- * 若生成的头文件或接口签名不同，请替换 include 与 GetWorkspaceSize/执行接口的入参顺序。
+ * aclnn 测试示例：使用自定义 aclnn 接口（op_api），不对外暴露 roi_actual_num、pool_channel，
+ * 由接口内部根据 rois.shape[0]、x.shape[1] 推导。
  */
 #include <iostream>
 #include <vector>
@@ -86,21 +86,19 @@ int main() {
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 输入: x [N,C,H,W], rois [num_rois, 5], roi_actual_num (可选); 输出: y, argmax 与 pool 后 shape 一致
-  std::vector<int64_t> xShape = {2, 16, 25, 42};      // NCHW
-  std::vector<int64_t> roisShape = {2, 5};            // 2 个 ROI，每个 5 维 (batch_idx, x1, y1, x2, y2)
-  std::vector<int64_t> roiActualNumShape = {1};
-  std::vector<int64_t> yShape = {2, 16, 3, 3};       // pooled_h=3, pooled_w=3
+  // 输入: x [N,C,H,W], rois [num_rois, 5]；输出: y, argmax（与 pool 后 shape 一致）
+  // roi_actual_num、pool_channel 不暴露，由接口内部从 rois.shape[0]、x.shape[1] 推导
+  std::vector<int64_t> xShape = {2, 16, 25, 42};   // NCHW
+  std::vector<int64_t> roisShape = {2, 5};         // 2 个 ROI，每个 5 维 (batch_idx, x1, y1, x2, y2)
+  std::vector<int64_t> yShape = {2, 16, 3, 3};     // pooled_h=3, pooled_w=3
   std::vector<int64_t> argmaxShape = {2, 16, 3, 3};
 
   void* xDeviceAddr = nullptr;
   void* roisDeviceAddr = nullptr;
-  void* roiActualNumDeviceAddr = nullptr;
   void* yDeviceAddr = nullptr;
   void* argmaxDeviceAddr = nullptr;
   aclTensor* x = nullptr;
   aclTensor* rois = nullptr;
-  aclTensor* roiActualNum = nullptr;
   aclTensor* y = nullptr;
   aclTensor* argmax = nullptr;
 
@@ -118,14 +116,10 @@ int main() {
   roisHostData[7] = 0.0f;
   roisHostData[8] = 24.0f;
   roisHostData[9] = 41.0f;
-  std::vector<int32_t> roiActualNumHostData = {2};
 
   ret = CreateAclTensor(xHostData, xShape, &xDeviceAddr, aclDataType::ACL_FLOAT, &x);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   ret = CreateAclTensor(roisHostData, roisShape, &roisDeviceAddr, aclDataType::ACL_FLOAT, &rois);
-  CHECK_RET(ret == ACL_SUCCESS, return ret);
-  ret = CreateAclTensor(roiActualNumHostData, roiActualNumShape, &roiActualNumDeviceAddr, aclDataType::ACL_INT32,
-                        &roiActualNum);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   ret = CreateAclTensorOutput<float>(yShape, &yDeviceAddr, aclDataType::ACL_FLOAT, &y);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -136,12 +130,11 @@ int main() {
   int64_t pooledW = 3;
   float spatialScaleH = 1.0f;
   float spatialScaleW = 1.0f;
-  int64_t poolChannel = 16;
 
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor = nullptr;
-  ret = aclnnRoiPoolingWithArgmaxGetWorkspaceSize(x, rois, roiActualNum, pooledH, pooledW, spatialScaleH,
-                                                  spatialScaleW, poolChannel, y, argmax, &workspaceSize, &executor);
+  ret = aclnnRoiPoolingWithArgmaxGetWorkspaceSize(x, rois, pooledH, pooledW, spatialScaleH, spatialScaleW,
+                                                  y, argmax, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRoiPoolingWithArgmaxGetWorkspaceSize failed. ERROR: %d\n", ret);
             return ret);
 
@@ -181,12 +174,10 @@ int main() {
 
   aclDestroyTensor(x);
   aclDestroyTensor(rois);
-  aclDestroyTensor(roiActualNum);
   aclDestroyTensor(y);
   aclDestroyTensor(argmax);
   aclrtFree(xDeviceAddr);
   aclrtFree(roisDeviceAddr);
-  aclrtFree(roiActualNumDeviceAddr);
   aclrtFree(yDeviceAddr);
   aclrtFree(argmaxDeviceAddr);
   if (workspaceSize > 0) {
