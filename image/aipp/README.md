@@ -6,15 +6,17 @@
 |:-------------------------|:----------:|
 |  <term>Ascend 950PR/Ascend 950DT</term>   |     √    |
 |  <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>   |     ×    |
-|  <term>Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件</term>     |     ×    |
+|  <term>Atlas A2 训练系列xxx</term>     |     ×    |
 |  <term>Atlas 200I/500 A2 推理产品</term>    |     ×    |
 |  <term>Atlas 推理系列产品 </term>    |     ×    |
 |  <term>Atlas 训练系列产品</term>    |     ×    |
-|  <term>Atlas 200/300/500 推理产品</term>       |     ×    |
 
 ## 功能说明
 
-- 算子功能：AIPP（Artificial Intelligence Pre-Processing）人工智能预处理，用于在AI Core上完成数据预处理，包括改变图像尺寸、色域转换（转换图像格式）、减均值/乘系数（改变图像像素），数据预处理之后再进行真正的模型推理。
+- 算子功能：
+
+    AIPP（Artificial Intelligence Pre-Processing）人工智能预处理，用于在AI Core上完成数据预处理，包括改变图像尺寸、色域转换（转换图像格式）、减均值/乘系数（改变图像像素），数据预处理之后再进行真正的模型推理。**目前仅支持使能静态AIPP功能**，全量的AIPP功能介绍请参考 [《ATC离线模型编译工具》](https://hiascend.com/document/redirect/CannCommunityAtc
+      )中“高级功能 > AIPP使能”章节。
 
 - 计算流程：
     1. 根据传入的裁剪参数计算输入和输出的对应关系，对图片进行裁剪。
@@ -78,7 +80,7 @@
     <tr>
       <td>aipp_config_path</td>
       <td>可选属性</td>
-      <td>存放计算参数的文件地址，默认值为"./aipp.cfg"。</td>
+      <td>存放计算参数的文件地址，默认值为"./aipp.cfg"。该文件配置方法参见<a href='#约束说明'>约束说明</a>。</td>
       <td>STRING</td>
       <td>-</td>
     </tr>
@@ -93,8 +95,36 @@
     <tr>
   </tbody></table>
 
-**aipp_config_path文件配置参数说明**
 
+
+## 约束说明
+
+aipp_config_path配置文件说明：仅支持静态AIPP配置、Crop参数配置、色域转换参数配置（CSC）、输出类型转换参数配置(DTC)。同时输入图片仅支持三通道。
+
+aipp_config_path文件配置示例如下，具体参数说明参见下表。
+```
+aipp_op {
+       aipp_mode : static
+       src_image_size_w : 608
+       src_image_size_h : 608
+       crop : false
+       input_format : YUV420SP_U8
+
+       csc_switch : true
+       matrix_r0c0 : 298
+       matrix_r0c1 : 0
+       matrix_r0c2 : 409
+       matrix_r1c0 : 298
+       matrix_r1c1 : -100
+       matrix_r1c2 : -208
+       matrix_r2c0 : 298
+       matrix_r2c1 : 516
+       matrix_r2c2 : 0
+       input_bias_0 : 16
+       input_bias_1 : 128
+       input_bias_2 : 128
+}
+```
 <table style="undefined;table-layout: fixed; width: 1005px"><colgroup>
   <col style="width: 150px">
   <col style="width: 150px">
@@ -146,7 +176,7 @@
       <td>-</td>
     </tr>
     <tr>
-      <td rowspan="5">CROP 参数设置</td>
+      <td rowspan="5">CROP参数设置</td>
       <td>crop</td>
       <td>可选属性</td>
       <td>裁剪使能开关</td>
@@ -216,7 +246,7 @@
       <td>-</td>
     </tr>
     <tr>
-      <td rowspan="3">DTC 参数设置</td>
+      <td rowspan="3">DTC参数设置</td>
       <td>mean_chn_0 mean_chn_1 mean_chn_2</td>
       <td>可选属性</td>
       <td>每个通道的均值</td>
@@ -240,42 +270,7 @@
     <tr>
   </tbody></table>
 
-## 约束说明
 
-- 使能方式
-  - 仅支持静态图调用。
-
-- 约束限制
-  - Dtype: 原始输入图片数据支持UINT8格式，输出数据支持FLOAT16格式。
-
-  - Format：输入format支持NHWC，输出format支持NHWC和NCHW。
-
-  - aipp_config_path 文件配置参数：仅支持Crop参数配置、色域转换参数配置、输出类型转换参数配置。仅支持三通道。具体参数约束见[aipp_config_path文件配置参数说明](#aipp_config_path文件配置参数说明)
-
-## aipp_config_path 文件配置示例
-```
-aipp_op {
-       aipp_mode : static
-       src_image_size_w : 608
-       src_image_size_h : 608
-       crop : false
-       input_format : YUV420SP_U8
-
-       csc_switch : true
-       matrix_r0c0 : 298
-       matrix_r0c1 : 0
-       matrix_r0c2 : 409
-       matrix_r1c0 : 298
-       matrix_r1c1 : -100
-       matrix_r1c2 : -208
-       matrix_r2c0 : 298
-       matrix_r2c1 : 516
-       matrix_r2c2 : 0
-       input_bias_0 : 16
-       input_bias_1 : 128
-       input_bias_2 : 128
-}
-```
 
 ## 调用说明
 
