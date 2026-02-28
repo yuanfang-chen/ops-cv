@@ -18,7 +18,6 @@
 #include "opdev/op_log.h"
 #include "opdev/shape_utils.h"
 #include "opdev/make_op_executor.h"
-#include "common/aclnn_check.h"
 
 using namespace op;
 #ifdef __cplusplus
