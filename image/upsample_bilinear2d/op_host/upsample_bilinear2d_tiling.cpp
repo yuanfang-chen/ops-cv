@@ -491,7 +491,7 @@ uint32_t UpsampleBilinear2dTiling::GetNeedCoreNumW(
     if (isCalculate == NUM_TWO) {
         tilingData.set_eachCoreSlideNumW(eachCoreSlideNumW);
         tilingData.set_tailStartSlideNumW(tailStartSlideNum);
-        tilingData.set_slideNumW(slideNum);
+        tilingData.set_slideNumW(slideNumW);
         tilingData.set_groupCoreNumW(groupCoreNumW);
         tilingData.set_tailAvergingRowsW(tailAvergingRows);
         tilingData.set_remainderW(remainderW);
