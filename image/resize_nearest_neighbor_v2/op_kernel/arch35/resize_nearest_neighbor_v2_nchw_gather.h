@@ -44,15 +44,6 @@ private:
     __aicore__ inline void ComputeHWids(LocalTensor<T1> &idxUb,LocalTensor<T1> &idxHUb,LocalTensor<T1> &idxWUb);
     constexpr static int32_t bufferNum = 2;
 
-    constexpr static AscendC::MicroAPI::CastTrait castTraitRound = {AscendC::MicroAPI::RegLayout::UNKNOWN,
-        AscendC::MicroAPI::SatMode::NO_SAT,
-        AscendC::MicroAPI::MaskMergeMode::ZEROING,
-        AscendC::RoundMode::CAST_ROUND};
-    constexpr static AscendC::MicroAPI::CastTrait castTraitFloor = {AscendC::MicroAPI::RegLayout::UNKNOWN,
-        AscendC::MicroAPI::SatMode::NO_SAT,
-        AscendC::MicroAPI::MaskMergeMode::ZEROING,
-        AscendC::RoundMode::CAST_FLOOR};
-
 private:
     TPipe pipe;
     TQue<QuePosition::VECIN, 1> inQue_;
@@ -166,13 +157,11 @@ __aicore__ inline void ResizeGatherSpecail<T, T1, alignCorners>::Init(
 
     beforeTNum_ = 1;
     ubFactor_ = 1;
-    blockFactor_ = 22;
-
-    int32_t dstHAlignSize = (dstHSize_ + blockNumSize_ - 1 ) / blockNumSize_ * blockNumSize_;
+    blockFactor_ = 32;
     pipe.InitBuffer(inQue_, bufferNum, xUb_);
     pipe.InitBuffer(outQue_, bufferNum, yUb_);
-    pipe.InitBuffer(idxHBuf_， dstHAlignSize*sizeof(T1));
-    pipe.InitBuffer(idxWBuf_， dstWSize_*sizeof(T1));
+    pipe.InitBuffer(idxHBuf_, dstHAlignSize*sizeof(T1));
+    pipe.InitBuffer(idxWBuf_, dstWSize_*sizeof(T1));
     pipe.InitBuffer(idxBuf_, idsUb_*sizeof(T1));  // 坐标为float类型
 
 }
@@ -195,31 +184,31 @@ __aicore__ inline int64_t ResizeGatherSpecail<T, T1, alignCorners>::ComputeOriId
 }
 
 template <typename T1, bool isH, bool alignCorners>
-__aicore__ inline void ComputeHOrWids(LocalTensor<T1> &idxUb,float bias, float scale)
+__aicore__ inline void ComputeHOrWids(LocalTensor<T1> &idxUb,float bias, float scale, int64_t srcSize, int64_t dstSize, int64_t srcWsize)
 {
     auto idxUbAddr = (__ubuf__ T1 *)idxUb.GetPhyAddr();
     auto idxUbRemainAddr = (__ubuf__ T1 *)idxUb[64].GetPhyAddr();
     uint32_t oneTimeNum = 64;
     uint32_t remainNum = 0;
-    int32_t srcW = srcWSize_;
-    int32_t maxData = srcHSize_ - 1;
+    int32_t srcW = srcWsize;
+    int32_t maxData = srcSize - 1;
     uint16_t times = 0;
-    if constexpr(isH) {
-        if (dstHSize_ <= 64) {
-            oneTimeNum = dstHSize_;
-        } else {
-            times = CeilDivision(dstHSize_, 64);
-            remainNum = dstHSize_ - 64;
-        }
+    constexpr static AscendC::MicroAPI::CastTrait castTraitRound = {AscendC::MicroAPI::RegLayout::UNKNOWN,
+        AscendC::MicroAPI::SatMode::NO_SAT,
+        AscendC::MicroAPI::MaskMergeMode::ZEROING,
+        AscendC::RoundMode::CAST_ROUND};
+    constexpr static AscendC::MicroAPI::CastTrait castTraitFloor = {AscendC::MicroAPI::RegLayout::UNKNOWN,
+        AscendC::MicroAPI::SatMode::NO_SAT,
+        AscendC::MicroAPI::MaskMergeMode::ZEROING,
+        AscendC::RoundMode::CAST_FLOOR};
+
+    if (dstSize <= 64) {
+        oneTimeNum = dstSize;
     } else {
-        maxData = srcWSize_ - 1;
-        if (dstWSize_ <= 64) {
-            oneTimeNum = dstWSize_;
-        } else {
-            times = CeilDivision(dstWSize_, 64);
-            remainNum = dstWSize_ - 64;
-        }
+        remainNum = dstSize - 64;
+        times = CeilDivision(remainNum, 64);
     }
+
     __VEC_SCOPE__
     {
         AscendC::MicroAPI::RegTensor<float> idxInt32Reg;
@@ -296,7 +285,7 @@ __aicore__ inline void ResizeGatherSpecail<T, T1, alignCorners>::ComputeHWids(Lo
         AscendC::MicroAPI::MaskReg pregB32 = AscendC::MicroAPI::CreateMask<T1, AscendC::MicroAPI::MaskPattern::ALL>();
         AscendC::MicroAPI::MaskReg pregTail = AscendC::MicroAPI::UpdateMask<T1>(tail);
         for (uint16_t i = 0; i < hSize; i++) {
-            T1 hIdx = idxUb.GetValue(i);
+            T1 hIdx = idxHUb.GetValue(i);
             AscendC::MicroAPI::AddrReg outIdxOffset = AscendC::MicroAPI::CreateAddrReg<T1>(i, wAlign);
             for (uint16_t j=0; j < wTimes; j++) {
                 AscendC::MicroAPI::AddrReg srcIdxOffset = AscendC::MicroAPI::CreateAddrReg<T1>(j, vfLen);
@@ -313,6 +302,7 @@ __aicore__ inline void ResizeGatherSpecail<T, T1, alignCorners>::ComputeHWids(Lo
         }
     }
 }
+
 template <typename T, typename T1, bool alignCorners>
 __aicore__ inline void ResizeGatherSpecail<T, T1, alignCorners>::ComputeIds()
 {
@@ -320,8 +310,8 @@ __aicore__ inline void ResizeGatherSpecail<T, T1, alignCorners>::ComputeIds()
     LocalTensor<T1> idxUb = idxBuf_.Get<T1>();
     LocalTensor<T1> idxHUb = idxHBuf_.Get<T1>();
     LocalTensor<T1> idxWUb = idxWBuf_.Get<T1>();
-    ComputeHOrWids<T1, true, alignCorners>(idxHUb, bias_, hScale_);
-    ComputeHOrWids<T1, false, alignCorners>(idxWUb, bias_, wScale_);
+    ComputeHOrWids<T1, true, alignCorners>(idxHUb, bias_, hScale_, srcHSize_, dstHSize_, srcWSize_);
+    ComputeHOrWids<T1, false, alignCorners>(idxWUb, bias_, wScale_, srcWSize_, dstWSize_, srcWSize_);
     ComputeHWids(idxUb, idxHUb, idxWUb); // h和w坐标合成1维度
 }
 
@@ -432,6 +422,7 @@ __aicore__ inline void ResizeGatherSpecail<T, T1, alignCorners>::DataCopyOut(Loc
     copyParams_.dstStride = 0;
     AscendC::DataCopyPad(yGm_[offset], yLocal, copyParams_);
 }
+
 template <typename T, typename T1, bool alignCorners>
 __aicore__ inline void ResizeGatherSpecail<T, T1, alignCorners>::Process()
 {
