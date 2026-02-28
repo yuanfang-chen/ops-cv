@@ -26,7 +26,7 @@ namespace {
   constexpr int32_t BASE_BLOCK_SIZE = 256;
   constexpr int32_t SCHEDULE_MODE = 1;
   constexpr int32_t ATTR_IOU_THR_INDEX = 0;
-  constexpr int32_t ALIGNED_GM_BYTES = 32;
+  constexpr int32_t ALIGNED_GM_BYTES = 512;
   constexpr int32_t INDEX_ZERO = 0;
   constexpr int32_t INDEX_ONE = 1;
   constexpr int32_t INDEX_TWO = 2;
@@ -273,13 +273,17 @@ namespace optiling {
 
     OP_LOGD(tilingContext_, "set workspace size");
     // set workspace size
-    size_t* workspace_size = tilingContext_->GetWorkspaceSizes(1);
-    OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, workspace_size);
-    workspace_size[0] = SYS_WORKSPACE_SIZE;
+    // set workspace size
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(tilingContext_->GetPlatformInfo());
+    uint32_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
+    size_t* workspaceSize = tilingContext_->GetWorkspaceSizes(1);
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, workspaceSize);
+    workspaceSize[0] = sysWorkspaceSize;
     // todo: 需要确认workspace空间，单位为字节数
-    size_t totalWorkspaceBytes = blockNum_ * WORKSPACE_PER_BLOCK + (boxesNum_ + ALIGNED_GM_BYTES - 1) / ALIGNED_GM_BYTES * ALIGNED_GM_BYTES 
+    size_t totalWorkspaceBytes = (blockNum_ * WORKSPACE_PER_BLOCK + ALIGNED_GM_BYTES - 1) / ALIGNED_GM_BYTES * ALIGNED_GM_BYTES 
+                                + (boxesNum_ + ALIGNED_GM_BYTES - 1) / ALIGNED_GM_BYTES * ALIGNED_GM_BYTES 
                                 + boxesNum_ * ELEMENT_NUM * sizeof(float);
-    workspace_size[0] += totalWorkspaceBytes;
+    workspaceSize[0] += totalWorkspaceBytes;
 
     OP_LOGD(tilingContext_, "get tiling key");
     OP_LOGD(tilingContext_, "tiling key is:%lu", TILING_KEY_FOR_REGBASE);

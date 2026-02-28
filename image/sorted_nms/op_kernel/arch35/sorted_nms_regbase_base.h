@@ -44,7 +44,7 @@ constexpr static int64_t BIT_PER_BYTE = 8;
 constexpr static int64_t ALIGNED_NUM_B16 = 16;
 constexpr static int64_t ALIGNED_NUM_B32 = 8;
 constexpr static int64_t ALIGNED_UB_BYTES = 32;
-constexpr static int64_t ALIGNED_GM_BYTES = 32;
+constexpr static int64_t ALIGNED_GM_BYTES = 512;
 constexpr static int32_t INDEX_X1 = 0;
 constexpr static int32_t INDEX_Y1 = 1;
 constexpr static int32_t INDEX_X2 = 2;
@@ -263,7 +263,7 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::Init(
     selectedMaskGm_.SetGlobalBuffer((__gm__ uint8_t*)workspaceAddr, boxesNum_);
     workspaceAddr += ((boxesNum_ + ALIGNED_GM_BYTES - 1) / ALIGNED_GM_BYTES * ALIGNED_GM_BYTES);
     tempMaskGm_.SetGlobalBuffer((__gm__ int32_t*)workspaceAddr, blockNum_ * (bytesPerBlock_ / sizeof(int32_t)));
-    workspaceAddr += blockNum_ * bytesPerBlock_;
+    workspaceAddr += ((blockNum_ * bytesPerBlock_ + ALIGNED_GM_BYTES - 1) / ALIGNED_GM_BYTES * ALIGNED_GM_BYTES);
     sortedBoxesGm_.SetGlobalBuffer((__gm__ T*)workspaceAddr, blockNum_ * ELEMENT_NUM);
 
     iouThreshold_ = static_cast<float>(iouThresholdGm_.GetValue(0)) * EnlargementFactor;
