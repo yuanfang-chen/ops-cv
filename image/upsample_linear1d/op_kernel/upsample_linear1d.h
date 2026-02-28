@@ -38,7 +38,7 @@ public:
 
     __aicore__ inline UpsampleLinear1dND(){};
     __aicore__ inline void Init(
-        GM_ADDR input, GM_ADDR output, GM_ADDR workspace, UpsampleLinear1dTilingData *tilingData);
+        GM_ADDR input, GM_ADDR output, GM_ADDR workspace, const UpsampleLinear1dTilingData *tilingData);
     __aicore__ inline void Process();
 
 private:
@@ -130,7 +130,7 @@ private:
 
 template <typename T>
 __aicore__ inline void UpsampleLinear1dND<T>::Init(
-    GM_ADDR input, GM_ADDR output, GM_ADDR workspace, UpsampleLinear1dTilingData *tilingData)
+    GM_ADDR input, GM_ADDR output, GM_ADDR workspace, const UpsampleLinear1dTilingData *tilingData)
 {
     blockIdx = GetBlockIdx();
     ParseTilingData(tilingData);
