@@ -30,32 +30,22 @@ class RoiPoolingWithArgMaxExecutor(BaseApi):
         if self.device == "pyaclnn":
             input_data.kwargs["x"] = x.npu() if hasattr(x, "npu") else x
             input_data.kwargs["rois"] = rois.npu() if hasattr(rois, "npu") else rois
-            if "roi_actual_num" in input_data.kwargs and input_data.kwargs["roi_actual_num"] is not None:
-                rn = input_data.kwargs["roi_actual_num"]
-                input_data.kwargs["roi_actual_num"] = rn.npu() if hasattr(rn, "npu") else rn
         else:
             input_data.kwargs["x"] = x.cpu() if hasattr(x, "cpu") else x
             input_data.kwargs["rois"] = rois.cpu() if hasattr(rois, "cpu") else rois
-            if "roi_actual_num" in input_data.kwargs and input_data.kwargs["roi_actual_num"] is not None:
-                rn = input_data.kwargs["roi_actual_num"]
-                input_data.kwargs["roi_actual_num"] = rn.cpu() if hasattr(rn, "cpu") else rn
 
     def __call__(self, input_data: InputDataset, with_output: bool = False):
         x = input_data.kwargs["x"]
         rois = input_data.kwargs["rois"]
-        roi_actual_num = input_data.kwargs.get("roi_actual_num")
         pooled_h = input_data.kwargs["pooled_h"]
         pooled_w = input_data.kwargs["pooled_w"]
         spatial_scale_h = input_data.kwargs["spatial_scale_h"]
         spatial_scale_w = input_data.kwargs["spatial_scale_w"]
-        pool_channel = input_data.kwargs["pool_channel"]
         return self.roi_pooling_with_argmax(
-            x, rois, roi_actual_num,
-            pooled_h, pooled_w, spatial_scale_h, spatial_scale_w, pool_channel
+            x, rois, pooled_h, pooled_w, spatial_scale_h, spatial_scale_w
         )
 
-    def roi_pooling_with_argmax(self, x, rois, roi_actual_num,
-                                pooled_h, pooled_w, spatial_scale_h, spatial_scale_w, pool_channel):
+    def roi_pooling_with_argmax(self, x, rois, pooled_h, pooled_w, spatial_scale_h, spatial_scale_w):
         if hasattr(x, "numpy"):
             x_np = x.numpy()
         else:

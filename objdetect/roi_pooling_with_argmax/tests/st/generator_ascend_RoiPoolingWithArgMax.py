@@ -6,12 +6,10 @@ from atk.configs.case_config import InputCaseConfig, CaseConfig
 
 X_INDEX = 0
 ROIS_INDEX = 1
-ROI_ACTUAL_NUM_INDEX = 2
-POOLED_H_INDEX = 3
-POOLED_W_INDEX = 4
-SPATIAL_SCALE_H_INDEX = 5
-SPATIAL_SCALE_W_INDEX = 6
-POOL_CHANNEL_INDEX = 7
+POOLED_H_INDEX = 2
+POOLED_W_INDEX = 3
+SPATIAL_SCALE_H_INDEX = 4
+SPATIAL_SCALE_W_INDEX = 5
 
 
 @GENERATOR_REGISTRY.register("gen_roi_pooling_with_argmax")
@@ -53,14 +51,6 @@ class DefaultGenerator(CaseGenerator):
                     [0, batch_size - 1],
                 )
 
-        # roi_actual_num: 有效 ROI 数量，与 x 的 batch 一致，取值 [1, batch]
-        if len(case_config.inputs) > ROI_ACTUAL_NUM_INDEX:
-            case_config.inputs[ROI_ACTUAL_NUM_INDEX].shape[0] = x_input.shape[0]
-            if hasattr(case_config.inputs[ROI_ACTUAL_NUM_INDEX], "range_values"):
-                case_config.inputs[ROI_ACTUAL_NUM_INDEX].range_values = [
-                    1, max(1, x_input.shape[0])
-                ]
-
         # pooled_h: 池化输出高，取值 [1, x.shape[2]]（不超过特征图高）
         if len(x_input.shape) >= 3 and len(case_config.inputs) > POOLED_H_INDEX:
             max_pooled_h = x_input.shape[2]
@@ -72,11 +62,5 @@ class DefaultGenerator(CaseGenerator):
             max_pooled_w = x_input.shape[3]
             if hasattr(case_config.inputs[POOLED_W_INDEX], "range_values"):
                 case_config.inputs[POOLED_W_INDEX].range_values = [1, max(1, max_pooled_w)]
-
-        # pool_channel: 与 x 的通道数一致
-        if len(x_input.shape) >= 2 and len(case_config.inputs) > POOL_CHANNEL_INDEX:
-            if hasattr(case_config.inputs[POOL_CHANNEL_INDEX], "range_values"):
-                ch = x_input.shape[1]
-                case_config.inputs[POOL_CHANNEL_INDEX].range_values = [ch, ch]
 
         return case_config
