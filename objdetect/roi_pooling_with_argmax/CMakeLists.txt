@@ -25,4 +25,5 @@ set(SUPPORT_COMPUTE_UNIT "ascend950")
 # 设置每种芯片类型对应的tiling文件目录，即采用op_host目录下哪个文件夹下的tiling文件编译
 set(SUPPORT_TILING_DIR "arch35")
 # 使用自定义 aclnn（op_api），不自动生成；算子定义保留 roi_actual_num / pool_channel，aclnn 接口不暴露
-add_all_modules_sources(OPTYPE roi_pooling_with_argmax ACLNNTYPE aclnn_exclude COMPUTE_UNIT ${SUPPORT_COMPUTE_UNIT} TILING_DIR ${SUPPORT_TILING_DIR} DISABLE_IN_OPP TRUE)
+# add_all_modules_sources(OPTYPE roi_pooling_with_argmax ACLNNTYPE aclnn_exclude COMPUTE_UNIT ${SUPPORT_COMPUTE_UNIT} TILING_DIR ${SUPPORT_TILING_DIR} DISABLE_IN_OPP TRUE)
+add_all_modules_sources(OPTYPE roi_pooling_with_argmax ACLNNTYPE aclnn COMPUTE_UNIT ${SUPPORT_COMPUTE_UNIT} TILING_DIR ${SUPPORT_TILING_DIR} DISABLE_IN_OPP TRUE)
