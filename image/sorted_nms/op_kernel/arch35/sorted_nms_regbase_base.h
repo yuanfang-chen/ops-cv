@@ -38,13 +38,14 @@ constexpr static int64_t INPUT_DIM_NUM = 2;
 // sortedNMS
 constexpr static int64_t ELEMENT_NUM = 4;
 constexpr static int64_t OUTPUT_SHAPE_DIM = 2;
+constexpr static int64_t ONE_ELEMENT = 1;
 constexpr static float EnlargementFactor = 10.0f;
 
 constexpr static int64_t BIT_PER_BYTE = 8;
 constexpr static int64_t ALIGNED_NUM_B16 = 16;
 constexpr static int64_t ALIGNED_NUM_B32 = 8;
 constexpr static int64_t ALIGNED_UB_BYTES = 32;
-constexpr static int64_t ALIGNED_GM_BYTES = 32;
+constexpr static int64_t ALIGNED_GM_BYTES = 512;
 constexpr static int32_t INDEX_X1 = 0;
 constexpr static int32_t INDEX_Y1 = 1;
 constexpr static int32_t INDEX_X2 = 2;
@@ -153,6 +154,7 @@ private:
     
     __aicore__ inline void ParseTilingData(const SortedNMSRegbaseTilingData &tilingData) {
         boxesNum_ = tilingData.boxesNum;
+        blockNum_ = tilingData.blockNum;
         // usedCoreNum_ = tilingData.usedCoreNum;
         groupSize_ = tilingData.groupSize;
         vectorCoreNum_ = tilingData.vectorCoreNum;
@@ -193,6 +195,7 @@ private:
     GlobalTensor<int32_t> selectedIndicesGm_;
     GlobalTensor<uint8_t> selectedMaskGm_;
     GlobalTensor<int32_t> tempMaskGm_;
+    GlobalTensor<int32_t> tempElementCountGm_;
 
     GM_ADDR boxesGmAddr_;
     GM_ADDR sortedScoresGmAddr_;
@@ -260,13 +263,15 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::Init(
     maxOutputSize_ = maxOutputSizeGm_.GetValue(0);
     selectedIndicesGm_.SetGlobalBuffer((__gm__ int32_t*)selectedIndices, maxOutputSize_);
     GM_ADDR workspaceAddr = workspace;
+    tempElementCountGm_.SetGlobalBuffer((__gm__ int32_t*)workspaceAddr, ONE_ELEMENT);
+    workspaceAddr += ALIGNED_GM_BYTES;
+    tempMaskGm_.SetGlobalBuffer((__gm__ int32_t*)workspaceAddr, blockNum_ * (bytesPerBlock_ / sizeof(int32_t)));
+    workspaceAddr += ((blockNum_ * bytesPerBlock_ + ALIGNED_GM_BYTES - 1) / ALIGNED_GM_BYTES * ALIGNED_GM_BYTES);
     selectedMaskGm_.SetGlobalBuffer((__gm__ uint8_t*)workspaceAddr, boxesNum_);
     workspaceAddr += ((boxesNum_ + ALIGNED_GM_BYTES - 1) / ALIGNED_GM_BYTES * ALIGNED_GM_BYTES);
-    tempMaskGm_.SetGlobalBuffer((__gm__ int32_t*)workspaceAddr, blockNum_ * (bytesPerBlock_ / sizeof(int32_t)));
-    workspaceAddr += blockNum_ * bytesPerBlock_;
-    sortedBoxesGm_.SetGlobalBuffer((__gm__ T*)workspaceAddr, blockNum_ * ELEMENT_NUM);
+    sortedBoxesGm_.SetGlobalBuffer((__gm__ T*)workspaceAddr, boxesNum_ * ELEMENT_NUM);
 
-    iouThreshold_ = static_cast<float>(iouThresholdGm_.GetValue(0)) * EnlargementFactor;
+    iouThreshold_ = static_cast<float>(iouThresholdGm_.GetValue(0));
     iouCompareEnlarged_ = iouThreshold_ + EnlargementFactor;
     scoreThreshold_ = static_cast<float>(scoreThresholdGm_.GetValue(0));
 };
@@ -305,11 +310,11 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::Process()
     if (boxesNum_ <= 0 || maxOutputSize_ <= 0) {
         return;
     }
-
+    SyncAll();
     InitUB();
     PreProcess();
 
-    SyncAll<true>();
+    SyncAll();
     ReInitUB();
     PostProcess();
 };
@@ -318,43 +323,32 @@ template<typename T, typename sortedScoresT>
 __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::UpdateBoxesNum()
 {
     // selected the windows that are greater than scoresthreshold
-    if(blockIdx_ == 0) {
-        pipe_->InitBuffer(sortedScoresQueIn_, BUFFER_NUM, boxesNum_ * sizeof(sortedScoresT));
-        LocalTensor<sortedScoresT> sortedScoresUb = sortedScoresQueIn_.AllocTensor<sortedScoresT>();
-        DataCopyExtParams copyParams{static_cast<uint16_t>(1), static_cast<uint32_t>(boxesNum_ * sizeof(sortedScoresT)), 0, 0, 0};
-        DataCopyPadExtParams<sortedScoresT> padParams{false, 0, 0, 0};
-        DataCopyPad<sortedScoresT>(sortedScoresUb, sortedScoresGm_[0], copyParams, padParams);
-        sortedScoresQueIn_.EnQue(sortedScoresUb);
+    pipe_->InitBuffer(sortedScoresQueIn_, BUFFER_NUM, boxesNum_ * sizeof(sortedScoresT));
+    LocalTensor<sortedScoresT> sortedScoresUb = sortedScoresQueIn_.AllocTensor<sortedScoresT>();
+    DataCopyExtParams copyParams{static_cast<uint16_t>(1), static_cast<uint32_t>(boxesNum_ * sizeof(sortedScoresT)), 0, 0, 0};
+    DataCopyPadExtParams<sortedScoresT> padParams{false, 0, 0, 0};
+    DataCopyPad<sortedScoresT>(sortedScoresUb, sortedScoresGm_[0], copyParams, padParams);
+    sortedScoresQueIn_.EnQue(sortedScoresUb);
 
-        sortedScoresUb = sortedScoresQueIn_.DeQue<sortedScoresT>();
-        int32_t leftIndex = 0;
-        int32_t rightIndex = boxesNum_ - 1;
-        int32_t boxesIndex = -1;
+    sortedScoresUb = sortedScoresQueIn_.DeQue<sortedScoresT>();
+    int32_t leftIndex = 0;
+    int32_t rightIndex = boxesNum_ - 1;
+    int32_t boxesIndex = -1;
 
-        int32_t eventIdMTE2ToS = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_S));
-        SetFlag<HardEvent::MTE2_S>(eventIdMTE2ToS);
-        WaitFlag<HardEvent::MTE2_S>(eventIdMTE2ToS);
-        while (leftIndex <= rightIndex) {
-            int32_t midIndex = leftIndex + (rightIndex - leftIndex) / 2;
-            if (static_cast<float>(sortedScoresUb.GetValue(midIndex)) > scoreThreshold_) {
-                boxesIndex = midIndex;
-                leftIndex = midIndex + 1;
-            } else {
-                rightIndex = midIndex - 1;
-            }
+    int32_t eventIdMTE2ToS = static_cast<int32_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_S));
+    SetFlag<HardEvent::MTE2_S>(eventIdMTE2ToS);
+    WaitFlag<HardEvent::MTE2_S>(eventIdMTE2ToS);
+    while (leftIndex <= rightIndex) {
+        int32_t midIndex = leftIndex + (rightIndex - leftIndex) / 2;
+        if (static_cast<float>(sortedScoresUb.GetValue(midIndex)) > scoreThreshold_) {
+            boxesIndex = midIndex;
+            leftIndex = midIndex + 1;
+        } else {
+            rightIndex = midIndex - 1;
         }
-        boxesNum_ = boxesIndex + 1;
-        sortedScoresQueIn_.FreeTensor(sortedScoresUb);
-        tempMaskGm_.SetValue(0, boxesNum_);
-        DataCacheCleanAndInvalid<int32_t, CacheLine::SINGLE_CACHE_LINE, DcciDst::CACHELINE_OUT>(tempMaskGm_);
-    } 
-
-    SyncAll<true>();
-    if (blockIdx_ > 0) {
-        DataCacheCleanAndInvalid<int32_t, CacheLine::SINGLE_CACHE_LINE, DcciDst::CACHELINE_OUT>(tempMaskGm_);
-        boxesNum_ = static_cast<int64_t>(tempMaskGm_.GetValue(0));
     }
-
+    boxesNum_ = boxesIndex + 1;
+    sortedScoresQueIn_.FreeTensor(sortedScoresUb);
     if (boxesNum_ > 0) {
         // update param
         groupNum_ = (boxesNum_ + groupSize_ - 1) / groupSize_;
@@ -374,7 +368,6 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::SortAllBoxesByIndex()
 {
     uint32_t magic = 0;
     uint32_t shift = 0;
-    SyncAll<true>();
     GetUintDivMagicAndShift(magic, shift, static_cast<uint32_t>(ELEMENT_NUM));
     int64_t headBlockCount = Ops::Base::CeilDiv(boxesNum_ * ELEMENT_NUM, vectorCoreNum_);
     int64_t tailBlockCount = headBlockCount - 1;
@@ -387,7 +380,7 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::SortAllBoxesByIndex()
         (__gm__ int32_t*)inputIndicesGm_.GetPhyAddr(), (__gm__ T*)boxesGm_.GetPhyAddr(), (__gm__ T*)sortedBoxesGm_.GetPhyAddr(),
         (uint32_t)coreBlockStart, (uint32_t)curBlockSize, magic, shift
     );
-    SyncAll<true>();
+    SyncAll();
 }
 
 template<typename T, typename sortedScoresT>
@@ -435,8 +428,8 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::PostProcess()
     for (int64_t rowIdx = 0; rowIdx < groupNum_; rowIdx++) {
         if(rowIdx != 0 && blockIdx_ != 0) {
             // 跳过第一次未初始化的GM数据
-            DataCacheCleanAndInvalid<int32_t, CacheLine::SINGLE_CACHE_LINE, DcciDst::CACHELINE_OUT>(tempMaskGm_);
-            totalOutputCount = tempMaskGm_.GetValue(0);
+            DataCacheCleanAndInvalid<int32_t, CacheLine::SINGLE_CACHE_LINE, DcciDst::CACHELINE_OUT>(tempElementCountGm_);
+            totalOutputCount = tempElementCountGm_.GetValue(0);
         }
         if(totalOutputCount >= maxOutputSize_) break;
         int64_t remainGroups = groupNum_ - 1 - rowIdx;
@@ -455,10 +448,10 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::PostProcess()
             ComputeNMS<true>(rowIdx, rowIdx, count, count, curOutputCount);
             // 对于sorted_nms来说，需要额外补充gather操作得到selected_indices，对角块算完直接输出
             CopyOut<true>(rowIdx, count, curOutputCount, totalOutputCount, preTotalOutputCount);  
-            tempMaskGm_.SetValue(0, totalOutputCount);
-            DataCacheCleanAndInvalid<int32_t, CacheLine::SINGLE_CACHE_LINE, DcciDst::CACHELINE_OUT>(tempMaskGm_);
+            tempElementCountGm_.SetValue(0, totalOutputCount);
+            DataCacheCleanAndInvalid<int32_t, CacheLine::SINGLE_CACHE_LINE, DcciDst::CACHELINE_OUT>(tempElementCountGm_);
         }
-        SyncAll<true>();
+        SyncAll();
 
         // 非对角线块计算，每一行重新分核
         int64_t colLoopNum = blockIdx_ < headCoreNum ? headCount : tailCount;
@@ -475,7 +468,7 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::PostProcess()
             ComputeNMS<false>(rowIdx, curColIdx, refCount, dstCount, curOutputCount);
             CopyOut<false>(curColIdx, dstCount, curOutputCount, totalOutputCount, preTotalOutputCount);
         }
-        SyncAll<true>();
+        SyncAll();
     }
     if (blockIdx_ == 0) {
         int64_t finalShape = totalOutputCount >= maxOutputSize_ ? maxOutputSize_ : totalOutputCount;
@@ -837,7 +830,8 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::CalcIntersection(
     MicroAPI::Max(minX2, minX2, vregZeros, preg);
     MicroAPI::Max(minY2, minY2, vregZeros, preg);
     MicroAPI::Mul(intersection, minX2, minY2, preg);
-    MicroAPI::Muls(intersection, intersection, iouCompareEnlarged_, preg);
+    MicroAPI::Sub(sumArea, sumArea, intersection, preg);
+    MicroAPI::Muls(sumArea, sumArea, iouThreshold_, preg);
     MicroAPI::Compare<float, CMPMODE::GT>(pregIou, intersection, sumArea, preg);
 }
 
@@ -920,11 +914,11 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::ComputeMaskVf(
                 CopyInReg<T, true>(refX2, vregInB16, refLocalAddr + refIdx + INDEX_Y2 * refCountAligned, pregAll);
                 CopyInReg<float, true>(refArea, refAreaAddr + refIdx, pregAll);
                 MicroAPI::Add(sumArea, dstArea0, refArea, preg0);
-                MicroAPI::Muls(sumArea, sumArea, iouThreshold_, preg0);
+                // MicroAPI::Muls(sumArea, sumArea, iouThreshold_, preg0);
                 CalcIntersection(pregIou0, sumArea, vregZeros, refX1, refY1, refX2, refY2, dstX1, dstY1, dstX2, dstY2, preg0);
 
                 MicroAPI::Add(sumArea, dstArea1, refArea, preg1);
-                MicroAPI::Muls(sumArea, sumArea, iouThreshold_, preg1);
+                // MicroAPI::Muls(sumArea, sumArea, iouThreshold_, preg1);
                 CalcIntersection(pregIou1, sumArea, vregZeros, refX1, refY1, refX2, refY2, dstX3, dstY3, dstX4, dstY4, preg1);
 
                 // interleave from b32 maskreg to b16 maskreg
@@ -951,7 +945,7 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::ComputeMaskVf(
                 CopyInReg<T, true>(refX2, vregInB16, refLocalAddr + refIdx + INDEX_Y2 * refCountAligned, pregAll);
                 CopyInReg<float, true>(refArea, refAreaAddr + refIdx, pregAll);
                 MicroAPI::Add(sumArea, dstArea0, refArea, preg0);
-                MicroAPI::Muls(sumArea, sumArea, iouThreshold_, preg0);
+                // MicroAPI::Muls(sumArea, sumArea, iouThreshold_, preg0);
                 CalcIntersection(pregIou0, sumArea, vregZeros, refX1, refY1, refX2, refY2, dstX1, dstY1, dstX2, dstY2, preg0);
 
                 // interleave from b32 maskreg to b16 maskreg
