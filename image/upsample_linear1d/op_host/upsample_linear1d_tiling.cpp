@@ -51,9 +51,9 @@ constexpr int8_t DIM_THREE = 3;
 constexpr uint32_t ALIGN_CORNERS_ATTR = 0;
 constexpr uint32_t SCALES_ATTR = 1;
 
-constexpr uint64_t DATE_TYPE_FLOAT16 = 1;
-constexpr uint64_t DATE_TYPE_FLOAT = 2;
-constexpr uint64_t DATE_TYPE_HALF = 3;
+constexpr uint64_t DATA_TYPE_FLOAT16 = 1;
+constexpr uint64_t DATA_TYPE_FLOAT = 2;
+constexpr uint64_t DATA_TYPE_HALF = 3;
 
 constexpr uint64_t WORK_SPACE_SIZE = 16 * 1024 * 1024;
 constexpr uint32_t BYTE_LEN_4 = 4;
@@ -515,11 +515,11 @@ uint64_t UpsampleLinear1dTiling::GetDataTypeVal() const
 {
     switch (dataType) {
         case ge::DT_FLOAT:
-            return DATE_TYPE_FLOAT;
+            return DATA_TYPE_FLOAT;
         case ge::DT_FLOAT16:
-            return DATE_TYPE_FLOAT16;
+            return DATA_TYPE_FLOAT16;
         case ge::DT_BF16:
-            return DATE_TYPE_HALF;
+            return DATA_TYPE_HALF;
         default:
             return 0;
     }
