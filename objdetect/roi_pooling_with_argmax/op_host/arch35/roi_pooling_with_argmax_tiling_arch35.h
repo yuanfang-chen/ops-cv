@@ -10,7 +10,7 @@
 
 /*!
  * \file roi_pooling_with_argmax_tiling_arch35.h
- * \brief Ascend950(arch35) tiling class declare
+ * \brief
  */
 
 #ifndef ROI_POOLING_WITH_ARGMAX_TILING_ARCH35_H
@@ -41,12 +41,12 @@ public:
     void SetTilingData();
 
 private:
-    RoiPoolingWithArgmaxRegBaseTilingData *tilingData_{nullptr};
+    RoiPoolingWithArgmaxRegBaseTilingData* tilingData_{nullptr};
     gert::TilingContext *context_ = nullptr;
 
     int64_t usrWorkspaceSize_ = 1;
     uint64_t dataTypeTilingKey_ = 0;
-    uint64_t tilingKey_{0};
+    uint64_t tilingKey_{ 0 };
     int64_t useCoreNum_ = 1;
     ge::DataType inputDType_ = ge::DT_UNDEFINED;
 
@@ -61,5 +61,5 @@ private:
     float spatialW_ = 1.0f;
 };
 
-}  // namespace optiling
+} // namespace optiling
 #endif

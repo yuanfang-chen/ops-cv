@@ -13,8 +13,8 @@
  * \brief roi_pooling_with_argmax tiling data struct
  */
 
-#ifndef _ROI_POOLING_WITH_ARGMAX_TILING_DATA_H_
-#define _ROI_POOLING_WITH_ARGMAX_TILING_DATA_H_
+#ifndef _ROI_POOLING_WITH_ARGMAX_REGBASE_TILING_DATA_H_
+#define _ROI_POOLING_WITH_ARGMAX_REGBASE_TILING_DATA_H_
 
 #include <string>
 
@@ -29,10 +29,10 @@ struct RoiPoolingWithArgmaxRegBaseTilingData {
     float spatialW;
 
     std::string toString() const {
-        return "channels = " + std::to_string(channels) + ", fmHeight = " + std::to_string(fmHeight) +
-               ", fmWidth = " + std::to_string(fmWidth) + ", roiNumber = " + std::to_string(roiNumber) +
-               ", poolH = " + std::to_string(poolH) + ", poolW = " + std::to_string(poolW) +
-               ", spatialH = " + std::to_string(spatialH) + ", spatialW = " + std::to_string(spatialW);
+        return "channels = " + std::to_string(channels) + ", fmHeight = " + std::to_string(fmHeight)
+                + ", fmWidth = " + std::to_string(fmWidth) + ", roiNumber = " + std::to_string(roiNumber)
+                + ", poolH = " + std::to_string(poolH) + ", poolW = " + std::to_string(poolW)
+                + ", spatialH = " + std::to_string(spatialH) + ", spatialW = " + std::to_string(spatialW);
     }
 };
 

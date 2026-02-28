@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-/*!
+/* !
  * \file roi_pooling_with_argmax_tiling_key.h
  * \brief roi_pooling_with_argmax tiling key declare
  */
@@ -24,12 +24,12 @@
 ASCENDC_TPL_ARGS_DECL(
     RoiPoolingWithArgmax,
     ASCENDC_TPL_DTYPE_DECL(
-        dType, ROI_POOLING_WITH_ARGMAX_TPL_FP32, ROI_POOLING_WITH_ARGMAX_TPL_FP16));
+        dType, ROI_POOLING_WITH_ARGMAX_TPL_FP32, ROI_POOLING_WITH_ARGMAX_TPL_FP16) );
 
 ASCENDC_TPL_SEL(
     ASCENDC_TPL_ARGS_SEL(
-        ASCENDC_TPL_DTYPE_SEL(dType, ROI_POOLING_WITH_ARGMAX_TPL_FP32)),
+        ASCENDC_TPL_DTYPE_SEL(dType, ROI_POOLING_WITH_ARGMAX_TPL_FP32) ),
     ASCENDC_TPL_ARGS_SEL(
-        ASCENDC_TPL_DTYPE_SEL(dType, ROI_POOLING_WITH_ARGMAX_TPL_FP16)));
+        ASCENDC_TPL_DTYPE_SEL(dType, ROI_POOLING_WITH_ARGMAX_TPL_FP16) ));
 
 #endif

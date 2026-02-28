@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-/*!
+/* !
  * \file roi_pooling_with_argmax_tiling.cpp
  * \brief Ascend950(arch35) tiling implementation
  */
@@ -33,8 +33,8 @@ constexpr uint64_t ATTR_INDEX_0 = 0;
 constexpr uint64_t ATTR_INDEX_1 = 1;
 constexpr uint64_t ATTR_INDEX_2 = 2;
 constexpr uint64_t ATTR_INDEX_3 = 3;
-constexpr uint64_t TYPE_MODE_FP32 = 0;
-constexpr uint64_t TYPE_MODE_FP16 = 1;
+constexpr uint64_t TYPE_MODE1 = 0;  // fp32
+constexpr uint64_t TYPE_MODE2 = 1;  // fp16
 constexpr uint32_t DCACHE_SIZE = 128 * 1024;
 constexpr int64_t MAX_THREAD_NUM = 1024;
 
@@ -132,20 +132,22 @@ bool RoiPoolingWithArgmaxTiling::GetDataTypeKey(ge::DataType dataType)
 {
     switch (dataType) {
         case ge::DT_FLOAT:
-            dataTypeTilingKey_ = TYPE_MODE_FP32;
+            dataTypeTilingKey_ = TYPE_MODE1;
             break;
         case ge::DT_FLOAT16:
-            dataTypeTilingKey_ = TYPE_MODE_FP16;
+            dataTypeTilingKey_ = TYPE_MODE2;
             break;
         default:
             return false;
     }
+
     return true;
 }
 
 void RoiPoolingWithArgmaxTiling::SetTilingKey()
 {
-    OP_LOGI(context_, "dtype is %lu", dataTypeTilingKey_);
+    OP_LOGI(
+        context_, "dtype is %lu", dataTypeTilingKey_);
     tilingKey_ = GET_TPL_TILING_KEY(dataTypeTilingKey_);
 }
 
@@ -248,5 +250,4 @@ ge::graphStatus TilingPrepareForRoiPoolingWithArgmax([[maybe_unused]] gert::Tili
 IMPL_OP_OPTILING(RoiPoolingWithArgmax)
     .Tiling(TilingForRoiPoolingWithArgmax)
     .TilingParse<RoiPoolingWithArgmaxCompileInfo>(TilingPrepareForRoiPoolingWithArgmax);
-
 }  // namespace optiling

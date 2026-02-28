@@ -55,15 +55,15 @@ public:
         this->Attr("spatial_scale_w").AttrType(REQUIRED).Float();
         this->Attr("pool_channel").AttrType(REQUIRED).Int();
 
-        OpAICoreConfig aiCoreConfig;
-        aiCoreConfig.DynamicCompileStaticFlag(true)
+        OpAICoreConfig aicoreConfig;
+        aicoreConfig.DynamicCompileStaticFlag(true)
             .DynamicFormatFlag(false)
             .DynamicRankSupportFlag(true)
             .DynamicShapeSupportFlag(true)
             .NeedCheckSupportFlag(false)
             .PrecisionReduceFlag(true)
             .ExtendCfgInfo("opFile.value", "roi_pooling_with_argmax_apt");
-        this->AICore().AddConfig("ascend950", aiCoreConfig);
+        this->AICore().AddConfig("ascend950", aicoreConfig);
     }
 };
  
