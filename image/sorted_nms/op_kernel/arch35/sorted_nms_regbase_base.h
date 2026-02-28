@@ -44,7 +44,7 @@ constexpr static int64_t BIT_PER_BYTE = 8;
 constexpr static int64_t ALIGNED_NUM_B16 = 16;
 constexpr static int64_t ALIGNED_NUM_B32 = 8;
 constexpr static int64_t ALIGNED_UB_BYTES = 32;
-constexpr static int64_t ALIGNED_GM_BYTES = 32;
+constexpr static int64_t ALIGNED_GM_BYTES = 512;
 constexpr static int32_t INDEX_X1 = 0;
 constexpr static int32_t INDEX_Y1 = 1;
 constexpr static int32_t INDEX_X2 = 2;
@@ -193,6 +193,7 @@ private:
     GlobalTensor<int32_t> selectedIndicesGm_;
     GlobalTensor<uint8_t> selectedMaskGm_;
     GlobalTensor<int32_t> tempMaskGm_;
+    GlobalTensor<int32_t> tempElementCountGm_;
 
     GM_ADDR boxesGmAddr_;
     GM_ADDR sortedScoresGmAddr_;
@@ -260,10 +261,12 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::Init(
     maxOutputSize_ = maxOutputSizeGm_.GetValue(0);
     selectedIndicesGm_.SetGlobalBuffer((__gm__ int32_t*)selectedIndices, maxOutputSize_);
     GM_ADDR workspaceAddr = workspace;
+    tempElementCountGm_.SetGlobalBuffer((__gm__ int32_t*)workspaceAddr, boxesNum_);
+    workspaceAddr += ALIGNED_GM_BYTES;
+    tempMaskGm_.SetGlobalBuffer((__gm__ int32_t*)workspaceAddr, blockNum_ * (bytesPerBlock_ / sizeof(int32_t)));
+    workspaceAddr += ((blockNum_ * bytesPerBlock_ + ALIGNED_GM_BYTES - 1) / ALIGNED_GM_BYTES * ALIGNED_GM_BYTES);
     selectedMaskGm_.SetGlobalBuffer((__gm__ uint8_t*)workspaceAddr, boxesNum_);
     workspaceAddr += ((boxesNum_ + ALIGNED_GM_BYTES - 1) / ALIGNED_GM_BYTES * ALIGNED_GM_BYTES);
-    tempMaskGm_.SetGlobalBuffer((__gm__ int32_t*)workspaceAddr, blockNum_ * (bytesPerBlock_ / sizeof(int32_t)));
-    workspaceAddr += blockNum_ * bytesPerBlock_;
     sortedBoxesGm_.SetGlobalBuffer((__gm__ T*)workspaceAddr, blockNum_ * ELEMENT_NUM);
 
     iouThreshold_ = static_cast<float>(iouThresholdGm_.GetValue(0)) * EnlargementFactor;
@@ -374,7 +377,6 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::SortAllBoxesByIndex()
 {
     uint32_t magic = 0;
     uint32_t shift = 0;
-    SyncAll<true>();
     GetUintDivMagicAndShift(magic, shift, static_cast<uint32_t>(ELEMENT_NUM));
     int64_t headBlockCount = Ops::Base::CeilDiv(boxesNum_ * ELEMENT_NUM, vectorCoreNum_);
     int64_t tailBlockCount = headBlockCount - 1;
@@ -436,7 +438,7 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::PostProcess()
         if(rowIdx != 0 && blockIdx_ != 0) {
             // 跳过第一次未初始化的GM数据
             DataCacheCleanAndInvalid<int32_t, CacheLine::SINGLE_CACHE_LINE, DcciDst::CACHELINE_OUT>(tempMaskGm_);
-            totalOutputCount = tempMaskGm_.GetValue(0);
+            totalOutputCount = tempElementCountGm_.GetValue(0);
         }
         if(totalOutputCount >= maxOutputSize_) break;
         int64_t remainGroups = groupNum_ - 1 - rowIdx;
@@ -455,7 +457,7 @@ __aicore__ inline void SortedNMSRegbase<T, sortedScoresT>::PostProcess()
             ComputeNMS<true>(rowIdx, rowIdx, count, count, curOutputCount);
             // 对于sorted_nms来说，需要额外补充gather操作得到selected_indices，对角块算完直接输出
             CopyOut<true>(rowIdx, count, curOutputCount, totalOutputCount, preTotalOutputCount);  
-            tempMaskGm_.SetValue(0, totalOutputCount);
+            tempElementCountGm_.SetValue(0, totalOutputCount);
             DataCacheCleanAndInvalid<int32_t, CacheLine::SINGLE_CACHE_LINE, DcciDst::CACHELINE_OUT>(tempMaskGm_);
         }
         SyncAll<true>();
