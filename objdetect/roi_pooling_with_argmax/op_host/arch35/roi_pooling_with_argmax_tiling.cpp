@@ -35,7 +35,6 @@ constexpr uint64_t ATTR_2 = 2;
 constexpr uint64_t ATTR_3 = 3;
 constexpr uint64_t TYPE_MODE1 = 0;  // fp32
 constexpr uint64_t TYPE_MODE2 = 1;  // fp16
-constexpr uint64_t TYPE_MODE3 = 2;  // bf16
 constexpr uint32_t DCACHE_SIZE = 128 * 1024;
 constexpr int64_t MAX_THREAD_NUM = 1024;
 
@@ -132,14 +131,11 @@ ge::graphStatus RoiPoolingWithArgmaxTiling::InitTilingData()
 bool RoiPoolingWithArgmaxTiling::GetDataTypeKey(ge::DataType dataType)
 {
     switch (dataType) {
-        case ge::DT_FLOAT16:
-            dataTypeTilingKey_ = TYPE_MODE2;
-            break;
-        case ge::DT_BF16:
-            dataTypeTilingKey_ = TYPE_MODE3;
-            break;
         case ge::DT_FLOAT:
             dataTypeTilingKey_ = TYPE_MODE1;
+            break;
+        case ge::DT_FLOAT16:
+            dataTypeTilingKey_ = TYPE_MODE2;
             break;
         default:
             return false;
@@ -193,7 +189,7 @@ ge::graphStatus RoiPoolingWithArgmaxTiling::GetInputTensorInfo()
     inputDType_ = inputFMDesc->GetDataType();
     OP_CHECK_IF(
         GetDataTypeKey(inputDType_) == false,
-        OP_LOGE(context_, "The dtype of input x must be in [float32, float16, bfloat16]."),
+        OP_LOGE(context_, "The dtype of input x must be in [float32, float16]."),
         return ge::GRAPH_FAILED);
 
     return ge::GRAPH_SUCCESS;
