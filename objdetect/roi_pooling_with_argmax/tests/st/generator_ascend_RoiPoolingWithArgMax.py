@@ -29,6 +29,29 @@ class DefaultGenerator(CaseGenerator):
         case_config.inputs[ROIS_INDEX].dtype = x_input.dtype
         case_config.inputs[ROIS_INDEX].shape[0] = x_input.shape[0]
         case_config.inputs[ROIS_INDEX].shape[1] = 5
+        # 约束：rois 第 0 列为 batch index，必须在 [0, batch_size-1]，否则 executor 中 offset_input 会越界
+        batch_size = x_input.shape[0]
+        if hasattr(case_config.inputs[ROIS_INDEX], "range_values"):
+            rv = case_config.inputs[ROIS_INDEX].range_values
+            # 按列约束：第一列 [0, batch_size-1]，其余列保持原约束
+            if isinstance(rv, list) and len(rv) == 5:
+                if isinstance(rv[0], (list, tuple)) and len(rv[0]) == 2:
+                    rv[0] = [0, batch_size - 1]
+                else:
+                    case_config.inputs[ROIS_INDEX].range_values = [
+                        [0, batch_size - 1], rv[1], rv[2], rv[3], rv[4]
+                    ]
+            elif isinstance(rv, list) and len(rv) == 2 and isinstance(rv[0], (int, float)):
+                case_config.inputs[ROIS_INDEX].range_values = [
+                    [0, batch_size - 1], rv, rv, rv, rv
+                ]
+            else:
+                # dict 等格式不覆盖，仅设置第一列范围供数据生成/校验使用
+                setattr(
+                    case_config.inputs[ROIS_INDEX],
+                    "roi_batch_index_range",
+                    [0, batch_size - 1],
+                )
 
         # roi_actual_num: 有效 ROI 数量，与 x 的 batch 一致，取值 [1, batch]
         if len(case_config.inputs) > ROI_ACTUAL_NUM_INDEX:
