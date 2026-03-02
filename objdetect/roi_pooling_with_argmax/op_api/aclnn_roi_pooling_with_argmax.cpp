@@ -129,9 +129,6 @@ aclnnStatus aclnnRoiPoolingWithArgmaxGetWorkspaceSize(const aclTensor *x, const 
     auto roisContiguous = l0op::Contiguous(rois, uniqueExecutor.get());
     CHECK_RET(roisContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-    // aclnn 不对外暴露 roi_actual_num / pool_channel，但算子需要：在封装层内部根据 x/rois 推导并补齐
-    // - roi_actual_num：由 rois.shape[0] 得到 ROI 个数，构造为 int32 张量作为第 3 个输入传给算子
-    // - pool_channel：由 x.shape[1] 得到通道数，作为第 5 个 attr 传给算子
     int64_t numRois = static_cast<int64_t>(rois->GetViewShape().GetDim(0));
     int64_t poolChannel = static_cast<int64_t>(x->GetViewShape().GetDim(1));
 

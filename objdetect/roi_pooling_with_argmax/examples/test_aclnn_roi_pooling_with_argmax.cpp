@@ -6,9 +6,6 @@
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
- *
- * aclnn 测试示例：使用自定义 aclnn 接口（op_api），不对外暴露 roi_actual_num、pool_channel，
- * 由接口内部根据 rois.shape[0]、x.shape[1] 推导。
  */
 #include <iostream>
 #include <vector>
@@ -86,11 +83,9 @@ int main() {
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 输入: x [N,C,H,W], rois [num_rois, 5]；输出: y, argmax（与 pool 后 shape 一致）
-  // roi_actual_num、pool_channel 不暴露，由接口内部从 rois.shape[0]、x.shape[1] 推导
-  std::vector<int64_t> xShape = {2, 16, 25, 42};   // NCHW
-  std::vector<int64_t> roisShape = {2, 5};         // 2 个 ROI，每个 5 维 (batch_idx, x1, y1, x2, y2)
-  std::vector<int64_t> yShape = {2, 16, 3, 3};     // pooled_h=3, pooled_w=3
+  std::vector<int64_t> xShape = {2, 16, 25, 42};
+  std::vector<int64_t> roisShape = {2, 5};
+  std::vector<int64_t> yShape = {2, 16, 3, 3};
   std::vector<int64_t> argmaxShape = {2, 16, 3, 3};
 
   void* xDeviceAddr = nullptr;
@@ -106,7 +101,7 @@ int main() {
   int64_t roisSize = GetShapeSize(roisShape);
   std::vector<float> xHostData(xSize, 1.0f);
   std::vector<float> roisHostData(roisSize, 0.0f);
-  roisHostData[0] = 0.0f;  // batch_idx
+  roisHostData[0] = 0.0f;
   roisHostData[1] = 0.0f;
   roisHostData[2] = 0.0f;
   roisHostData[3] = 24.0f;

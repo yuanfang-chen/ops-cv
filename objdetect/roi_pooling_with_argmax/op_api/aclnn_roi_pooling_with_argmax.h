@@ -18,8 +18,7 @@ extern "C" {
 #endif
 
 /**
- * @brief aclnnRoiPoolingWithArgmax GetWorkspaceSize: x, rois, pooled_h, pooled_w, spatial_scale_h, spatial_scale_w.
- *        roi_actual_num and pool_channel are derived internally from rois shape and x shape.
+ * @brief GetWorkspaceSize: x, rois, pooled_h, pooled_w, spatial_scale_h, spatial_scale_w.
  */
 ACLNN_API aclnnStatus aclnnRoiPoolingWithArgmaxGetWorkspaceSize(const aclTensor *x, const aclTensor *rois,
     int64_t pooled_h, int64_t pooled_w, float spatial_scale_h, float spatial_scale_w, aclTensor *y, aclTensor *argmax,
