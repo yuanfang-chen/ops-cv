@@ -141,10 +141,7 @@ __aicore__ inline void ResizeGatherSpecail<T, T1, alignCorners>::Init(
     srcWSize_ = 80;
     dstHSize_ = 176;
     dstWSize_ = 160;
-    
-    dstWAlginSize_ = (dstWSize_ + blockNumSize_ - 1) / blockNumSize_ * blockNumSize_;
-    
-    
+    int32_t dstHAlignSize = (dstHSize_ + blockNumSize_ - 1) / blockNumSize_ * blockNumSize_;
     dstHwNum_ = dstHSize_ * dstWSize_;
     srcHwNum_ = srcHSize_ * srcWSize_;
     xUb_ = 88*80*2; //输入的nc个hw
@@ -429,8 +426,7 @@ __aicore__ inline void ResizeGatherSpecail<T, T1, alignCorners>::Process()
     if (blockIdx_ >= realCoreNum_) {
         return;
     }
-    // 输出的hw可以一次放下 h*w不能超过uint16最大值，也就是65535, 只做缩小场景
-    // 特化场景 w需32b对齐，非32b对齐走h*w合轴逻辑
+    // 特化场景 ,输出和输入的h w 可以一次放下，h不需要切分，w需32b对齐，切w是缩小场景，dst的h和w都要小于maxT1, 且对应的输入的坐标h*w的最大值要小于maxT1
     ComputeAllHw();
 
 }
