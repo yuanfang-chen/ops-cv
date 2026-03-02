@@ -13,13 +13,13 @@
  * \brief Ascend950(arch35) tiling base and SIMT tiling class
  */
 
-#ifndef AIR_CXX_RUNTIME_V2_OP_IMPL_ROI_POOL_WITH_ARGMAX_ARCH35_TILING_BASE_H_
-#define AIR_CXX_RUNTIME_V2_OP_IMPL_ROI_POOL_WITH_ARGMAX_ARCH35_TILING_BASE_H_
+#ifndef CANN_OPS_BUILT_IN_OP_TILING_RUNTIME_ROI_POOLING_WITH_ARGMAX_ASCENDC_H_
+#define CANN_OPS_BUILT_IN_OP_TILING_RUNTIME_ROI_POOLING_WITH_ARGMAX_ASCENDC_H_
 
 #include "register/tilingdata_base.h"
 #include "tiling/tiling_api.h"
+#include "register/op_impl_registry.h"
 #include "tiling_base/tiling_base.h"
-#include "op_tiling_util.h"
 
 namespace optiling {
 
@@ -114,4 +114,4 @@ private:
 
 }  // namespace optiling
 
-#endif  // AIR_CXX_RUNTIME_V2_OP_IMPL_ROI_POOL_WITH_ARGMAX_ARCH35_TILING_BASE_H_
+#endif  // CANN_OPS_BUILT_IN_OP_TILING_RUNTIME_ROI_POOLING_WITH_ARGMAX_ASCENDC_H_
