@@ -40,14 +40,15 @@ constexpr int64_t MAX_THREAD_NUM = 1024;
 constexpr int64_t MAX_BLOCK_NUM = 64;
 constexpr size_t WS_SYS_SIZE = 16U * 1024 * 1024;
 
-/* 与 op_kernel/arch35/roi_pooling_with_argmax_tiling_key.h 中 TPL_SCH_MODE_SIMT_INT32 对应 */
+
 constexpr uint64_t TILING_KEY_SIMT_INT32 = 1;
 }  // namespace
 
+// Tiling 入口：根据 input shape 与属性填写 TilingData，计算 block 数，写入 buffer 并设置 BlockDim/TilingKey/Workspace
 ge::graphStatus Tiling4RoiPoolingWithArgmax(gert::TilingContext* context) {
   OP_CHECK_NULL_WITH_CONTEXT(context, context);
 
-  // ---------- 1. 从 context 读取 input0 特征图形状 (NCHW) ----------
+  // ---------- 1. 从 context 读取 input0 特征图形状 (NCHW)，得到 C/H/W ----------
   auto inputFM = context->GetInputShape(0);
   OP_CHECK_NULL_WITH_CONTEXT(context, inputFM);
   gert::Shape inputFMShape = EnsureNotScalar(inputFM->GetStorageShape());
@@ -95,7 +96,7 @@ ge::graphStatus Tiling4RoiPoolingWithArgmax(gert::TilingContext* context) {
               OP_LOGE(context->GetNodeName(), "RoiPoolingWithArgmax: spatial_scale_h, spatial_scale_w must > 0"),
               return ge::GRAPH_FAILED);
 
-  // ---------- 4. 填写 TilingData（kernel 需要的全部参数） ----------
+  // ---------- 4. 填写 TilingData（与 kernel 侧 GET_TILING_DATA 解析布局一致） ----------
   RoiPoolingWithArgmaxTilingData tilingData;
   tilingData.set_channels(static_cast<uint64_t>(channels));
   tilingData.set_fmHeight(static_cast<uint64_t>(fmHeight));
@@ -106,13 +107,13 @@ ge::graphStatus Tiling4RoiPoolingWithArgmax(gert::TilingContext* context) {
   tilingData.set_spatialH(spatialH);
   tilingData.set_spatialW(spatialW);
 
-  // ---------- 5. 计算 block 数并设置 BlockDim ----------
+  // ---------- 5. 计算 block 数：总输出点数 outputDataCount，每 block 最多 MAX_THREAD_NUM 线程，block 数上限 MAX_BLOCK_NUM ----------
   const int64_t outputDataCount = roiNumber * channels * poolH * poolW;
   const int64_t threads = std::min(outputDataCount, MAX_THREAD_NUM);
   const int64_t blockNum = std::min((outputDataCount + threads - 1) / threads, MAX_BLOCK_NUM);
   context->SetBlockDim(static_cast<uint32_t>(blockNum));
 
-  // ---------- 6. 设置 TilingKey 并写入 TilingData 缓冲区 ----------
+  // ---------- 6. 设置 TilingKey（运行时据此选 SIMT kernel）并序列化 TilingData 到 RawTilingData ----------
   context->SetTilingKey(TILING_KEY_SIMT_INT32);
 
   auto* rawTiling = context->GetRawTilingData();
@@ -125,7 +126,7 @@ ge::graphStatus Tiling4RoiPoolingWithArgmax(gert::TilingContext* context) {
   tilingData.SaveToBuffer(rawTiling->GetData(), rawTiling->GetCapacity());
   rawTiling->SetDataSize(tilingData.GetDataSize());
 
-  // ---------- 7. 设置工作空间大小 ----------
+  // ---------- 7. 设置工作空间大小（框架/系统预留） ----------
   size_t* workspaceSizes = context->GetWorkspaceSizes(1);
   OP_CHECK_NULL_WITH_CONTEXT(context, workspaceSizes);
   workspaceSizes[0] = WS_SYS_SIZE;

@@ -26,16 +26,16 @@
 
 namespace optiling {
 
-/* TilingData 仅在此处定义，与 kernel 侧生成头布局一致 */
+/* TilingData 仅在此处定义，与 kernel 侧 GET_TILING_DATA 解析布局一致 */
 BEGIN_TILING_DATA_DEF(RoiPoolingWithArgmaxTilingData)
-TILING_DATA_FIELD_DEF(uint64_t, channels)
-TILING_DATA_FIELD_DEF(uint64_t, fmHeight)
-TILING_DATA_FIELD_DEF(uint64_t, fmWidth)
-TILING_DATA_FIELD_DEF(uint64_t, roiNumber)
-TILING_DATA_FIELD_DEF(int64_t, poolH);
-TILING_DATA_FIELD_DEF(int64_t, poolW)
-TILING_DATA_FIELD_DEF(float, spatialH)
-TILING_DATA_FIELD_DEF(float, spatialW)
+TILING_DATA_FIELD_DEF(uint64_t, channels)   /* 特征图通道数 C */
+TILING_DATA_FIELD_DEF(uint64_t, fmHeight)   /* 特征图高 H */
+TILING_DATA_FIELD_DEF(uint64_t, fmWidth)    /* 特征图宽 W */
+TILING_DATA_FIELD_DEF(uint64_t, roiNumber)  /* ROI 数量 */
+TILING_DATA_FIELD_DEF(int64_t, poolH);      /* 池化输出高 pooled_h */
+TILING_DATA_FIELD_DEF(int64_t, poolW)      /* 池化输出宽 pooled_w */
+TILING_DATA_FIELD_DEF(float, spatialH)     /* 空间缩放 spatial_scale_h */
+TILING_DATA_FIELD_DEF(float, spatialW)     /* 空间缩放 spatial_scale_w */
 END_TILING_DATA_DEF
 REGISTER_TILING_DATA_CLASS(RoiPoolingWithArgmax, RoiPoolingWithArgmaxTilingData)
 
