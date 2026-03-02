@@ -26,7 +26,7 @@ using AscendC::MicroAPI::CreateAddrReg;
 using AscendC::MicroAPI::RegTensor;
 using AscendC::MicroAPI::UpdateMask;
 
-template <typename T, bool isCutH, bool alignCorners>
+template <typename T,typename T1, bool isCutH, bool alignCorners>
 class ResizeGatherHw {
 public:
     __aicore__ inline ResizeGatherHw(){};
@@ -106,8 +106,8 @@ private:
     DataCopyExtParams copyParams_{1,1,0,0,0};
 };
 
-template <typename T, bool isCutH, bool alignCorners>
-__aicore__ inline void ResizeGatherHw<T, isCutH, alignCorners>::Init(
+template <typename T,typename T1, bool isCutH, bool alignCorners>
+__aicore__ inline void ResizeGatherHw<T, T1,isCutH, alignCorners>::Init(
     GM_ADDR x, GM_ADDR size, GM_ADDR y, GM_ADDR workspace, const ResizeNearestNeighborV2TilingData *tilingData)
 {
     blockIdx_ = GetBlockIdx();
@@ -155,36 +155,29 @@ __aicore__ inline void ResizeGatherHw<T, isCutH, alignCorners>::Init(
     }
     */
     hScale_ = 0.5f;
-    wScale_ = 0.33333f;
-    srcHSize_ = 33;
-    srcWSize_ = 36;
-    dstHSize_ = 66;
-    dstWSize_ = 108;
-    
-    dstWAlginSize_ = (dstWSize_ + blockNumSize_ - 1) / blockNumSize_ * blockNumSize_;
+    wScale_ = 0.5f;
+    srcHSize_ = 88;
+    srcWSize_ = 81;
+    dstHSize_ = 176;
+    dstWSize_ = 162;
     
     
     dstHwNum_ = dstHSize_ * dstWSize_;
     srcHwNum_ = srcHSize_ * srcWSize_;
-    xUb_ = 33*48*2*2; //输入的nc个hw
-    yUb_ = 66*112*2*2; //输出的nc个hw
-    idsUb_ = 66*112*4;
+    xUb_ = 7136*2; //输入的nc个hw
+    yUb_ = 28512*2; //输出的nc个hw
+    idsUb_ = 28512*2;
     realCoreNum_ = 64;
-    tailTimes_ = 1;
-    beforeTimes_ = 1;
-    tailTNum_ = 2; 
+    tailTimes_ = 2;
+    beforeTimes_ = 2;
+    tailTNum_ = 1; 
 
-    beforeTNum_ = 2;
+    beforeTNum_ = 1;
     ubFactor_ = 2;
     blockFactor_ = 2;
 
     dstHwAlignNum_ = (dstHwNum_ + blockNumSize_ - 1 ) / blockNumSize_ * blockNumSize_;
-    if (srcInWSize_ == srcWSize_) {
-        srcHwAlignNum_  = (srcHwNum_ + blockNumSize_ - 1 ) / blockNumSize_ * blockNumSize_;
-    } else {
-        srcHwAlignNum_  = (srcInHSize_*srcInWAlignSize_ + blockNumSize_ - 1 ) / blockNumSize_ * blockNumSize_;
-    }
-
+  
     pipe.InitBuffer(inQue_, bufferNum, xUb_);
     pipe.InitBuffer(outQue_, bufferNum, yUb_);
     pipe.InitBuffer(idxBuf_, idsUb_);  // 坐标为float类型
@@ -193,8 +186,8 @@ __aicore__ inline void ResizeGatherHw<T, isCutH, alignCorners>::Init(
     }
 }
 
-template <typename T, bool isCutH, bool alignCorners>
-__aicore__ inline int64_t ResizeGatherHw<T, isCutH, alignCorners>::ComputeOriIds(int64_t dstIds, int64_t maxIds, float scale, float bais)
+template <typename T,typename T1, bool isCutH, bool alignCorners>
+__aicore__ inline int64_t ResizeGatherHw<T, T1,isCutH, alignCorners>::ComputeOriIds(int64_t dstIds, int64_t maxIds, float scale, float bais)
 {
     int64_t srcIds = 0;
     if constexpr(alignCorners) {
@@ -210,8 +203,8 @@ __aicore__ inline int64_t ResizeGatherHw<T, isCutH, alignCorners>::ComputeOriIds
    return srcIds;
 }
 
-template <typename T, bool isCutH, bool alignCorners>
-__aicore__ inline void ResizeGatherHw<T, isCutH, alignCorners>::ComputeHwOutIds(int64_t num)
+template <typename T,typename T1, bool isCutH, bool alignCorners>
+__aicore__ inline void ResizeGatherHw<T, T1,isCutH, alignCorners>::ComputeHwOutIds(int64_t num)
 {
     LocalTensor<int32_t> idxUb = idxBuf_.Get<int32_t>();
     auto idxUbAddr = (__ubuf__ int32_t *)idxUb.GetPhyAddr();
@@ -241,8 +234,8 @@ __aicore__ inline void ResizeGatherHw<T, isCutH, alignCorners>::ComputeHwOutIds(
         }
     }
 }
-template <typename T, bool isCutH, bool alignCorners>
-__aicore__ inline void ResizeGatherHw<T, isCutH, alignCorners>::ComputeOriIdxVector(int64_t outIdxStart, int64_t inIdxStart, int64_t allNum)
+template <typename T,typename T1, bool isCutH, bool alignCorners>
+__aicore__ inline void ResizeGatherHw<T, T1,isCutH, alignCorners>::ComputeOriIdxVector(int64_t outIdxStart, int64_t inIdxStart, int64_t allNum)
 {
     LocalTensor<int32_t> idxUb = idxBuf_.Get<int32_t>();
     LocalTensor<int32_t> idxDstUb = idxDstBuf_.Get<int32_t>();
@@ -315,12 +308,12 @@ __aicore__ inline void ResizeGatherHw<T, isCutH, alignCorners>::ComputeOriIdxVec
         }
     }
 }
-template <typename T, bool isCutH, bool alignCorners>
-__aicore__ inline void ResizeGatherHw<T, isCutH, alignCorners>::ComputeIds(int64_t num)
+template <typename T,typename T1, bool isCutH, bool alignCorners>
+__aicore__ inline void ResizeGatherHw<T, T1,isCutH, alignCorners>::ComputeIds(int64_t num)
 {
-    LocalTensor<int32_t> idxUb = idxBuf_.Get<int32_t>();
-    auto idxUbAddr = (__ubuf__ int32_t *)idxUb.GetPhyAddr();
-    auto idxUbRemainAddr = (__ubuf__ int32_t *)idxUb[vlLenB32_].GetPhyAddr();
+    LocalTensor<T1> idxUb = idxBuf_.Get<T1>();
+    auto idxUbAddr = (__ubuf__ T1 *)idxUb.GetPhyAddr();
+    auto idxUbRemainAddr = (__ubuf__ T1 *)idxUb[vlLenB32_].GetPhyAddr();
     int32_t dstWLen = dstWSize_;
     float wScale = wScale_;
     float hScale = hScale_;
@@ -381,7 +374,11 @@ __aicore__ inline void ResizeGatherHw<T, isCutH, alignCorners>::ComputeIds(int64
         Mins(hIdxInt32C, hIdxInt32, maxH, pregB32);
         Mul(hIdxInt32C, hIdxInt32C, srcWids, pregB32);
         Add(idxReg, hIdxInt32C, wIdxInt32C, pregB32); //对应的输入的hw合为1维的坐标完成
-        DataCopy(idxUbAddr, idxReg, pregB32); //对应的输入的hw合为1维的坐标完成
+        if constexpr(sizeof(T1) == sizeof(int32_t)) {
+            DataCopy(idxUbAddr, (MicroAPI::RegTensor<T1>&)idxReg, pregB32); 
+        } else {
+            DataCopy<T1, AscendC::MicroAPI::StoreDist::DIST_PACK_B32>(idxUbAddr, (MicroAPI::RegTensor<T1>&)idxReg, pregB32);
+        }
         for (uint16_t i = 0; i < times; i++) {
             pregRemainB32 = AscendC::MicroAPI::UpdateMask<uint32_t>(remainNum);
             Adds(idxInt32Reg, idxInt32Reg, 64, pregRemainB32);
@@ -407,103 +404,72 @@ __aicore__ inline void ResizeGatherHw<T, isCutH, alignCorners>::ComputeIds(int64
             Mins(hIdxInt32C, hIdxInt32, maxH, pregRemainB32);
             Mul(hIdxInt32C, hIdxInt32C, srcWids, pregRemainB32);
             Add(idxReg, hIdxInt32C, wIdxInt32C, pregRemainB32); //对应的输入的hw合为1维的坐标完成
-            AscendC::MicroAPI::AddrReg dstOffset = AscendC::MicroAPI::CreateAddrReg<int32_t>(i, vfLen);
-            DataCopy(idxUbRemainAddr, idxReg, dstOffset, pregRemainB32); //对应的输入的hw合为1维的坐标完成
+            AscendC::MicroAPI::AddrReg dstOffset = AscendC::MicroAPI::CreateAddrReg<T1>(i, vfLen);
+            if constexpr(sizeof(T1) == sizeof(int32_t)) {
+                DataCopy(idxUbRemainAddr, (MicroAPI::RegTensor<T1>&)idxReg, dstOffset, pregRemainB32); 
+            } else {
+                DataCopy<T1, AscendC::MicroAPI::StoreDist::DIST_PACK_B32>(idxUbRemainAddr, (MicroAPI::RegTensor<T1>&)idxReg, dstOffset, pregRemainB32);
+            }
         }
     }
 }
 
-template <typename T, bool isCutH, bool alignCorners>
-__aicore__ inline void ResizeGatherHw<T, isCutH, alignCorners>::GatherOutput(LocalTensor<T> &outUb,LocalTensor<T> &srcUb,int64_t ubFactor, int64_t srcLen,int64_t srcHwStart)
+template <typename T,typename T1, bool isCutH, bool alignCorners>
+__aicore__ inline void ResizeGatherHw<T, T1,isCutH, alignCorners>::GatherOutput(LocalTensor<T> &outUb,LocalTensor<T> &srcUb,int64_t ubFactor, int64_t srcLen,int64_t srcHwStart)
 {
     uint16_t times = CeilDivision(dstHwNum_, vlLen_);
-    LocalTensor<uint32_t> idxUb = idxBuf_.AllocTensor<uint32_t>();
-    auto idxUbAddr = (__ubuf__ uint32_t *)idxUb.GetPhyAddr();
-    auto idxUbAddrH = (__ubuf__ uint32_t *)idxUb[vlLenB32_].GetPhyAddr();
+    LocalTensor<T1> idxUb = idxBuf_.AllocTensor<T1>();
+    auto idxUbAddr = (__ubuf__ T1 *)idxUb.GetPhyAddr();
     auto srcUbAddr = (__ubuf__ T *)srcUb.GetPhyAddr();
     auto dstUbAddr = (__ubuf__ T *)outUb.GetPhyAddr();
-    uint32_t srcHwNum = srcHwStart;
+    T1 srcHwNum = srcHwStart;
     
     uint32_t dstHwAlign = dstHwAlignNum_;
     auto dstUbAddr1 = (__ubuf__ T *)outUb[dstHwAlign].GetPhyAddr();
     uint32_t vfLen = vlLen_;
-    uint32_t srcLenNum = srcLen;
+    T1 srcLenNum = srcLen;
     uint16_t ubFactorTimes = ubFactor > 1 ? static_cast<uint16_t>(ubFactor) - 1 : 0;
     uint16_t timesNc = ubFactorTimes == 0 ? 0 : 1;
     uint32_t hwNum = dstHwNum_;
     uint32_t hwNum1 = dstHwNum_;
     __VEC_SCOPE__
     {
-        AscendC::MicroAPI::RegTensor<uint32_t> startReg;
-        AscendC::MicroAPI::RegTensor<uint32_t> idxRegL;
-        AscendC::MicroAPI::RegTensor<uint32_t> idxRegH;
-        AscendC::MicroAPI::RegTensor<uint32_t> idxLower;
-        AscendC::MicroAPI::RegTensor<uint32_t> idxHigher;
-        AscendC::MicroAPI::RegTensor<uint16_t> idxLower16;
-        AscendC::MicroAPI::RegTensor<uint16_t> idxHigher16;
-        AscendC::MicroAPI::RegTensor<uint32_t> idxRegT;
-        AscendC::MicroAPI::RegTensor<uint16_t> idxRegB16T;
-        AscendC::MicroAPI::RegTensor<uint16_t> deInter0;
-        AscendC::MicroAPI::RegTensor<uint16_t> deInter1;
+        AscendC::MicroAPI::RegTensor<T1> startReg;
+        AscendC::MicroAPI::RegTensor<T1> idxRegT;
         AscendC::MicroAPI::RegTensor<T> dstReg;
         AscendC::MicroAPI::MaskReg preg;
-        AscendC::MicroAPI::MaskReg pregB32;
-        AscendC::MicroAPI::MaskReg maskAll = AscendC::MicroAPI::CreateMask<uint32_t, AscendC::MicroAPI::MaskPattern::ALL>();
         // 先处理第一行的hw
-        Duplicate<uint32_t>(startReg, srcHwNum);
+        Duplicate<T1>(startReg, srcHwNum);
         for (uint16_t j=0; j < times; j++) {
             preg = AscendC::MicroAPI::UpdateMask<T>(hwNum);
-            AscendC::MicroAPI::AddrReg srcIdxOffset = AscendC::MicroAPI::CreateAddrReg<uint32_t>(j, vfLen);
-            if constexpr(sizeof(T) == sizeof(float)) {
-                AscendC::MicroAPI::DataCopy(idxRegT, idxUbAddr, srcIdxOffset);
-                AscendC::MicroAPI::Sub(idxRegT, idxRegT, startReg, preg);
-                DataCopyGather(dstReg, srcUbAddr, idxRegT, preg);
-                AscendC::MicroAPI::DataCopy(dstUbAddr, dstReg, srcIdxOffset, preg);
-            } else {
-                AscendC::MicroAPI::DataCopy(idxRegL, idxUbAddr, srcIdxOffset);
-                AscendC::MicroAPI::DataCopy(idxRegH, idxUbAddrH, srcIdxOffset);
-                AscendC::MicroAPI::Sub(idxRegL, idxRegL, startReg, maskAll);
-                AscendC::MicroAPI::Sub(idxRegH, idxRegH, startReg, maskAll);
-                MicroAPI::DeInterleave(deInter0, deInter1, (MicroAPI::RegTensor<uint16_t>&)idxRegL, (MicroAPI::RegTensor<uint16_t>&)idxRegH);
-                DataCopyGather(dstReg, srcUbAddr, deInter0, preg);
-                AscendC::MicroAPI::AddrReg dstOffset = AscendC::MicroAPI::CreateAddrReg<T>(j, vfLen);
-                AscendC::MicroAPI::DataCopy(dstUbAddr, dstReg, dstOffset, preg);
-            }
+            AscendC::MicroAPI::AddrReg srcIdxOffset = AscendC::MicroAPI::CreateAddrReg<T1>(j, vfLen);
+            AscendC::MicroAPI::DataCopy(idxRegT, idxUbAddr, srcIdxOffset);
+            AscendC::MicroAPI::Sub(idxRegT, idxRegT, startReg, preg);
+            DataCopyGather(dstReg, srcUbAddr, idxRegT, preg);
+            AscendC::MicroAPI::DataCopy(dstUbAddr, dstReg, srcIdxOffset, preg);
+          
         }
         // 从第二行开始处理
         for(uint16_t nc=0; nc < timesNc; nc++) {
             for (uint16_t jj = 0; jj < times; jj++) {
                 preg = AscendC::MicroAPI::UpdateMask<T>(hwNum1);
-                AscendC::MicroAPI::AddrReg srcIdxOffset = AscendC::MicroAPI::CreateAddrReg<uint32_t>(jj, vfLen);
-                if constexpr(sizeof(T) == sizeof(float)) {
-                    AscendC::MicroAPI::DataCopy(idxRegT, idxUbAddr, srcIdxOffset);
-                    AscendC::MicroAPI::Sub(idxRegT, idxRegT, startReg, preg);
-                } else {
-                    AscendC::MicroAPI::DataCopy(idxRegL, idxUbAddr, srcIdxOffset);
-                    AscendC::MicroAPI::DataCopy(idxRegH, idxUbAddrH, srcIdxOffset);
-                    AscendC::MicroAPI::Sub(idxRegL, idxRegL, startReg, maskAll);
-                    AscendC::MicroAPI::Sub(idxRegH, idxRegH, startReg, maskAll);
-                }
+                AscendC::MicroAPI::AddrReg srcIdxOffset = AscendC::MicroAPI::CreateAddrReg<T1>(jj, vfLen);
+
+                AscendC::MicroAPI::DataCopy(idxRegT, idxUbAddr, srcIdxOffset);
+                AscendC::MicroAPI::Sub(idxRegT, idxRegT, startReg, preg);
+                
                 for (uint16_t i = 0; i < ubFactorTimes; i++) {
                     AscendC::MicroAPI::AddrReg outOffset = AscendC::MicroAPI::CreateAddrReg<T>(jj, vfLen, i, dstHwAlign);
-                    if constexpr(sizeof(T) == sizeof(float)) {
-                        Adds(idxRegT, idxRegT, srcLenNum, preg);
-                        DataCopyGather(dstReg, srcUbAddr, idxRegT, preg);
-                        AscendC::MicroAPI::DataCopy(dstUbAddr1, dstReg, outOffset, preg);
-                    } else {
-                        Adds(idxRegL, idxRegL, srcLenNum, maskAll);
-                        Adds(idxRegH, idxRegH, srcLenNum, maskAll);
-                        MicroAPI::DeInterleave(deInter0, deInter1, (MicroAPI::RegTensor<uint16_t>&)idxRegL, (MicroAPI::RegTensor<uint16_t>&)idxRegH);
-                        DataCopyGather(dstReg, srcUbAddr, deInter0, preg);
-                        AscendC::MicroAPI::DataCopy(dstUbAddr1, dstReg, outOffset, preg);
-                    }
+                    Adds(idxRegT, idxRegT, srcLenNum, preg);
+                    DataCopyGather(dstReg, srcUbAddr, idxRegT, preg);
+                    AscendC::MicroAPI::DataCopy(dstUbAddr1, dstReg, outOffset, preg);
                 }
             }
         }
     }
 }
-template <typename T, bool isCutH, bool alignCorners>
-__aicore__ inline void ResizeGatherHw<T, isCutH, alignCorners>::ComputeAllHw()
+template <typename T,typename T1, bool isCutH, bool alignCorners>
+__aicore__ inline void ResizeGatherHw<T, T1,isCutH, alignCorners>::ComputeAllHw()
 {
     ComputeIds(dstHwNum_); // 次模版做的是hw可以一次放下，不切h
     int64_t ncLoopTimes = blockIdx_ == realCoreNum_ - 1 ? tailTimes_ : beforeTimes_;
@@ -543,17 +509,17 @@ __aicore__ inline void ResizeGatherHw<T, isCutH, alignCorners>::ComputeAllHw()
         outQue_.FreeTensor(yLocal);
     }
 }
-template <typename T, bool isCutH, bool alignCorners>
-__aicore__ inline void ResizeGatherHw<T, isCutH, alignCorners>::DataCopyIn(LocalTensor<T> &xLocal, int64_t offset, int64_t size)
+template <typename T,typename T1, bool isCutH, bool alignCorners>
+__aicore__ inline void ResizeGatherHw<T, T1,isCutH, alignCorners>::DataCopyIn(LocalTensor<T> &xLocal, int64_t offset, int64_t size)
 {
     copyParams_.blockCount = 1;
     copyParams_.blockLen = size * sizeof(T);
-    copyParams_.srcStride = srcHwNum - size;
+    copyParams_.srcStride = srcHwNum_ - size;
     copyParams_.dstStride = 0;
     AscendC::DataCopyPad(xLocal, xGm_[offset], copyParams_, padParams_);
 }
-template <typename T, bool isCutH, bool alignCorners>
-__aicore__ inline void ResizeGatherHw<T, isCutH, alignCorners>::DataCopyOut(LocalTensor<T> &yLocal, int64_t offset, int64_t hSize)
+template <typename T,typename T1, bool isCutH, bool alignCorners>
+__aicore__ inline void ResizeGatherHw<T, T1,isCutH, alignCorners>::DataCopyOut(LocalTensor<T> &yLocal, int64_t offset, int64_t hSize)
 {
     copyParams_.blockCount = hSize;
     copyParams_.blockLen = dstWSize_ * sizeof(T);
@@ -561,8 +527,8 @@ __aicore__ inline void ResizeGatherHw<T, isCutH, alignCorners>::DataCopyOut(Loca
     copyParams_.dstStride = 0;
     AscendC::DataCopyPad(yGm_[offset], yLocal, copyParams_);
 }
-template <typename T, bool isCutH, bool alignCorners>
-__aicore__ inline void ResizeGatherHw<T, isCutH, alignCorners>::ComputeDataCopyGather(LocalTensor<T> &srcUb, LocalTensor<T> &outUb,int64_t num)
+template <typename T,typename T1, bool isCutH, bool alignCorners>
+__aicore__ inline void ResizeGatherHw<T, T1,isCutH, alignCorners>::ComputeDataCopyGather(LocalTensor<T> &srcUb, LocalTensor<T> &outUb,int64_t num)
 {
     uint16_t times = CeilDivision(num, vlLen_);
     LocalTensor<uint32_t> idxUb = idxDstBuf_.Get<uint32_t>();
@@ -607,8 +573,8 @@ __aicore__ inline void ResizeGatherHw<T, isCutH, alignCorners>::ComputeDataCopyG
         }
     }
 }
-template <typename T, bool isCutH, bool alignCorners>
-__aicore__ inline void ResizeGatherHw<T, isCutH, alignCorners>::ComputeCutH()
+template <typename T,typename T1, bool isCutH, bool alignCorners>
+__aicore__ inline void ResizeGatherHw<T, T1,isCutH, alignCorners>::ComputeCutH()
 {
     ComputeHwOutIds(ubFactor_ * dstWSize_); // 输出的hfactor * dstw坐标先生成放着
     for (int64_t h = 0; h < tailTimes_; h++) {
@@ -640,8 +606,8 @@ __aicore__ inline void ResizeGatherHw<T, isCutH, alignCorners>::ComputeCutH()
     }
 }
 
-template <typename T, bool isCutH, bool alignCorners>
-__aicore__ inline void ResizeGatherHw<T, isCutH, alignCorners>::Process()
+template <typename T,typename T1, bool isCutH, bool alignCorners>
+__aicore__ inline void ResizeGatherHw<T, T1,isCutH, alignCorners>::Process()
 {
     if (blockIdx_ >= realCoreNum_) {
         return;
