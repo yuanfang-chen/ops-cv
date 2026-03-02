@@ -11,6 +11,8 @@
 /*!
  * \file roi_pooling_with_argmax_simt.h
  * \brief Ascend950(arch35) roi_pooling_with_argmax SIMT kernel impl
+ * \note 与 resize_nearest_neighbor_v2_simt.h 对齐：无 parallel_for，Process() 直接调 Compute()，循环内用 GetThreadIdx/GetThreadNum 分工；
+ *       TilingData 访问用 get_*()，与生成头一致（resize 侧为 tiling_->member，视生成宏而定）。
  */
 
 #ifndef CANN_ROI_POOLING_WITH_ARGMAX_ARCH35_SIMT_H
@@ -28,9 +30,6 @@
 #endif
 
 using namespace AscendC;
-#define ParallelEXE(threadNums, simtFunc, ...)                    \
-  cce::parallel_for(cce::dim3{static_cast<uint32_t>(threadNums)}, \
-                    [=, *this]() LAUNCH_BOUND(threadNums) { simtFunc(__VA_ARGS__); })
 
 template <typename T1, typename TINDEX>
 class RoiPoolingWithArgmax {
@@ -90,7 +89,8 @@ __aicore__ inline void RoiPoolingWithArgmax<T1, TINDEX>::Init(GM_ADDR x, GM_ADDR
 
 template <typename T1, typename TINDEX>
 __aicore__ inline void RoiPoolingWithArgmax<T1, TINDEX>::Process() {
-    ParallelEXE(THREAD_DIM, Compute);
+    /* Kernel 已按 blockNum * THREAD_DIM 启动，每个线程直接执行 Compute，无需 parallel_for */
+    Compute();
 }
 
 template <typename T1, typename TINDEX>
@@ -128,10 +128,15 @@ __aicore__ inline void RoiPoolingWithArgmax<T1, TINDEX>::RoiPoolingWithArgMaxFor
         float bin_size_w = roi_w / (poolW);
         float bin_size_h = roi_h / (poolH);
 
-        int64_t bin_x1 = floorf(static_cast<float>(pw) * bin_size_w + roi_x1);
-        int64_t bin_y1 = floorf(static_cast<float>(ph) * bin_size_h + roi_y1);
-        int64_t bin_x2 = ceilf(static_cast<float>(pw + 1) * bin_size_w + roi_x1);
-        int64_t bin_y2 = ceilf(static_cast<float>(ph + 1) * bin_size_h + roi_y1);
+        float fx1 = static_cast<float>(pw) * bin_size_w + roi_x1;
+        float fy1 = static_cast<float>(ph) * bin_size_h + roi_y1;
+        float fx2 = static_cast<float>(pw + 1) * bin_size_w + roi_x1;
+        float fy2 = static_cast<float>(ph + 1) * bin_size_h + roi_y1;
+        /* 与 resize_bilinear_v2_simt_nchw.h 一致，使用 Simt::Floor / Simt::Ceil */
+        int64_t bin_x1 = static_cast<int64_t>(Simt::Floor(fx1));
+        int64_t bin_y1 = static_cast<int64_t>(Simt::Floor(fy1));
+        int64_t bin_x2 = static_cast<int64_t>(Simt::Ceil(fx2));
+        int64_t bin_y2 = static_cast<int64_t>(Simt::Ceil(fy2));
 
         bin_x1 = min(max(bin_x1, 0L), static_cast<int64_t>(fmWidth));
         bin_y1 = min(max(bin_y1, 0L), static_cast<int64_t>(fmHeight));
@@ -161,17 +166,17 @@ __aicore__ inline void RoiPoolingWithArgmax<T1, TINDEX>::RoiPoolingWithArgMaxFor
 
 template <typename T1, typename TINDEX>
 __aicore__ inline void RoiPoolingWithArgmax<T1, TINDEX>::Compute() const {
-    const int64_t fmBatch = tilingData_->fmBatch;
-    const int64_t channels = tilingData_->channels;
-    const int64_t fmHeight = tilingData_->fmHeight;
-    const int64_t fmWidth = tilingData_->fmWidth;
+    const int64_t fmBatch = tilingData_->get_fmBatch();
+    const int64_t channels = tilingData_->get_channels();
+    const int64_t fmHeight = tilingData_->get_fmHeight();
+    const int64_t fmWidth = tilingData_->get_fmWidth();
 
-    const int64_t roiNumber = tilingData_->roiNumber;
-    const int64_t poolH = tilingData_->poolH;
-    const int64_t poolW = tilingData_->poolW;
-    const float spatialH = tilingData_->spatialH;
-    const float spatialW = tilingData_->spatialW;
-    const int64_t poolChannel = tilingData_->poolChannel;
+    const int64_t roiNumber = tilingData_->get_roiNumber();
+    const int64_t poolH = tilingData_->get_poolH();
+    const int64_t poolW = tilingData_->get_poolW();
+    const float spatialH = tilingData_->get_spatialH();
+    const float spatialW = tilingData_->get_spatialW();
+    const int64_t poolChannel = tilingData_->get_poolChannel();
 
     auto inputData = (__gm__ T1*)x_.GetPhyAddr();
     auto inputRois = (__gm__ T1*)rois_.GetPhyAddr();
