@@ -2,7 +2,7 @@
 
 本文档总结在参考 `ops-cv/image/col2im` 后，`roi_pooling_with_argmax` 在 **Tiling / TilingKey / TilingData / Kernel 入口** 等方面的前后写法差异。
 
-**检视说明**：本文档已与当前代码实现核对。改造后描述以实际为准：Kernel 仍为 `roi_pooling_with_argmax.cpp`（未改名为 _apt.cpp），Kernel 内直接持 `tilingData` 指针并 `VF_CALL<RoiPoolingWithArgmaxCompute<dT>>`，未引入 Simt 类；TilingKey 支持 FP32/FP16/BF16；已删除 `tiling_base.h` 并更新单测与 CMakeLists。
+**检视说明**：本文档已与当前代码实现核对。改造后描述以实际为准：Kernel 源文件为 `roi_pooling_with_argmax_apt.cpp`（与 Def 中 `opFile.value` 一致），Kernel 内直接持 `tilingData` 指针并 `VF_CALL<RoiPoolingWithArgmaxCompute<dT>>`，未引入 Simt 类；TilingKey 支持 FP32/FP16；已删除 `tiling_base.h` 并更新单测与 CMakeLists。
 
 ---
 
@@ -114,7 +114,7 @@ static ge::graphStatus TilingForRoiPoolingWithArgmax(gert::TilingContext* contex
 
 ### 4.2 改造后：模板 + REGISTER_TILING_DEFAULT
 
-- 文件：`op_kernel/roi_pooling_with_argmax.cpp`（保留原文件名，内容改为模板实现）。
+- 文件：`op_kernel/roi_pooling_with_argmax_apt.cpp`（与 Def 中 `ExtendCfgInfo("opFile.value", "roi_pooling_with_argmax_apt")` 一致）。
 - 入口：`template <uint64_t dType> __global__ __aicore__ void roi_pooling_with_argmax(x, rois, roi_actual_num, y, indices, workspace, tiling)`（7 参）。
 - 逻辑：
   - `REGISTER_TILING_DEFAULT(RoiPoolingWithArgmaxRegBaseTilingData);`
@@ -151,7 +151,7 @@ static ge::graphStatus TilingForRoiPoolingWithArgmax(gert::TilingContext* contex
 | TilingData | `op_host/arch35/roi_pooling_with_argmax_tiling_base.h`（宏定义） | `op_kernel/arch35/roi_pooling_with_argmax_tiling_data.h`（普通 struct，RegBase 头宏） |
 | Tiling 类 | 无 | `op_host/arch35/roi_pooling_with_argmax_tiling_arch35.h` |
 | Tiling 实现 | `roi_pooling_with_argmax_tiling.cpp`（单函数 + SaveToBuffer） | 同文件改为 Tiling 类 + GetTilingData + SetTilingKey，常量 ATTR_0/1/2/3、TYPE_MODE1/2/3 |
-| Kernel 入口 | `op_kernel/roi_pooling_with_argmax.cpp`（非模板 + TILING_KEY_IS） | 同文件改为模板 `template <uint64_t dType>` + REGISTER_TILING_DEFAULT + if constexpr |
+| Kernel 入口 | `op_kernel/roi_pooling_with_argmax.cpp`（非模板 + TILING_KEY_IS） | `op_kernel/roi_pooling_with_argmax_apt.cpp`（模板 + REGISTER_TILING_DEFAULT + if constexpr） |
 | Simt 头文件 | 仅 compute 函数 | 仍仅 compute 函数，Kernel 内直接持 tilingData 指针传参 |
 | Def | `opFile.value` = `roi_pooling_with_argmax_apt`，aiCoreConfig 等 | `opFile.value` = `roi_pooling_with_argmax_apt`，变量名 `aicoreConfig`，仅保留与 col2im 一致的 Flag |
 | 删除 | - | `roi_pooling_with_argmax_tiling_base.h`；UT 中移除对 tiling_base 的引用及 `roi_pooling_with_argmax_tiling_base.cpp` |
