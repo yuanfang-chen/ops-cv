@@ -16,6 +16,9 @@
 
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
+#if !defined(ROI_POOLING_WITH_ARGMAX_USE_GEN_HEADER)
+#include "./arch35/roi_pooling_with_argmax_tiling_data.h"
+#endif
 #include "./arch35/roi_pooling_with_argmax_simt.h"
 #include "./arch35/roi_pooling_with_argmax_tiling_key.h"
 
