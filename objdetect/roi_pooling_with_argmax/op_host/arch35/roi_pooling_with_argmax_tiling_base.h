@@ -10,44 +10,37 @@
 
 /*!
  * \file roi_pooling_with_argmax_tiling_base.h
- * \brief Ascend950(arch35) tiling data and entry (resize-style free function)
+ * \brief Ascend950(arch35) tiling 数据结构定义，与 kernel 侧布局一致
+ *
+ * Tiling 需填写/计算的内容（在 roi_pooling_with_argmax_tiling.cpp 中完成）：
+ * - 从 context 读取：input0 shape -> channels, fmHeight, fmWidth；input1 shape -> roiNumber；
+ *   属性 -> poolH, poolW, spatialH, spatialW
+ * - 计算：blockNum = min(ceil(count/threads), MAX_BLOCK_NUM)，用于 SetBlockDim(blockNum)
+ * - 写入本 TilingData 缓冲区：channels, fmHeight, fmWidth, roiNumber, poolH, poolW, spatialH, spatialW
  */
 
-#ifndef CANN_OPS_BUILT_IN_OP_TILING_RUNTIME_ROI_POOLING_WITH_ARGMAX_ASCENDC_H_
-#define CANN_OPS_BUILT_IN_OP_TILING_RUNTIME_ROI_POOLING_WITH_ARGMAX_ASCENDC_H_
+#ifndef CANN_ROI_POOLING_WITH_ARGMAX_TILING_BASE_H_
+#define CANN_ROI_POOLING_WITH_ARGMAX_TILING_BASE_H_
 
 #include "register/tilingdata_base.h"
-#include "tiling/tiling_api.h"
-#include "register/op_impl_registry.h"
 
 namespace optiling {
 
 /* TilingData 仅在此处定义，与 kernel 侧生成头布局一致 */
 BEGIN_TILING_DATA_DEF(RoiPoolingWithArgmaxTilingData)
-TILING_DATA_FIELD_DEF(uint64_t, threadNums);
-TILING_DATA_FIELD_DEF(uint64_t, blockNums);
-TILING_DATA_FIELD_DEF(uint64_t, fmBatch);
-TILING_DATA_FIELD_DEF(uint64_t, channels);
-TILING_DATA_FIELD_DEF(uint64_t, fmHeight);
-TILING_DATA_FIELD_DEF(uint64_t, fmWidth);
-TILING_DATA_FIELD_DEF(uint64_t, roiNumber);
+TILING_DATA_FIELD_DEF(uint64_t, channels)
+TILING_DATA_FIELD_DEF(uint64_t, fmHeight)
+TILING_DATA_FIELD_DEF(uint64_t, fmWidth)
+TILING_DATA_FIELD_DEF(uint64_t, roiNumber)
 TILING_DATA_FIELD_DEF(int64_t, poolH);
-TILING_DATA_FIELD_DEF(int64_t, poolW);
-TILING_DATA_FIELD_DEF(float, spatialH);
-TILING_DATA_FIELD_DEF(float, spatialW);
-TILING_DATA_FIELD_DEF(int64_t, poolChannel);
-END_TILING_DATA_DEF;
+TILING_DATA_FIELD_DEF(int64_t, poolW)
+TILING_DATA_FIELD_DEF(float, spatialH)
+TILING_DATA_FIELD_DEF(float, spatialW)
+END_TILING_DATA_DEF
+REGISTER_TILING_DATA_CLASS(RoiPoolingWithArgmax, RoiPoolingWithArgmaxTilingData)
 
-REGISTER_TILING_DATA_CLASS(RoiPoolingWithArgmax, RoiPoolingWithArgmaxTilingData);
-
-struct RoiPoolingWithArgmaxCompileInfo {
-  int32_t core_num = 0;
-  uint64_t ub_max_size = 0;
-};
-
-ge::graphStatus Tiling4RoiPoolingWithArgmaxForAscendC(gert::TilingContext* context,
-                                                      const RoiPoolingWithArgmaxCompileInfo* compileInfo);
-
+/* 仅用于 TilingParse 注册，当前 tiling 逻辑不读取其字段 */
+struct RoiPoolingWithArgmaxCompileInfo {};
 }  // namespace optiling
 
-#endif  // CANN_OPS_BUILT_IN_OP_TILING_RUNTIME_ROI_POOLING_WITH_ARGMAX_ASCENDC_H_
+#endif  // CANN_ROI_POOLING_WITH_ARGMAX_TILING_BASE_H_
