@@ -34,7 +34,7 @@ constexpr int64_t H_DIM = 2;
 constexpr int64_t W_DIM = 3;
 
 static ge::graphStatus CheckUnknownRankAndSetOutput(gert::InferShapeContext *context,
-    gert::Shape *x_shape, gert::Shape *rois_shape, gert::Shape *y_shape, gert::Shape *argmax_shape) {
+    const gert::Shape *x_shape, const gert::Shape *rois_shape, gert::Shape *y_shape, gert::Shape *argmax_shape) {
   if (Ops::Base::IsUnknownRank(*x_shape) || Ops::Base::IsUnknownRank(*rois_shape)) {
     Ops::Base::SetUnknownRank(*y_shape);
     Ops::Base::SetUnknownRank(*argmax_shape);
