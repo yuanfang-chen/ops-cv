@@ -33,48 +33,6 @@ struct OutInfo {
     int64_t output_d{0};
 };
 
-static bool ResizeInfershapeFor2D(
-    const gert::InferShapeContext* context, const gert::Shape* x_shape, const ge::Format input_format,
-    const OutInfo& out_info, gert::Shape* y_shape)
-{
-    OP_LOGD(context->GetNodeName(), "Begin to do ResizeInfershape");
-    OP_LOGD(context->GetNodeName(), "input x shape = %s", Ops::Base::ToString(*x_shape).c_str());
-    OP_LOGD(context->GetNodeName(), "input x format = %s", Ops::Base::ToString(input_format).c_str());
-    OP_CHECK_IF(
-        input_format != FORMAT_NHWC && input_format != FORMAT_NCHW,
-        OP_LOGE(
-            context->GetNodeName(), "input format only support [NHWC,NCHW], but is %s",
-            Ops::Base::ToString(input_format).c_str()),
-        return false);
-
-    // -2 infer shape
-    if (Ops::Base::IsUnknownRank(*x_shape)) {
-        OP_LOGD(context->GetNodeName(), "x_shape is UnknownRank, set output_shape to (-1, -1, -1, -1)");
-        Ops::Base::SetUnknownShape(OUTPUT_DIM_NUM, *y_shape);
-    } else {
-        constexpr size_t output_len = OUTPUT_DIM_NUM;
-        const size_t input_dim_size = x_shape->GetDimNum();
-        OP_CHECK_IF(
-            input_dim_size != output_len,
-            OP_LOGE(
-                context->GetNodeName(), "input shape only support 4D, but is %s",
-                Ops::Base::ToString(*x_shape).c_str()),
-            return false);
-
-        *y_shape = *x_shape;
-    }
-
-    const size_t image_h_idx = input_format == FORMAT_NHWC ? 1 : 2;
-    const size_t image_w_idx = input_format == FORMAT_NHWC ? 2 : 3;
-    y_shape->SetDim(image_h_idx, out_info.output_h);
-    y_shape->SetDim(image_w_idx, out_info.output_w);
-
-    OP_LOGD(context->GetNodeName(), "output y = %s", Ops::Base::ToString(*y_shape).c_str());
-    OP_LOGD(context->GetNodeName(), "End to do ResizeInfershape");
-
-    return true;
-}
-
 template <typename T>
 static bool GetSizeValueFor2D(const gert::InferShapeContext* context, const gert::Tensor* size_tensor, OutInfo& out_size)
 {
@@ -117,6 +75,48 @@ static bool GetSizeFor2D(const gert::InferShapeContext* context, const gert::Ten
                 context->GetNodeName(), "size", Ops::Base::ToString(size_dtype).c_str(), "[int32, int64]");
             return false;
     }
+    return true;
+}
+
+static bool ResizeInfershapeFor2D(
+    const gert::InferShapeContext* context, const gert::Shape* x_shape, const ge::Format input_format,
+    const OutInfo& out_info, gert::Shape* y_shape)
+{
+    OP_LOGD(context->GetNodeName(), "Begin to do ResizeInfershape");
+    OP_LOGD(context->GetNodeName(), "input x shape = %s", Ops::Base::ToString(*x_shape).c_str());
+    OP_LOGD(context->GetNodeName(), "input x format = %s", Ops::Base::ToString(input_format).c_str());
+    OP_CHECK_IF(
+        input_format != FORMAT_NHWC && input_format != FORMAT_NCHW,
+        OP_LOGE(
+            context->GetNodeName(), "input format only support [NHWC,NCHW], but is %s",
+            Ops::Base::ToString(input_format).c_str()),
+        return false);
+
+    // -2 infer shape
+    if (Ops::Base::IsUnknownRank(*x_shape)) {
+        OP_LOGD(context->GetNodeName(), "x_shape is UnknownRank, set output_shape to (-1, -1, -1, -1)");
+        Ops::Base::SetUnknownShape(OUTPUT_DIM_NUM, *y_shape);
+    } else {
+        constexpr size_t output_len = OUTPUT_DIM_NUM;
+        const size_t input_dim_size = x_shape->GetDimNum();
+        OP_CHECK_IF(
+            input_dim_size != output_len,
+            OP_LOGE(
+                context->GetNodeName(), "input shape only support 4D, but is %s",
+                Ops::Base::ToString(*x_shape).c_str()),
+            return false);
+
+        *y_shape = *x_shape;
+    }
+
+    const size_t image_h_idx = input_format == FORMAT_NHWC ? 1 : 2;
+    const size_t image_w_idx = input_format == FORMAT_NHWC ? 2 : 3;
+    y_shape->SetDim(image_h_idx, out_info.output_h);
+    y_shape->SetDim(image_w_idx, out_info.output_w);
+
+    OP_LOGD(context->GetNodeName(), "output y = %s", Ops::Base::ToString(*y_shape).c_str());
+    OP_LOGD(context->GetNodeName(), "End to do ResizeInfershape");
+
     return true;
 }
 

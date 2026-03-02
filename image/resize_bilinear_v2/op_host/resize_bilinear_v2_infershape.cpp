@@ -50,6 +50,36 @@ static bool GetSizeValueFor2D(
     return true;
 }
 
+static bool GetSizeFor2D(const gert::InferShapeContext* context, const gert::Tensor* size_tensor, OutInfo& out_size)
+{
+    if (!Ops::Cv::IsConstTensor(size_tensor)) {
+        OP_LOGW(context->GetNodeName(), "the input is not const tensor, out_size will be -1.");
+        out_size.output_h = ge::UNKNOWN_DIM;
+        out_size.output_w = ge::UNKNOWN_DIM;
+        return true;
+    }
+    ge::DataType size_dtype = size_tensor->GetDataType();
+    switch (size_dtype) {
+        case ge::DT_INT32: {
+            OP_CHECK_IF(
+                !GetSizeValueFor2D<int32_t>(context, size_tensor, out_size),
+                OP_LOGE(context->GetNodeName(), "Get size const for int32 failed!"), return false);
+            break;
+        }
+        case ge::DT_INT64: {
+            OP_CHECK_IF(
+                !GetSizeValueFor2D<int64_t>(context, size_tensor, out_size),
+                OP_LOGE(context->GetNodeName(), "Get size const for int64 failed!"), return false);
+            break;
+        }
+        default:
+            OP_LOGE_WITH_INVALID_INPUT_DTYPE(
+                context->GetNodeName(), "size", Ops::Base::ToString(size_dtype).c_str(), "[int32, int64]");
+            return false;
+    }
+    return true;
+}
+
 static bool ResizeInfershapeFor2D(
     const gert::InferShapeContext* context, const gert::Shape* x_shape, const ge::Format input_format,
     const OutInfo& out_info, gert::Shape* y_shape)
@@ -89,36 +119,6 @@ static bool ResizeInfershapeFor2D(
     OP_LOGD(context->GetNodeName(), "output y = %s", Ops::Base::ToString(*y_shape).c_str());
     OP_LOGD(context->GetNodeName(), "End to do ResizeInfershape");
 
-    return true;
-}
-
-static bool GetSizeFor2D(const gert::InferShapeContext* context, const gert::Tensor* size_tensor, OutInfo& out_size)
-{
-    if (!Ops::Cv::IsConstTensor(size_tensor)) {
-        OP_LOGW(context->GetNodeName(), "the input is not const tensor, out_size will be -1.");
-        out_size.output_h = ge::UNKNOWN_DIM;
-        out_size.output_w = ge::UNKNOWN_DIM;
-        return true;
-    }
-    ge::DataType size_dtype = size_tensor->GetDataType();
-    switch (size_dtype) {
-        case ge::DT_INT32: {
-            OP_CHECK_IF(
-                !GetSizeValueFor2D<int32_t>(context, size_tensor, out_size),
-                OP_LOGE(context->GetNodeName(), "Get size const for int32 failed!"), return false);
-            break;
-        }
-        case ge::DT_INT64: {
-            OP_CHECK_IF(
-                !GetSizeValueFor2D<int64_t>(context, size_tensor, out_size),
-                OP_LOGE(context->GetNodeName(), "Get size const for int64 failed!"), return false);
-            break;
-        }
-        default:
-            OP_LOGE_WITH_INVALID_INPUT_DTYPE(
-                context->GetNodeName(), "size", Ops::Base::ToString(size_dtype).c_str(), "[int32, int64]");
-            return false;
-    }
     return true;
 }
 
