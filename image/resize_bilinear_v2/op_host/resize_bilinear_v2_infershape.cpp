@@ -39,7 +39,7 @@ static bool GetSizeValueFor2D(
     const gert::InferShapeContext* context, const gert::Tensor* size_tensor, OutInfo& out_size)
 {
     const T* size_value = size_tensor->GetData<T>();
-    const size_t size_num = static_cast<size_t>(size_tensor->GetShapeSize());
+    const size_t size_num = size_tensor->GetShapeSize();
     OP_CHECK_IF(
         size_num != SIZE_NUM_2D, OP_LOGE(context->GetNodeName(), "The size number must be 2, but is %d", size_num),
         return false);
@@ -173,7 +173,7 @@ graphStatus InferDtype4ResizeBilinearV2(gert::InferDataTypeContext* context)
     }
 
     ge::DataType outDtype = static_cast<ge::DataType>(*dstDtype);
-    OP_LOGD(context->GetNodeName(), "dtype in attrs is %ld", static_cast<int64_t>(outDtype));
+    OP_LOGD(context->GetNodeName(), "dtype in attrs is %ld", (int64_t)outDtype);
     OP_CHECK_IF(
         !(outDtype == ge::DT_FLOAT || outDtype == ge::DT_FLOAT16 || outDtype == ge::DT_BF16 ||
           outDtype == ge::DT_UINT8),
