@@ -80,12 +80,10 @@ TEST_F(upsample_linear1d_test, test_case_float_1)
 
     tilingDatafromBin->input_shapes[0] = 1;
     tilingDatafromBin->input_shapes[1] = 1;
-    tilingDatafromBin->input_shapes[2] = 1;
-    tilingDatafromBin->input_shapes[3] = 4;
+    tilingDatafromBin->input_shapes[2] = 4;
     tilingDatafromBin->output_shapes[0] = 1;
     tilingDatafromBin->output_shapes[1] = 1;
-    tilingDatafromBin->output_shapes[2] = 1;
-    tilingDatafromBin->output_shapes[3] = 16;
+    tilingDatafromBin->output_shapes[2] = 16;
 
     tilingDatafromBin->matmulTiling_w.usedCoreNum = 1;
     tilingDatafromBin->matmulTiling_w.M = 1;

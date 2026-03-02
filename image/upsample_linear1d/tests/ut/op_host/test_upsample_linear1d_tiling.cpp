@@ -33,7 +33,7 @@ protected:
 TEST_F(UpsampleLinear1dTiling, upsample_linear1d_tiling_001) {
     optiling::UpsampleLinear1dCompileInfo compileInfo = {1};
     gert::TilingContextPara tilingContextPara("UpsampleLinear1d",
-                                              {{{{1, 1, 1, 128}, {1, 1, 1, 128}}, ge::DT_FLOAT16, ge::FORMAT_ND},},
+                                              {{{{1, 1, 128}, {1, 1, 128}}, ge::DT_FLOAT16, ge::FORMAT_ND},},
                                               {{{{2}, {2}}, ge::DT_FLOAT16, ge::FORMAT_ND},},
                                               {gert::TilingContextPara::OpAttr("align_corners", Ops::Cv::AnyValue::CreateFrom<bool>(false)),
                                                gert::TilingContextPara::OpAttr("scale", Ops::Cv::AnyValue::CreateFrom<float>(2))},
