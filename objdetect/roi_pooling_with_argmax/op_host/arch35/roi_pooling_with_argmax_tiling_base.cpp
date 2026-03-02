@@ -269,6 +269,8 @@ ge::graphStatus RoiPoolingWithArgmaxAscendCTilingImpl::DoTiling() {
   return ge::GRAPH_SUCCESS;
 }
 
+}  // anonymous namespace
+
 ge::graphStatus Tiling4RoiPoolingWithArgmaxForAscendC(gert::TilingContext* context,
                                                       const RoiPoolingWithArgmaxCompileInfo* compileInfo) {
   OP_LOGD(context->GetNodeName(), "Start Tiling4RoiPoolingWithArgmaxForAscendC.");
@@ -283,5 +285,5 @@ ge::graphStatus Tiling4RoiPoolingWithArgmaxForAscendC(gert::TilingContext* conte
   }
   return ge::GRAPH_SUCCESS;
 }
-}
+
 }  // namespace optiling
