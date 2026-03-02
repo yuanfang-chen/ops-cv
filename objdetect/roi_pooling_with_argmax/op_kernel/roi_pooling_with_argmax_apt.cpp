@@ -10,7 +10,7 @@
 
 /*!
  * \file roi_pooling_with_argmax_apt.cpp
- * \brief roi_pooling_with_argmax kernel entry (Ascend950 arch35), aligned with col2im template + REGISTER_TILING_DEFAULT
+ * \brief roi_pooling_with_argmax kernel entry
  */
 
 #include "./arch35/roi_pooling_with_argmax_simt.h"
@@ -37,33 +37,27 @@ __global__ __aicore__ void roi_pooling_with_argmax(GM_ADDR x, GM_ADDR rois, GM_A
     GetUintDivMagicAndShift(mPoolH, shiftPoolH, static_cast<uint32_t>(tilingData->poolH));
     GetUintDivMagicAndShift(mCH, shiftCH, static_cast<uint32_t>(tilingData->channels));
 
+    const int32_t ch = static_cast<int32_t>(tilingData->channels);
+    const int32_t fh = static_cast<int32_t>(tilingData->fmHeight);
+    const int32_t fw = static_cast<int32_t>(tilingData->fmWidth);
+    const int32_t rn = static_cast<int32_t>(tilingData->roiNumber);
+    const int32_t ph = static_cast<int32_t>(tilingData->poolH);
+    const int32_t pw = static_cast<int32_t>(tilingData->poolW);
+    const float sh = tilingData->spatialH;
+    const float sw = tilingData->spatialW;
+    const auto indicesPtr = (__gm__ int32_t*)indices;
+
     if constexpr (dType == ROI_POOLING_WITH_ARGMAX_TPL_FP32) {
         Simt::VF_CALL<RoiPoolingWithArgmaxCompute<float>>(
             dim3{1024, 1, 1},
             (__gm__ float*)x, (__gm__ float*)rois, (__gm__ float*)roi_actual_num, (__gm__ float*)y,
-            (__gm__ int32_t*)indices,
-            static_cast<int32_t>(tilingData->channels),
-            static_cast<int32_t>(tilingData->fmHeight),
-            static_cast<int32_t>(tilingData->fmWidth),
-            static_cast<int32_t>(tilingData->roiNumber),
-            static_cast<int32_t>(tilingData->poolH),
-            static_cast<int32_t>(tilingData->poolW),
-            tilingData->spatialH,
-            tilingData->spatialW,
+            indicesPtr, ch, fh, fw, rn, ph, pw, sh, sw,
             mPoolW, shiftPoolW, mPoolH, shiftPoolH, mCH, shiftCH);
     } else if constexpr (dType == ROI_POOLING_WITH_ARGMAX_TPL_FP16) {
         Simt::VF_CALL<RoiPoolingWithArgmaxCompute<half>>(
             dim3{1024, 1, 1},
             (__gm__ half*)x, (__gm__ half*)rois, (__gm__ half*)roi_actual_num, (__gm__ half*)y,
-            (__gm__ int32_t*)indices,
-            static_cast<int32_t>(tilingData->channels),
-            static_cast<int32_t>(tilingData->fmHeight),
-            static_cast<int32_t>(tilingData->fmWidth),
-            static_cast<int32_t>(tilingData->roiNumber),
-            static_cast<int32_t>(tilingData->poolH),
-            static_cast<int32_t>(tilingData->poolW),
-            tilingData->spatialH,
-            tilingData->spatialW,
+            indicesPtr, ch, fh, fw, rn, ph, pw, sh, sw,
             mPoolW, shiftPoolW, mPoolH, shiftPoolH, mCH, shiftCH);
     }
 }

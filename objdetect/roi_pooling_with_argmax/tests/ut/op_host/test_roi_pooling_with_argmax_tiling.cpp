@@ -50,9 +50,7 @@ TEST_F(TilingForRoiPoolingWithArgmax, roi_pooling_with_argmax_tiling_case0)
                                                     gert::TilingContextPara::OpAttr("spatial_scale_w", Ops::Cv::AnyValue::CreateFrom<float>(1.0f)),
                                                     gert::TilingContextPara::OpAttr("pool_channel", Ops::Cv::AnyValue::CreateFrom<int64_t>(16)),},
                                                 &compileInfo);
-    // TilingKey: 0 = FP32 (aligned with GET_TPL_TILING_KEY(ROI_POOLING_WITH_ARGMAX_TPL_FP32))
     uint64_t expectTilingKey = 0;
-    // Tiling data: channels fmHeight fmWidth roiNumber poolH poolW spatialH spatialW (RoiPoolingWithArgmaxRegBaseTilingData)
     string expectTilingData = "16 25 42 2 3 3 1 1 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);

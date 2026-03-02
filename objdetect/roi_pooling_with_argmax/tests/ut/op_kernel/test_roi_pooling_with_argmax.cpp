@@ -98,8 +98,7 @@ TEST_F(roi_pooling_with_argmax_test, test_simt_float32_case0)
     string path(path_);
     ReadFile(path + "/roi_pooling_with_argmax_data/x.bin", inputXSize, x, inputXSize);
     ReadFile(path + "/roi_pooling_with_argmax_data/rois.bin", inputRoisSize, rois, inputRoisSize);
-    
-    // Set roi_actual_num to 2
+
     int32_t roiNum = 2;
     memcpy(roiActualNum, &roiNum, sizeof(int32_t));
 
@@ -110,8 +109,7 @@ TEST_F(roi_pooling_with_argmax_test, test_simt_float32_case0)
     
     WriteFile(path + "/roi_pooling_with_argmax_data/cce_cpu_y.bin", y, outputYSize);
     WriteFile(path + "/roi_pooling_with_argmax_data/cce_cpu_argmax.bin", argmax, outputIdxSize);
-    
-    // 二进制一致
+
     string cmd = "cmp " + path + "/roi_pooling_with_argmax_data/cce_cpu_y.bin " + path + "/roi_pooling_with_argmax_data/y_golden.bin";
     EXPECT_EQ(system(cmd.c_str()), 0);
     cmd = "cmp " + path + "/roi_pooling_with_argmax_data/cce_cpu_argmax.bin " + path + "/roi_pooling_with_argmax_data/argmax_golden.bin";
