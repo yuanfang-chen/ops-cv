@@ -283,5 +283,5 @@ ge::graphStatus Tiling4RoiPoolingWithArgmaxForAscendC(gert::TilingContext* conte
   }
   return ge::GRAPH_SUCCESS;
 }
-
+}
 }  // namespace optiling
