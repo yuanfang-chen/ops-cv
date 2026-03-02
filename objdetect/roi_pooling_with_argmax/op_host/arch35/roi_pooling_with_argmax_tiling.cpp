@@ -37,7 +37,7 @@ constexpr int32_t ATTR_INDEX_1 = 1;
 constexpr int32_t ATTR_INDEX_2 = 2;
 constexpr int32_t ATTR_INDEX_3 = 3;
 constexpr int64_t MAX_THREAD_NUM = 1024;
-constexpr int64_t MAX_BLOCK_NUM = 64;
+constexpr int64_t MAX_BLOCK_NUM = 50;
 constexpr size_t WS_SYS_SIZE = 16U * 1024 * 1024;
 
 
@@ -110,7 +110,7 @@ ge::graphStatus Tiling4RoiPoolingWithArgmax(gert::TilingContext* context) {
   // ---------- 5. 计算 block 数：总输出点数 outputDataCount，每 block 最多 MAX_THREAD_NUM 线程，block 数上限 MAX_BLOCK_NUM ----------
   const int64_t outputDataCount = roiNumber * channels * poolH * poolW;
   const int64_t threads = std::min(outputDataCount, MAX_THREAD_NUM);
-  const int64_t blockNum = std::min((outputDataCount + threads - 1) / threads, MAX_BLOCK_NUM);
+  const int64_t blockNum = 50;
   context->SetBlockDim(static_cast<uint32_t>(blockNum));
 
   // ---------- 6. 设置 TilingKey（运行时据此选 SIMT kernel）并序列化 TilingData 到 RawTilingData ----------

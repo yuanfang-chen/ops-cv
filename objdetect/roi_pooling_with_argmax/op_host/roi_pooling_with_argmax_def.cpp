@@ -55,7 +55,7 @@ public:
         this->Attr("pooled_w").AttrType(REQUIRED).Int();
         this->Attr("spatial_scale_h").AttrType(REQUIRED).Float();
         this->Attr("spatial_scale_w").AttrType(REQUIRED).Float();
-        this->Attr("pool_channel").AttrType(REQUIRED).Int();
+        this->Attr("pool_channel").AttrType(REQUIRED).Float();
  
         OpAICoreConfig aiCoreConfig;
         aiCoreConfig.DynamicCompileStaticFlag(true)
