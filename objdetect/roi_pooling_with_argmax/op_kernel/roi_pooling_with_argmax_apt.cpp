@@ -32,6 +32,11 @@ __global__ __aicore__ void roi_pooling_with_argmax(GM_ADDR x, GM_ADDR rois, GM_A
     GET_TILING_DATA(tilingDataIn, tiling);
     const RoiPoolingWithArgmaxRegBaseTilingData* __restrict tilingData = &tilingDataIn;
 
+    uint32_t mPoolW = 0, shiftPoolW = 0, mPoolH = 0, shiftPoolH = 0, mCH = 0, shiftCH = 0;
+    GetUintDivMagicAndShift(mPoolW, shiftPoolW, static_cast<uint32_t>(tilingData->poolW));
+    GetUintDivMagicAndShift(mPoolH, shiftPoolH, static_cast<uint32_t>(tilingData->poolH));
+    GetUintDivMagicAndShift(mCH, shiftCH, static_cast<uint32_t>(tilingData->channels));
+
     if constexpr (dType == ROI_POOLING_WITH_ARGMAX_TPL_FP32) {
         Simt::VF_CALL<RoiPoolingWithArgmaxCompute<float>>(
             dim3{1024, 1, 1},
@@ -44,7 +49,8 @@ __global__ __aicore__ void roi_pooling_with_argmax(GM_ADDR x, GM_ADDR rois, GM_A
             static_cast<int32_t>(tilingData->poolH),
             static_cast<int32_t>(tilingData->poolW),
             tilingData->spatialH,
-            tilingData->spatialW);
+            tilingData->spatialW,
+            mPoolW, shiftPoolW, mPoolH, shiftPoolH, mCH, shiftCH);
     } else if constexpr (dType == ROI_POOLING_WITH_ARGMAX_TPL_FP16) {
         Simt::VF_CALL<RoiPoolingWithArgmaxCompute<half>>(
             dim3{1024, 1, 1},
@@ -57,6 +63,7 @@ __global__ __aicore__ void roi_pooling_with_argmax(GM_ADDR x, GM_ADDR rois, GM_A
             static_cast<int32_t>(tilingData->poolH),
             static_cast<int32_t>(tilingData->poolW),
             tilingData->spatialH,
-            tilingData->spatialW);
+            tilingData->spatialW,
+            mPoolW, shiftPoolW, mPoolH, shiftPoolH, mCH, shiftCH);
     }
 }
