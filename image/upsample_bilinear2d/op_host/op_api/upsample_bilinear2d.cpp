@@ -53,16 +53,12 @@ const aclTensor *UpsampleBilinear2dNcdhw(const aclTensor *x, const aclTensor *si
 
     vector<float> scalesList{};
 
-    if (scalesH > 0 && scalesW > 0 && ((std::abs(scalesH - 1.0) > 1e-9) || (std::abs(scalesW - 1.0) > 1e-9))) {
+    if ((std::abs(scalesH) > 1e-12) || (std::abs(scalesW) > 1e-12)) {
         scalesList.push_back(static_cast<float>(1 / scalesH));
         scalesList.push_back(static_cast<float>(1 / scalesW));
-    } else if ((std::abs(scalesH - 1.0) < 1e-9) && (std::abs(scalesW - 1.0) < 1e-9) &&
-               (output_h != input_h || output_w != input_w)) {
-        scalesList.push_back(0.0);
-        scalesList.push_back(0.0);
     } else {
-        scalesList.push_back(1.0);
-        scalesList.push_back(1.0);
+        scalesList.push_back(0.0);
+        scalesList.push_back(0.0);
     }
 
     const aclFloatArray *realScales = executor->AllocFloatArray(scalesList.data(), scalesList.size());
