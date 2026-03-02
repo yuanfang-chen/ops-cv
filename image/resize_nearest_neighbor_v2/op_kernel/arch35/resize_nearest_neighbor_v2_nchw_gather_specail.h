@@ -12,8 +12,8 @@
  * \file resize_nearest_neighbor_v2_gather.h
  * \brief resize_nearest_neighbor_v2_gather
  */
-#ifndef RESIZE_NEAREAST_NEIGHBOR_V2_GATHER_H
-#define RESIZE_NEAREAST_NEIGHBOR_V2_GATHER_H
+#ifndef RESIZE_NEAREAST_NEIGHBOR_V2_GATHER_SPECIAL_H
+#define RESIZE_NEAREAST_NEIGHBOR_V2_GATHER_SPECIAL_H
 
 #include "op_kernel/platform_util.h"
 #include "kernel_operator.h"
@@ -39,8 +39,6 @@ private:
     __aicore__ inline void ComputeIds();
     __aicore__ inline void GatherOutput(LocalTensor<T> &outUb,LocalTensor<T> &srcUb,int64_t ubFactor, int64_t dstHwNum, int64_t srcLen);
     __aicore__ inline void ComputeAllHw();
-    __aicore__ inline void DataCopyIn(LocalTensor<T> &xLocal, int64_t offset, int64_t hSize);
-    __aicore__ inline void DataCopyOut(LocalTensor<T> &yLocal, int64_t offset, int64_t hSize);
     __aicore__ inline void ComputeHWids(LocalTensor<T1> &idxUb,LocalTensor<T1> &idxHUb,LocalTensor<T1> &idxWUb);
     constexpr static int32_t bufferNum = 2;
 
@@ -401,24 +399,6 @@ __aicore__ inline void ResizeGatherSpecail<T, T1, alignCorners>::ComputeAllHw()
         outQue_.FreeTensor(yLocal);
     }
 }
-template <typename T, typename T1, bool alignCorners>
-__aicore__ inline void ResizeGatherSpecail<T, T1, alignCorners>::DataCopyIn(LocalTensor<T> &xLocal, int64_t offset, int64_t hSize)
-{
-    copyParams_.blockCount = hSize;
-    copyParams_.blockLen = srcInWSize_ * sizeof(T);
-    copyParams_.srcStride = srcWSize_ - srcInWSize_;
-    copyParams_.dstStride = 0;
-    AscendC::DataCopyPad(xLocal, xGm_[offset], copyParams_, padParams_);
-}
-template <typename T, typename T1, bool alignCorners>
-__aicore__ inline void ResizeGatherSpecail<T, T1, alignCorners>::DataCopyOut(LocalTensor<T> &yLocal, int64_t offset, int64_t hSize)
-{
-    copyParams_.blockCount = hSize;
-    copyParams_.blockLen = dstWSize_ * sizeof(T);
-    copyParams_.srcStride = 0;
-    copyParams_.dstStride = 0;
-    AscendC::DataCopyPad(yGm_[offset], yLocal, copyParams_);
-}
 
 template <typename T, typename T1, bool alignCorners>
 __aicore__ inline void ResizeGatherSpecail<T, T1, alignCorners>::Process()
@@ -431,4 +411,4 @@ __aicore__ inline void ResizeGatherSpecail<T, T1, alignCorners>::Process()
 
 }
 }  // namespace ResizeNearestNeighborV2
-#endif  // RESIZE_NEAREAST_NEIGHBOR_V2_GATHER_H
+#endif  // RESIZE_NEAREAST_NEIGHBOR_V2_GATHER_SPECIAL_H
