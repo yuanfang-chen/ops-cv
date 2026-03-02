@@ -49,7 +49,7 @@ static graphStatus InferDataType4NMSWithMask(gert::InferDataTypeContext* context
     auto inputDtype = context->GetInputDataType(0);
     context->SetOutputDataType(0, inputDtype);
     context->SetOutputDataType(1, ge::DT_INT32);
-    context->SetOutputDataType(2, ge::DT_UINT8);
+    context->SetOutputDataType(2, ge::DT_BOOL);
     OP_LOGD(context->GetNodeName(), "NMSWithMask InferDataType end");
     return ge::GRAPH_SUCCESS;
 }
