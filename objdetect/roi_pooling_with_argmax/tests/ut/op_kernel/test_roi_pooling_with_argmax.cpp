@@ -21,14 +21,13 @@
 #include "gtest/gtest.h"
 #include "tikicpulib.h"
 #include "data_utils.h"
-#include "../../../op_kernel/roi_pooling_with_argmax_tiling_data.h"
-#include "../../../op_kernel/roi_pooling_with_argmax_tiling_key.h"
+#include "../../../op_kernel/arch35/roi_pooling_with_argmax_tiling_key.h"
 
 using namespace std;
 
-extern "C" __global__ __aicore__ void roi_pooling_with_argmax(GM_ADDR x, GM_ADDR rois, GM_ADDR roi_actual_num,
-                                                               GM_ADDR y, GM_ADDR indices, 
-                                                               GM_ADDR workspace, GM_ADDR tiling);
+template <uint64_t schId>
+__global__ __aicore__ void roi_pooling_with_argmax(GM_ADDR x, GM_ADDR rois, GM_ADDR roi_actual_num, GM_ADDR y,
+                                                  GM_ADDR indices, GM_ADDR workspace, GM_ADDR tiling);
 
 class roi_pooling_with_argmax_test : public testing::Test
 {
@@ -68,7 +67,7 @@ TEST_F(roi_pooling_with_argmax_test, test_simt_float32_case0)
     std::vector<int64_t> inputRoisShape = {2, 5};
     std::vector<int64_t> outputShape = {2, 16, 3, 3};
     std::string caseName = "test_simt_float32_case0";
-    uint64_t tilingKey = SIMT_NCHW_TILING_KEY_INT32;
+    uint64_t tilingKey = GET_TPL_TILING_KEY(TPL_SCH_MODE_SIMT_INT32);
     size_t tilingDataSize = sizeof(RoiPoolingWithArgmaxTilingData);
 
     size_t inputXSize = GetShapeSize(inputXShape) * sizeof(float);
@@ -113,7 +112,8 @@ TEST_F(roi_pooling_with_argmax_test, test_simt_float32_case0)
 
     ICPU_SET_TILING_KEY(tilingKey);
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
-    ICPU_RUN_KF(roi_pooling_with_argmax, blockDim, x, rois, roiActualNum, y, argmax, workspace, tiling);
+    ICPU_RUN_KF(roi_pooling_with_argmax<TPL_SCH_MODE_SIMT_INT32>, blockDim, x, rois, roiActualNum, y, argmax,
+                workspace, tiling);
     
     WriteFile(path + "/roi_pooling_with_argmax_data/cce_cpu_y.bin", y, outputYSize);
     WriteFile(path + "/roi_pooling_with_argmax_data/cce_cpu_argmax.bin", argmax, outputIdxSize);
