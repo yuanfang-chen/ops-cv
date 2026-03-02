@@ -141,6 +141,118 @@ Tiling 不改变计算语义，只确定「有多少个 block」以及把 Kernel
 - 每个输出点独立，仅依赖自己的 (n, c, ph, pw) 和全局常量；无 block 内同步。  
 - argmax 是**通道内**的一维偏移，可用于反向或后续按通道解析坐标。
 
+### 4.3 SIMT 源码对应说明（roi_pooling_with_argmax_simt.h）
+
+下面按 `op_kernel/arch35/roi_pooling_with_argmax_simt.h` 中的代码顺序，把核心逻辑与源码一一对应说明。
+
+#### 4.3.1 并行与一维索引
+
+- **模板与入参**：`RoiPoolingWithArgmaxCompute<dT>` 接收全局指针 `x, rois, roi_actual_num, y, argmax` 以及 `channels, fm_height, fm_width, roi_number, pooled_h, pooled_w, spatial_scale_h, spatial_scale_w`。输出总元素数 `count = roi_number * channels * pooled_h * pooled_w`。
+
+- **Grid-stride 循环**：每个线程的起始下标为 `threadIdx + blockIdx * blockDim`，步长为 `blockNum * threadNum`，遍历所有 `idx ∈ [0, count)`，从而每个线程处理多个输出点。
+
+```cpp
+for (int64_t idx = AscendC::Simt::GetThreadIdx() + AscendC::Simt::GetBlockIdx() * AscendC::Simt::GetThreadNum<0>();
+     idx < count;
+     idx += AscendC::Simt::GetBlockNum() * AscendC::Simt::GetThreadNum<0>()) {
+```
+
+#### 4.3.2 从 idx 反解 (n, c, ph, pw)
+
+输出布局为 `[n][c][ph][pw]`，即按 pw → ph → c → n 从低维到高维排列：
+
+```cpp
+const int64_t pw = idx % poolW;
+const int64_t ph = (idx / poolW) % poolH;
+const int64_t c = (idx / poolW / poolH) % static_cast<int64_t>(channels);
+const int64_t n = idx / poolW / poolH / static_cast<int64_t>(channels);
+```
+
+- `pw`：池化格列下标；`ph`：池化格行下标；`c`：通道；`n`：ROI 下标。
+
+#### 4.3.3 当前 ROI 与坐标映射
+
+- 当前 ROI 在 `rois` 中的起始地址：`rois + n * 5`，五元组为 `[batch_idx, x1, y1, x2, y2]`。
+- 用 `spatial_scale_h/w` 将 ROI 从输入图坐标映射到特征图坐标；右/下边界采用「+1 闭区间」再乘 scale（与常见 ROI 约定一致）。
+
+```cpp
+const __gm__ dT* offset_rois = rois + n * 5;
+const int64_t roi_batch_ind = static_cast<int64_t>(static_cast<float>(offset_rois[0]));
+const float offset_number = 1.0f;
+
+float roi_x1 = static_cast<float>(offset_rois[1]) * spatial_scale_w;
+float roi_y1 = static_cast<float>(offset_rois[2]) * spatial_scale_h;
+float roi_x2 = static_cast<float>(offset_rois[3] + offset_number) * spatial_scale_w;
+float roi_y2 = static_cast<float>(offset_rois[4] + offset_number) * spatial_scale_h;
+
+float roi_w = roi_x2 - roi_x1;
+float roi_h = roi_y2 - roi_y1;
+if (roi_w <= 0 || roi_h <= 0) {
+  continue;  // 非法 ROI，跳过该输出点（不写 y/argmax，依赖后续或初值）
+}
+```
+
+#### 4.3.4 当前格 (ph, pw) 在 ROI 内的浮点 bin 范围
+
+- 将 ROI 在特征图上的矩形按 `pooled_h × pooled_w` 均分，当前格 (ph, pw) 对应区间 `[fx1, fy1] ~ [fx2, fy2]`（左闭右开语义，用于后续取整）。
+
+```cpp
+float bin_size_w = roi_w / static_cast<float>(poolW);
+float bin_size_h = roi_h / static_cast<float>(poolH);
+
+float fx1 = static_cast<float>(pw) * bin_size_w + roi_x1;
+float fy1 = static_cast<float>(ph) * bin_size_h + roi_y1;
+float fx2 = static_cast<float>(pw + 1) * bin_size_w + roi_x1;
+float fy2 = static_cast<float>(ph + 1) * bin_size_h + roi_y1;
+```
+
+#### 4.3.5 映射到特征图整数像素范围并 clamp
+
+- 对浮点区间取整：`floor(fx1,fy1)` 得到 bin 左上角，`ceil(fx2,fy2)` 得到 bin 右下角（右开），再 clamp 到 `[0, fm_width]`、`[0, fm_height]`，与 cv 仓其他 SIMT 一致使用 `Simt::Min/Max`。
+- 若 clamp 后 `bin_x2 <= bin_x1` 或 `bin_y2 <= bin_y1`，则视为空 bin，该点输出 0，argmax 为 -1（或保持未写）。
+
+```cpp
+int64_t bin_x1 = static_cast<int64_t>(Simt::Floor(fx1));
+int64_t bin_y1 = static_cast<int64_t>(Simt::Floor(fy1));
+int64_t bin_x2 = static_cast<int64_t>(Simt::Ceil(fx2));
+int64_t bin_y2 = static_cast<int64_t>(Simt::Ceil(fy2));
+
+bin_x1 = Simt::Min(Simt::Max(bin_x1, 0), fmW);
+bin_y1 = Simt::Min(Simt::Max(bin_y1, 0), fmH);
+bin_x2 = Simt::Min(Simt::Max(bin_x2, 0), fmW);
+bin_y2 = Simt::Min(Simt::Max(bin_y2, 0), fmH);
+const bool is_empty = (bin_y2 <= bin_y1) || (bin_x2 <= bin_x1);
+```
+
+#### 4.3.6 当前通道特征图基地址与 Max + Argmax
+
+- 当前 batch、当前通道在 `x` 上的基地址：`x + (roi_batch_ind * channels + c) * fmH * fmW`。
+- 在整数 bin 范围 `[bin_y1, bin_y2) × [bin_x1, bin_x2)` 内遍历，求最大值 `max_val`，并记录最大值在该通道特征图内的**一维偏移** `max_idx = h * fmW + w`；空 bin 时 `max_val = 0`，`max_idx = -1`。
+
+```cpp
+const __gm__ dT* offset_input =
+    x + (roi_batch_ind * static_cast<int64_t>(channels) + c) * fmH * fmW;
+
+float max_val = is_empty ? 0.0f : -INFINITY;
+int64_t max_idx = -1;
+for (int64_t h = bin_y1; h < bin_y2; ++h) {
+  for (int64_t w = bin_x1; w < bin_x2; ++w) {
+    const int64_t offset = h * fmW + w;
+    const float val = static_cast<float>(offset_input[offset]);
+    if (val > max_val) {
+      max_val = val;
+      max_idx = offset;
+    }
+  }
+}
+y[idx] = static_cast<dT>(max_val);
+if (argmax != nullptr) {
+  argmax[idx] = static_cast<int32_t>(max_idx);
+}
+```
+
+- **小结**：SIMT 核心即「一维 grid-stride 并行 → idx 反解 (n,c,ph,pw) → 取 ROI 并映射到特征图 → 算当前格 bin 的整数范围 → 在 bin 内做 max + 记录一维 argmax → 写 y 与 argmax」。
+
 ---
 
 ## 5. 关键文件一览
