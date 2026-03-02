@@ -304,7 +304,7 @@ bool UpsampleBilinear2dTiling::getWorkSpace(const uint32_t needCoreNum)
     uint64_t cast_matrix_size = 0;
     if (dataType != ge::DT_FLOAT) {
         // cast矩阵最小为16MB  非FP32 中间结果矩阵切batch
-        aveBatch = std::max(
+        aveBatch = std::min(
             output_shapes[0] * output_shapes[1],
             static_cast<int64_t>(CAST_SPACE_SIZE / (singleCoreK_h * singleCoreK_w * BYTE_LEN_4)));
         cast_matrix_size = std::max(singleCoreK_h * singleCoreK_w, slide_size_h * slide_size_w) * BYTE_LEN_4 * aveBatch;
