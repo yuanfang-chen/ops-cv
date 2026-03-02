@@ -33,7 +33,6 @@ aclnnStatus aclnnCIoUGetWorkspaceSize(
   bool               trans,
   bool               isCross,
   const char        *mode,
-  bool               atanSubFlag,
   aclTensor         *overlap,
   aclTensor         *atanSub,
   uint64_t          *workspaceSize,
