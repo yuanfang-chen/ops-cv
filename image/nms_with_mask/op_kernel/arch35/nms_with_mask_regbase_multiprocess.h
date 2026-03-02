@@ -76,7 +76,7 @@ __aicore__ inline void NMSWithMaskRegbaseMultiProcess<T>::Process()
     PreProcess();
     // reset tque
     PipeBarrier<PIPE_ALL>();
-    SyncAll<true>();
+    SyncAll();
     ReInit();
     PostProcess();
 };
@@ -133,7 +133,7 @@ __aicore__ inline void NMSWithMaskRegbaseMultiProcess<T>::PostProcess()
             // 对于sorted_nms来说，需要额外补充gather操作得到selected_indices，对角块算完直接输出
             CopyOut(rowIdx, count);
         }
-        SyncAll<true>();
+        SyncAll();
 
         // 非对角线块计算，每一行重新分核
         int64_t colLoopNum = blockIdx_ < headCoreNum ? headCount : tailCount;
@@ -149,7 +149,7 @@ __aicore__ inline void NMSWithMaskRegbaseMultiProcess<T>::PostProcess()
             ComputeNMS<false>(rowIdx, curColIdx, refCount, dstCount);
             CopyOut(curColIdx, dstCount);
         }
-        SyncAll<true>();
+        SyncAll();
     }
 }
 
