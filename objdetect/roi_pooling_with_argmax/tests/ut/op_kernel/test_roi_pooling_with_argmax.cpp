@@ -22,12 +22,9 @@
 #include "tikicpulib.h"
 #include "data_utils.h"
 #include "../../../op_kernel/arch35/roi_pooling_with_argmax_tiling_key.h"
+#include "../../../op_kernel/arch35/roi_pooling_with_argmax_tiling_data.h"
 
 using namespace std;
-
-template <uint64_t schId>
-__global__ __aicore__ void roi_pooling_with_argmax(GM_ADDR x, GM_ADDR rois, GM_ADDR roi_actual_num, GM_ADDR y,
-                                                  GM_ADDR indices, GM_ADDR workspace, GM_ADDR tiling);
 
 class roi_pooling_with_argmax_test : public testing::Test
 {
@@ -67,8 +64,8 @@ TEST_F(roi_pooling_with_argmax_test, test_simt_float32_case0)
     std::vector<int64_t> inputRoisShape = {2, 5};
     std::vector<int64_t> outputShape = {2, 16, 3, 3};
     std::string caseName = "test_simt_float32_case0";
-    uint64_t tilingKey = GET_TPL_TILING_KEY(TPL_SCH_MODE_SIMT_INT32);
-    size_t tilingDataSize = sizeof(RoiPoolingWithArgmaxTilingData);
+    uint64_t tilingKey = GET_TPL_TILING_KEY(ROI_POOLING_WITH_ARGMAX_TPL_FP32);
+    size_t tilingDataSize = sizeof(RoiPoolingWithArgmaxRegBaseTilingData);
 
     size_t inputXSize = GetShapeSize(inputXShape) * sizeof(float);
     size_t inputRoisSize = GetShapeSize(inputRoisShape) * sizeof(float);
@@ -84,10 +81,8 @@ TEST_F(roi_pooling_with_argmax_test, test_simt_float32_case0)
     uint8_t *workspace = (uint8_t *)AscendC::GmAlloc(4096 * 16);
     uint8_t *tiling = (uint8_t *)AscendC::GmAlloc(tilingDataSize);
 
-    RoiPoolingWithArgmaxTilingData* tilingDataFromBin = 
-        reinterpret_cast<RoiPoolingWithArgmaxTilingData*>(tiling);
-    tilingDataFromBin->threadNums = 256;
-    tilingDataFromBin->blockNums = 1;
+    RoiPoolingWithArgmaxRegBaseTilingData* tilingDataFromBin =
+        reinterpret_cast<RoiPoolingWithArgmaxRegBaseTilingData*>(tiling);
     tilingDataFromBin->channels = 16;
     tilingDataFromBin->fmHeight = 25;
     tilingDataFromBin->fmWidth = 42;
@@ -110,7 +105,7 @@ TEST_F(roi_pooling_with_argmax_test, test_simt_float32_case0)
 
     ICPU_SET_TILING_KEY(tilingKey);
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
-    ICPU_RUN_KF(roi_pooling_with_argmax<TPL_SCH_MODE_SIMT_INT32>, blockDim, x, rois, roiActualNum, y, argmax,
+    ICPU_RUN_KF(roi_pooling_with_argmax<ROI_POOLING_WITH_ARGMAX_TPL_FP32>, blockDim, x, rois, roiActualNum, y, argmax,
                 workspace, tiling);
     
     WriteFile(path + "/roi_pooling_with_argmax_data/cce_cpu_y.bin", y, outputYSize);

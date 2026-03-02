@@ -15,7 +15,7 @@
 #include <iostream>
 #include <vector>
 #include <gtest/gtest.h>
-#include "../../../op_host/arch35/roi_pooling_with_argmax_tiling_base.h"
+#include "../../../op_host/arch35/roi_pooling_with_argmax_tiling_arch35.h"
 #include "tiling_case_executor.h"
 #include "tiling_context_faker.h"
 
@@ -40,7 +40,7 @@ TEST_F(TilingForRoiPoolingWithArgmax, roi_pooling_with_argmax_tiling_case0)
 {
     optiling::RoiPoolingWithArgmaxCompileInfo compileInfo{};
     gert::TilingContextPara tilingContextPara("RoiPoolingWithArgmax",
-                                                {{{{2, 16, 25, 42}, {2, 16, 25, 42}}, ge::DT_FLOAT, ge::FORMAT_ND}, 
+                                                {{{{2, 16, 25, 42}, {2, 16, 25, 42}}, ge::DT_FLOAT, ge::FORMAT_ND},
                                                 {{{2, 5}, {2, 5}}, ge::DT_FLOAT, ge::FORMAT_ND}},
                                                 {{{{2, 16, 3, 3}, {2, 16, 3, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
                                                 {{{2, 16, 3, 3}, {2, 16, 3, 3}}, ge::DT_INT32, ge::FORMAT_ND}},
@@ -50,9 +50,10 @@ TEST_F(TilingForRoiPoolingWithArgmax, roi_pooling_with_argmax_tiling_case0)
                                                     gert::TilingContextPara::OpAttr("spatial_scale_w", Ops::Cv::AnyValue::CreateFrom<float>(1.0f)),
                                                     gert::TilingContextPara::OpAttr("pool_channel", Ops::Cv::AnyValue::CreateFrom<int64_t>(16)),},
                                                 &compileInfo);
-    uint64_t expectTilingKey = 500001;
-    // Tiling data format: threadNums blockNums channels fmHeight fmWidth roiNumber poolH poolW spatialH spatialW
-    string expectTilingData = "256 1 16 25 42 2 3 3 1 1 ";
+    // TilingKey: 0 = FP32 (aligned with GET_TPL_TILING_KEY(ROI_POOLING_WITH_ARGMAX_TPL_FP32))
+    uint64_t expectTilingKey = 0;
+    // Tiling data: channels fmHeight fmWidth roiNumber poolH poolW spatialH spatialW (RoiPoolingWithArgmaxRegBaseTilingData)
+    string expectTilingData = "16 25 42 2 3 3 1 1 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
