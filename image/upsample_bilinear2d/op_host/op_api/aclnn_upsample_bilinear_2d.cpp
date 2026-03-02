@@ -331,7 +331,7 @@ static const aclTensor *GoUpsampleBilinear2DAICORE(const aclTensor *selfRefConti
         return selfRefContiguous;
     }
 
-    printf("【0228batch优化版 - 0256】无转置与cast计算\n");
+    printf("【0301batch优化版】无转置与cast计算\n");
     const aclTensor *upsampleBilinearout = l0op::UpsampleBilinear2dNcdhw(
         selfRefContiguous, castSize, alignCorners, scalesH, scalesW,
         outContiguous, executor);
@@ -372,43 +372,44 @@ aclnnStatus aclnnUpsampleBilinear2dGetWorkspaceSize(const aclTensor *self, const
     const aclFloatArray *scales = uniqueExecutor->AllocFloatArray(scalesList, DIM_TWO);
     CHECK_RET(scales != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-    // auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
-    // if ((curArch == NpuArch::DAV_2201) &&
-    //     CheckType(self->GetDataType(), AICORE_DTYPE_SUPPORT_LIST_FOR_AICORE) &&
-    //     CheckBilinear2dScales(self, out, scalesH, scalesW, alignCorners) &&
-    //     CheckScalesAndShapeValid(self, out, scalesH, scalesW)) {
-    //     castOut = GoUpsampleBilinear2DAICORE(
-    //         selfRefContiguous, outputSize, alignCorners, scalesH, scalesW, outContiguous, uniqueExecutor.get());
-    // } else if (CheckType(self->GetDataType(), AICORE_DTYPE_SUPPORT_LIST_FOR_AICORE)) {
-    //     if (IsRegBase(curArch)) {
-    //         castOut = GoResizeBilinearV2AiCoreWith4d(
-    //             selfRefContiguous, outputSize, alignCorners, scales, outContiguous, uniqueExecutor.get());
-    //     } else {
-    //         castOut = GoResizeBilinearV2AICORE(
-    //             selfRefContiguous, outputSize, alignCorners, outContiguous, out, uniqueExecutor.get());
-    //     }
-    // } else {
-    //     auto outShape = op::ToShapeVector(outContiguous->GetViewShape());
-    //     aclIntArray *newOutputSize = uniqueExecutor.get()->AllocIntArray(outShape.data(), outShape.size());
-    //     auto size = uniqueExecutor.get()->ConvertToTensor(newOutputSize, op::ToOpDataType(ACL_INT32));
-    //     const aclTensor *newSize = uniqueExecutor.get()->CreateView(size, op::Shape({AICPU_SHAPE}), AICPU_OFFSET_NHWC);
-    //     const aclTensor *upsampleBilinearout = nullptr;
-    //     if (IsRegBase(curArch)) {
-    //         upsampleBilinearout = l0op::ResizeBilinearV2With4d(
-    //             selfRefContiguous, newSize, alignCorners, scales, outContiguous, uniqueExecutor.get());
-    //     } else {
-    //         upsampleBilinearout =
-    //             l0op::ResizeBilinearV2(selfRefContiguous, newSize, alignCorners, outContiguous, uniqueExecutor.get());
-    //     }
-    //     CHECK_RET(upsampleBilinearout != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-    //     // 固定写法，将计算结果转换成输出out的数据类型
-    //     castOut = l0op::Cast(upsampleBilinearout, self->GetDataType(), uniqueExecutor.get());
-    // }
-    printf("内存测试 : aclnn只走bilinear2d分支\n");
-    CHECK_RET(CheckScalesAndShapeValid(self, out, scalesH, scalesW), ACLNN_ERR_PARAM_INVALID);
-    castOut = GoUpsampleBilinear2DAICORE(
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    if ((curArch == NpuArch::DAV_2201) &&
+        CheckType(self->GetDataType(), AICORE_DTYPE_SUPPORT_LIST_FOR_AICORE) &&
+        CheckBilinear2dScales(self, out, scalesH, scalesW, alignCorners) &&
+        CheckScalesAndShapeValid(self, out, scalesH, scalesW)) {
+        printf("内存测试 : aclnn进入bilinear2d分支\n");
+        castOut = GoUpsampleBilinear2DAICORE(
             selfRefContiguous, outputSize, alignCorners, scalesH, scalesW, outContiguous, uniqueExecutor.get());
+    } else if (CheckType(self->GetDataType(), AICORE_DTYPE_SUPPORT_LIST_FOR_AICORE)) {
+        if (IsRegBase(curArch)) {
+            printf("内存测试 : GoResizeBilinearV2AiCoreWith4d\n");
+            castOut = GoResizeBilinearV2AiCoreWith4d(
+                selfRefContiguous, outputSize, alignCorners, scales, outContiguous, uniqueExecutor.get());
+        } else {
+            printf("内存测试: GoResizeBilinearV2AICORE");
+            castOut = GoResizeBilinearV2AICORE(
+                selfRefContiguous, outputSize, alignCorners, outContiguous, out, uniqueExecutor.get());
+        }
+    } else {
+        auto outShape = op::ToShapeVector(outContiguous->GetViewShape());
+        aclIntArray *newOutputSize = uniqueExecutor.get()->AllocIntArray(outShape.data(), outShape.size());
+        auto size = uniqueExecutor.get()->ConvertToTensor(newOutputSize, op::ToOpDataType(ACL_INT32));
+        const aclTensor *newSize = uniqueExecutor.get()->CreateView(size, op::Shape({AICPU_SHAPE}), AICPU_OFFSET_NHWC);
+        const aclTensor *upsampleBilinearout = nullptr;
+        if (IsRegBase(curArch)) {
+            printf("内存测试: ResizeBilinearV2With4d");
+            upsampleBilinearout = l0op::ResizeBilinearV2With4d(
+                selfRefContiguous, newSize, alignCorners, scales, outContiguous, uniqueExecutor.get());
+        } else {
+            printf("内存测试: ResizeBilinearV2");
+            upsampleBilinearout =
+                l0op::ResizeBilinearV2(selfRefContiguous, newSize, alignCorners, outContiguous, uniqueExecutor.get());
+        }
+        CHECK_RET(upsampleBilinearout != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        // 固定写法，将计算结果转换成输出out的数据类型
+        castOut = l0op::Cast(upsampleBilinearout, self->GetDataType(), uniqueExecutor.get());
+    }
     CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 固定写法，将计算结果拷贝到输出out上，out可能是非连续的tensor
