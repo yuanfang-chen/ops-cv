@@ -65,7 +65,7 @@ public:
             .NeedCheckSupportFlag(false)
             .PrecisionReduceFlag(true)
             .ExtendCfgInfo("opFile.value", "roi_pooling_with_argmax");
-        this->AICore().AddConfig("ascend9550", aiCoreConfig);
+        this->AICore().AddConfig("ascend950", aiCoreConfig);
     }
 };
  
