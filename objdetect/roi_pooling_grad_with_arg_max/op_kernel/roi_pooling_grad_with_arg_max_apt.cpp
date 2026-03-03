@@ -30,6 +30,7 @@ __global__ __aicore__ void roi_pooling_grad_with_arg_max(GM_ADDR grad, GM_ADDR x
     REGISTER_TILING_DEFAULT(RoiPoolingGradWithArgMaxRegBaseTilingData);
     GET_TILING_DATA(tilingDataIn, tiling);
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIV_1_0);
+    AscendC::TPipe tpipe;
 
     if constexpr (dType == ROI_POOLING_GRAD_WITH_ARG_MAX_TPL_FP32) {
         const RoiPoolingGradWithArgMaxRegBaseTilingData* __restrict tilingData = &tilingDataIn;
