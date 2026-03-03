@@ -35,7 +35,7 @@ static const string PADDING_ZEROS = "zeros";
 static const string PADDING_BORDER = "border";
 static const string PADDING_REFLECTION = "reflection";
 
-inline const string &GetInterpolationModeStr(int64_t interpolationMode)
+const string &GetInterpolationModeStr(int64_t interpolationMode)
 {
     if (interpolationMode == 0) {
         return INTERPOLATION_BILINEAR;
@@ -43,7 +43,7 @@ inline const string &GetInterpolationModeStr(int64_t interpolationMode)
     return INTERPOLATION_NEAREST;
 }
 
-inline const string &GetPaddingModeStr(int64_t paddingMode)
+const string &GetPaddingModeStr(int64_t paddingMode)
 {
     if (paddingMode == 0) {
         return PADDING_ZEROS;
