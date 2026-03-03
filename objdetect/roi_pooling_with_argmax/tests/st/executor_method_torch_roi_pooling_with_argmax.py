@@ -10,10 +10,12 @@ from atk.tasks.api_execute.base_api import BaseApi
 
 def _calc_max_num_func(bin_y1, bin_y2, bin_x1, bin_x2, width, offset_input,
                        max_val, max_idx):
+    if offset_input.size == 0:
+        return max_val, max_idx
     for h in range(int(bin_y1), int(bin_y2)):
         for w in range(int(bin_x1), int(bin_x2)):
             offset = h * width + w
-            if offset_input[offset] > max_val:
+            if offset < len(offset_input) and offset_input[offset] > max_val:
                 max_val = offset_input[offset]
                 max_idx = offset
     return max_val, max_idx
@@ -110,7 +112,15 @@ class RoiPoolingWithArgMaxExecutor(BaseApi):
                             index += 1
                             continue
                         fm_batch = int(roi_batch_idx)
-                        offset_input = feature_map[(fm_batch * channels + c) * height * width:]
+                        # 单平面切片，且保证 batch 在有效范围内，避免 offset_input 为空导致越界
+                        plane_size = height * width
+                        start = (fm_batch * channels + c) * plane_size
+                        if fm_batch < 0 or fm_batch >= fm_shape[0] or start + plane_size > len(feature_map):
+                            res[index] = 0
+                            res_idx[index] = -1
+                            index += 1
+                            continue
+                        offset_input = feature_map[start:start + plane_size]
                         max_val = float("-inf")
                         if bin_x1 >= bin_x2 or bin_y1 >= bin_y2:
                             max_val = 0
