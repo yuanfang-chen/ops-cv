@@ -19,6 +19,7 @@
 #include <string>
 #include <cstdint>
 #include <cstring>
+#include <filesystem>
 #include "gtest/gtest.h"
 #include "tikicpulib.h"
 #include "data_utils.h"
@@ -95,14 +96,7 @@ TEST_F(roi_pooling_with_arg_max_test, test_simt_float32_case0)
 
     uint32_t blockDim = 1;
 
-    std::string path = []() {
-        char* cwd = get_current_dir_name();
-        std::string s = (cwd != nullptr) ? std::string(cwd) : std::string(".");
-        if (cwd != nullptr) {
-            free(cwd);
-        }
-        return s;
-    }();
+    std::string path = std::filesystem::current_path().string();
     ReadFile(path + "/roi_pooling_with_arg_max_data/x.bin", inputXSize, x, inputXSize);
     ReadFile(path + "/roi_pooling_with_arg_max_data/rois.bin", inputRoisSize, rois, inputRoisSize);
 
