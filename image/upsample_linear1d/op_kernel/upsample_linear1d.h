@@ -91,8 +91,8 @@ private:
     int64_t tailRowStart_w = 0;
     int64_t tailRowEnd_w = 0;
 
-    int64_t input_shapes[3] = {0, 0, 0, 0};
-    int64_t output_shapes[3] = {0, 0, 0, 0};
+    int64_t input_shapes[3] = {0, 0, 0};
+    int64_t output_shapes[3] = {0, 0, 0};
 
     uint32_t maxDataCount = {0};
 
