@@ -94,7 +94,8 @@ static ge::graphStatus InferShape4RoiPoolingGradWithArgMax(gert::InferShapeConte
             Ops::Base::IsUnknownRank(*roisShape) || Ops::Base::IsUnknownRank(*argmaxShape)) {
         OP_LOGD(context->GetNodeName(), "input is UnknownRank, set output as UnknownRank.");
         OP_LOGI(context->GetNodeName(), "Do InferShape4RoiPoolingGradWithArgMax rt2.0 success.");
-        return Ops::Base::SetUnknownRank(*yShape);
+        Ops::Base::SetUnknownRank(*yShape);
+        return GRAPH_SUCCESS;
     }
 
     OP_CHECK_IF(!checkInputShape(context, gradShape, xShape, roisShape, argmaxShape),
@@ -123,8 +124,8 @@ static ge::graphStatus InferShape4RoiPoolingGradWithArgMax(gert::InferShapeConte
 graphStatus InferDtype4RoiPoolingGradWithArgMax(gert::InferDataTypeContext *context)
 {
     OP_LOGI(context->GetNodeName(), "begin to do InferDtype4RoiPoolingGradWithArgMax.");
-    const auto gradInDTypeInfer = context->GetInputDataType(GRADIN_IDX);
-    context->SetOutputDataType(GRADOUT_IDX, gradInDTypeInfer);
+    const auto xDTypeInfer = context->GetInputDataType(X_IDX);
+    context->SetOutputDataType(Y_IDX, xDTypeInfer);
     OP_LOGI(context->GetNodeName(), "Do InferDtype4RoiPoolingGradWithArgMax success.");
     return GRAPH_SUCCESS;
 }
