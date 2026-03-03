@@ -18,6 +18,7 @@
 #include <iostream>
 #include <string>
 #include <cstdint>
+#include <cstring>
 #include "gtest/gtest.h"
 #include "tikicpulib.h"
 #include "data_utils.h"
@@ -93,14 +94,17 @@ TEST_F(roi_pooling_with_arg_max_test, test_simt_float32_case0)
     tilingDataFromBin->spatialW = 1.0f;
 
     uint32_t blockDim = 1;
-    
-    char * path_ = get_current_dir_name();
-    string path(path_);
+
+    char* cwd = get_current_dir_name();
+    std::string path(cwd ? cwd : ".");
+    if (cwd != nullptr) {
+        free(cwd);
+    }
     ReadFile(path + "/roi_pooling_with_arg_max_data/x.bin", inputXSize, x, inputXSize);
     ReadFile(path + "/roi_pooling_with_arg_max_data/rois.bin", inputRoisSize, rois, inputRoisSize);
 
     int32_t roiNum = 2;
-    memcpy(roiActualNum, &roiNum, sizeof(int32_t));
+    (void)memcpy_s(roiActualNum, inputRoiActualNum, &roiNum, sizeof(roiNum));
 
     ICPU_SET_TILING_KEY(tilingKey);
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
@@ -122,5 +126,4 @@ TEST_F(roi_pooling_with_arg_max_test, test_simt_float32_case0)
     AscendC::GmFree(argmax);
     AscendC::GmFree(workspace);
     AscendC::GmFree(tiling);
-    free(path_);
 }
