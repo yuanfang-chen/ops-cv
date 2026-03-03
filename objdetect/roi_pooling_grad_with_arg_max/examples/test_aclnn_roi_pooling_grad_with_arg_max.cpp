@@ -106,7 +106,7 @@ int main()
 
     aclTensor* gradInputRef = nullptr;
     void* gradInputRefDeviceAddr = nullptr;
-    std::vector<int64_t> gradInputRefShape = {4, 3, 3, 32};
+    std::vector<int64_t> gradInputRefShape = {4, 32, 3, 3};
     std::vector<float> gradInputRefHostData(1152, 1.0);
     ret = CreateAclTensor(gradInputRefHostData, gradInputRefShape, &gradInputRefDeviceAddr, aclDataType::ACL_FLOAT, &gradInputRef);
     CHECK_RET(ret == ACL_SUCCESS, return ret);

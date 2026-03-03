@@ -22,34 +22,85 @@
 using namespace ge;
 
 namespace {
-constexpr uint32_t MAX_DIM_NUM = 4;
-constexpr uint32_t GRADIN_IDX = 0;
-constexpr uint32_t INPUT_X_IDX = 1;
-constexpr uint32_t GRADOUT_IDX = 0;
-constexpr int64_t DIM0 = 0;
-constexpr int64_t DIM1 = 1;
-constexpr int64_t DIM2 = 2;
-constexpr int64_t DIM3 = 3;
+constexpr int64_t DIMS_ZERO = 0;
+constexpr int64_t DIMS_ONE = 1;
+constexpr int64_t DIMS_TWO = 2;
+constexpr int64_t DIMS_THREE = 3;
 constexpr int64_t DIMS_FOUR = 4;
+constexpr int64_t BATCH_SIZE_MAX_LIMIT = 1024;
+constexpr int64_t GRAD_IDX = 0;
+constexpr int64_t X_IDX = 1;
+constexpr int64_t ROIS_IDX = 2;
+constexpr int64_t ARGMAX_IDX = 4;
+constexpr int64_t Y_IDX = 0;
 } // namespace
 
 namespace ops {
 
+static bool checkInputShape(gert::InferShapeContext *context, const gert::Shape* gradShape,
+                            const gert::Shape* xShape, const gert::Shape* roisShape,
+                            const gert::Shape* argmaxShape) {
+    if (roisShape->GetDimNum() != DIMS_TWO) {
+        OP_LOGD(context->GetNodeName(), "roisShape (%s) dim number is not two", 
+                Ops::Base::ToString(*roisShape).c_str());
+        return false;
+    }
+    if (roisShape->GetDim(DIMS_ZERO) > BATCH_SIZE_MAX_LIMIT) {
+        OP_LOGD(context->GetNodeName(), "The batch size (rois_shape[0]) cannot exceed 1024!");
+        return false;
+    }
+    if (gradShape->GetDimNum() != DIMS_FOUR) {
+        OP_LOGD(context->GetNodeName(), "grad_shape (%s) dim number is not four", 
+                Ops::Base::ToString(*gradShape).c_str());
+        return false;
+    }
+    if (argmaxShape->GetDimNum() != DIMS_FOUR) {
+        OP_LOGD(context->GetNodeName(), "argmax_shape (%s) dim number is not four", 
+                Ops::Base::ToString(*argmaxShape).c_str());
+        return false;
+    }
+    if (xShape->GetDimNum() != DIMS_FOUR) {
+        OP_LOGD(context->GetNodeName(), "xShape (%s) dim number is not four", 
+                Ops::Base::ToString(*xShape).c_str());
+        return false;
+    }
+    if (xShape->GetDim(DIMS_ZERO) > BATCH_SIZE_MAX_LIMIT) {
+        OP_LOGD(context->GetNodeName(), "The batch size (x_shape[0]) cannot exceed 1024!");
+        return false;
+    }
+    return true;
+}
+
 static ge::graphStatus InferShape4RoiPoolingGradWithArgMax(gert::InferShapeContext* context)
 {
     OP_LOGI(context->GetNodeName(), "begin to do InferShape4RoiPoolingGradWithArgMax.");
-    auto x_shape = context->GetInputShape(INPUT_X_IDX);
-    OP_CHECK_NULL_WITH_CONTEXT(context, x_shape);
-    OP_LOGD(context->GetNodeName(), "input x shape = %s", Ops::Base::ToString(*x_shape).c_str());
-    auto y_shape = context->GetOutputShape(GRADOUT_IDX);
-    OP_CHECK_NULL_WITH_CONTEXT(context, y_shape);
+    auto gradShape = context->GetInputShape(GRAD_IDX);
+    OPS_CHECK_NULL_WITH_CONTEXT(context, gradShape);
+    OP_LOGD(context->GetNodeName(), "input grad shape = %s", Ops::Base::ToString(*gradShape).c_str());
+    auto xShape = context->GetInputShape(X_IDX);
+    OPS_CHECK_NULL_WITH_CONTEXT(context, xShape);
+    OP_LOGD(context->GetNodeName(), "input x shape = %s", Ops::Base::ToString(*xShape).c_str());
+    auto roisShape = context->GetInputShape(ROIS_IDX);
+    OPS_CHECK_NULL_WITH_CONTEXT(context, roisShape);
+    OP_LOGD(context->GetNodeName(), "input rois shape = %s", Ops::Base::ToString(*roisShape).c_str());
+    auto argmaxShape = context->GetInputShape(ARGMAX_IDX);
+    OPS_CHECK_NULL_WITH_CONTEXT(context, argmaxShape);
+    OP_LOGD(context->GetNodeName(), "input argmax shape = %s", Ops::Base::ToString(*argmaxShape).c_str());
 
-    if (Ops::Base::IsUnknownRank(*x_shape)) {
+    auto yShape = context->GetOutputShape(Y_IDX);
+    OPS_CHECK_NULL_WITH_CONTEXT(context, yShape);
+
+    if (Ops::Base::IsUnknownRank(*gradShape) || Ops::Base::IsUnknownRank(*xShape) || 
+            Ops::Base::IsUnknownRank(*roisShape) || Ops::Base::IsUnknownRank(*argmaxShape)) {
         OP_LOGD(context->GetNodeName(), "input is UnknownRank, set output as UnknownRank.");
-        OP_LOGI(context->GetNodeName(), "Do InferShape4RoiPoolingGradWithArgMax success.");
-        Ops::Base::SetUnknownRank(*y_shape);
-        return GRAPH_SUCCESS;
+        OP_LOGI(context->GetNodeName(), "Do InferShape4RoiPoolingGradWithArgMax rt2.0 success.");
+        return Ops::Base::SetUnknownRank(*yShape);
     }
+
+    OP_CHECK(!checkInputShape(context, gradShape, xShape, roisShape, argmaxShape),
+                VECTOR_INFER_SHAPE_INNER_ERR_REPORT(
+                context->GetNodeName(), "Input shape check failed."),
+                return ge::GRAPH_FAILED);
 
     auto x_shape_size = x_shape->GetDimNum();
     OP_CHECK_IF((x_shape_size != DIMS_FOUR),
@@ -58,10 +109,10 @@ static ge::graphStatus InferShape4RoiPoolingGradWithArgMax(gert::InferShapeConte
             return ge::GRAPH_FAILED);
     y_shape->SetDimNum(x_shape_size);
 
-    y_shape->SetDim(DIM0, x_shape->GetDim(DIM0));
-    y_shape->SetDim(DIM1, x_shape->GetDim(DIM1));
-    y_shape->SetDim(DIM2, x_shape->GetDim(DIM2));
-    y_shape->SetDim(DIM3, x_shape->GetDim(DIM3));
+    y_shape->SetDim(DIMS_ZERO, x_shape->GetDim(DIMS_ZERO));
+    y_shape->SetDim(DIMS_ONE, x_shape->GetDim(DIMS_ONE));
+    y_shape->SetDim(DIMS_TWO, x_shape->GetDim(DIMS_TWO));
+    y_shape->SetDim(DIMS_THREE, x_shape->GetDim(DIMS_THREE));
     OP_LOGD(context->GetNodeName(), "output y shape = %s", Ops::Base::ToString(*y_shape).c_str());
 
     OP_LOGI(context->GetNodeName(), "Do InferShape4Col2im success.");
