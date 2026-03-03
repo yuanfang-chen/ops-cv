@@ -88,7 +88,6 @@ TEST_F(roi_pooling_with_argmax_test, test_simt_float32_case0)
         reinterpret_cast<RoiPoolingWithArgmaxTilingData*>(tiling);
     tilingDataFromBin->threadNums = 256;
     tilingDataFromBin->blockNums = 1;
-    tilingDataFromBin->fmBatch = 2;
     tilingDataFromBin->channels = 16;
     tilingDataFromBin->fmHeight = 25;
     tilingDataFromBin->fmWidth = 42;
@@ -97,7 +96,6 @@ TEST_F(roi_pooling_with_argmax_test, test_simt_float32_case0)
     tilingDataFromBin->poolW = 3;
     tilingDataFromBin->spatialH = 1.0f;
     tilingDataFromBin->spatialW = 1.0f;
-    tilingDataFromBin->poolChannel = 16;
 
     uint32_t blockDim = 1;
     

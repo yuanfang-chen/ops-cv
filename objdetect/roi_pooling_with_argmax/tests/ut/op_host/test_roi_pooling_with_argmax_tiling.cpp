@@ -38,7 +38,7 @@ protected:
 
 TEST_F(TilingForRoiPoolingWithArgmax, roi_pooling_with_argmax_tiling_case0)
 {
-    optiling::RoiPoolingWithArgmaxCompileInfo compileInfo = {48, 196608};  // core_num, ub_max_size
+    optiling::RoiPoolingWithArgmaxCompileInfo compileInfo{};
     gert::TilingContextPara tilingContextPara("RoiPoolingWithArgmax",
                                                 {{{{2, 16, 25, 42}, {2, 16, 25, 42}}, ge::DT_FLOAT, ge::FORMAT_ND}, 
                                                 {{{2, 5}, {2, 5}}, ge::DT_FLOAT, ge::FORMAT_ND}},
@@ -51,8 +51,8 @@ TEST_F(TilingForRoiPoolingWithArgmax, roi_pooling_with_argmax_tiling_case0)
                                                     gert::TilingContextPara::OpAttr("pool_channel", Ops::Cv::AnyValue::CreateFrom<int64_t>(16)),},
                                                 &compileInfo);
     uint64_t expectTilingKey = 500001;
-    // Tiling data format: threadNums blockNums fmBatch channels fmHeight fmWidth roiNumber poolH poolW spatialH spatialW poolChannel
-    string expectTilingData = "256 1 2 16 25 42 2 3 3 1 1 16 ";
+    // Tiling data format: threadNums blockNums channels fmHeight fmWidth roiNumber poolH poolW spatialH spatialW
+    string expectTilingData = "256 1 16 25 42 2 3 3 1 1 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
