@@ -47,7 +47,6 @@ void RoiPoolingGradWithArgMaxTiling::SetTilingData()
                 static_cast<int64_t>(Ops::Base::CeilDiv(totalLength_, Ops::Base::CeilDiv(totalLength_, totalCoreNum_))),
                 yTotalCoreNum_
                 );
-    // useCoreNum_ = yTotalCoreNum_;
     context_->SetBlockDim(useCoreNum_);
     tilingData_->totalLength = totalLength_;
     tilingData_->yTotalCoreNum = yTotalCoreNum_;
@@ -169,7 +168,7 @@ ge::graphStatus RoiPoolingGradWithArgMaxTiling::GetInputTensorInfo()
         OP_LOGE(context_, "The dim num of gradOut shoule be 4, but this is %ld.", gradOutDimNum),
         return ge::GRAPH_FAILED);
 
-    // 获取所需处理的数据量totalLength以及colH、colW
+    // 获取所需处理的输入数据量totalLength、输出数据量yTotalLength以及height、width
     totalLength_ = 1;
     totalLength_ *= gradOutShape[N_DIM];
     totalLength_ *= gradOutShape[C_DIM];
