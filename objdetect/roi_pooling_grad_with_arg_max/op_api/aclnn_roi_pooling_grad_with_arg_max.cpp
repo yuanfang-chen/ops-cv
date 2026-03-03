@@ -29,7 +29,7 @@
 #include "opdev/op_log.h"
 #include "opdev/tensor_view_utils.h"
 #include "opdev/shape_utils.h"
-#include "common/aclnn_check.h"
+#include "op_api/aclnn_check.h"
 #include "level0/zero_op.h"
 #include "level0/ones_like.h"
 #include "level0/fill.h"
