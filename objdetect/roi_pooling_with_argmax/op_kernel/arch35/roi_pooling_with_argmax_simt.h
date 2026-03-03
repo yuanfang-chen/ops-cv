@@ -24,6 +24,7 @@ __simt_vf__ inline int64_t Min64(int64_t a, int64_t b) { return a <= b ? a : b; 
 __simt_vf__ inline int64_t Max64(int64_t a, int64_t b) { return a >= b ? a : b; }
 }  // namespace
 
+// SIMT 核心：一维 grid-stride 并行，每个线程处理多个输出点 (n,c,ph,pw)，对每点做 ROI→bin→max+argmax
 template <typename dT>
 __simt_vf__ LAUNCH_BOUND(2048) inline void RoiPoolingWithArgmaxCompute(
     __gm__ dT* x,
@@ -43,14 +44,17 @@ __simt_vf__ LAUNCH_BOUND(2048) inline void RoiPoolingWithArgmaxCompute(
   const int64_t poolW = static_cast<int64_t>(pooled_w);
   const int64_t count =
       static_cast<int64_t>(roi_number) * static_cast<int64_t>(channels) * poolH * poolW;
+  // grid-stride loop：idx = threadIdx + blockIdx*blockDim，步长 blockNum*threadNum，覆盖 [0, count)
   for (int64_t idx = AscendC::GetThreadIdx<0>() + AscendC::GetBlockIdx<0>() * AscendC::GetThreadNum<0>();
        idx < count;
        idx += AscendC::GetBlockNum<0>() * AscendC::GetThreadNum<0>()) {
+    // 从一维 idx 反解 (n, c, ph, pw)，布局为 [..., n][c][ph][pw]
     const int64_t pw = idx % poolW;
     const int64_t ph = (idx / poolW) % poolH;
     const int64_t c = (idx / poolW / poolH) % static_cast<int64_t>(channels);
     const int64_t n = idx / poolW / poolH / static_cast<int64_t>(channels);
 
+    // 当前 ROI：rois[n] = [batch_id, x1, y1, x2, y2]，用 spatial_scale 映射到特征图坐标（右/下 +1 为闭区间）
     const __gm__ dT* offset_rois = rois + n * 5;
     const int64_t roi_batch_ind = static_cast<int64_t>(static_cast<float>(offset_rois[0]));
     const float offset_number = 1.0f;
@@ -66,6 +70,7 @@ __simt_vf__ LAUNCH_BOUND(2048) inline void RoiPoolingWithArgmaxCompute(
       continue;
     }
 
+    // 当前输出格 (ph,pw) 在 ROI 内对应的浮点区间 [fx1,fy1]~[fx2,fy2]
     float bin_size_w = roi_w / static_cast<float>(poolW);
     float bin_size_h = roi_h / static_cast<float>(poolH);
 
@@ -74,6 +79,7 @@ __simt_vf__ LAUNCH_BOUND(2048) inline void RoiPoolingWithArgmaxCompute(
     float fx2 = static_cast<float>(pw + 1) * bin_size_w + roi_x1;
     float fy2 = static_cast<float>(ph + 1) * bin_size_h + roi_y1;
 
+    // 映射到特征图整数像素范围 [bin_x1, bin_x2) x [bin_y1, bin_y2)，并 clamp 到 [0,fmW]/[0,fmH]
     int64_t bin_x1 = static_cast<int64_t>(Simt::Floor(fx1));
     int64_t bin_y1 = static_cast<int64_t>(Simt::Floor(fy1));
     int64_t bin_x2 = static_cast<int64_t>(Simt::Ceil(fx2));
@@ -87,9 +93,11 @@ __simt_vf__ LAUNCH_BOUND(2048) inline void RoiPoolingWithArgmaxCompute(
     bin_y2 = Min64(Max64(bin_y2, 0L), fmH);
     const bool is_empty = (bin_y2 <= bin_y1) || (bin_x2 <= bin_x1);
 
+    // 当前 batch、当前通道的特征图基地址
     const __gm__ dT* offset_input =
         x + (roi_batch_ind * static_cast<int64_t>(channels) + c) * fmH * fmW;
 
+    // 在 bin 内做 max pooling，并记录最大值在该通道特征图内的一维偏移（argmax）
     float max_val = is_empty ? 0.0f : -INFINITY;
     int64_t max_idx = -1;
     for (int64_t h = bin_y1; h < bin_y2; ++h) {
