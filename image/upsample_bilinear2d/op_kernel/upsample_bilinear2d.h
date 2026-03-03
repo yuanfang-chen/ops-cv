@@ -18,7 +18,11 @@
 #include <type_traits>
 #include "kernel_operator.h"
 #include "lib/matmul_intf.h"
-#include "../upsample_linear1d/upsample_linear_common.h"
+#ifdef __CCE_KT_TEST__	 
+#include "../../upsample_linear1d/op_kernel/upsample_linear_common.h" 
+#else 
+#include "../upsample_linear1d/upsample_linear_common.h" 
+#endif
 
 namespace UpsampleBilinear2d {
 using namespace AscendC;
@@ -54,7 +58,6 @@ public:
     __aicore__ inline void Process();
 
 private:
-    __aicore__ inline void ClearGM(const GlobalTensor<T> &dstGlobal, int64_t totalCount);
     __aicore__ inline void ParseTilingData(UpsampleBilinear2dTilingData *tilingData);
     __aicore__ inline void WDirectionExpansion();
     __aicore__ inline void HDirectionExpansion();
@@ -185,23 +188,6 @@ __aicore__ inline void UpsampleBilinear2dND<T>::Init(
     intermediateTensorGm.SetGlobalBuffer((__gm__ T *)workspace);
     inTensorsGM.SetGlobalBuffer((__gm__ T *)inTensorsPtr);
     outTensorsGM.SetGlobalBuffer((__gm__ T *)outTensorsPtr);
-}
-
-template <typename T>
-__aicore__ inline void UpsampleBilinear2dND<T>::ClearGM(const GlobalTensor<T> &dstGlobal, int64_t totalCount)
-{
-    int64_t baseN = 64;
-    int64_t loop = totalCount / baseN;
-    int64_t totalCountTail = totalCount % baseN;
-    int64_t offset = 0;
-
-    for (int i = 0; i < loop; i++) {
-        InitGmZero<T>(dstGlobal, UbBuf, baseN, offset);
-        offset += baseN;
-    }
-    if (totalCountTail > 0) {
-        InitGmZero<T>(dstGlobal, UbBuf, totalCountTail, offset);
-    }
 }
 
 template <typename T>
