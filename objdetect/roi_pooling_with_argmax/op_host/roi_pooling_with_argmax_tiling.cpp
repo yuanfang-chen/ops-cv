@@ -15,7 +15,7 @@
 #include "roi_pooling_with_argmax_tiling.h"
 #include "op_tiling_util.h"
 #include "runtime2_util.h"
-#include "tiling/tiling_templates_registry.h"
+#include "tiling_base/tiling_templates_registry.h"
 
 namespace {
 constexpr size_t INDEX_ROIS = 1;
