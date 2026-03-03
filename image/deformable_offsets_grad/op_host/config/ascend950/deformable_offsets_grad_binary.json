@@ -96,7 +96,7 @@
         {
           "name": "modulated",
           "dtype": "bool",
-          "value": true
+          "value": null
         }
       ]
     },
@@ -195,7 +195,7 @@
         {
           "name": "modulated",
           "dtype": "bool",
-          "value": true
+          "value": null
         }
       ]
     },
@@ -294,7 +294,7 @@
         {
           "name": "modulated",
           "dtype": "bool",
-          "value": true
+          "value": null
         }
       ]
     }
