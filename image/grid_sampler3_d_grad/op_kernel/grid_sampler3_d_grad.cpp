@@ -21,6 +21,8 @@
 
 #if __CCE_AICORE__ == 220
 using namespace GridSampler3DGrad;
+#else
+using namespace GridSampler3DGradSimtNS;
 #endif
 
 extern "C" __global__ __aicore__ void grid_sampler3_d_grad(
