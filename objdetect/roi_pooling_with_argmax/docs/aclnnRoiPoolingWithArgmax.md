@@ -31,14 +31,12 @@
 aclnnStatus aclnnRoiPoolingWithArgmaxGetWorkspaceSize(
   const aclTensor   *x,
   const aclTensor   *rois,
-  const aclTensor   *roi_actual_num,
   int64_t            pooled_h,
   int64_t            pooled_w,
-  double             spatial_scale_h,
-  double             spatial_scale_w,
-  int64_t            pool_channel,
-  const aclTensor   *y,
-  const aclTensor   *argmax,
+  float              spatial_scale_h,
+  float              spatial_scale_w,
+  aclTensor         *y,
+  aclTensor         *argmax,
   uint64_t          *workspaceSize,
   aclOpExecutor    **executor)
 ```
@@ -98,16 +96,6 @@ aclnnStatus aclnnRoiPoolingWithArgmax(
       <td>√</td>
     </tr>
     <tr>
-      <td>roi_actual_num（aclTensor*）</td>
-      <td>输入</td>
-      <td>每个 batch 中实际有效的 ROI 数量（可选）。</td>
-      <td>可为空指针；若提供则为一维或标量，数据类型 INT32。</td>
-      <td>INT32</td>
-      <td>ND</td>
-      <td>1 或 0</td>
-      <td>-</td>
-    </tr>
-    <tr>
       <td>pooled_h（int64_t）</td>
       <td>输入</td>
       <td>池化输出高度。</td>
@@ -128,7 +116,7 @@ aclnnStatus aclnnRoiPoolingWithArgmax(
       <td>-</td>
     </tr>
     <tr>
-      <td>spatial_scale_h（double）</td>
+      <td>spatial_scale_h（float）</td>
       <td>输入</td>
       <td>ROI 坐标映射到特征图时在高度方向的缩放比例。</td>
       <td>必须大于 0。</td>
@@ -138,19 +126,9 @@ aclnnStatus aclnnRoiPoolingWithArgmax(
       <td>-</td>
     </tr>
     <tr>
-      <td>spatial_scale_w（double）</td>
+      <td>spatial_scale_w（float）</td>
       <td>输入</td>
       <td>ROI 坐标映射到特征图时在宽度方向的缩放比例。</td>
-      <td>必须大于 0。</td>
-      <td>-</td>
-      <td>-</td>
-      <td>-</td>
-      <td>-</td>
-    </tr>
-    <tr>
-      <td>pool_channel（int64_t）</td>
-      <td>输入</td>
-      <td>参与池化的通道数（与特征图通道维度一致）。</td>
       <td>必须大于 0。</td>
       <td>-</td>
       <td>-</td>
@@ -365,21 +343,17 @@ int main() {
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  // 输入: x [N,C,H,W], rois [num_rois, 5], roi_actual_num (可选); 输出: y, argmax
   std::vector<int64_t> xShape = {2, 16, 25, 42};
   std::vector<int64_t> roisShape = {2, 5};
-  std::vector<int64_t> roiActualNumShape = {1};
   std::vector<int64_t> yShape = {2, 16, 3, 3};
   std::vector<int64_t> argmaxShape = {2, 16, 3, 3};
 
   void* xDeviceAddr = nullptr;
   void* roisDeviceAddr = nullptr;
-  void* roiActualNumDeviceAddr = nullptr;
   void* yDeviceAddr = nullptr;
   void* argmaxDeviceAddr = nullptr;
   aclTensor* x = nullptr;
   aclTensor* rois = nullptr;
-  aclTensor* roiActualNum = nullptr;
   aclTensor* y = nullptr;
   aclTensor* argmax = nullptr;
 
@@ -397,14 +371,10 @@ int main() {
   roisHostData[7] = 0.0f;
   roisHostData[8] = 24.0f;
   roisHostData[9] = 41.0f;
-  std::vector<int32_t> roiActualNumHostData = {2};
 
   ret = CreateAclTensor(xHostData, xShape, &xDeviceAddr, aclDataType::ACL_FLOAT, &x);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   ret = CreateAclTensor(roisHostData, roisShape, &roisDeviceAddr, aclDataType::ACL_FLOAT, &rois);
-  CHECK_RET(ret == ACL_SUCCESS, return ret);
-  ret = CreateAclTensor(roiActualNumHostData, roiActualNumShape, &roiActualNumDeviceAddr, aclDataType::ACL_INT32,
-                        &roiActualNum);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
   ret = CreateAclTensorOutput<float>(yShape, &yDeviceAddr, aclDataType::ACL_FLOAT, &y);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -415,12 +385,11 @@ int main() {
   int64_t pooledW = 3;
   float spatialScaleH = 1.0f;
   float spatialScaleW = 1.0f;
-  int64_t poolChannel = 16;
 
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor = nullptr;
-  ret = aclnnRoiPoolingWithArgmaxGetWorkspaceSize(x, rois, roiActualNum, pooledH, pooledW, spatialScaleH,
-                                                  spatialScaleW, poolChannel, y, argmax, &workspaceSize, &executor);
+  ret = aclnnRoiPoolingWithArgmaxGetWorkspaceSize(x, rois, pooledH, pooledW, spatialScaleH, spatialScaleW,
+                                                  y, argmax, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnRoiPoolingWithArgmaxGetWorkspaceSize failed. ERROR: %d\n", ret);
             return ret);
 
@@ -450,12 +419,10 @@ int main() {
 
   aclDestroyTensor(x);
   aclDestroyTensor(rois);
-  aclDestroyTensor(roiActualNum);
   aclDestroyTensor(y);
   aclDestroyTensor(argmax);
   aclrtFree(xDeviceAddr);
   aclrtFree(roisDeviceAddr);
-  aclrtFree(roiActualNumDeviceAddr);
   aclrtFree(yDeviceAddr);
   aclrtFree(argmaxDeviceAddr);
   if (workspaceSize > 0) {
