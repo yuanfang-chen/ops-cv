@@ -403,7 +403,7 @@ bool UpsampleLinear1dTiling::getWorkLoopInfo(
     uint64_t mmInputNum = matmulBlockPerTime * singleCoreKAlign;
     uint64_t mmOutputNum = matmulBlockPerTime * slide_size;
     uint64_t radio_matrix_size_w = tilingData.get_radio_matrix_size_w();
-    uint64_t mmtotalPerCoreNum = radio_matrix_size_w + inputSize + outputSize;
+    uint64_t mmtotalPerCoreNum = radio_matrix_size_w + mmInputNum + mmOutputNum;
     tilingData.set_mmInputNum(mmInputNum);
     tilingData.set_mmtotalPerCoreNum(mmtotalPerCoreNum);
     uint64_t inputWorkSpaceSize = mmInputNum * 4 * needCoreNum;
