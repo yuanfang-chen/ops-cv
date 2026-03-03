@@ -177,43 +177,58 @@ aclnnStatus aclnnRoiPoolingGradWithArgMax(
   返回aclnnStatus状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
   
   第一段接口完成入参校验，出现以下场景时报错：
-  
-  <div style="overflow-x: auto;">
-    <table style="undefined;table-layout: fixed; width: 1000px">	<colgroup>
-    <col style="width: 250px">
-    <col style="width: 100px">
-    <col style="width: 650px">
-    </colgroup>
-      <thead>
-      <tr>
-        <th>返回值</th>
-        <th>错误码</th>
-        <th>描述</th>
-      </tr></thead>
-    <tbody>
-      <tr>
-        <td>ACLNN_ERR_PARAM_NULLPTR</td>
-        <td>161001</td>
-        <td>传入的gradOutput、rois、argmax 、gradInput是空指针。</td>
-      </tr>
-      <tr>
-        <td>ACLNN_ERR_PARAM_INVALID</td>
-        <td>161002</td>
-          <td><ul><li>gradOutput、rois、argmax 、gradInputRef的数据类型不在支持的范围之内。</li>
-              <li>gradOutput、argmax与gradInputRef具有相同的数据类型。</li>
-              <li>gradOutput、argmax、gradInputRef的shape大小为4，rois的shape大小为2。</li>
-    	      <li>gradOutput、argmax、rois的shape[0]相等。</li>
-  	      <li>gradOutput、argmax的shape[1]相等。</li>
-              <li>gradOutput、argmax的shape[2]等于pooledH和shape[3]等于pooledW。</li>
-  	      <li>rois的值大于等于0。</li>
-  	      <li>pooled_h、pooled_w大于0。</li>
-  	      <li>rois[:, 1] 小于 rois[:, 2] 且 rois[:, 3] 小于 rois[:, 4]。</li>
-          <li>rois.shape[0]、gradOutput.shape[0]小于等于1024</li>
-              </ul></td>
-      </tr>
+
+  <table style="undefined;table-layout: fixed; width: 1124px"><colgroup>
+  <col style="width: 284px">
+  <col style="width: 124px">
+  <col style="width: 716px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>返回值</th>
+      <th>错误码</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
+      <td>传入的gradOutput、rois、argmax 、gradInput是空指针。</td>
+    </tr>
+    <tr>
+      <td rowspan="10">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="10">161002</td>
+      <td>gradOutput、rois、argmax 、gradInputRef的数据类型不在支持的范围之内。</td>
+    </tr>
+    <tr>
+      <td>gradOutput、argmax与gradInputRef具有相同的数据类型。</td>
+    </tr>
+    <tr>
+      <td>gradOutput、argmax、gradInputRef的shape大小为4，rois的shape大小为2。</td>
+    </tr>
+    <tr>
+      <td>gradOutput、argmax、rois的shape[0]相等。</td>
+    </tr>
+    <tr>
+      <td>gradOutput、argmax的shape[1]相等。</td>
+    </tr>
+    <tr>
+      <td>gradOutput、argmax的shape[2]等于pooledH和shape[3]等于pooledW。</td>
+    </tr>
+    <tr>
+      <td>rois的值大于等于0。</td>
+    </tr>
+    <tr>
+      <td>pooled_h、pooled_w大于0。</td>
+    </tr>
+    <tr>
+      <td>rois[:, 1] 小于 rois[:, 2] 且 rois[:, 3] 小于 rois[:, 4]。</td>
+    </tr>
+    <tr>
+      <td>rois.shape[0]、gradOutput.shape[0]小于等于1024</td>
+    </tr>
   </tbody>
-    </table>
-    </div>
+  </table>
 
 ## aclnnRoiPoolingWithArgMax
 
