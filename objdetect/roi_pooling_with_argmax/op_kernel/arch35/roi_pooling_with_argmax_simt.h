@@ -20,6 +20,7 @@
 using namespace AscendC;
 
 // SIMT 核心：一维 grid-stride 并行，每个线程处理多个输出点 (n,c,ph,pw)，对每点做 ROI→bin→max+argmax
+// 使用 Simt::UintDiv 整数快除分解 idx（参考 col2im_simt.h），magic/shift 由调用方预计算传入
 template <typename dT>
 __simt_vf__ LAUNCH_BOUND(2048) inline void RoiPoolingWithArgmaxCompute(
     __gm__ dT* x,
@@ -34,20 +35,32 @@ __simt_vf__ LAUNCH_BOUND(2048) inline void RoiPoolingWithArgmaxCompute(
     const int32_t pooled_h,
     const int32_t pooled_w,
     const float spatial_scale_h,
-    const float spatial_scale_w) {
+    const float spatial_scale_w,
+    const uint32_t mPoolW,
+    const uint32_t shiftPoolW,
+    const uint32_t mPoolH,
+    const uint32_t shiftPoolH,
+    const uint32_t mCH,
+    const uint32_t shiftCH) {
   const int64_t poolH = static_cast<int64_t>(pooled_h);
   const int64_t poolW = static_cast<int64_t>(pooled_w);
+  const uint32_t upoolW = static_cast<uint32_t>(poolW);
+  const uint32_t upoolH = static_cast<uint32_t>(poolH);
+  const uint32_t uchan = static_cast<uint32_t>(channels);
   const int64_t count =
       static_cast<int64_t>(roi_number) * static_cast<int64_t>(channels) * poolH * poolW;
   // grid-stride loop：idx = threadIdx + blockIdx*blockDim，步长 blockNum*threadNum，覆盖 [0, count)
   for (int64_t idx = AscendC::Simt::GetThreadIdx() + AscendC::Simt::GetBlockIdx() * AscendC::Simt::GetThreadNum<0>();
        idx < count;
        idx += AscendC::Simt::GetBlockNum() * AscendC::Simt::GetThreadNum<0>()) {
-    // 从一维 idx 反解 (n, c, ph, pw)，布局为 [..., n][c][ph][pw]
-    const int64_t pw = idx % poolW;
-    const int64_t ph = (idx / poolW) % poolH;
-    const int64_t c = (idx / poolW / poolH) % static_cast<int64_t>(channels);
-    const int64_t n = idx / poolW / poolH / static_cast<int64_t>(channels);
+    // 从一维 idx 反解 (n, c, ph, pw)，采用 UintDiv 快除（与 col2im 一致）
+    const uint32_t uidx = static_cast<uint32_t>(idx);
+    const uint32_t divW = Simt::UintDiv(uidx, mPoolW, shiftPoolW);
+    const uint32_t pw = uidx - divW * upoolW;
+    const uint32_t divH = Simt::UintDiv(divW, mPoolH, shiftPoolH);
+    const uint32_t ph = divW - divH * upoolH;
+    const uint32_t n = Simt::UintDiv(divH, mCH, shiftCH);
+    const uint32_t c = divH - n * uchan;
 
     // 当前 ROI：rois[n] = [batch_id, x1, y1, x2, y2]，用 spatial_scale 映射到特征图坐标（右/下 +1 为闭区间）
     const __gm__ dT* offset_rois = rois + n * 5;

@@ -47,25 +47,6 @@ inputs:
         values:
           - [ 1, 10 ]
           - 5
-  - name: roi_actual_num
-    type: tensor
-    required: false
-    dtypes:
-      values: [ int32 ]
-    ranges:
-      valid:
-        values: [ [ '-inf', 'inf' ] ]
-        random_types:
-          - name: nd
-      invalid:
-        values: [ [ '-inf', 'inf' ] ]
-        random_types:
-          - name: nd
-    shapes:
-      dim_numbers:
-        values: [ 1 ]
-      dim_values:
-        values: [ 1, 4, 10 ]
   - name: pooled_h
     type: attr
     required: true
@@ -104,15 +85,5 @@ inputs:
     ranges:
       valid:
         values: [ 0.25, 0.5, 1.0, 2.0 ]
-      invalid:
-        values: [ ]
-  - name: pool_channel
-    type: attr
-    required: true
-    dtypes:
-      values: [ int ]
-    ranges:
-      valid:
-        values: [ 1, 2, 4, 8, 16 ]
       invalid:
         values: [ ]
