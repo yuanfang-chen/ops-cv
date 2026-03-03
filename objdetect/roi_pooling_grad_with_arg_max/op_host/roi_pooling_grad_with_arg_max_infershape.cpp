@@ -98,23 +98,23 @@ static ge::graphStatus InferShape4RoiPoolingGradWithArgMax(gert::InferShapeConte
         return GRAPH_SUCCESS;
     }
 
-    OP_CHECK_IF(!checkInputShape(context, gradShape, xShape, roisShape, argmaxShape),
-                VECTOR_INFER_SHAPE_INNER_ERR_REPORT(
-                context->GetNodeName(), "Input shape check failed."),
+    OP_CHECK_IF((!checkInputShape(context, gradShape, xShape, roisShape, argmaxShape)),
+                OP_LOGE(
+                    context->GetNodeName(), "Input shape check failed."),
                 return ge::GRAPH_FAILED);
 
-    auto x_shape_size = x_shape->GetDimNum();
-    OP_CHECK_IF((x_shape_size != DIMS_FOUR),
+    auto xShapeSize = xShape->GetDimNum();
+    OP_CHECK_IF((xShapeSize != DIMS_FOUR),
             OP_LOGE(
                 context->GetNodeName(), "x's dim length should be 4, but got %s.", Ops::Base::ToString(*x_shape).c_str()),
             return ge::GRAPH_FAILED);
-    y_shape->SetDimNum(x_shape_size);
+    yShape->SetDimNum(xShapeSize);
 
-    y_shape->SetDim(DIMS_ZERO, x_shape->GetDim(DIMS_ZERO));
-    y_shape->SetDim(DIMS_ONE, x_shape->GetDim(DIMS_ONE));
-    y_shape->SetDim(DIMS_TWO, x_shape->GetDim(DIMS_TWO));
-    y_shape->SetDim(DIMS_THREE, x_shape->GetDim(DIMS_THREE));
-    OP_LOGD(context->GetNodeName(), "output y shape = %s", Ops::Base::ToString(*y_shape).c_str());
+    yShape->SetDim(DIMS_ZERO, x_shape->GetDim(DIMS_ZERO));
+    yShape->SetDim(DIMS_ONE, x_shape->GetDim(DIMS_ONE));
+    yShape->SetDim(DIMS_TWO, x_shape->GetDim(DIMS_TWO));
+    yShape->SetDim(DIMS_THREE, x_shape->GetDim(DIMS_THREE));
+    OP_LOGD(context->GetNodeName(), "output y shape = %s", Ops::Base::ToString(*yShape).c_str());
 
     OP_LOGI(context->GetNodeName(), "Do InferShape4Col2im success.");
     return GRAPH_SUCCESS;
