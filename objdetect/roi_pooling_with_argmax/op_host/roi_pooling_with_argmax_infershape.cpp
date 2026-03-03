@@ -33,8 +33,46 @@ constexpr int64_t C_DIM = 1;
 constexpr int64_t H_DIM = 2;
 constexpr int64_t W_DIM = 3;
 
+static ge::graphStatus CheckUnknownRankAndSetOutput(gert::InferShapeContext *context,
+    gert::Shape *x_shape, gert::Shape *rois_shape, gert::Shape *y_shape, gert::Shape *argmax_shape) {
+  if (Ops::Base::IsUnknownRank(*x_shape) || Ops::Base::IsUnknownRank(*rois_shape)) {
+    Ops::Base::SetUnknownRank(*y_shape);
+    Ops::Base::SetUnknownRank(*argmax_shape);
+    return GRAPH_SUCCESS;
+  }
+  return GRAPH_FAILED;
+}
+
+static ge::graphStatus ValidateInputDims(gert::InferShapeContext *context,
+    const gert::Shape *x_shape, const gert::Shape *rois_shape) {
+  if (x_shape->GetDimNum() != ROIPOOL_DIM_NUM) {
+    OP_LOGE(context->GetNodeName(), "x's dim length should be 4, but got %s.",
+            Ops::Base::ToString(*x_shape).c_str());
+    return GRAPH_FAILED;
+  }
+  if (rois_shape->GetDimNum() < 1) {
+    OP_LOGE(context->GetNodeName(), "rois dim num invalid, rois_shape = %s.",
+            Ops::Base::ToString(*rois_shape).c_str());
+    return GRAPH_FAILED;
+  }
+  return GRAPH_SUCCESS;
+}
+
+static void SetOutputShapes(gert::Shape *y_shape, gert::Shape *argmax_shape,
+    int64_t num_rois, int64_t channels, int64_t pool_h, int64_t pool_w) {
+  y_shape->SetDimNum(ROIPOOL_DIM_NUM);
+  y_shape->SetDim(N_DIM, num_rois);
+  y_shape->SetDim(C_DIM, channels);
+  y_shape->SetDim(H_DIM, pool_h);
+  y_shape->SetDim(W_DIM, pool_w);
+  argmax_shape->SetDimNum(ROIPOOL_DIM_NUM);
+  argmax_shape->SetDim(N_DIM, num_rois);
+  argmax_shape->SetDim(C_DIM, channels);
+  argmax_shape->SetDim(H_DIM, pool_h);
+  argmax_shape->SetDim(W_DIM, pool_w);
+}
+
 static ge::graphStatus InferShape4RoiPoolingWithArgmax(gert::InferShapeContext *context) {
-  OP_LOGI(context->GetNodeName(), "begin to do InferShape4RoiPoolingWithArgmax.");
   auto x_shape = context->GetInputShape(INPUT_X_IDX);
   OP_CHECK_NULL_WITH_CONTEXT(context, x_shape);
   auto rois_shape = context->GetInputShape(INPUT_ROIS_IDX);
@@ -44,28 +82,12 @@ static ge::graphStatus InferShape4RoiPoolingWithArgmax(gert::InferShapeContext *
   auto argmax_shape = context->GetOutputShape(OUTPUT_ARGMAX_IDX);
   OP_CHECK_NULL_WITH_CONTEXT(context, argmax_shape);
 
-  OP_LOGD(context->GetNodeName(), "input x shape = %s", Ops::Base::ToString(*x_shape).c_str());
-  OP_LOGD(context->GetNodeName(), "input rois shape = %s", Ops::Base::ToString(*rois_shape).c_str());
-
-  if (Ops::Base::IsUnknownRank(*x_shape) || Ops::Base::IsUnknownRank(*rois_shape)) {
-    OP_LOGD(context->GetNodeName(), "input is UnknownRank, set output as UnknownRank.");
-    Ops::Base::SetUnknownRank(*y_shape);
-    Ops::Base::SetUnknownRank(*argmax_shape);
-    OP_LOGI(context->GetNodeName(), "Do InferShape4RoiPoolingWithArgmax success.");
+  if (CheckUnknownRankAndSetOutput(context, x_shape, rois_shape, y_shape, argmax_shape) == GRAPH_SUCCESS) {
     return GRAPH_SUCCESS;
   }
-
-  auto x_dim_num = x_shape->GetDimNum();
-  OP_CHECK_IF((x_dim_num != ROIPOOL_DIM_NUM),
-              OP_LOGE(context->GetNodeName(), "x's dim length should be 4, but got %s.",
-                      Ops::Base::ToString(*x_shape).c_str()),
-              return ge::GRAPH_FAILED);
-
-  auto rois_dim_num = rois_shape->GetDimNum();
-  OP_CHECK_IF((rois_dim_num < 1),
-              OP_LOGE(context->GetNodeName(), "rois dim num invalid, rois_shape = %s.",
-                      Ops::Base::ToString(*rois_shape).c_str()),
-              return ge::GRAPH_FAILED);
+  if (ValidateInputDims(context, x_shape, rois_shape) != GRAPH_SUCCESS) {
+    return GRAPH_FAILED;
+  }
 
   const gert::RuntimeAttrs *attrs = context->GetAttrs();
   OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
@@ -74,24 +96,9 @@ static ge::graphStatus InferShape4RoiPoolingWithArgmax(gert::InferShapeContext *
   const int64_t pool_h = (pool_h_ptr == nullptr) ? ge::UNKNOWN_DIM : *pool_h_ptr;
   const int64_t pool_w = (pool_w_ptr == nullptr) ? ge::UNKNOWN_DIM : *pool_w_ptr;
 
-  const int64_t output_dim0 = rois_shape->GetDim(N_DIM);
-  const int64_t output_dim1 = x_shape->GetDim(C_DIM);
-
-  y_shape->SetDimNum(ROIPOOL_DIM_NUM);
-  y_shape->SetDim(N_DIM, output_dim0);
-  y_shape->SetDim(C_DIM, output_dim1);
-  y_shape->SetDim(H_DIM, pool_h);
-  y_shape->SetDim(W_DIM, pool_w);
-
-  argmax_shape->SetDimNum(ROIPOOL_DIM_NUM);
-  argmax_shape->SetDim(N_DIM, output_dim0);
-  argmax_shape->SetDim(C_DIM, output_dim1);
-  argmax_shape->SetDim(H_DIM, pool_h);
-  argmax_shape->SetDim(W_DIM, pool_w);
-
-  OP_LOGD(context->GetNodeName(), "output y shape = %s", Ops::Base::ToString(*y_shape).c_str());
-  OP_LOGD(context->GetNodeName(), "output argmax shape = %s", Ops::Base::ToString(*argmax_shape).c_str());
-  OP_LOGI(context->GetNodeName(), "Do InferShape4RoiPoolingWithArgmax success.");
+  const int64_t num_rois = rois_shape->GetDim(N_DIM);
+  const int64_t channels = x_shape->GetDim(C_DIM);
+  SetOutputShapes(y_shape, argmax_shape, num_rois, channels, pool_h, pool_w);
   return GRAPH_SUCCESS;
 }
 
