@@ -30,8 +30,6 @@
 #include "opdev/tensor_view_utils.h"
 #include "opdev/shape_utils.h"
 #include "op_api/aclnn_check.h"
-#include "level0/zero_op.h"
-#include "level0/ones_like.h"
 #include "level0/fill.h"
 
 using namespace op;
@@ -221,11 +219,19 @@ aclnnStatus aclnnRoiPoolingGradWithArgMaxGetWorkspaceSize(const aclTensor *gradO
     auto argmaxContiguous = l0op::Contiguous(argmax, uniqueExecutor.get());
     CHECK_RET(argmaxContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-    auto roi_actual_num = l0op::ZerosLike(roisContiguous, uniqueExecutor.get());
-    CHECK_RET(roi_actual_num != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    int64_t numRois = static_cast<int64_t>(rois->GetViewShape().GetDim(DIM0));
+    int64_t roiNumArr[] = {numRois, 5};
+    aclIntArray *roiNumArray = uniqueExecutor.get()->AllocIntArray(roiNumArr, 2);
+    CHECK_RET(roiNumArray != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    auto roiActualNumTensor = uniqueExecutor.get()->ConvertToTensor(roiNumArray, op::DataType::DT_INT32);
+    CHECK_RET(roiActualNumTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+    auto roiActualNumContiguous = l0op::Contiguous(roiActualNumTensor, uniqueExecutor.get());
+    CHECK_RET(roiActualNumContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
     int64_t poolChannel = gradOutput->GetViewShape().GetDim(DIM1);
     auto outOpt =
-        l0op::RoiPoolingGradWithArgMax(gradOutputContiguous, gradInputRefContiguous, roisContiguous, roi_actual_num, argmaxContiguous, 
+        l0op::RoiPoolingGradWithArgMax(gradOutputContiguous, gradInputRefContiguous, roisContiguous, roiActualNumContiguous, argmaxContiguous, 
         pooledH, pooledW, spatialScale, spatialScale, poolChannel, uniqueExecutor.get());
     CHECK_RET(outOpt != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
