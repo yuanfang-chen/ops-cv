@@ -43,7 +43,7 @@ static constexpr size_t NEED_SQUEEZE = 2;
 static constexpr size_t NO_NEED_SQUEEZE = 3;
 static constexpr size_t ARRAY_SIZE = 2;
 static constexpr size_t ROIS_DIM = 2;
-static constexpr size_t GRAD_DIM = 4;
+static constexpr size_t DIM_FOUR = 4;
 static constexpr size_t ROIS_ONE_SIZE = 5;
 static constexpr uint64_t DIM0 = 0;
 static constexpr uint64_t DIM1 = 1;
@@ -82,7 +82,7 @@ static bool CheckShape(const aclTensor *gradOutput, const aclTensor *rois,
     const aclTensor *argmax, const aclTensor *gradInputRef, int64_t pooledH, int64_t pooledW)
 {
     OP_LOGD("CheckShape start");
-    if (gradOutput->GetViewShape().GetDimNum() != GRAD_DIM) {
+    if (gradOutput->GetViewShape().GetDimNum() != DIM_FOUR) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
             "Expected gradOutput dim [%zu] to be 4 but check failed.",
             gradOutput->GetViewShape().GetDimNum());
@@ -91,19 +91,19 @@ static bool CheckShape(const aclTensor *gradOutput, const aclTensor *rois,
     if (rois->GetViewShape().GetDimNum() != ROIS_DIM) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
             "Expected rois dim [%zu] to be 2 but check failed.",
-            gradOutput->GetViewShape().GetDimNum());
+            rois->GetViewShape().GetDimNum());
         return false;
     }
-    if (argmax->GetViewShape().GetDimNum() != GRAD_DIM) {
+    if (argmax->GetViewShape().GetDimNum() != DIM_FOUR) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
             "Expected argmax dim [%zu] to be 4 but check failed.",
-            gradOutput->GetViewShape().GetDimNum());
+            argmax->GetViewShape().GetDimNum());
         return false;
     }
-    if (gradInputRef->GetViewShape().GetDimNum() != GRAD_DIM) {
+    if (gradInputRef->GetViewShape().GetDimNum() != DIM_FOUR) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
             "Expected out dim [%zu] to be 4 but check failed.",
-            gradOutput->GetViewShape().GetDimNum());
+            gradInputRef->GetViewShape().GetDimNum());
         return false;
     }
 
