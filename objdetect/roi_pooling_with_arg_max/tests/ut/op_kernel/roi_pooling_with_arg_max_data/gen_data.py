@@ -16,6 +16,7 @@ case0_params = {
     "spatial_scale_w": 1.0,
 }
 
+
 def roi_pooling_with_arg_max_golden(feature_map, rois, pooled_height, pooled_width, spatial_scale_h, spatial_scale_w):
     # 获取输入参数
     batch_size, channels, height, width = feature_map.shape
@@ -96,6 +97,7 @@ def roi_pooling_with_arg_max_golden(feature_map, rois, pooled_height, pooled_wid
 
     return output, argmax
 
+
 def gen_golden_data(case_name):
     if case_name == "test_simt_float32_case0":
         case_params = case0_params
@@ -112,7 +114,8 @@ def gen_golden_data(case_name):
     
     x.tofile("./x.bin")
     rois.tofile("./rois.bin")
-    res, res_idx = roi_pooling_with_arg_max_golden(x, rois, pooled_height, pooled_width, spatial_scale_h, spatial_scale_w)
+    res, res_idx = roi_pooling_with_arg_max_golden(
+        x, rois, pooled_height, pooled_width, spatial_scale_h, spatial_scale_w)
     res.tofile("./y_golden.bin")
     res_idx.tofile("./argmax_golden.bin")
     print(f"Generated golden data for {case_name}")

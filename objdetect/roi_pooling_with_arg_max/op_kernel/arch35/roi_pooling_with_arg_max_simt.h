@@ -19,16 +19,27 @@
 #include "simt_api/asc_simt.h"
 using namespace AscendC;
 
+constexpr int64_t ROI_BOX_ELEMS = 5;
+constexpr int64_t ROI_BATCH_IDX = 0;
+constexpr int64_t ROI_X1_IDX = 1;
+constexpr int64_t ROI_Y1_IDX = 2;
+constexpr int64_t ROI_X2_IDX = 3;
+constexpr int64_t ROI_Y2_IDX = 4;
+constexpr float ROI_RIGHT_BOTTOM_OFFSET = 1.0f;
+constexpr int64_t BIN_CLAMP_LB = 0;
+constexpr int64_t INVALID_ARGMAX_OFFSET = -1;
+constexpr float ROI_EMPTY_BIN_VAL = 0.0f;
+constexpr uint32_t ROI_POOLING_SIMT_LAUNCH_BOUND = 2048;
+
 template <typename dT>
 __aicore__ __attribute__((always_inline)) inline void RoiPoolingBinRange(
     int64_t& bin_x1, int64_t& bin_y1, int64_t& bin_x2, int64_t& bin_y2, bool& is_empty,
     const __gm__ dT* offset_rois, uint32_t ph, uint32_t pw, int64_t poolH, int64_t poolW,
     float spatial_scale_h, float spatial_scale_w, int64_t fmH, int64_t fmW) {
-  const float offset_number = 1.0f;
-  float roi_x1 = static_cast<float>(offset_rois[1]) * spatial_scale_w;
-  float roi_y1 = static_cast<float>(offset_rois[2]) * spatial_scale_h;
-  float roi_x2 = static_cast<float>(offset_rois[3] + offset_number) * spatial_scale_w;
-  float roi_y2 = static_cast<float>(offset_rois[4] + offset_number) * spatial_scale_h;
+  float roi_x1 = static_cast<float>(offset_rois[ROI_X1_IDX]) * spatial_scale_w;
+  float roi_y1 = static_cast<float>(offset_rois[ROI_Y1_IDX]) * spatial_scale_h;
+  float roi_x2 = static_cast<float>(offset_rois[ROI_X2_IDX] + ROI_RIGHT_BOTTOM_OFFSET) * spatial_scale_w;
+  float roi_y2 = static_cast<float>(offset_rois[ROI_Y2_IDX] + ROI_RIGHT_BOTTOM_OFFSET) * spatial_scale_h;
   float roi_w = roi_x2 - roi_x1;
   float roi_h = roi_y2 - roi_y1;
   float bin_size_w = roi_w / static_cast<float>(poolW);
@@ -41,10 +52,10 @@ __aicore__ __attribute__((always_inline)) inline void RoiPoolingBinRange(
   bin_y1 = static_cast<int64_t>(Simt::Floor(fy1));
   bin_x2 = static_cast<int64_t>(Simt::Ceil(fx2));
   bin_y2 = static_cast<int64_t>(Simt::Ceil(fy2));
-  bin_x1 = Simt::Min(Simt::Max(bin_x1, static_cast<int64_t>(0)), fmW);
-  bin_y1 = Simt::Min(Simt::Max(bin_y1, static_cast<int64_t>(0)), fmH);
-  bin_x2 = Simt::Min(Simt::Max(bin_x2, static_cast<int64_t>(0)), fmW);
-  bin_y2 = Simt::Min(Simt::Max(bin_y2, static_cast<int64_t>(0)), fmH);
+  bin_x1 = Simt::Min(Simt::Max(bin_x1, BIN_CLAMP_LB), fmW);
+  bin_y1 = Simt::Min(Simt::Max(bin_y1, BIN_CLAMP_LB), fmH);
+  bin_x2 = Simt::Min(Simt::Max(bin_x2, BIN_CLAMP_LB), fmW);
+  bin_y2 = Simt::Min(Simt::Max(bin_y2, BIN_CLAMP_LB), fmH);
   is_empty = (bin_y2 <= bin_y1) || (bin_x2 <= bin_x1);
 }
 
@@ -52,7 +63,7 @@ template <typename dT>
 __aicore__ __attribute__((always_inline)) inline void RoiPoolingBinMax(float& max_val, int64_t& max_idx,
     const __gm__ dT* offset_input, int64_t bin_x1, int64_t bin_y1, int64_t bin_x2, int64_t bin_y2, int64_t fmW) {
   max_val = -INFINITY;
-  max_idx = -1;
+  max_idx = INVALID_ARGMAX_OFFSET;
   for (int64_t h = bin_y1; h < bin_y2; ++h) {
     for (int64_t w = bin_x1; w < bin_x2; ++w) {
       const int64_t offset = h * fmW + w;
@@ -66,7 +77,7 @@ __aicore__ __attribute__((always_inline)) inline void RoiPoolingBinMax(float& ma
 }
 
 template <typename dT>
-__simt_vf__ LAUNCH_BOUND(2048) inline void RoiPoolingWithArgMaxCompute(
+__simt_vf__ LAUNCH_BOUND(ROI_POOLING_SIMT_LAUNCH_BOUND) inline void RoiPoolingWithArgMaxCompute(
     __gm__ dT* x,
     __gm__ dT* rois,
     __gm__ dT* roi_actual_num,
@@ -106,10 +117,12 @@ __simt_vf__ LAUNCH_BOUND(2048) inline void RoiPoolingWithArgMaxCompute(
     const uint32_t n = Simt::UintDiv(divH, mCH, shiftCH);
     const uint32_t c = divH - n * uchan;
 
-    const __gm__ dT* offset_rois = rois + n * 5;
-    const int64_t roi_batch_ind = static_cast<int64_t>(static_cast<float>(offset_rois[0]));
-    float roi_w = static_cast<float>(offset_rois[3] - offset_rois[1] + 1.0f) * spatial_scale_w;
-    float roi_h = static_cast<float>(offset_rois[4] - offset_rois[2] + 1.0f) * spatial_scale_h;
+    const __gm__ dT* offset_rois = rois + n * ROI_BOX_ELEMS;
+    const int64_t roi_batch_ind = static_cast<int64_t>(static_cast<float>(offset_rois[ROI_BATCH_IDX]));
+    float roi_w = static_cast<float>(offset_rois[ROI_X2_IDX] - offset_rois[ROI_X1_IDX] + ROI_RIGHT_BOTTOM_OFFSET) *
+                  spatial_scale_w;
+    float roi_h = static_cast<float>(offset_rois[ROI_Y2_IDX] - offset_rois[ROI_Y1_IDX] + ROI_RIGHT_BOTTOM_OFFSET) *
+                  spatial_scale_h;
     if (roi_w <= 0 || roi_h <= 0) {
       continue;
     }
@@ -122,10 +135,10 @@ __simt_vf__ LAUNCH_BOUND(2048) inline void RoiPoolingWithArgMaxCompute(
     const __gm__ dT* offset_input =
         x + (roi_batch_ind * static_cast<int64_t>(channels) + c) * fmH * fmW;
 
-    float max_val = 0.0f;
-    int64_t max_idx = -1;
+    float max_val = ROI_EMPTY_BIN_VAL;
+    int64_t max_idx = INVALID_ARGMAX_OFFSET;
     if (is_empty) {
-      max_val = 0.0f;
+      max_val = ROI_EMPTY_BIN_VAL;
     } else {
       RoiPoolingBinMax<dT>(max_val, max_idx, offset_input, bin_x1, bin_y1, bin_x2, bin_y2, fmW);
     }
