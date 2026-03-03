@@ -20,6 +20,52 @@
 using namespace AscendC;
 
 template <typename dT>
+__aicore__ __attribute__((always_inline)) inline void RoiPoolingBinRange(
+    int64_t& bin_x1, int64_t& bin_y1, int64_t& bin_x2, int64_t& bin_y2, bool& is_empty,
+    const __gm__ dT* offset_rois, uint32_t ph, uint32_t pw, int64_t poolH, int64_t poolW,
+    float spatial_scale_h, float spatial_scale_w, int64_t fmH, int64_t fmW) {
+  const float offset_number = 1.0f;
+  float roi_x1 = static_cast<float>(offset_rois[1]) * spatial_scale_w;
+  float roi_y1 = static_cast<float>(offset_rois[2]) * spatial_scale_h;
+  float roi_x2 = static_cast<float>(offset_rois[3] + offset_number) * spatial_scale_w;
+  float roi_y2 = static_cast<float>(offset_rois[4] + offset_number) * spatial_scale_h;
+  float roi_w = roi_x2 - roi_x1;
+  float roi_h = roi_y2 - roi_y1;
+  float bin_size_w = roi_w / static_cast<float>(poolW);
+  float bin_size_h = roi_h / static_cast<float>(poolH);
+  float fx1 = static_cast<float>(pw) * bin_size_w + roi_x1;
+  float fy1 = static_cast<float>(ph) * bin_size_h + roi_y1;
+  float fx2 = static_cast<float>(pw + 1) * bin_size_w + roi_x1;
+  float fy2 = static_cast<float>(ph + 1) * bin_size_h + roi_y1;
+  bin_x1 = static_cast<int64_t>(Simt::Floor(fx1));
+  bin_y1 = static_cast<int64_t>(Simt::Floor(fy1));
+  bin_x2 = static_cast<int64_t>(Simt::Ceil(fx2));
+  bin_y2 = static_cast<int64_t>(Simt::Ceil(fy2));
+  bin_x1 = Simt::Min(Simt::Max(bin_x1, static_cast<int64_t>(0)), fmW);
+  bin_y1 = Simt::Min(Simt::Max(bin_y1, static_cast<int64_t>(0)), fmH);
+  bin_x2 = Simt::Min(Simt::Max(bin_x2, static_cast<int64_t>(0)), fmW);
+  bin_y2 = Simt::Min(Simt::Max(bin_y2, static_cast<int64_t>(0)), fmH);
+  is_empty = (bin_y2 <= bin_y1) || (bin_x2 <= bin_x1);
+}
+
+template <typename dT>
+__aicore__ __attribute__((always_inline)) inline void RoiPoolingBinMax(float& max_val, int64_t& max_idx,
+    const __gm__ dT* offset_input, int64_t bin_x1, int64_t bin_y1, int64_t bin_x2, int64_t bin_y2, int64_t fmW) {
+  max_val = -INFINITY;
+  max_idx = -1;
+  for (int64_t h = bin_y1; h < bin_y2; ++h) {
+    for (int64_t w = bin_x1; w < bin_x2; ++w) {
+      const int64_t offset = h * fmW + w;
+      const float val = static_cast<float>(offset_input[offset]);
+      if (val > max_val) {
+        max_val = val;
+        max_idx = offset;
+      }
+    }
+  }
+}
+
+template <typename dT>
 __simt_vf__ LAUNCH_BOUND(2048) inline void RoiPoolingWithArgMaxCompute(
     __gm__ dT* x,
     __gm__ dT* rois,
@@ -45,6 +91,8 @@ __simt_vf__ LAUNCH_BOUND(2048) inline void RoiPoolingWithArgMaxCompute(
   const uint32_t upoolW = static_cast<uint32_t>(poolW);
   const uint32_t upoolH = static_cast<uint32_t>(poolH);
   const uint32_t uchan = static_cast<uint32_t>(channels);
+  const int64_t fmW = static_cast<int64_t>(fm_width);
+  const int64_t fmH = static_cast<int64_t>(fm_height);
   const int64_t count =
       static_cast<int64_t>(roi_number) * static_cast<int64_t>(channels) * poolH * poolW;
   for (int64_t idx = AscendC::Simt::GetThreadIdx() + AscendC::Simt::GetBlockIdx() * AscendC::Simt::GetThreadNum<0>();
@@ -60,54 +108,26 @@ __simt_vf__ LAUNCH_BOUND(2048) inline void RoiPoolingWithArgMaxCompute(
 
     const __gm__ dT* offset_rois = rois + n * 5;
     const int64_t roi_batch_ind = static_cast<int64_t>(static_cast<float>(offset_rois[0]));
-    const float offset_number = 1.0f;
-
-    float roi_x1 = static_cast<float>(offset_rois[1]) * spatial_scale_w;
-    float roi_y1 = static_cast<float>(offset_rois[2]) * spatial_scale_h;
-    float roi_x2 = static_cast<float>(offset_rois[3] + offset_number) * spatial_scale_w;
-    float roi_y2 = static_cast<float>(offset_rois[4] + offset_number) * spatial_scale_h;
-
-    float roi_w = roi_x2 - roi_x1;
-    float roi_h = roi_y2 - roi_y1;
+    float roi_w = static_cast<float>(offset_rois[3] - offset_rois[1] + 1.0f) * spatial_scale_w;
+    float roi_h = static_cast<float>(offset_rois[4] - offset_rois[2] + 1.0f) * spatial_scale_h;
     if (roi_w <= 0 || roi_h <= 0) {
       continue;
     }
 
-    float bin_size_w = roi_w / static_cast<float>(poolW);
-    float bin_size_h = roi_h / static_cast<float>(poolH);
-
-    float fx1 = static_cast<float>(pw) * bin_size_w + roi_x1;
-    float fy1 = static_cast<float>(ph) * bin_size_h + roi_y1;
-    float fx2 = static_cast<float>(pw + 1) * bin_size_w + roi_x1;
-    float fy2 = static_cast<float>(ph + 1) * bin_size_h + roi_y1;
-
-    int64_t bin_x1 = static_cast<int64_t>(Simt::Floor(fx1));
-    int64_t bin_y1 = static_cast<int64_t>(Simt::Floor(fy1));
-    int64_t bin_x2 = static_cast<int64_t>(Simt::Ceil(fx2));
-    int64_t bin_y2 = static_cast<int64_t>(Simt::Ceil(fy2));
-
-    const int64_t fmW = static_cast<int64_t>(fm_width);
-    const int64_t fmH = static_cast<int64_t>(fm_height);
-    bin_x1 = Simt::Min(Simt::Max(bin_x1, static_cast<int64_t>(0)), fmW);
-    bin_y1 = Simt::Min(Simt::Max(bin_y1, static_cast<int64_t>(0)), fmH);
-    bin_x2 = Simt::Min(Simt::Max(bin_x2, static_cast<int64_t>(0)), fmW);
-    bin_y2 = Simt::Min(Simt::Max(bin_y2, static_cast<int64_t>(0)), fmH);
-    const bool is_empty = (bin_y2 <= bin_y1) || (bin_x2 <= bin_x1);
+    int64_t bin_x1 = 0, bin_y1 = 0, bin_x2 = 0, bin_y2 = 0;
+    bool is_empty = false;
+    RoiPoolingBinRange<dT>(bin_x1, bin_y1, bin_x2, bin_y2, is_empty, offset_rois, ph, pw,
+                           poolH, poolW, spatial_scale_h, spatial_scale_w, fmH, fmW);
 
     const __gm__ dT* offset_input =
         x + (roi_batch_ind * static_cast<int64_t>(channels) + c) * fmH * fmW;
 
-    float max_val = is_empty ? 0.0f : -INFINITY;
+    float max_val = 0.0f;
     int64_t max_idx = -1;
-    for (int64_t h = bin_y1; h < bin_y2; ++h) {
-      for (int64_t w = bin_x1; w < bin_x2; ++w) {
-        const int64_t offset = h * fmW + w;
-        const float val = static_cast<float>(offset_input[offset]);
-        if (val > max_val) {
-          max_val = val;
-          max_idx = offset;
-        }
-      }
+    if (is_empty) {
+      max_val = 0.0f;
+    } else {
+      RoiPoolingBinMax<dT>(max_val, max_idx, offset_input, bin_x1, bin_y1, bin_x2, bin_y2, fmW);
     }
     y[idx] = static_cast<dT>(max_val);
     if (argmax != nullptr) {
