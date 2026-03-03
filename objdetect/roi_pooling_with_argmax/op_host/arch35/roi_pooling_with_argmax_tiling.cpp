@@ -14,16 +14,19 @@
  */
 
 #include "roi_pooling_with_argmax_tiling_base.h"
+#include "tiling_base/tiling_util.h"
+#include "register/op_impl_registry.h"
+#include "util/math_util.h"
+#include "log/log.h"
 #include "op_tiling_util.h"
 #include "runtime2_util.h"
-#include "log/log.h"
 #include "tiling/platform/platform_ascendc.h"
 #include "tiling_base/tiling_templates_registry.h"
 
 namespace optiling {
 
 ge::graphStatus Tiling4RoiPoolingWithArgmax(gert::TilingContext* context) {
-  auto compile_info = reinterpret_cast<const RoiPoolingWithArgmaxCompileInfo*>(context->GetCompileInfo());
+  auto compile_info = static_cast<const RoiPoolingWithArgmaxCompileInfo*>(context->GetCompileInfo());
   OP_CHECK_NULL_WITH_CONTEXT(context, compile_info);
   return Ops::Cv::OpTiling::TilingRegistry::GetInstance().DoTilingImpl(context);
 }
