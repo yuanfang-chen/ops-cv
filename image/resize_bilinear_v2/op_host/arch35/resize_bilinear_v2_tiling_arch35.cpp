@@ -95,6 +95,7 @@ private:
     ge::graphStatus SetShape();
     inline int64_t Min(int64_t x, int64_t y);
     float ComputeScale(float scale, int64_t lenSrc, int64_t lenDes);
+    float ComputeScaleW(float scale, int64_t lenSrc, int64_t lenDes);
     bool MatchPointCopyCondition();
 
 private:
@@ -182,6 +183,17 @@ float ResizeBilinearV2AscendCTilingImpl::ComputeScale(float scale, int64_t lenSr
     return newScale;
 }
 
+float ResizeBilinearV2AscendCTilingImpl::ComputeScaleW(float scale, int64_t lenSrc, int64_t lenDes)
+{
+    float scaleW = 0.0f;
+    if (scale > 0.0f) {
+        scaleW = static_cast<float>(1.0f) / scale;
+    } else {
+        scaleW = static_cast<float>(lenSrc) / static_cast<float>(lenDes);
+    }
+    return scaleW;
+}
+
 void ResizeBilinearV2AscendCTilingImpl::SetDimsByFormat()
 {
     lenN_ = xShape_.GetDim(N_DIM_IDX);
@@ -227,7 +239,7 @@ void ResizeBilinearV2AscendCTilingImpl::SetDimsByFormat()
 
     if (alignCorners_ == 0) {
         scaleH_ = ComputeScale(scaleH_, lenSrcH_, lenDesH_);
-        scaleW_ = ComputeScale(scaleW_, lenSrcW_, lenDesW_);
+        scaleW_ = ComputeScaleW(scaleW_, lenSrcW_, lenDesW_);
         OP_LOGI(context_->GetNodeName(), "attr new scaleH is %f, scaleW is %f", scaleH_, scaleW_);
     } else {
         scaleH_ = static_cast<float>(lenSrcH_) / static_cast<float>(lenDesH_);
