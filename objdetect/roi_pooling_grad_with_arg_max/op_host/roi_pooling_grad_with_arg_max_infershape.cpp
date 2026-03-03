@@ -75,20 +75,20 @@ static ge::graphStatus InferShape4RoiPoolingGradWithArgMax(gert::InferShapeConte
 {
     OP_LOGI(context->GetNodeName(), "begin to do InferShape4RoiPoolingGradWithArgMax.");
     auto gradShape = context->GetInputShape(GRAD_IDX);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, gradShape);
+    OP_CHECK_NULL_WITH_CONTEXT(context, gradShape);
     OP_LOGD(context->GetNodeName(), "input grad shape = %s", Ops::Base::ToString(*gradShape).c_str());
     auto xShape = context->GetInputShape(X_IDX);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, xShape);
+    OP_CHECK_NULL_WITH_CONTEXT(context, xShape);
     OP_LOGD(context->GetNodeName(), "input x shape = %s", Ops::Base::ToString(*xShape).c_str());
     auto roisShape = context->GetInputShape(ROIS_IDX);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, roisShape);
+    OP_CHECK_NULL_WITH_CONTEXT(context, roisShape);
     OP_LOGD(context->GetNodeName(), "input rois shape = %s", Ops::Base::ToString(*roisShape).c_str());
     auto argmaxShape = context->GetInputShape(ARGMAX_IDX);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, argmaxShape);
+    OP_CHECK_NULL_WITH_CONTEXT(context, argmaxShape);
     OP_LOGD(context->GetNodeName(), "input argmax shape = %s", Ops::Base::ToString(*argmaxShape).c_str());
 
     auto yShape = context->GetOutputShape(Y_IDX);
-    OPS_CHECK_NULL_WITH_CONTEXT(context, yShape);
+    OP_CHECK_NULL_WITH_CONTEXT(context, yShape);
 
     if (Ops::Base::IsUnknownRank(*gradShape) || Ops::Base::IsUnknownRank(*xShape) || 
             Ops::Base::IsUnknownRank(*roisShape) || Ops::Base::IsUnknownRank(*argmaxShape)) {
@@ -97,7 +97,7 @@ static ge::graphStatus InferShape4RoiPoolingGradWithArgMax(gert::InferShapeConte
         return Ops::Base::SetUnknownRank(*yShape);
     }
 
-    OP_CHECK(!checkInputShape(context, gradShape, xShape, roisShape, argmaxShape),
+    OP_CHECK_IF(!checkInputShape(context, gradShape, xShape, roisShape, argmaxShape),
                 VECTOR_INFER_SHAPE_INNER_ERR_REPORT(
                 context->GetNodeName(), "Input shape check failed."),
                 return ge::GRAPH_FAILED);
