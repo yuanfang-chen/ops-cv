@@ -10,7 +10,7 @@
 
 /*!
  * \file roi_pooling_with_argmax_tiling.cpp
- * \brief Ascend950(arch35) tiling entry and registration
+ * \brief Ascend950(arch35) tiling entry (resize-style: free function, no TilingRegistry)
  */
 
 #include "roi_pooling_with_argmax_tiling_base.h"
@@ -19,14 +19,14 @@
 #include "util/math_util.h"
 #include "log/log.h"
 #include "tiling/platform/platform_ascendc.h"
-#include "tiling_base/tiling_templates_registry.h"
 
 namespace optiling {
 
 ge::graphStatus Tiling4RoiPoolingWithArgmax(gert::TilingContext* context) {
-  auto compile_info = static_cast<const RoiPoolingWithArgmaxCompileInfo*>(context->GetCompileInfo());
-  OP_CHECK_NULL_WITH_CONTEXT(context, compile_info);
-  return Ops::Cv::OpTiling::TilingRegistry::GetInstance().DoTilingImpl(context);
+  const RoiPoolingWithArgmaxCompileInfo* compileInfo =
+      static_cast<const RoiPoolingWithArgmaxCompileInfo*>(context->GetCompileInfo());
+  OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
+  return Tiling4RoiPoolingWithArgmaxForAscendC(context, compileInfo);
 }
 
 ge::graphStatus TilingPrepare4RoiPoolingWithArgmax(gert::TilingParseContext* context) {

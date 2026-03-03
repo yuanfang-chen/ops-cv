@@ -38,7 +38,7 @@ protected:
 
 TEST_F(TilingForRoiPoolingWithArgmax, roi_pooling_with_argmax_tiling_case0)
 {
-    optiling::RoiPoolingWithArgmaxCompileInfo compileInfo = {196608, 0, 48, 0, true};
+    optiling::RoiPoolingWithArgmaxCompileInfo compileInfo = {48, 196608};  // core_num, ub_max_size
     gert::TilingContextPara tilingContextPara("RoiPoolingWithArgmax",
                                                 {{{{2, 16, 25, 42}, {2, 16, 25, 42}}, ge::DT_FLOAT, ge::FORMAT_ND}, 
                                                 {{{2, 5}, {2, 5}}, ge::DT_FLOAT, ge::FORMAT_ND}},
