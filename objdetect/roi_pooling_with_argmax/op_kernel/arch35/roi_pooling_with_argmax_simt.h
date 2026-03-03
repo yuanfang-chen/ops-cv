@@ -19,11 +19,6 @@
 #include "simt_api/asc_simt.h"
 using namespace AscendC;
 
-namespace {
-__simt_vf__ inline int64_t Min64(int64_t a, int64_t b) { return a <= b ? a : b; }
-__simt_vf__ inline int64_t Max64(int64_t a, int64_t b) { return a >= b ? a : b; }
-}  // namespace
-
 // SIMT 核心：一维 grid-stride 并行，每个线程处理多个输出点 (n,c,ph,pw)，对每点做 ROI→bin→max+argmax
 template <typename dT>
 __simt_vf__ LAUNCH_BOUND(2048) inline void RoiPoolingWithArgmaxCompute(
@@ -45,9 +40,9 @@ __simt_vf__ LAUNCH_BOUND(2048) inline void RoiPoolingWithArgmaxCompute(
   const int64_t count =
       static_cast<int64_t>(roi_number) * static_cast<int64_t>(channels) * poolH * poolW;
   // grid-stride loop：idx = threadIdx + blockIdx*blockDim，步长 blockNum*threadNum，覆盖 [0, count)
-  for (int64_t idx = AscendC::GetThreadIdx<0>() + AscendC::GetBlockIdx<0>() * AscendC::GetThreadNum<0>();
+  for (int64_t idx = AscendC::Simt::GetThreadIdx() + AscendC::Simt::GetBlockIdx() * AscendC::Simt::GetThreadNum<0>();
        idx < count;
-       idx += AscendC::GetBlockNum<0>() * AscendC::GetThreadNum<0>()) {
+       idx += AscendC::Simt::GetBlockNum() * AscendC::Simt::GetThreadNum<0>()) {
     // 从一维 idx 反解 (n, c, ph, pw)，布局为 [..., n][c][ph][pw]
     const int64_t pw = idx % poolW;
     const int64_t ph = (idx / poolW) % poolH;
@@ -79,7 +74,7 @@ __simt_vf__ LAUNCH_BOUND(2048) inline void RoiPoolingWithArgmaxCompute(
     float fx2 = static_cast<float>(pw + 1) * bin_size_w + roi_x1;
     float fy2 = static_cast<float>(ph + 1) * bin_size_h + roi_y1;
 
-    // 映射到特征图整数像素范围 [bin_x1, bin_x2) x [bin_y1, bin_y2)，并 clamp 到 [0,fmW]/[0,fmH]
+    // 映射到特征图整数像素范围 [bin_x1, bin_x2) x [bin_y1, bin_y2)，并 clamp 到 [0,fmW]/[0,fmH]（与 cv 仓其他 simt 一致用 Simt::Min/Max）
     int64_t bin_x1 = static_cast<int64_t>(Simt::Floor(fx1));
     int64_t bin_y1 = static_cast<int64_t>(Simt::Floor(fy1));
     int64_t bin_x2 = static_cast<int64_t>(Simt::Ceil(fx2));
@@ -87,10 +82,10 @@ __simt_vf__ LAUNCH_BOUND(2048) inline void RoiPoolingWithArgmaxCompute(
 
     const int64_t fmW = static_cast<int64_t>(fm_width);
     const int64_t fmH = static_cast<int64_t>(fm_height);
-    bin_x1 = Min64(Max64(bin_x1, 0L), fmW);
-    bin_y1 = Min64(Max64(bin_y1, 0L), fmH);
-    bin_x2 = Min64(Max64(bin_x2, 0L), fmW);
-    bin_y2 = Min64(Max64(bin_y2, 0L), fmH);
+    bin_x1 = Simt::Min(Simt::Max(bin_x1, static_cast<int64_t>(0)), fmW);
+    bin_y1 = Simt::Min(Simt::Max(bin_y1, static_cast<int64_t>(0)), fmH);
+    bin_x2 = Simt::Min(Simt::Max(bin_x2, static_cast<int64_t>(0)), fmW);
+    bin_y2 = Simt::Min(Simt::Max(bin_y2, static_cast<int64_t>(0)), fmH);
     const bool is_empty = (bin_y2 <= bin_y1) || (bin_x2 <= bin_x1);
 
     // 当前 batch、当前通道的特征图基地址
