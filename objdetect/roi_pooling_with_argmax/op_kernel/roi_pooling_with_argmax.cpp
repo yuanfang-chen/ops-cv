@@ -22,8 +22,17 @@
 template <uint64_t schId>
 __global__ __aicore__ void roi_pooling_with_argmax(GM_ADDR x, GM_ADDR rois, GM_ADDR roi_actual_num, GM_ADDR y,
                                                   GM_ADDR indices, GM_ADDR workspace, GM_ADDR tiling) {
-    (void)workspace;
+    if (workspace == nullptr) {
+        return;
+    }
+    SetSysWorkspace(workspace);
+    GM_ADDR userWS = GetUserWorkspace(workspace);
+    if (userWS == nullptr) {
+        return;
+    }
+
     GET_TILING_DATA(tilingData, tiling);
+    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     if constexpr (schId == TPL_SCH_MODE_SIMT_INT32) {
         RoiPoolingWithArgmax<DTYPE_X, int32_t> op(&tilingData);
         op.Init(x, rois, roi_actual_num, y, indices);
