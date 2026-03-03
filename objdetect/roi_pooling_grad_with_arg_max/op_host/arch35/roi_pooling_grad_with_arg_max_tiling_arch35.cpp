@@ -190,16 +190,16 @@ ge::graphStatus RoiPoolingGradWithArgMaxTiling::GetInputTensorInfo()
         return ge::GRAPH_FAILED);
     height_ = inputXShape[H_DIM];
     width_ = inputXShape[W_DIM];
-    usrWorkspaceSize *= inputXShape[N_DIM];
-    usrWorkspaceSize *= inputXShape[C_DIM];
-    usrWorkspaceSize *= inputXShape[H_DIM];
-    usrWorkspaceSize *= inputXShape[W_DIM];
-    yTotalLength_ = usrWorkspaceSize;
+    usrWorkspaceSize_ *= inputXShape[N_DIM];
+    usrWorkspaceSize_ *= inputXShape[C_DIM];
+    usrWorkspaceSize_ *= inputXShape[H_DIM];
+    usrWorkspaceSize_ *= inputXShape[W_DIM];
+    yTotalLength_ = usrWorkspaceSize_;
     OP_CHECK_IF(
         yTotalLength_ > INT32_MAX || yTotalLength_ <= NUM_ZERO,
         OP_LOGE(context_, "inputX.size must be less or equal than 2^31-1."),
         return ge::GRAPH_FAILED);
-    usrWorkspaceSize *= FP32_TYPESIZE;
+    usrWorkspaceSize_ *= FP32_TYPESIZE;
 
     auto gradOutDesc = context_->GetInputDesc(INPUT_GRADOUT_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context_, gradOutDesc);
@@ -236,7 +236,7 @@ ge::graphStatus RoiPoolingGradWithArgMaxTiling::DoTiling()
     size_t* currentWorkspace = context_->GetWorkspaceSizes(1);
     OP_CHECK_NULL_WITH_CONTEXT(context_, currentWorkspace);
     currentWorkspace[0] =
-        usrWorkspaceSize +
+        usrWorkspaceSize_ +
         ascendcPlatform.GetLibApiWorkSpaceSize(); // 设置总的workspace的数值大小，总的workspace空间由框架来申请并管理。
 
     OP_LOGD(context_, "End dotiling");

@@ -44,7 +44,6 @@ private:
     RoiPoolingGradWithArgMaxRegBaseTilingData* tilingData_{nullptr};
     gert::TilingContext *context_ = nullptr;
 
-    int64_t usrWorkspaceSize_ = 1;
     uint64_t dataTypeTilingKey_ = 0;
     uint64_t tilingKey_{ 0 };
     int64_t useCoreNum_ = 1;
@@ -63,7 +62,7 @@ private:
     int64_t poolChannel_ = 1;
     int64_t height_ = 1;
     int64_t width_ = 1;
-    int64_t usrWorkspaceSize = 1;
+    int64_t usrWorkspaceSize_ = 1;
 };
 } // namespace optiling
 #endif
