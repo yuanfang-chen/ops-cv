@@ -10,7 +10,7 @@
 
 /*!
  * \file aclnn_roi_pooling_grad_with_arg_max.cpp
- * \brief
+ * \brief 声明ROI池化梯度计算（带argmax）的aclnn接口
  */
 #include "aclnn_roi_pooling_grad_with_arg_max.h"
 #include "roi_pooling_grad_with_arg_max.h"
@@ -39,9 +39,6 @@ using namespace op;
 extern "C" {
 #endif
 
-static constexpr size_t NEED_SQUEEZE = 2;
-static constexpr size_t NO_NEED_SQUEEZE = 3;
-static constexpr size_t ARRAY_SIZE = 2;
 static constexpr size_t ROIS_DIM = 2;
 static constexpr size_t DIM_FOUR = 4;
 static constexpr size_t ROIS_ONE_SIZE = 5;
@@ -164,7 +161,7 @@ static bool CheckAttrValue(int64_t pooledH, int64_t pooledW)
 static bool CheckAttr(double spatialScale, int64_t pooledH, int64_t pooledW)
 {
     OP_CHECK(CheckAttrValue(pooledH, pooledW),
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "CheckAttrValue faild."),
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "CheckAttrValue failed."),
         return false);
     return true;
 }
@@ -186,18 +183,6 @@ static aclnnStatus CheckParams(const aclTensor *gradOutput, const aclTensor *roi
     CHECK_RET(CheckAttr(spatialScale, pooledH, pooledW), ACLNN_ERR_PARAM_INVALID);
 
     return ACLNN_SUCCESS;
-}
-
-static const aclTensor* CreateTensor(float val, op::DataType dtype, aclOpExecutor *executor)
-{
-    FVector<float> tmpVector = {static_cast<float>(val)};
-    OP_LOGI("val %f dtype %d", val, dtype);
-    switch (dtype) {
-        case op::DataType::DT_FLOAT:
-            return executor->ConvertToTensor(tmpVector.data(), tmpVector.size(), op::DataType::DT_FLOAT);
-        default:
-            return executor->ConvertToTensor(tmpVector.data(), tmpVector.size(), op::DataType::DT_FLOAT16);
-    }
 }
 
 aclnnStatus aclnnRoiPoolingGradWithArgMaxGetWorkspaceSize(const aclTensor *gradOutput, const aclTensor *gradInputRef, 
