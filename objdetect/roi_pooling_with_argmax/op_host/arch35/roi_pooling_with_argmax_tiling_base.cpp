@@ -23,8 +23,6 @@
 
 #include "exe_graph/runtime/storage_shape.h"
 #include "tiling_base/tiling_templates_registry.h"
-#include "op_tiling_util.h"
-#include "graph/utils/op_desc_utils.h"
 #include "tiling/platform/platform_ascendc.h"
 
 using namespace AscendC;
@@ -71,7 +69,7 @@ ge::graphStatus RoiPoolingWithArgmaxBaseTiling::GetPlatformInfo() {
 
 ge::graphStatus RoiPoolingWithArgmaxBaseTiling::GetShapeAttrsInfo() {
     auto inputFM = context_->GetInputShape(0);
-    OPS_CHECK_NULL_WITH_CONTEXT(context_, inputFM);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, inputFM);
     auto inputFMShape = gert::EnsureNotScalar(inputFM->GetStorageShape());
 
     OP_CHECK_IF(inputFMShape.GetDimNum() != NCHW_DIMS,
@@ -85,7 +83,7 @@ ge::graphStatus RoiPoolingWithArgmaxBaseTiling::GetShapeAttrsInfo() {
         inputFMShape.GetShapeSize()),
       return ge::GRAPH_FAILED);
     auto inputFMDesc = context_->GetInputDesc(0);
-    OPS_CHECK_NULL_WITH_CONTEXT(context_, inputFMDesc);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, inputFMDesc);
     auto inputFMDtype = inputFMDesc->GetDataType();
     if (inputFMDtype != ge::DataType::DT_FLOAT16 && inputFMDtype != ge::DataType::DT_FLOAT) {
         OP_LOGE(context_->GetNodeName(), "RoiPoolingWithArgmax: input0 invalid dtype, should be float16 or float");
@@ -98,7 +96,7 @@ ge::graphStatus RoiPoolingWithArgmaxBaseTiling::GetShapeAttrsInfo() {
     inputData.w = inputFMShape.GetDim(NHWC_W_DIM);
 
     auto inputRoi = context_->GetInputShape(1);
-    OPS_CHECK_NULL_WITH_CONTEXT(context_, inputRoi);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, inputRoi);
     auto inputRoiShape = gert::EnsureNotScalar(inputRoi->GetStorageShape());
 
     OP_CHECK_IF(inputRoiShape.GetDimNum() != ROI_DIMS,
@@ -117,7 +115,7 @@ ge::graphStatus RoiPoolingWithArgmaxBaseTiling::GetShapeAttrsInfo() {
         inputRoiShape.GetDimNum()),
       return ge::GRAPH_FAILED);
     auto inputRoiDesc = context_->GetInputDesc(1);
-    OPS_CHECK_NULL_WITH_CONTEXT(context_, inputRoiDesc);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, inputRoiDesc);
     auto inputRoiDtype = inputRoiDesc->GetDataType();
     if (inputRoiDtype != ge::DataType::DT_FLOAT16 && inputRoiDtype != ge::DataType::DT_FLOAT) {
         OP_LOGE(context_->GetNodeName(), "RoiPoolingWithArgmax: input0 invalid dtype, should be float16 or float");
@@ -131,10 +129,10 @@ ge::graphStatus RoiPoolingWithArgmaxBaseTiling::GetShapeAttrsInfo() {
     inputData.roiNumber = inputRoiShape.GetDim(0);
 
     auto outY = context_->GetOutputShape(0);
-    OPS_CHECK_NULL_WITH_CONTEXT(context_, outY);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, outY);
     auto outYShape = gert::EnsureNotScalar(outY->GetStorageShape());
     auto outYDesc = context_->GetOutputDesc(0);
-    OPS_CHECK_NULL_WITH_CONTEXT(context_, outYDesc);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, outYDesc);
     auto outYDtype = outYDesc->GetDataType();
     if (outYDtype != ge::DataType::DT_FLOAT16 && outYDtype != ge::DataType::DT_FLOAT) {
         OP_LOGE(context_->GetNodeName(), "RoiPoolingWithArgmax: output0 invalid dtype, should be float16 or float");
@@ -147,14 +145,14 @@ ge::graphStatus RoiPoolingWithArgmaxBaseTiling::GetShapeAttrsInfo() {
     }
 
     auto outArgMax = context_->GetOutputShape(1);
-    OPS_CHECK_NULL_WITH_CONTEXT(context_, outArgMax);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, outArgMax);
     auto argMaxShape = gert::EnsureNotScalar(outArgMax->GetStorageShape());
     if (argMaxShape != outYShape) {
         OP_LOGE(context_->GetNodeName(), "RoiPoolingWithArgmax: Y shape and argmax shape is different");
         return ge::GRAPH_FAILED;
     }
     auto outArgMaxDesc = context_->GetOutputDesc(1);
-    OPS_CHECK_NULL_WITH_CONTEXT(context_, outArgMaxDesc);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, outArgMaxDesc);
     auto outArgMaxDtype = outArgMaxDesc->GetDataType();
     if (outArgMaxDtype != ge::DataType::DT_INT32) {
         OP_LOGE(context_->GetNodeName(), "RoiPoolingWithArgmax: output1 invalid dtype, should be int32");
@@ -162,29 +160,29 @@ ge::graphStatus RoiPoolingWithArgmaxBaseTiling::GetShapeAttrsInfo() {
     }
 
     auto attrs = context_->GetAttrs();
-    OPS_CHECK_NULL_WITH_CONTEXT(context_, attrs);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, attrs);
     auto poolHPtr = attrs->GetAttrPointer<int64_t>(ATTR_INDEX_0);
-    OPS_CHECK_NULL_WITH_CONTEXT(context_, poolHPtr);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, poolHPtr);
     inputData.attrPoolH = *poolHPtr;
     auto poolWPtr = attrs->GetAttrPointer<int64_t>(ATTR_INDEX_1);
-    OPS_CHECK_NULL_WITH_CONTEXT(context_, poolWPtr);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, poolWPtr);
     inputData.attrPoolW = *poolWPtr;
     OP_CHECK_IF(inputData.attrPoolH <= 0 || inputData.attrPoolW <= 0,
       OP_LOGE(context_->GetNodeName(), "RoiPoolingWithArgmax: poolh, poolw must > 0"),
       return ge::GRAPH_FAILED);
 
     auto spatialScaleHPtr = attrs->GetAttrPointer<float>(ATTR_INDEX_2);
-    OPS_CHECK_NULL_WITH_CONTEXT(context_, spatialScaleHPtr);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, spatialScaleHPtr);
     inputData.attrSpatialH = *spatialScaleHPtr;
     auto spatialScaleWPtr = attrs->GetAttrPointer<float>(ATTR_INDEX_3);
-    OPS_CHECK_NULL_WITH_CONTEXT(context_, spatialScaleWPtr);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, spatialScaleWPtr);
     inputData.attrSpatialW = *spatialScaleWPtr;
     OP_CHECK_IF(inputData.attrSpatialH <= 0 || inputData.attrSpatialW <= 0,
       OP_LOGE(context_->GetNodeName(), "RoiPoolingWithArgmax: SpatialH, SpatialW must > 0"),
       return ge::GRAPH_FAILED);
 
     auto poolChannelPtr = attrs->GetAttrPointer<int64_t>(ATTR_INDEX_4);
-    OPS_CHECK_NULL_WITH_CONTEXT(context_, poolChannelPtr);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, poolChannelPtr);
     inputData.attrPoolChannel = *poolChannelPtr;
 
     OP_CHECK_IF(outYShape.GetDim(0) != inputData.roiNumber || outYShape.GetDim(1) != inputData.c || outYShape.GetDim(2) != inputData.attrPoolH || outYShape.GetDim(3) != inputData.attrPoolW,
@@ -214,7 +212,7 @@ uint64_t RoiPoolingWithArgmaxBaseTiling::GetTilingKey() const {
 ge::graphStatus RoiPoolingWithArgmaxBaseTiling::GetWorkspaceSize() {
     auto sysWorkspace = WS_SYS_SIZE;
     size_t* currentWorkspace = context_->GetWorkspaceSizes(1);
-    OPS_CHECK_NULL_WITH_CONTEXT(context_, currentWorkspace);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, currentWorkspace);
     currentWorkspace[0] = sysWorkspace;
 
     return ge::GRAPH_SUCCESS;
