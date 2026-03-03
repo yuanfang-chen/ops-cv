@@ -9,13 +9,13 @@
  */
 
 /*!
- * \file roi_pooling_with_argmax_tiling.h
- * \brief
+ * \file roi_pooling_with_argmax_tiling_base.h
+ * \brief Ascend950(arch35) tiling base and SIMT tiling class
  */
 
-#ifndef AIR_CXX_RUNTIME_V2_OP_IMPL_ROI_POOL_WITH_ARGMAX_TILING_H_
-#define AIR_CXX_RUNTIME_V2_OP_IMPL_ROI_POOL_WITH_ARGMAX_TILING_H_
- 
+#ifndef AIR_CXX_RUNTIME_V2_OP_IMPL_ROI_POOL_WITH_ARGMAX_ARCH35_TILING_BASE_H_
+#define AIR_CXX_RUNTIME_V2_OP_IMPL_ROI_POOL_WITH_ARGMAX_ARCH35_TILING_BASE_H_
+
 #include "register/tilingdata_base.h"
 #include "tiling/tiling_api.h"
 #include "tiling_base/tiling_base.h"
@@ -23,36 +23,8 @@
 
 namespace optiling {
 
+/* TilingData 仅在此处定义，与 kernel arch35 下 tiling_data.h 保持同布局，不跨目录引用 */
 BEGIN_TILING_DATA_DEF(RoiPoolingWithArgmaxTilingData)
-// calcu param
-TILING_DATA_FIELD_DEF(uint64_t, boxNumber);
-TILING_DATA_FIELD_DEF(uint64_t, fmBatch);
-TILING_DATA_FIELD_DEF(uint64_t, channels);
-TILING_DATA_FIELD_DEF(uint64_t, fmHeight);
-TILING_DATA_FIELD_DEF(uint64_t, fmWidth);
-TILING_DATA_FIELD_DEF(uint64_t, formerCoreNum);
-TILING_DATA_FIELD_DEF(uint64_t, formerROINum);
-TILING_DATA_FIELD_DEF(uint64_t, tailCoreNum);
-TILING_DATA_FIELD_DEF(uint64_t, tailROINum);
-TILING_DATA_FIELD_DEF(uint64_t, usedCoreNum);
-TILING_DATA_FIELD_DEF(uint64_t, poolH);
-TILING_DATA_FIELD_DEF(uint64_t, poolW);
-TILING_DATA_FIELD_DEF(float, spatialH);
-TILING_DATA_FIELD_DEF(float, spatialW);
-TILING_DATA_FIELD_DEF(uint64_t, poolChannel);
-TILING_DATA_FIELD_DEF(uint64_t, fmUBSize);
-TILING_DATA_FIELD_DEF(uint64_t, roiUBSize);
-TILING_DATA_FIELD_DEF(uint64_t, yOutUBSize);
-TILING_DATA_FIELD_DEF(uint64_t, argMaxOutUBSize);
-END_TILING_DATA_DEF;
-
-REGISTER_TILING_DATA_CLASS(RoiPoolingWithArgmax, RoiPoolingWithArgmaxTilingData);
-
-constexpr uint64_t SIMT_NCHW_TILING_KEY_INT32 = 500001;
-constexpr int64_t MAX_THREAD_NUM = 256;
-constexpr int64_t MAX_BLOCK_NUM = 64;
-
-BEGIN_TILING_DATA_DEF(RoiPoolingWithArgmaxSimtTilingData)
 TILING_DATA_FIELD_DEF(uint64_t, threadNums);
 TILING_DATA_FIELD_DEF(uint64_t, blockNums);
 TILING_DATA_FIELD_DEF(uint64_t, fmBatch);
@@ -67,7 +39,10 @@ TILING_DATA_FIELD_DEF(float, spatialW);
 TILING_DATA_FIELD_DEF(int64_t, poolChannel);
 END_TILING_DATA_DEF;
 
-REGISTER_TILING_DATA_CLASS(RoiPoolingWithArgmax_500001, RoiPoolingWithArgmaxSimtTilingData);
+REGISTER_TILING_DATA_CLASS(RoiPoolingWithArgmax, RoiPoolingWithArgmaxTilingData);
+
+constexpr int64_t MAX_THREAD_NUM = 256;
+constexpr int64_t MAX_BLOCK_NUM = 64;
 
 struct InputInfo {
   ge::DataType inputDtype;
@@ -125,12 +100,11 @@ protected:
   uint64_t GetTilingKey() const override;
   ge::graphStatus DoOpTiling() override;
   ge::graphStatus PostTiling() override;
-  // tiling信息打屏
   void PrintTilingData() const;
 
 private:
   uint64_t GenerateTilingKey(uint64_t innerKey);
-  RoiPoolingWithArgmaxSimtTilingData tiling;
+  RoiPoolingWithArgmaxTilingData tiling;
   int32_t nDimPos = 0;
   int32_t cDimPos = 1;
   int32_t hDimPos = 2;
@@ -138,6 +112,6 @@ private:
   int64_t outputDataCount = 0;
 };
 
-} // namespace optiling
+}  // namespace optiling
 
-#endif // AIR_CXX_RUNTIME_V2_OP_IMPL_ROI_POOL_WITH_ARGMAX_TILING_H_
+#endif  // AIR_CXX_RUNTIME_V2_OP_IMPL_ROI_POOL_WITH_ARGMAX_ARCH35_TILING_BASE_H_

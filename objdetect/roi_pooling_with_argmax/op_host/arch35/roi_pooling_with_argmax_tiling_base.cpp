@@ -10,7 +10,7 @@
 
 /*!
  * \file roi_pooling_with_argmax_tiling_base.cpp
- * \brief
+ * \brief Ascend950(arch35) tiling base impl
  */
 
 #include "exe_graph/runtime/storage_shape.h"
@@ -19,7 +19,7 @@
 #include "op_tiling_util.h"
 #include "graph/utils/op_desc_utils.h"
 #include "tiling/platform/platform_ascendc.h"
-#include "roi_pooling_with_argmax_tiling.h"
+#include "roi_pooling_with_argmax_tiling_base.h"
 
 using namespace AscendC;
 using namespace ge;
@@ -67,7 +67,7 @@ ge::graphStatus RoiPoolingWithArgmaxBaseTiling::GetShapeAttrsInfo() {
     auto inputFM = context_->GetInputShape(0);
     OPS_CHECK_NULL_WITH_CONTEXT(context_, inputFM);
     auto inputFMShape = gert::EnsureNotScalar(inputFM->GetStorageShape());
-  
+
     OP_CHECK_IF(inputFMShape.GetDimNum() != NCHW_DIMS,
       OP_LOGE(context_->GetNodeName(),
         "RoiPoolingWithArgmax: input0 feature map shape dim = %zu, should be equal 4",
@@ -130,7 +130,6 @@ ge::graphStatus RoiPoolingWithArgmaxBaseTiling::GetShapeAttrsInfo() {
     auto outYDesc = context_->GetOutputDesc(0);
     OPS_CHECK_NULL_WITH_CONTEXT(context_, outYDesc);
     auto outYDtype = outYDesc->GetDataType();
-    // 输出的数据类型校验
     if (outYDtype != ge::DataType::DT_FLOAT16 && outYDtype != ge::DataType::DT_FLOAT) {
         OP_LOGE(context_->GetNodeName(), "RoiPoolingWithArgmax: output0 invalid dtype, should be float16 or float");
         return ge::GRAPH_FAILED;
@@ -144,12 +143,10 @@ ge::graphStatus RoiPoolingWithArgmaxBaseTiling::GetShapeAttrsInfo() {
     auto outArgMax = context_->GetOutputShape(1);
     OPS_CHECK_NULL_WITH_CONTEXT(context_, outArgMax);
     auto argMaxShape = gert::EnsureNotScalar(outArgMax->GetStorageShape());
-    // 两个输出shape一致校验
     if (argMaxShape != outYShape) {
         OP_LOGE(context_->GetNodeName(), "RoiPoolingWithArgmax: Y shape and argmax shape is different");
         return ge::GRAPH_FAILED;
     }
-    // 输出的数据类型校验
     auto outArgMaxDesc = context_->GetOutputDesc(1);
     OPS_CHECK_NULL_WITH_CONTEXT(context_, outArgMaxDesc);
     auto outArgMaxDtype = outArgMaxDesc->GetDataType();
@@ -195,30 +192,30 @@ ge::graphStatus RoiPoolingWithArgmaxBaseTiling::GetShapeAttrsInfo() {
 bool RoiPoolingWithArgmaxBaseTiling::IsCapable() {
     return true;
 }
-      
+
 ge::graphStatus RoiPoolingWithArgmaxBaseTiling::DoOpTiling() {
     return ge::GRAPH_SUCCESS;
 }
-      
+
 ge::graphStatus RoiPoolingWithArgmaxBaseTiling::DoLibApiTiling() {
     return ge::GRAPH_SUCCESS;
 }
-      
+
 uint64_t RoiPoolingWithArgmaxBaseTiling::GetTilingKey() const {
     return 0;
 }
-      
+
 ge::graphStatus RoiPoolingWithArgmaxBaseTiling::GetWorkspaceSize() {
     auto sysWorkspace = WS_SYS_SIZE;
     size_t* currentWorkspace = context_->GetWorkspaceSizes(1);
     OPS_CHECK_NULL_WITH_CONTEXT(context_, currentWorkspace);
     currentWorkspace[0] = sysWorkspace;
-      
+
     return ge::GRAPH_SUCCESS;
 }
-      
+
 ge::graphStatus RoiPoolingWithArgmaxBaseTiling::PostTiling() {
     return ge::GRAPH_SUCCESS;
 }
 
-} // namespace optiling
+}  // namespace optiling
