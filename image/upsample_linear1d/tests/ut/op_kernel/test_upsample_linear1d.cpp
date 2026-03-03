@@ -66,17 +66,8 @@ TEST_F(upsample_linear1d_test, test_case_float_1)
     UpsampleLinear1dTilingData *tilingDatafromBin = reinterpret_cast<UpsampleLinear1dTilingData *>(tiling);
     tilingDatafromBin->align_corners = false;
     tilingDatafromBin->slide_size_w = 128;
-    tilingDatafromBin->dataType = 2;
     tilingDatafromBin->scale_w = 0.25;
-    tilingDatafromBin->radio_matrix_size_w = 512;
     tilingDatafromBin->need_core_num_w = 1;
-    tilingDatafromBin->intermediate_matrix_size = 128;
-    tilingDatafromBin->eachCoreSlideNumW = 0;
-    tilingDatafromBin->tailStartSlideNumW = 0;
-    tilingDatafromBin->slideNumW = 1;
-    tilingDatafromBin->groupCoreNumW = 1;
-    tilingDatafromBin->tailAvergingRowsW = 128;
-    tilingDatafromBin->remainderW = 1;
 
     tilingDatafromBin->input_shapes[0] = 1;
     tilingDatafromBin->input_shapes[1] = 1;
@@ -86,6 +77,34 @@ TEST_F(upsample_linear1d_test, test_case_float_1)
     tilingDatafromBin->output_shapes[1] = 1;
     tilingDatafromBin->output_shapes[2] = 1;
     tilingDatafromBin->output_shapes[3] = 16;
+
+    tilingDatafromBin->radio_matrix_size_w = 512;
+    tilingDatafromBin->eachCoreSlideNumW = 0;
+    tilingDatafromBin->tailStartSlideNumW = 0;
+    tilingDatafromBin->slideNumW = 1;
+    tilingDatafromBin->groupCoreNumW = 1;
+    tilingDatafromBin->tailAvergingRowsW = 128;
+    tilingDatafromBin->remainderW = 1;
+
+    tilingDatafromBin->mPerTime = 1;
+    tilingDatafromBin->loopTimes = 1;
+    tilingDatafromBin->loopTail = 0;
+    tilingDatafromBin->loopTailTimes = 1;
+    tilingDatafromBin->loopTailTail = 0;
+    
+    tilingDatafromBin->remainderLoopTailTimes = 1;
+    tilingDatafromBin->remainderLoopTailTimes = 0;
+
+    tilingDatafromBin->inputUbSize = 1024;
+    tilingDatafromBin->outputUbSize = 8192;
+    tilingDatafromBin->matmulLoopTimes = 1;
+    tilingDatafromBin->matmulBlockTail = 0;
+    
+    tilingDatafromBin->remainderMatmulLoopTimes = 128;
+    tilingDatafromBin->remainderMatmulBlockTail = 0;
+    tilingDatafromBin->matmulBlockPerTime = 1;
+    tilingDatafromBin->singleCoreK = 16;
+    
 
     tilingDatafromBin->matmulTiling_w.usedCoreNum = 1;
     tilingDatafromBin->matmulTiling_w.M = 1;
