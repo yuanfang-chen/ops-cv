@@ -31,7 +31,6 @@ struct RoiPoolingGradWithArgMaxRegBaseTilingData {
     int64_t poolChannel;
     int64_t useCoreNum;
 
-
     std::string toString() const {
         return  "yTotalCoreNum = " + std::to_string(yTotalCoreNum) + ", yDataPerCore = " + std::to_string(yDataPerCore) 
                 + ", yDataTailCore = " + std::to_string(yDataTailCore) + ", totalLength = " + std::to_string(totalLength) 

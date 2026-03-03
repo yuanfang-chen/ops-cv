@@ -138,7 +138,6 @@ template <typename ACC_T, typename D_T>
         static_cast<int32_t>(tiling_->pooledW), static_cast<int32_t>(tiling_->poolChannel), 
         static_cast<int32_t>(tiling_->height), static_cast<int32_t>(tiling_->width), 
         static_cast<int32_t>(tiling_->totalLength));
-
 }
 }
 #endif

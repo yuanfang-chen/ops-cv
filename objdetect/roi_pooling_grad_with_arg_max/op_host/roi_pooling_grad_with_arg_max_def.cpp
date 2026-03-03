@@ -76,7 +76,6 @@ public:
             .DynamicShapeSupportFlag(true)
             .ExtendCfgInfo("opFile.value", "roi_pooling_grad_with_arg_max_apt");
         this->AICore().AddConfig("ascend950", aicoreConfig);
-
     }
 };
 

@@ -240,7 +240,6 @@ ge::graphStatus RoiPoolingGradWithArgMaxTiling::DoTiling()
 
     OP_LOGD(context_, "End dotiling");
     return ge::GRAPH_SUCCESS;
-
 }
 
 static ge::graphStatus TilingForRoiPoolingGradWithArgMax(gert::TilingContext *context)
