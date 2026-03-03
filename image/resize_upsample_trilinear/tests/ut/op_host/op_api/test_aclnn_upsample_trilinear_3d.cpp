@@ -548,4 +548,5 @@ TEST_F(l2_upsample_trilinear_3d_test, ascend310P_case_half_normal_scale)
 
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+    SetPlatformSocVersion(SocVersion::ASCEND910B);
 }
