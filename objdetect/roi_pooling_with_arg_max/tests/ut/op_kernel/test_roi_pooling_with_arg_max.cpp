@@ -95,11 +95,14 @@ TEST_F(roi_pooling_with_arg_max_test, test_simt_float32_case0)
 
     uint32_t blockDim = 1;
 
-    char* cwd = get_current_dir_name();
-    std::string path(cwd ? cwd : ".");
-    if (cwd != nullptr) {
-        free(cwd);
-    }
+    std::string path = []() {
+        char* cwd = get_current_dir_name();
+        std::string s = (cwd != nullptr) ? std::string(cwd) : std::string(".");
+        if (cwd != nullptr) {
+            free(cwd);
+        }
+        return s;
+    }();
     ReadFile(path + "/roi_pooling_with_arg_max_data/x.bin", inputXSize, x, inputXSize);
     ReadFile(path + "/roi_pooling_with_arg_max_data/rois.bin", inputRoisSize, rois, inputRoisSize);
 

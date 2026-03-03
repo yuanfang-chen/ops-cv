@@ -19,8 +19,20 @@
 #include "opdev/shape_utils.h"
 #include "opdev/make_op_executor.h"
 #include "op_api/aclnn_check.h"
+#include "opdev/platform.h"
 
 using namespace op;
+
+static aclnnStatus CheckSocValid()
+{
+    SocVersion socVersion = GetCurrentPlatformInfo().GetSocVersion();
+    if (!IsRegBase()) {
+        OP_LOGE(ACLNN_ERR_RUNTIME_ERROR, "support for %s is not implemented",
+                op::ToString(socVersion).GetString());
+        return ACLNN_ERR_RUNTIME_ERROR;
+    }
+    return ACLNN_SUCCESS;
+}
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -109,13 +121,16 @@ aclnnStatus aclnnRoiPoolingWithArgMaxGetWorkspaceSize(const aclTensor *x, const 
 {
     OP_CHECK_COMM_INPUT(workspaceSize, executor);
 
+    auto ret = CheckSocValid();
+    CHECK_RET(ret == ACLNN_SUCCESS, ret);
+
     L2_DFX_PHASE_1(aclnnRoiPoolingWithArgMax,
         DFX_IN(x, rois, pooled_h, pooled_w, spatial_scale_h, spatial_scale_w), DFX_OUT(y, argmax));
 
     auto uniqueExecutor = CREATE_EXECUTOR();
     CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
 
-    auto ret = CheckParams(x, rois, pooled_h, pooled_w, spatial_scale_h, spatial_scale_w, y, argmax);
+    ret = CheckParams(x, rois, pooled_h, pooled_w, spatial_scale_h, spatial_scale_w, y, argmax);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
     if (x->IsEmpty()) {
