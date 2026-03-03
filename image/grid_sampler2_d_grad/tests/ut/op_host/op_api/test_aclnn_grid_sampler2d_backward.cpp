@@ -279,6 +279,27 @@ TEST_F(l2_grid_sampler2d_backward_test, case_8)
     // ut.TestPrecision();
 }
 
+TEST_F(l2_grid_sampler2d_backward_test, case_9)
+{
+    aclDataType dtype = aclDataType::ACL_FLOAT16;
+    auto gradOutput = TensorDesc({1, 2049, 3, 3}, dtype, ACL_FORMAT_ND);
+    auto input = TensorDesc({1, 2049, 5, 8}, dtype, ACL_FORMAT_ND);
+    auto grid = TensorDesc({1, 3, 3, 2}, dtype, ACL_FORMAT_ND);
+    auto inputGrad = TensorDesc({1, 2049, 5, 8}, dtype, ACL_FORMAT_ND);
+    auto gridGrad = TensorDesc({1, 3, 3, 2}, dtype, ACL_FORMAT_ND);
+    bool alignCorners = false;
+    auto outputMask = BoolArrayDesc(vector<bool>{true, true});
+    auto ut = OP_API_UT(
+        aclnnGridSampler2DBackward, INPUT(gradOutput, input, grid, 0, 0, alignCorners, outputMask),
+        OUTPUT(inputGrad, gridGrad));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+
+    // ut.TestPrecision();
+}
+
 // // double
 // TEST_F(l2_grid_sampler2d_backward_test, case_9)
 // {
