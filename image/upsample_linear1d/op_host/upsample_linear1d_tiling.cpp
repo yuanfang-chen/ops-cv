@@ -134,7 +134,9 @@ private:
 
 void UpsampleLinear1dTiling::setScale()
 {
+    printf("==in=%d   out=%d   scale=%f\n", input_shapes[W_INDEX], output_shapes[W_INDEX], scale_w);
     realScale_w = compute_scale_value(input_shapes[W_INDEX], output_shapes[W_INDEX], *align_corners, scale_w);
+    printf("==realScale_w=%f\n", realScale_w);
     tilingData.set_scale_w(realScale_w);
 }
 
@@ -174,7 +176,6 @@ inline bool UpsampleLinear1dTiling::CheckScales(
             maxSupport,
             scales_w),
         return false);
-    
     return true;
 }
 

@@ -45,6 +45,7 @@ const aclTensor *UpsampleLinear1dNcdhw(const aclTensor *x, const aclTensor *outp
     if (scale > 0) {
         realScale = static_cast<float>(1.0 / scale);
     }
+    printf("=====scale=%f realScale=%f \n", scale, realScale);
     auto ret = ADD_TO_LAUNCHER_LIST_AICORE(
         UpsampleLinear1d, OP_INPUT(x, outputSize), OP_OUTPUT(y), OP_ATTR(alignCorners, realScale));
     OP_CHECK(ret == ACLNN_SUCCESS,

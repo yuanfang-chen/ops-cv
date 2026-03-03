@@ -88,6 +88,8 @@ static bool CheckShape(const aclTensor *self, const aclTensor *out, const aclInt
     int64_t outL = (*outputSize)[DIM_ZERO];
     int64_t batch = self->GetViewShape().GetDim(DIM_ZERO);
     int64_t channels = self->GetViewShape().GetDim(DIM_ONE);
+    printf("==batch=%d   channels=%d   W=%d   outL=%d   \n", batch, channels, self->GetViewShape().GetDim(3), outL);
+    printf("===outShape   %d   %d  %d   \n", outShape.GetDim(0), outShape.GetDim(1), outShape.GetDim(2));
     auto outShape = out->GetViewShape();
     FVector<int64_t> fullOutputSize = {batch, channels, outL};
     if (self->GetViewShape().GetDim(1) == 0 || self->GetViewShape().GetDim(DIM_TWO) == 0) {
@@ -239,7 +241,7 @@ aclnnStatus aclnnUpsampleLinear1dGetWorkspaceSize(const aclTensor *self, const a
         const aclTensor *ResizeDOut;
         auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
         if ((curArch == NpuArch::DAV_2201)) {
-            auto selfRefContiguous = l0op::Contiguous(self, executor);
+            auto selfRefContiguous = l0op::Contiguous(self, uniqueExecutor.get());
             CHECK_RET(selfRefContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
             // 调用UpsampleLinear1d算子kernel
             ResizeDOut =
