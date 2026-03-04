@@ -30,7 +30,7 @@ constexpr int64_t BIN_CLAMP_LB = 0;
 constexpr int64_t INVALID_ARGMAX_OFFSET = -1;
 constexpr float ROI_EMPTY_BIN_VAL = 0.0f;
 constexpr uint32_t ROI_POOLING_SIMT_LAUNCH_BOUND = 2048;
-
+// TEST
 template <typename dT>
 __aicore__ __attribute__((always_inline)) inline void RoiPoolingBinRange(
     int64_t& bin_x1, int64_t& bin_y1, int64_t& bin_x2, int64_t& bin_y2, bool& is_empty,
