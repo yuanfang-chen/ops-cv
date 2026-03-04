@@ -89,6 +89,8 @@ static bool CheckShape(const aclTensor *self, const aclTensor *out, const aclInt
     int64_t batch = self->GetViewShape().GetDim(DIM_ZERO);
     int64_t channels = self->GetViewShape().GetDim(DIM_ONE);
     auto outShape = out->GetViewShape();
+    printf("==batch=%d   channels=%d   W=%d   outL=%d   \n", batch, channels, self->GetViewShape().GetDim(3), outL);
+    printf("===outShape   %d   %d  %d   \n", outShape.GetDim(0), outShape.GetDim(1), outShape.GetDim(2));
     FVector<int64_t> fullOutputSize = {batch, channels, outL};
     if (self->GetViewShape().GetDim(1) == 0 || self->GetViewShape().GetDim(DIM_TWO) == 0) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
@@ -190,19 +192,12 @@ static const aclTensor *GoUpsampleLinear1DAICORE(const aclTensor *selfRefContigu
     auto dataType = selfRefContiguous->GetDataType();
     auto size1 = executor->ConvertToTensor(outputSize, op::ToOpDataType(ACL_INT64));
     auto castSize = l0op::Cast(size1, op::DataType::DT_INT32, executor);
-    if (op::DataType::DT_BF16 == dataType || op::DataType::DT_FLOAT16 == dataType) {
-        selfRefContiguous = l0op::Cast(selfRefContiguous, op::DataType::DT_FLOAT, executor);
-    }
+    CHECK_RET(castSize != nullptr, nullptr);
     const aclTensor *y =
-        executor->AllocTensor(out->GetViewShape(), op::DataType::DT_FLOAT, selfRefContiguous->GetViewFormat());
+        executor->AllocTensor(out->GetViewShape(), dataType, selfRefContiguous->GetViewFormat());
     CHECK_RET(y != nullptr, nullptr);
     const aclTensor *res = l0op::UpsampleLinear1dNcdhw(selfRefContiguous, castSize, alignCorners, y, scale, executor);
 
-    if (op::DataType::DT_FLOAT16 == dataType) {
-        res = l0op::Cast(res, op::DataType::DT_FLOAT16, executor);
-    } else if (op::DataType::DT_BF16 == dataType) {
-        res = l0op::Cast(res, op::DataType::DT_BF16, executor);
-    }
     return res;
 }
 
@@ -243,25 +238,25 @@ aclnnStatus aclnnUpsampleLinear1dGetWorkspaceSize(const aclTensor *self, const a
         auto viewCopyResult = l0op::ViewCopy(self, out, uniqueExecutor.get());
         CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
     } else {
-        // 固定写法，将输入self升维
-        auto selfRefContiguous = View3dAs4d(self, uniqueExecutor.get());
-        CHECK_RET(selfRefContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-        // scale转为aclFloatArray
-        auto scalesRes = (scale < 0) ? 0 : scale;
-        const float scalesList[] = {static_cast<float>(scalesRes)};
-        const aclFloatArray *scales = uniqueExecutor->AllocFloatArray(scalesList, 1);
-        CHECK_RET(scales != nullptr, ACLNN_ERR_INNER_NULLPTR);
-        auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
-        auto dataType = selfRefContiguous->GetDataType();
         const aclTensor *ResizeDOut;
-
-        if ((curArch == NpuArch::DAV_2201) &&
-            CheckLinear1dScales(self, out, outputSize, scale, alignCorners)) {
+        auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+        if ((curArch == NpuArch::DAV_2201)) {
+            auto selfRefContiguous = l0op::Contiguous(self, uniqueExecutor.get());
+            CHECK_RET(selfRefContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
             // 调用UpsampleLinear1d算子kernel
             ResizeDOut =
                 GoUpsampleLinear1DAICORE(selfRefContiguous, outputSize, alignCorners, scale, out, uniqueExecutor.get());
         } else {
+            // 固定写法，将输入self升维
+            auto selfRefContiguous = View3dAs4d(self, uniqueExecutor.get());
+            CHECK_RET(selfRefContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+            auto dataType = selfRefContiguous->GetDataType();
+        
+            // scale转为aclFloatArray
+            auto scalesRes = (scale < 0) ? 0 : scale;
+            const float scalesList[] = {static_cast<float>(scalesRes)};
+            const aclFloatArray *scales = uniqueExecutor->AllocFloatArray(scalesList, 1);
+            CHECK_RET(scales != nullptr, ACLNN_ERR_INNER_NULLPTR);
             if (op::DataType::DT_BF16 == dataType) {
                 selfRefContiguous = l0op::Cast(selfRefContiguous, op::DataType::DT_FLOAT, uniqueExecutor.get());
             }
