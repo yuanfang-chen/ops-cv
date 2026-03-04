@@ -116,7 +116,7 @@ static ge::graphStatus InferShape4RoiPoolingGradWithArgMax(gert::InferShapeConte
     yShape->SetDim(DIMS_THREE, xShape->GetDim(DIMS_THREE));
     OP_LOGD(context->GetNodeName(), "output y shape = %s", Ops::Base::ToString(*yShape).c_str());
 
-    OP_LOGI(context->GetNodeName(), "Do InferShape4Col2im success.");
+    OP_LOGI(context->GetNodeName(), "Do InferShape4RoiPoolingGradWithArgMax success.");
     return GRAPH_SUCCESS;
 }
 
