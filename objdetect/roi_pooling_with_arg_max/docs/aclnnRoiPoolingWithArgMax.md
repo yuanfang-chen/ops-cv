@@ -252,7 +252,7 @@ aclnnStatus aclnnRoiPoolingWithArgMax(
     <tr>
       <th>返回码</th>
       <th>错误码</th>
-      <th style="text-align:center">描述</th>
+      <th>描述</th>
     </tr>
   </thead>
   <tbody>
