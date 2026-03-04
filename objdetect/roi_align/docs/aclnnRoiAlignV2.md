@@ -21,8 +21,27 @@
 ## 函数原型
 每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnRoiAlignV2GetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnRoiAlignV2”接口执行计算。
 
-- `aclnnStatus aclnnRoiAlignV2GetWorkspaceSize(const aclTensor* self, const aclTensor* boxes, int64_t pooledHeight, int64_t pooledWidth, float spatialScale, int64_t samplingRatio, bool aligned, aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** executor)`
-- `aclnnStatus aclnnRoiAlignV2(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, aclrtStream stream)`
+```Cpp
+aclnnStatus aclnnRoiAlignV2GetWorkspaceSize(
+  const aclTensor*        self, 
+  const aclTensor*        boxes, 
+  int64_t                 pooledHeight, 
+  int64_t                 pooledWidth, 
+  float                   spatialScale, 
+  int64_t                 samplingRatio, 
+  bool                    aligned, 
+  aclTensor*              out, 
+  uint64_t*               workspaceSize, 
+  aclOpExecutor**         executor)
+```
+
+```Cpp
+aclnnStatus aclnnRoiAlignV2(
+  void*                   workspace, 
+  uint64_t                workspaceSize, 
+  aclOpExecutor*          executor, 
+  aclrtStream             stream)
+```
 
 ## aclnnRoiAlignV2GetWorkspaceSize
 
@@ -52,27 +71,77 @@
 - **返回码：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
-
-```
-第一段接口完成入参校验，出现以下场景时报错：
-返回161001(ACLNN_ERR_PARAM_NULLPTR)：传入的self、boxes、out是空指针。
-返回161002(ACLNN_ERR_PARAM_INVALID)：1. self、boxes和out的数据类型和数据格式不在支持的范围内。
-                                    2. self、boxes、out的shape不满足约束限制。
-                                    3. spatialScale需大于0，samplingRatio需大于等于0。
-```
+  
+  第一段接口完成入参校验，出现以下场景时报错：
+  <table style="undefined;table-layout: fixed; width: 1148px"><colgroup>
+  <col style="width: 170px">
+  <col style="width: 134px">
+  <col style="width: 844px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>返回值</th>
+      <th>错误码</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
+      <td>传入的self、boxes、out是空指针。</td>
+    </tr>
+    <tr>
+      <td rowspan="3">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="3">161002</td>
+      <td>self、boxes和out的数据类型和数据格式不在支持的范围内。</td>
+    </tr>
+    <tr>
+      <td>self、boxes、out的shape不满足约束限制。</td>
+    </tr>
+    <tr>
+      <td>spatialScale需大于0，samplingRatio需大于等于0。</td>
+    </tr>
+  </tbody>
+  </table>
 
 ## aclnnRoiAlignV2
 
 - **参数说明：**
 
-  - workspace（void*，入参）：在Device侧申请的workspace内存地址。
-
-  - workspaceSize（uint64_t，入参）：在Device侧申请的workspace大小，由第一段接口aclnnRoiAlignV2GetWorkspaceSize获取。
-
-  - executor（aclOpExecutor*，入参）：op执行器，包含了算子计算流程。
-
-  - stream（aclrtStream，入参）：指定执行任务的Stream。
-
+  <table style="undefined;table-layout: fixed; width: 1155px"><colgroup>
+  <col style="width: 319px">
+  <col style="width: 144px">
+  <col style="width: 671px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>workspace</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace内存地址。</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace大小，由第一段接口aclnnRoiAlignV2GetWorkspaceSize获取。</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输入</td>
+      <td>op执行器，包含了算子计算流程。</td>
+    </tr>
+    <tr>
+      <td>stream</td>
+      <td>输入</td>
+      <td>指定执行任务的Stream。</td>
+    </tr>
+  </tbody>
+  </table>
 
 - **返回码：**
 
