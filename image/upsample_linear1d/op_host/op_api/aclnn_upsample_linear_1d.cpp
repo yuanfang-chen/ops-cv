@@ -88,9 +88,9 @@ static bool CheckShape(const aclTensor *self, const aclTensor *out, const aclInt
     int64_t outL = (*outputSize)[DIM_ZERO];
     int64_t batch = self->GetViewShape().GetDim(DIM_ZERO);
     int64_t channels = self->GetViewShape().GetDim(DIM_ONE);
+    auto outShape = out->GetViewShape();
     printf("==batch=%d   channels=%d   W=%d   outL=%d   \n", batch, channels, self->GetViewShape().GetDim(3), outL);
     printf("===outShape   %d   %d  %d   \n", outShape.GetDim(0), outShape.GetDim(1), outShape.GetDim(2));
-    auto outShape = out->GetViewShape();
     FVector<int64_t> fullOutputSize = {batch, channels, outL};
     if (self->GetViewShape().GetDim(1) == 0 || self->GetViewShape().GetDim(DIM_TWO) == 0) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
