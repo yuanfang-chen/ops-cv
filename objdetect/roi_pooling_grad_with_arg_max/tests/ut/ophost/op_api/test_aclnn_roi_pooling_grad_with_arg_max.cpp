@@ -18,8 +18,6 @@
 
 using namespace std;
 
-#define ACL_SUCCESS 561103
-
 class l2_roi_pooling_grad_with_arg_max_test : public testing::Test {
 protected:
     static void SetUpTestCase()
