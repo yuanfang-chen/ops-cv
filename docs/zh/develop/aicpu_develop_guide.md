@@ -239,10 +239,90 @@ REGISTER_CPU_KERNEL(kAddExample, AddExampleCpuKernel);
 ```bash
 export LD_LIBRARY_PATH=${ASCEND_HOME_PATH}/opp/vendors/${vendor_name}_cv/op_api/lib:${LD_LIBRARY_PATH}
 ```
-- **UT验证**
+### UT验证
 
-  算子开发过程中，可通过UT验证（如Kernel）方式进行快速验证。
+  算子开发过程中，可通过Kernel UT方式进行快速验证，执行命令可参考[算子调用](../invocation/quick_op_invocation.md)。
 
-- **aclnn调用验证**
+> 说明：
+>
+> 鉴于AI CPU算子在Kernel实现路径和执行机制上与AI Core算子存在差异，本章仅介绍AI CPU算子的Kernel UT开发与验证流程。  
+> AI CPU算子不涉及Tiling机制，因此无Tiling交付件，也无需开展Tiling UT。  
+> 除Kernel UT外，InferShape UT、Host UT、API UT等其他UT类型的开发与验证方法，请参考[AI Core算子开发指南](./aicore_develop_guide.md)相关章节。
 
-  开发好的算子完成编译部署后，可通过aclnn方式验证功能，方法请参考[算子调用方式](../invocation/op_invocation.md)。
+UT目录结构如下：
+```
+${op_name}
+...                                                     # 其他交付件
+└── tests                                               # 测试交付件
+    └── ut                                              # UT实现
+        └── op_kernel_aicpu
+            └── test_${op_name}.cpp                     # aicpu kernel UT实现
+```
+
+#### Kernel UT
+
+Kernel UT用于验证AI CPU Kernel逻辑是否正确。UT编写指导如下，如需查看详细实现，请参考样例UT实现[test_add_example.cpp](../../../examples/add_example_aicpu/tests/ut/op_kernel_aicpu/test_add_example.cpp)。
+
+**1. 组织结构与命名建议**
+- 用例文件统一放在`tests/ut/op_kernel_aicpu`目录，命名为`test_${op_name}.cpp`。
+- 头文件建议统一包含`gtest/gtest.h`、`utils/aicpu_test_utils.h`、`cpu_kernel_utils.h`、`node_def_builder.h`等基础依赖。
+- 测试类建议继承`testing::Test`，命名为`TEST_${OpName}_UT`或`${OpName}KernelTest`，保持算子级UT风格统一。
+- 用例名建议体现场景和预期，例如`${OpName}Kernel_ParamInvalid`、`${OpName}Kernel_Success`，并按“参数校验失败/边界值/正常功能”分组组织。
+
+头文件与测试类示例：
+```cpp
+#include "gtest/gtest.h"
+#ifndef private
+#define private public
+#define protected public
+#endif
+#include "utils/aicpu_test_utils.h"  // RUN_KERNEL/CompareResult等通用接口
+#include "cpu_kernel_utils.h"
+#include "node_def_builder.h"
+#undef private
+#undef protected
+#include "Eigen/Core"
+
+class TEST_${OpName}_UT : public testing::Test {};
+```
+
+**2. 用例基本流程**
+1) 准备输入输出的shape/dtype/数据，并初始化输出缓冲区。
+2) 通过`NodeDefBuilder`组装`NodeDef`，补齐输入输出描述。
+3) 调用`RUN_KERNEL`执行Kernel，并校验返回状态。
+4) 使用`CompareResult`或`EXPECT_*`断言校验结果。
+
+简化示例：
+```cpp
+#define CREATE_NODEDEF(shapes, data_types, datas)                    \
+  auto node_def = CpuKernelUtils::CreateNodeDef();                   \
+  NodeDefBuilder(node_def.get(), "${OpName}", "${OpName}")           \
+      .Input({"x1", data_types[0], shapes[0], datas[0]})             \
+      .Input({"x2", data_types[1], shapes[1], datas[1]})             \
+      .Output({"y", data_types[2], shapes[2], datas[2]})
+
+TEST_F(TEST_${OpName}_UT, ${op_name}_case_success)
+{
+  // 1. 准备输入输出的shape/dtype/数据，并初始化输出缓冲区
+  std::vector<DataType> data_types = {DT_INT32, DT_INT32, DT_INT32};
+  std::vector<std::vector<int64_t>> shapes = {{2}, {1}, {2}};
+  int32_t input1[2] = {2, 5};
+  int32_t input2[1] = {3};
+  int32_t output[2] = {0};
+  std::vector<void*> datas = {(void*)input1, (void*)input2, (void*)output};
+
+  // 2. 组装NodeDef，补齐输入输出描述
+  CREATE_NODEDEF(shapes, data_types, datas);
+
+  // 3. 调用RUN_KERNEL执行Kernel，并校验返回状态
+  RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
+
+  // 4. 校验输出结果
+  int32_t expect_output[2] = {5, 8};
+  EXPECT_TRUE(CompareResult(output, expect_output, 2));
+}
+```
+
+### aclnn调用验证
+
+开发好的算子完成编译部署后，可通过aclnn方式验证功能，方法请参考[算子调用方式](../invocation/op_invocation.md)。
