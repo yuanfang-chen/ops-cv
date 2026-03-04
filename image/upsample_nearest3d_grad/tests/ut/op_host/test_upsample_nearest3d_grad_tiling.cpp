@@ -54,3 +54,25 @@ TEST_F(UpsampleNearest3dGradTiling, upsample_nearest3d_grad_tiling_001)
     std::vector<size_t> expectWorkspaces = {17625088};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
+
+TEST_F(UpsampleNearest3dGradTiling, upsample_nearest3d_grad_tiling_002)
+{
+    UpsampleNearest3dGradCompileInfo compileInfo = {48};
+    gert::TilingContextPara tilingContextPara(
+        "UpsampleNearest3dGrad", {{{{1, 1, 256, 256, 256}, {1, 1, 256, 256, 256}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+        {{{{1, 1, 128, 128, 128}, {1, 1, 128, 128, 128}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+        {gert::TilingContextPara::OpAttr(
+             "input_size", Ops::Cv::AnyValue::CreateFrom<std::vector<int64_t>>({1, 1, 128, 128, 128})),
+         gert::TilingContextPara::OpAttr(
+             "output_size", Ops::Cv::AnyValue::CreateFrom<std::vector<int64_t>>({256, 256, 256})),
+         gert::TilingContextPara::OpAttr("scales", Ops::Cv::AnyValue::CreateFrom<std::vector<float>>({0.5, 0.5, 0.5}))},
+        &compileInfo);
+    uint64_t expectTilingKey = 1;
+    string expectTilingData =
+        "2 1 128 128 128 128 128 128 4575657222473777152 5360320512 64 129 129 4416 0 0 0 0 0 0 0 2 0 0 0 0 0 24 0 0 "
+        "16384 0 0 683 0 0 48 70368744177665 549755814016 70368744177792 296352743488 274877907200 8589934624 "
+        "4294967299 1 0 387028092977152 65536 4294967297 4294967297 12884901889 0 8589934594 1 0 0 0 0 0 0 0 0 0 0 0 0 "
+        "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 ";
+    std::vector<size_t> expectWorkspaces = {17625088};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+}
