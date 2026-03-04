@@ -31,10 +31,12 @@ static aclnnStatus CheckSocValid()
                 op::ToString(socVersion).GetString());
         return ACLNN_ERR_RUNTIME_ERROR;
     }
+    // test
     return ACLNN_SUCCESS;
 }
 #ifdef __cplusplus
 extern "C" {
+
 #endif
 
 static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST = {
