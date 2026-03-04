@@ -47,25 +47,129 @@ aclnnStatus aclnnRoiAlignV2(
 
 - **参数说明：**
 
-  - self（aclTensor\*，计算输入）：图像特征图输入。Device侧的aclTensor，数据类型支持FLOAT16、FLOAT，必须与boxes、out数据类型一致。支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持NCHW。维度为4维，shape为（B, C, inputHeight, inputWidth），表示输入张量一个batch内有B张图像，每个图像有C个尺寸为inputHeight \* inputWidth的特征图。B、inputHeight、inputWidth不支持0维。
-
-  - boxes（aclTensor\*，计算输入）：感兴趣区域box坐标。Device侧的aclTensor，数据类型支持FLOAT16、FLOAT，必须与self、out数据类型一致。支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。维度为2维，shape为（K, 5），5代表box相关信息（image_id, x1, y1, x2, y2），K需要与out第0维保持一致。image_id取值范围\[0, B\)，向下取整到图像id，B为self第0维大小。坐标满足0 <= x1 <= x2 <= inputWidth/spatialScale、0 <= y1 <= y2 <= inputHeight/spatialScale。
-
-  - pooledHeight（int64_t，计算输入）：池化后输出图像的高度。Host侧的输入参数。
-
-  - pooledWidth（int64_t，计算输入）：池化后输出图像的宽度。Host侧的输入参数。
-  
-  - spatialScale（float，计算输入）：乘法空间尺度因子，将ROI坐标从其输入空间尺度转换为池化时使用的尺度，即输入特征图X相对于输入图像的空间尺度。Host侧的输入参数，需大于0。
-
-  - samplingRatio（int64_t，计算输入）：用于计算每个输出元素在H和W方向上的采样频率。Host侧的输入参数，需大于等于0。
-  
-  - aligned（bool，计算输入）：如果为false，则对齐[aclnnRoiAlign](./aclnnRoiAlign.md)版本实现；如果为true，则box坐标像素偏移-0.5来使相邻像素索引更好对齐。Host侧的输入参数。
-
-  - out（aclTensor\*，计算输出）：池化后的输出。Device侧的aclTensor，数据类型支持FLOAT16、FLOAT，必须与self、boxes数据类型一致。支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持NCHW。维度为4维，shape为（K，C，pooledHeight，pooledWidth），表示输出张量一个batch内有K个元素，每个元素有C个尺寸为pooledHeight \* pooledWidth的特征图。
-
-  - workspaceSize（uint64_t\*，出参）：返回需要在Device侧申请的workspace大小。
-
-  - executor（aclOpExecutor**，出参）：返回op执行器，包含了算子计算流程。
+  <table class="tg" style="undefined;table-layout: fixed; width: 1384px"><colgroup>
+  <col style="width: 233px">
+  <col style="width: 120px">
+  <col style="width: 238px">
+  <col style="width: 184px">
+  <col style="width: 167px">
+  <col style="width: 120px">
+  <col style="width: 199px">
+  <col style="width: 120px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th class="tg-5agr">参数名</th>
+      <th class="tg-0pky">输入/输出</th>
+      <th class="tg-0pky">描述</th>
+      <th class="tg-0pky">使用说明</th>
+      <th class="tg-0pky">数据类型</th>
+      <th class="tg-0pky">数据格式</th>
+      <th class="tg-0pky">维度(shape)</th>
+      <th class="tg-0pky">非连续tensor</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td class="tg-0pky">self（aclTensor*）</td>
+      <td class="tg-0pky">输入</td>
+      <td class="tg-0pky">图像特征图输入。</td>
+      <td class="tg-0pky">必须与boxes、out数据类型一致。</td>
+      <td class="tg-0pky">FLOAT、FLOAT16</td>
+      <td class="tg-0pky">NCHW</td>
+      <td class="tg-0pky">为4维，shape为（B, C, inputHeight, inputWidth），表示输入张量一个batch内有B张图像，每个图像有C个尺寸为inputHeight \* inputWidth的特征图。B、inputHeight、inputWidth不支持0维。</td>
+      <td class="tg-0pky">√</td>
+    </tr>
+    <tr>
+      <td class="tg-0pky">boxes（aclTensor*）</td>
+      <td class="tg-0pky">输入</td>
+      <td class="tg-0pky">感兴趣区域box坐标。</td>
+      <td class="tg-0pky">必须与self、out数据类型一致。</td>
+      <td class="tg-0pky">FLOAT、FLOAT16</td>
+      <td class="tg-0pky">ND</td>
+      <td class="tg-0pky">为2维，shape为（K, 5），5代表box相关信息（image_id, x1, y1, x2, y2），K需要与out第0维保持一致。image_id取值范围\[0, B\)，向下取整到图像id，B为self第0维大小。坐标满足0 &lt;= x1 &lt;= x2 &lt;= inputWidth/spatialScale、0 &lt;= y1 &lt;= y2 &lt;= inputHeight/spatialScale。</td>
+      <td class="tg-0pky">√</td>
+    </tr>
+    <tr>
+      <td class="tg-0lax">pooledHeight（int64_t）</td>
+      <td class="tg-0lax">输入</td>
+      <td class="tg-0lax">池化后输出图像的高度。</td>
+      <td class="tg-0lax">-</td>
+      <td class="tg-0lax">INT64</td>
+      <td class="tg-0lax">-</td>
+      <td class="tg-0lax">-</td>
+      <td class="tg-0lax">-</td>
+    </tr>
+    <tr>
+      <td class="tg-0lax">pooledWidth（int64_t）</td>
+      <td class="tg-0lax">输入</td>
+      <td class="tg-0lax">池化后输出图像的宽度。</td>
+      <td class="tg-0lax">-</td>
+      <td class="tg-0lax">INT64</td>
+      <td class="tg-0lax">-</td>
+      <td class="tg-0lax">-</td>
+      <td class="tg-0lax">-</td>
+    </tr>
+    <tr>
+      <td class="tg-0lax">spatialScale（float）</td>
+      <td class="tg-0lax">输入</td>
+      <td class="tg-0lax">乘法空间尺度因子，将ROI坐标从其输入空间尺度转换为池化时使用的尺度，即输入特征图X相对于输入图像的空间尺度。</td>
+      <td class="tg-0lax">需大于0。</td>
+      <td class="tg-0lax">FLOAT32</td>
+      <td class="tg-0lax">-</td>
+      <td class="tg-0lax">-</td>
+      <td class="tg-0lax">-</td>
+    </tr>
+    <tr>
+      <td class="tg-0lax">samplingRatio（int64_t）</td>
+      <td class="tg-0lax">输入</td>
+      <td class="tg-0lax">用于计算每个输出元素在H和W方向上的采样频率。</td>
+      <td class="tg-0lax">需大于等于0。</td>
+      <td class="tg-0lax">INT64</td>
+      <td class="tg-0lax">-</td>
+      <td class="tg-0lax">-</td>
+      <td class="tg-0lax">-</td>
+    </tr>
+    <tr>
+      <td class="tg-0lax">aligned（bool）</td>
+      <td class="tg-0lax">输入</td>
+      <td class="tg-0lax">如果为false，则对齐[aclnnRoiAlign](./aclnnRoiAlign.md)版本实现；如果为true，则box坐标像素偏移-0.5来使相邻像素索引更好对齐。</td>
+      <td class="tg-0lax">-</td>
+      <td class="tg-0lax">BOOL</td>
+      <td class="tg-0lax">-</td>
+      <td class="tg-0lax">-</td>
+      <td class="tg-0lax">-</td>
+    </tr>
+    <tr>
+      <td class="tg-0lax">out（aclTensor*）</td>
+      <td class="tg-0lax">输出</td>
+      <td class="tg-0lax">池化后的输出。</td>
+      <td class="tg-0lax">必须与self、boxes数据类型一致。</td>
+      <td class="tg-0lax">FLOAT、FLOAT16</td>
+      <td class="tg-0lax">NCHW</td>
+      <td class="tg-0lax">维度为4维，shape为（K，C，pooledHeight，pooledWidth），表示输出张量一个batch内有K个元素，每个元素有C个尺寸为pooledHeight \* pooledWidth的特征图。</td>
+      <td class="tg-0lax">√</td>
+    </tr>
+    <tr>
+      <td class="tg-0pky">workspaceSize（uint64_t*）</td>
+      <td class="tg-0pky">输出</td>
+      <td class="tg-0pky">返回需要在Device侧申请的workspace大小。</td>
+      <td class="tg-0pky">-</td>
+      <td class="tg-0pky">-</td>
+      <td class="tg-0pky">-</td>
+      <td class="tg-0pky">-</td>
+      <td class="tg-0pky">-</td>
+    </tr>
+    <tr>
+      <td class="tg-0pky">executor（aclOpExecutor**）</td>
+      <td class="tg-0pky">输出</td>
+      <td class="tg-0pky">返回op执行器，包括了算子计算流程。</td>
+      <td class="tg-0pky">-</td>
+      <td class="tg-0pky">-</td>
+      <td class="tg-0pky">-</td>
+      <td class="tg-0pky">-</td>
+      <td class="tg-0pky">-</td>
+    </tr>
+  </tbody></table>
 
 
 - **返回码：**
