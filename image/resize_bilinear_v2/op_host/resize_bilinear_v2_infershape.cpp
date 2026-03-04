@@ -173,7 +173,7 @@ graphStatus InferDtype4ResizeBilinearV2(gert::InferDataTypeContext* context)
     }
 
     ge::DataType outDtype = static_cast<ge::DataType>(*dstDtype);
-    OP_LOGD(context->GetNodeName(), "dtype in attrs is %ld", (int64_t)outDtype);
+    OP_LOGD(context->GetNodeName(), "dtype in attrs is %ld", static_cast<int64_t>(outDtype));
     OP_CHECK_IF(
         !(outDtype == ge::DT_FLOAT || outDtype == ge::DT_FLOAT16 || outDtype == ge::DT_BF16 ||
           outDtype == ge::DT_UINT8),
