@@ -18,7 +18,7 @@
 
 5. [编译部署](#编译部署)：通过工程编译脚本完成自定义算子的编译和安装。
 
-6. [算子验证](#算子验证)：通过常见算子调用方式，验证自定义算子功能。  
+6. [算子验证](#算子验证)：通过常见算子调用方式，验证自定义算子功能。
 
 ##  工程创建
 **1. 环境部署**
@@ -196,11 +196,11 @@ REGISTER_CPU_KERNEL(kAddExample, AddExampleCpuKernel);
 
 1. **准备工作。**
 
-    参考[工程创建](#工程创建)完成基础环境搭建，同时检查算子开发交付件是否完备，是否在对应算子分类目录下。
+   参考[工程创建](#工程创建)完成基础环境搭建，同时检查算子开发交付件是否完备，是否在对应算子分类目录下。
 
 2. **编译自定义算子包。**
 
-    以`AddExample`算子为例，假设开发交付件在`examples`目录，完整代码参见[add_example](../../../examples/add_example_aicpu)目录。
+   以`AddExample`算子为例，假设开发交付件在`examples`目录，完整代码参见[add_example](../../../examples/add_example_aicpu)目录。
 
     ```bash
     # 编译指定算子，如bash build.sh --pkg --ops=add_example
@@ -210,20 +210,20 @@ REGISTER_CPU_KERNEL(kAddExample, AddExampleCpuKernel);
    - --vendor_name（可选）：\$\{vendor\_name\}表示构建的自定义算子包名，默认名为custom。
    - --ops（可选）：\$\{op\_list\}表示待编译算子，不指定时默认编译所有算子。格式形如"--ops=add_example"。
    - --experimental（可选）：若编译的算子为贡献算子，需配置--experimental。
-   
-    若提示如下信息，说明编译成功：
-    
+
+   若提示如下信息，说明编译成功：
+
     ```bash
     Self-extractable archive "cann-ops-cv-${vendor_name}_linux-${arch}.run" successfully created.
     ```
-    
+
 3. **安装自定义算子包。**
 
     ```bash
     # 安装run包
     ./build_out/cann-ops-cv-${vendor_name}_linux-${arch}.run
     ```
-    自定义算子包安装在```${ASCEND_HOME_PATH}/opp/vendors```路径中，```${ASCEND_HOME_PATH}```表示CANN软件安装目录，可提前在环境变量中配置。
+   自定义算子包安装在```${ASCEND_HOME_PATH}/opp/vendors```路径中，```${ASCEND_HOME_PATH}```表示CANN软件安装目录，可提前在环境变量中配置。
 
 4. **（可选）卸载自定义算子包**
 
@@ -239,10 +239,118 @@ REGISTER_CPU_KERNEL(kAddExample, AddExampleCpuKernel);
 ```bash
 export LD_LIBRARY_PATH=${ASCEND_HOME_PATH}/opp/vendors/${vendor_name}_cv/op_api/lib:${LD_LIBRARY_PATH}
 ```
-- **UT验证**
+### UT验证
 
-  算子开发过程中，可通过UT验证（如Kernel）方式进行快速验证。
+算子开发过程中，可通过KernelUT方式进行快速验证，执行命令可参考[算子调用](../invocation/quick_op_invocation.md)。
 
-- **aclnn调用验证**
+UT目录结构如下：
+```
+${op_name}
+...                                                     # 其他交付件
+└── tests                                               # 测试交付件
+    └── ut                                              # UT实现
+        └── op_kernel_aicpu
+            └── test_${op_name}.cpp                     # aicpu kernel UT实现
+```
 
-  开发好的算子完成编译部署后，可通过aclnn方式验证功能，方法请参考[算子调用方式](../invocation/op_invocation.md)。
+#### KernelUT
+
+`test_${op_name}.cpp`交付件，位于`tests/ut/op_kernel_aicpu`目录，用于验证AI CPU Kernel逻辑是否正确。  
+如需查看仓内样例，请参考：
+- [crop_and_resize Kernel UT](../../../image/crop_and_resize/tests/ut/op_kernel_aicpu/test_crop_and_resize.cpp)
+- [image_warp_offsets Kernel UT](../../../image/image_warp_offsets/tests/ut/op_kernel_aicpu/test_image_warp_offsets.cpp)
+- [non_max_suppression_v3 Kernel UT](../../../image/non_max_suppression_v3/tests/ut/op_kernel_aicpu/test_non_max_suppression_v3.cpp)
+
+**Kernel UT组织结构与命名建议**
+
+- 用例文件统一放在`tests/ut/op_kernel_aicpu`目录，命名为`test_${op_name}.cpp`。
+- 测试类建议命名为`TEST_${OpName}_UT`或`${OpName}KernelTest`，保持算子级UT风格统一。
+- 用例名建议体现场景和预期，例如`${OpName}Kernel_ParamInvalid`、`${OpName}Kernel_Success`。
+- 推荐按“参数校验失败/边界值/正常功能”分组组织用例，便于维护和定位问题。
+
+**1.头文件**
+
+```cpp
+#include "gtest/gtest.h"
+#ifndef private
+#define private public
+#define protected public
+#endif
+#include "utils/aicpu_test_utils.h"  // RUN_KERNEL/CompareResult等通用接口
+#include "cpu_kernel_utils.h"
+#include "node_def_builder.h"
+#undef private
+#undef protected
+#include "Eigen/Core"
+```
+
+> 说明：通用UT工具在`tests/ut/op_kernel_aicpu/utils`目录，参考[aicpu_test_utils.h](../../../tests/ut/op_kernel_aicpu/utils/aicpu_test_utils.h)。
+
+**2.测试类**
+
+建议测试类继承`testing::Test`，命名为`TEST_${OpName}_UT`或`${OpName}KernelTest`。
+
+```cpp
+class TEST_${OpName}_UT : public testing::Test {};
+```
+
+**3.测试用例**
+
+典型流程为：构造输入输出 -> 组装`NodeDef` -> 调用`RUN_KERNEL`执行 -> 校验结果。
+
+```cpp
+#define CREATE_NODEDEF(shapes, data_types, datas)                    \
+  auto node_def = CpuKernelUtils::CreateNodeDef();                   \
+  NodeDefBuilder(node_def.get(), "${OpName}", "${OpName}")           \
+      .Input({"x1", data_types[0], shapes[0], datas[0]})             \
+      .Input({"x2", data_types[1], shapes[1], datas[1]})             \
+      .Output({"y", data_types[2], shapes[2], datas[2]})
+
+TEST_F(TEST_${OpName}_UT, ${op_name}_case_success)
+{
+  std::vector<DataType> data_types = {DT_INT32, DT_INT32, DT_INT32};
+  std::vector<std::vector<int64_t>> shapes = {{2}, {1}, {2}};
+  int32_t input1[2] = {2, 5};
+  int32_t input2[1] = {3};
+  int32_t output[2] = {0};
+  std::vector<void*> datas = {(void*)input1, (void*)input2, (void*)output};
+
+  CREATE_NODEDEF(shapes, data_types, datas);
+  RUN_KERNEL(node_def, HOST, KERNEL_STATUS_OK);
+
+  int32_t expect_output[2] = {5, 8};
+  EXPECT_TRUE(CompareResult(output, expect_output, 2));
+}
+```
+
+**4.CMake接入**
+
+在`op_kernel_aicpu/CMakeLists.txt`中注册UT用例，未注册将不会被统一UT目标收集执行。
+
+```cmake
+if(UT_TEST_ALL OR OP_KERNEL_AICPU_UT)
+    AddAicpuOpTestCase(${op_name})
+endif()
+```
+
+`AddAicpuOpTestCase`定义参考[ut.cmake](../../../cmake/ut.cmake)。
+
+**5.执行命令**
+
+```bash
+# 安装UT依赖
+pip3 install -r tests/requirements.txt
+
+# 编译并执行指定aicpu算子的kernel UT
+bash build.sh -u --opkernel_aicpu --ops=${op_name}
+
+# 仅编译不执行
+bash build.sh -u --noexec --opkernel_aicpu --ops=${op_name}
+
+# 可选：指定soc版本
+# bash build.sh -u --opkernel_aicpu --ops=${op_name} --soc=${soc_version}
+```
+
+### aclnn调用验证
+
+开发好的算子完成编译部署后，可通过aclnn方式验证功能，方法请参考[算子调用方式](../invocation/op_invocation.md)。
