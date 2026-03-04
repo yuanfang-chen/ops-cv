@@ -243,16 +243,16 @@ aclnnStatus aclnnRoiPoolingWithArgMax(
 
   第一段接口完成入参校验，出现以下场景时报错：
 
-  <table style="undefined;table-layout: fixed;width: 1170px"><colgroup>
-  <col style="width: 268px">
-  <col style="width: 140px">
-  <col style="width: 762px">
+  <table style="undefined;table-layout: fixed;width: 1151px"><colgroup>
+  <col style="width: 184px">
+  <col style="width: 134px">
+  <col style="width: 833px">
   </colgroup>
   <thead>
     <tr>
       <th>返回码</th>
       <th>错误码</th>
-      <th>描述</th>
+      <th style="text-align:center">描述</th>
     </tr>
   </thead>
   <tbody>
@@ -280,10 +280,10 @@ aclnnStatus aclnnRoiPoolingWithArgMax(
 
 - **参数说明：**
 
-  <table style="undefined;table-layout: fixed; width: 953px"><colgroup>
-  <col style="width: 173px">
-  <col style="width: 112px">
-  <col style="width: 668px">
+  <table style="undefined;table-layout: fixed; width: 1151px"><colgroup>
+  <col style="width: 184px">
+  <col style="width: 134px">
+  <col style="width: 833px">
   </colgroup>
   <thead>
     <tr>
