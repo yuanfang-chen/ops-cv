@@ -25,12 +25,9 @@ namespace optiling {
     BEGIN_TILING_DATA_DEF(SortedNMSRegbaseTilingData)
 
     TILING_DATA_FIELD_DEF(int64_t, boxesNum);
-    TILING_DATA_FIELD_DEF(int64_t, usedCoreNum);
     TILING_DATA_FIELD_DEF(int64_t, groupSize);
-    TILING_DATA_FIELD_DEF(int64_t, groupNum);
     TILING_DATA_FIELD_DEF(int64_t, blockNum);
-    TILING_DATA_FIELD_DEF(int64_t, headCoreNum);
-    TILING_DATA_FIELD_DEF(int64_t, blockPerHead);
+    TILING_DATA_FIELD_DEF(int64_t, bytesPerBlock);
     TILING_DATA_FIELD_DEF(int32_t, vectorCoreNum);
     TILING_DATA_FIELD_DEF(int32_t, offset);
 
@@ -55,11 +52,8 @@ namespace optiling {
         ge::DataType inputDtype_;
         int32_t boxesNum_ = 0;
         int32_t groupSize_ = 0;
-        int32_t groupNum_ = 0;
         int32_t blockNum_ = 0;
-        int32_t usedCoreNum_ = 0;
-        int32_t headCoreNum_ = 0;
-        int32_t blockPerHead_ = 0;
+        int32_t bytesPerBlock_ = 0;
         int32_t vectorCoreNum_ = 0;
         int32_t offset_ = 0;
     };
