@@ -36,8 +36,7 @@ namespace {
   constexpr int32_t DIM_NUM_ONE = 1;
   constexpr int32_t DIM_NUM_TWO = 2;
   constexpr int32_t ELEMENT_NUM = 4;
-  constexpr uint32_t SYS_WORKSPACE_SIZE = 16777216;
-  constexpr uint32_t WORKSPACE_PER_BLOCK = BASE_BLOCK_SIZE * BASE_BLOCK_SIZE / 8;
+  constexpr int32_t BIT_PER_BYTE = 8;
   constexpr uint32_t SORTED_NMS_TILINGKEY = 10000;
   constexpr uint64_t TILING_KEY_FOR_REGBASE = 10000UL;
 } // namespaces
@@ -243,6 +242,8 @@ namespace optiling {
     // get platform info
     auto compileInfo = reinterpret_cast<const SortedNMSCompileInfo*>(tilingContext_->GetCompileInfo());
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, compileInfo);
+    tilingData_ = tilingContext_->GetTilingData<SortedNMSTilingData>();
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, tilingData_);
     vectorCoreNum_ = compileInfo->coreNum;
 
     // get iou_threshold
@@ -251,18 +252,19 @@ namespace optiling {
     offset_ = *(attrs->GetAttrPointer<int>(ATTR_IOU_THR_INDEX));
     // calc tiling data
     groupSize_ = BASE_BLOCK_SIZE;
+    bytesPerBlock_ = groupSize_ * groupSize_ / BIT_PER_BYTE;
     int32_t groupNum = (boxesNum_ + groupSize_ - 1) / groupSize_;
     blockNum_ = groupNum * (groupNum + 1) / 2;
     vectorCoreNum_ = blockNum_ < vectorCoreNum_ ? blockNum_ : vectorCoreNum_;
 
     OP_LOGD(tilingContext_, "set tiling data");
     // set tiling data
-    tilingData_.set_boxesNum(boxesNum_);
-    tilingData_.set_offset(offset_);
-    tilingData_.set_groupSize(groupSize_);
-    tilingData_.set_blockNum(blockNum_);
-    tilingData_.set_bytesPerBlock(WORKSPACE_PER_BLOCK);
-    tilingData_.set_vectorCoreNum(vectorCoreNum_);
+    tilingData_->boxesNum = boxesNum_;
+    tilingData_->offset = offset_;
+    tilingData_->groupSize = groupSize_;
+    tilingData_->blockNum = blockNum_;
+    tilingData_->bytesPerBlock = bytesPerBlock_;
+    tilingData_->vectorCoreNum = vectorCoreNum_;
 
     OP_LOGD(tilingContext_, "set workspace size");
     // set workspace size
@@ -272,21 +274,18 @@ namespace optiling {
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, workspaceSize);
     workspaceSize[0] = sysWorkspaceSize;
     // workspace空间，单位为字节数，分为三个部分：用于存indices计数的辅助空间、压缩的Iou矩阵、用于辅助GatherMask的selectedMask向量
-    size_t totalWorkspaceBytes = ALIGNED_GM_BYTES + (blockNum_ * WORKSPACE_PER_BLOCK + ALIGNED_GM_BYTES - 1) / ALIGNED_GM_BYTES * ALIGNED_GM_BYTES 
+    size_t totalWorkspaceBytes = ALIGNED_GM_BYTES + (blockNum_ * bytesPerBlock_ + ALIGNED_GM_BYTES - 1) / ALIGNED_GM_BYTES * ALIGNED_GM_BYTES 
                                 + (boxesNum_ + ALIGNED_GM_BYTES - 1) / ALIGNED_GM_BYTES * ALIGNED_GM_BYTES;
     workspaceSize[0] += totalWorkspaceBytes;
 
     OP_LOGD(tilingContext_, "get tiling key");
     OP_LOGD(tilingContext_, "tiling key is:%lu", TILING_KEY_FOR_REGBASE);
-    // uint64_t tiling_key = 3UL;
     auto rawTilingData = tilingContext_->GetRawTilingData();
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, rawTilingData);
-    if (tilingData_.GetDataSize() > rawTilingData->GetCapacity()) {
-        OP_LOGE(tilingContext_->GetNodeName(), "Tiling data size larger than capacity!");
-        return ge::GRAPH_FAILED;
-    }
-    tilingData_.SaveToBuffer(rawTilingData->GetData(), rawTilingData->GetCapacity());
-    rawTilingData->SetDataSize(tilingData_.GetDataSize());
+    size_t tilingDataSize = sizeof(SortedNMSTilingData);
+    errno_t ret = memcpy_s(rawTilingData->GetData(), rawTilingData->GetCapacity(), reinterpret_cast<void*>(tilingData_), tilingDataSize);
+    OP_CHECK_IF(ret != EOK, OP_LOGE(tilingContext_, "Save tiling data to buffer failed!"), return ge::GRAPH_FAILED);
+    rawTilingData->SetDataSize(tilingDataSize);
     tilingContext_->SetTilingKey(TILING_KEY_FOR_REGBASE);
     tilingContext_->SetBlockDim(vectorCoreNum_);
     tilingContext_->SetScheduleMode(SCHEDULE_MODE);
