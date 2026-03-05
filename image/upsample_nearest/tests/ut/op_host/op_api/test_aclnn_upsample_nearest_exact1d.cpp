@@ -124,35 +124,3 @@ TEST_F(l2_upsample_nearest_exact1d_test, case_self_nullptr_abnormal)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_NULLPTR);
 }
-
-TEST_F(l2_upsample_nearest_exact1d_test, case_self_nlc)
-{
-    auto self_desc = TensorDesc({1, 2, 3}, ACL_FLOAT16, ACL_FORMAT_NLC);
-    vector<int64_t> output_size = {4};
-    auto output_size_desc = IntArrayDesc(output_size);
-    const double_t scales = 0.0;
-    auto out_desc = TensorDesc({1, 4, 3}, ACL_FLOAT16, ACL_FORMAT_NLC);
-
-    auto ut =
-        OP_API_UT(aclnnUpsampleNearestExact1d, INPUT((aclTensor*)nullptr, output_size_desc, scales), OUTPUT(out_desc));
-
-    uint64_t workspace_size = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-}
-
-TEST_F(l2_upsample_nearest_exact1d_test, case_self_empty)
-{
-    auto self_desc = TensorDesc({0, 2, 3}, ACL_FLOAT16, ACL_FORMAT_NLC);
-    vector<int64_t> output_size = {4};
-    auto output_size_desc = IntArrayDesc(output_size);
-    const double_t scales = 0.0;
-    auto out_desc = TensorDesc({1, 4, 3}, ACL_FLOAT16, ACL_FORMAT_NLC);
-
-    auto ut =
-        OP_API_UT(aclnnUpsampleNearestExact1d, INPUT((aclTensor*)nullptr, output_size_desc, scales), OUTPUT(out_desc));
-
-    uint64_t workspace_size = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-}

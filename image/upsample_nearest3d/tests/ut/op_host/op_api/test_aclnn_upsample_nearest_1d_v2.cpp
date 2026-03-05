@@ -12,6 +12,9 @@
 #include "../../../../op_host/op_api/aclnn_upsample_nearest_1d_v2.h"
 #include "op_api_ut_common/tensor_desc.h"
 #include "op_api_ut_common/op_api_ut.h"
+#include "opdev/platform.h"
+
+using namespace op;
 
 class l2_upsamplenearest1dv2_test : public testing::Test {
 protected:
@@ -205,7 +208,7 @@ TEST_F(l2_upsamplenearest1dv2_test, l2_upsamplenearest1dv2_test_dtype_float32)
     EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
 }
 
-dtype double, aicpu
+// dtype double, aicpu
 TEST_F(l2_upsamplenearest1dv2_test, l2_upsamplenearest1dv2_test_dtype_double)
 {
     auto selfDesc = TensorDesc({1, 1, 2}, ACL_DOUBLE, ACL_FORMAT_NCL);
@@ -328,4 +331,5 @@ TEST_F(l2_upsamplenearest1dv2_test, Ascend950DT_9591_case_float_scale_03)
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
+    SetPlatformSocVersion(SocVersion::ASCEND910B);
 }

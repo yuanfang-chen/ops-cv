@@ -16,6 +16,7 @@
 
 #include "op_api_ut_common/op_api_ut.h"
 #include "op_api_ut_common/tensor_desc.h"
+#include "opdev/platform.h"
 
 using namespace op;
 using namespace std;
@@ -563,7 +564,7 @@ TEST_F(l2_upsample_nearest_3d_backward_test, case_format_ndhwc_normal)
 {
     auto grad_out_desc = TensorDesc({2, 2, 3, 4, 5}, ACL_FLOAT, ACL_FORMAT_NDHWC);
     vector<int64_t> output_size = {2, 3, 4};
-    vector<int64_t> input_size = {2, 2, 6, 8, 10};
+    vector<int64_t> input_size = {2, 5, 4, 6, 8};
     auto output_size_desc = IntArrayDesc(output_size);
     auto input_size_desc = IntArrayDesc(input_size);
     const double_t scales_d = 0.0;
@@ -599,4 +600,5 @@ TEST_F(l2_upsample_nearest_3d_backward_test, case_910_normal)
     uint64_t workspace_size = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
+    SetPlatformSocVersion(SocVersion::ASCEND910B);
 }
