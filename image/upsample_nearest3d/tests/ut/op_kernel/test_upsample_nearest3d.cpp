@@ -105,7 +105,7 @@ TEST_F(upsample_nearest3d_test, test_case_float_1)
     system("cd ./upsample_nearest3d_data/ && python3 compare_data.py 'float32'");
 }
 
-TEST_F(upsample_nearest3d_test, test_case_float_1)
+TEST_F(upsample_nearest3d_test, test_case_float_2)
 {
     system("cp -rf "
            "../../../../image/upsample_nearest3d/tests/ut/op_kernel/upsample_nearest3d_data ./");
@@ -130,33 +130,35 @@ TEST_F(upsample_nearest3d_test, test_case_float_1)
 
     UpsampleNearest3dTilingData *tilingDatafromBin = reinterpret_cast<UpsampleNearest3dTilingData *>(tiling);
 
-    tilingDatafromBin->dataType = 2;
+    tilingDatafromBin->dataType = 0;
     tilingDatafromBin->batches = 1;
     tilingDatafromBin->scaleW = 1;
     tilingDatafromBin->scaleH = 1;
     tilingDatafromBin->scaleD = 0.25;
 
-    tilingDatafromBin->slideSizeW = 4096;
-    tilingDatafromBin->tensorSizeW = 1028;
-    tilingDatafromBin->tensorSizeH = 8;
-    tilingDatafromBin->tensorSizeD = 8;
-    tilingDatafromBin->slideNumH = 4;
-    tilingDatafromBin->slideNumD = 4;
+    tilingDatafromBin->slideSizeW = 2048;
+    tilingDatafromBin->tensorSizeW = 8196;
+    tilingDatafromBin->tensorSizeH = 1;
+    tilingDatafromBin->tensorSizeD = 1;
+    tilingDatafromBin->slideNumH = 1;
+    tilingDatafromBin->slideNumD = 1;
 
     tilingDatafromBin->eachCoreSlideNum = 0;
-    tilingDatafromBin->remainder = 16;
+    tilingDatafromBin->remainder = 1;
     tilingDatafromBin->tailStartSlideNum = 0;
-    tilingDatafromBin->groupCoreNum = 1;
+    tilingDatafromBin->groupCoreNum = 16;
     tilingDatafromBin->inputRow = 1;
-    tilingDatafromBin->tailAvergingRow = 1;
-    tilingDatafromBin->needCoreNum = 16;
+    tilingDatafromBin->tailAvergingRow = 16;
+    tilingDatafromBin->needCoreNum = 1;
 
-    tilingDatafromBin->inputShapes[0] = 4;
-    tilingDatafromBin->inputShapes[1] = 4;
+    tilingDatafromBin->inputShapes[0] = 1;
+    tilingDatafromBin->inputShapes[1] = 1;
     tilingDatafromBin->inputShapes[2] = 4;
-    tilingDatafromBin->outputShapes[0] = 16;
-    tilingDatafromBin->outputShapes[1] = 16;
+    tilingDatafromBin->outputShapes[0] = 1;
+    tilingDatafromBin->outputShapes[1] = 1;
     tilingDatafromBin->outputShapes[2] = 16;
+
+    tilingDatafromBin->isView1DAndSmallW = true;
 
     ICPU_SET_TILING_KEY(5140);
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
