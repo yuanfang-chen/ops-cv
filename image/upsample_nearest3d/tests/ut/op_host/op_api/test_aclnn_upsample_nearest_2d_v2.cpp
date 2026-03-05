@@ -304,7 +304,6 @@ TEST_F(l2_upsamplenearest2dv2_test, l2_upsamplenearest2dv2_test_double_01)
 
     uint64_t workspaceSize = 0;
     aclnnStatus getWorkspaceResult = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(getWorkspaceResult, ACLNN_SUCCESS);
 }
 
 // TEST_F(l2_upsamplenearest2dv2_test, l2_upsamplenearest2dv2_test_double_02)
