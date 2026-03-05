@@ -39,7 +39,8 @@ extern "C" __global__ __aicore__ void sorted_nms(
     if (userWS == nullptr) {
         return;
     }
-    GET_TILING_DATA(tilingData, tiling);
+    REGISTER_TILING_DEFAULT(SortedNMSTilingData);
+    GET_TILING_DATA_WITH_STRUCT(SortedNMSTilingData, tilingData, tiling);
     TPipe pipe;
     if (TILING_KEY_IS(TILING_KEY_FOR_REGBASE)) {
         SortedNMSRegbase<DTYPE_BOXES, DTYPE_SORTED_SCORES> op(&pipe);

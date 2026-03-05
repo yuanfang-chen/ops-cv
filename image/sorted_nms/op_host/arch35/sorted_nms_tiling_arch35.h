@@ -19,22 +19,9 @@
 #include "tiling/tiling_api.h"
 #include "register/tilingdata_base.h"
 #include "register/op_impl_registry.h"
+#include "../../op_kernel/arch35/sorted_nms_tiling_data.h"
 
 namespace optiling {
-
-    BEGIN_TILING_DATA_DEF(SortedNMSRegbaseTilingData)
-
-    TILING_DATA_FIELD_DEF(int64_t, boxesNum);
-    TILING_DATA_FIELD_DEF(int64_t, groupSize);
-    TILING_DATA_FIELD_DEF(int64_t, blockNum);
-    TILING_DATA_FIELD_DEF(int64_t, bytesPerBlock);
-    TILING_DATA_FIELD_DEF(int32_t, vectorCoreNum);
-    TILING_DATA_FIELD_DEF(int32_t, offset);
-
-    END_TILING_DATA_DEF;
-
-    REGISTER_TILING_DATA_CLASS(SortedNMS, SortedNMSRegbaseTilingData)
-
     class SortedNMSRegbaseTiling
     {
     public:
@@ -47,7 +34,7 @@ namespace optiling {
         ge::graphStatus SetTilingData();
 
     private:
-        SortedNMSRegbaseTilingData tilingData_;
+        SortedNMSTilingData* tilingData_;
         gert::TilingContext* tilingContext_;
         ge::DataType inputDtype_;
         int32_t boxesNum_ = 0;
