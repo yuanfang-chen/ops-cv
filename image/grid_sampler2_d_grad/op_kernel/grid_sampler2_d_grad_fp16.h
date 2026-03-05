@@ -391,7 +391,7 @@ __aicore__ inline void GridSampler2DGradFP16<T, Dtype, GridSamplerGradTilingData
 }
 
 template <typename T, typename Dtype, typename GridSamplerGradTilingData>
-__aicore__ inline void GridSampler2DGradFP16<T, Dtype, GridSamplerGradTilingData>::InitBuffer(TPipe* inputPipe)
+__aicore__ inline void GridSampler2DGradFP16<T, Dtype, GridSamplerGradTilingData>::InitBufferExtra(TPipe* inputPipe)
 {
     pipe = inputPipe;
     // Bilinear branch
