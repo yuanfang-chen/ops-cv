@@ -57,7 +57,6 @@ constexpr uint32_t BYTE_LEN_4 = 4;
 constexpr uint32_t BYTE_LEN_2 = 2;
 
 constexpr uint64_t WORK_SPACE_SIZE = 16 * 1024 * 1024;
-constexpr uint64_t CAST_SPACE_SIZE = 16 * 1024;
 constexpr uint32_t ADDR_ALIGN_SIZE = 512;
 
 constexpr float MAX_SUPPORT_SHRINK_SCALE = 50.0f;
@@ -298,15 +297,11 @@ bool UpsampleBilinear2dTiling::getWorkSpace(const uint32_t needCoreNum)
     uint32_t radio_matrix_size_h = slide_size_h * singleCoreK_h * BYTE_LEN_4;
     radio_matrix_size_h = (radio_matrix_size + ADDR_ALIGN_SIZE - 1) / ADDR_ALIGN_SIZE * ADDR_ALIGN_SIZE;
 
-    int64_t aveBatch = output_shapes[0] * output_shapes[1];
+    int64_t aveBatch = std::min(output_shapes[0] * output_shapes[1], static_cast<int64_t>(BEST_PERFORMANCE_SIZE_16));
 
     // 输入和输出的cast空间申请
     uint64_t cast_matrix_size = 0;
     if (dataType != ge::DT_FLOAT) {
-        // cast矩阵最小为16MB  非FP32 中间结果矩阵切batch
-        aveBatch = std::min(
-            output_shapes[0] * output_shapes[1],
-            static_cast<int64_t>(CAST_SPACE_SIZE / (singleCoreK_h * singleCoreK_w * BYTE_LEN_4)));
         cast_matrix_size = std::max(singleCoreK_h * singleCoreK_w, slide_size_h * slide_size_w) * BYTE_LEN_4 * aveBatch;
         cast_matrix_size = (cast_matrix_size + ADDR_ALIGN_SIZE - 1) / ADDR_ALIGN_SIZE * ADDR_ALIGN_SIZE;
     }
