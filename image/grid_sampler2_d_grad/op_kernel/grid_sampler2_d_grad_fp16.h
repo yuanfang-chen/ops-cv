@@ -26,6 +26,7 @@ public:
     __aicore__ inline void Init(
         const GridSamplerGradTilingData& __restrict tilingData, GM_ADDR inputTensors[INPUT_NUM + OUTPUT_NUM + 1]);
     __aicore__ inline void InitBuffer(TPipe* inputPipe);
+    __aicore__ inline void InitBufferExtra(TPipe* inputPipe);
     __aicore__ inline void InitBilinearLocalTensor();
     __aicore__ inline void InitNearestLocalTensor();
     __aicore__ inline void CopyOut(const int32_t offset, const int32_t calCount);
@@ -351,12 +352,6 @@ __aicore__ inline void GridSampler2DGradFP16<T, Dtype, GridSamplerGradTilingData
         pipe->InitBuffer(sumXBuf, alignChannel * sizeof(T));
         pipe->InitBuffer(sumYBuf, alignChannel * sizeof(T));
         pipe->InitBuffer(clipLimitBuf, ubFactorElement * sizeof(T));
-
-        pipe->InitBuffer(inputXLocalTensorBuf, alignChannel * sizeof(T));
-        pipe->InitBuffer(localTensor1Buf, alignChannel * sizeof(T));
-        pipe->InitBuffer(gOutLocalTensorBuf, alignChannel * sizeof(T));
-        pipe->InitBuffer(dstLocalBuf, (2 * ubFactorElement) * sizeof(T));
-        pipe->InitBuffer(inputCoordinateBuf, (ubFactorElement * 2) * sizeof(T));
     }
     // nearest branch
     if (interpolation == 1) {
@@ -393,6 +388,17 @@ __aicore__ inline void GridSampler2DGradFP16<T, Dtype, GridSamplerGradTilingData
         pipe->InitBuffer(dstLocalBuf, (2 * ubFactorElement) * sizeof(T));
         pipe->InitBuffer(inputCoordinateBuf, (ubFactorElement * 2) * sizeof(T));
     }
+}
+
+template <typename T, typename Dtype, typename GridSamplerGradTilingData>
+__aicore__ inline void GridSampler2DGradFP16<T, Dtype, GridSamplerGradTilingData>::InitBuffer(TPipe* inputPipe)
+{
+    pipe = inputPipe;
+    // Bilinear branch
+    pipe->InitBuffer(inputXLocalTensorBuf, alignChannel * sizeof(T));
+    pipe->InitBuffer(gOutLocalTensorBuf, alignChannel * sizeof(T));
+    pipe->InitBuffer(dstLocalBuf, (2 * ubFactorElement) * sizeof(T));
+    pipe->InitBuffer(inputCoordinateBuf, (ubFactorElement * 2) * sizeof(T));
 }
 
 template <typename T, typename Dtype, typename GridSamplerGradTilingData>
