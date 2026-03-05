@@ -80,7 +80,7 @@ extern "C" __global__ __aicore__ void grid_sampler2_d_grad(
         op.Init(tilingData, gmTensor);
         op.InitBuffer(&pipe);
         op.InitBufferExtra(&pipeExtra);
-        op.InitBilinearLocalTensor()a;
+        op.InitBilinearLocalTensor();
         op.Process();
         SyncAll();
         pipe.Destroy();
