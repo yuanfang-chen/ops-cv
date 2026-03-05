@@ -56,9 +56,11 @@ if(ENABLE_COVERAGE)
     set(_ops_cov_html ${_ops_cov_report}/cpp_utest)
     set(_ops_cov_data ${_ops_cov_report}/cpp_utest/ops.info)
     message(STATUS "GENERATE_CPP_COV is ${GENERATE_CPP_COV}")
+    message(STATUS "ASCEND_OP_NAME is ${ASCEND_OP_NAME}")
     add_custom_command(
       TARGET generate_ops_cpp_cov
       COMMAND bash ${GENERATE_CPP_COV} ${_ops_capture_path} ${_ops_cov_data}
-              ${_ops_cov_html})
+              ${_ops_cov_html} "${ASCEND_OP_NAME}"
+      VERBATIM) ## ASCEND_OP_NAME为分号分隔的算子列表，在传递给bash时被解析为多个参数，增加VERBATIM以防止被展开，保持为一个参数。
   endif()
 endif()

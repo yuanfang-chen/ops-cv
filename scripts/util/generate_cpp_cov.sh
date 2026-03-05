@@ -87,6 +87,7 @@ generate_coverage() {
 filter_coverage() {
   local _coverage_file="$1"
   local _filtered_file="$2"
+  local _op_names="$3"   # optional semicolon/comma separated
 
   if [[ ! -f "${_coverage_file}" ]]; then
     logging "coverage data file required"
@@ -109,6 +110,26 @@ filter_coverage() {
     '*/third_party/*' \
     '*/common/*' \
     '*/tests/*' -o "${_filtered_file}" ${_ignore_opt}
+
+  # op_name filtering: if specified, keep only coverage records whose source file
+  # path contains one of the given operator names.  Use lcov --extract to filter
+  # by operator directories.
+  if [[ -n "${_op_names}" ]]; then
+    IFS=';, ' read -r -a ops <<< "${_op_names}"
+    extract_patterns=""
+    for op in "${ops[@]}"; do
+      if [[ -z "${extract_patterns}" ]]; then
+        extract_patterns="*/${op}/*"
+      else
+        extract_patterns="${extract_patterns} */${op}/*"
+      fi
+    done
+    echo "Extracting coverage for operators: ${_op_names}"
+    # Use lcov --extract to keep only files matching the operator patterns
+    lcov --extract "${_filtered_file}" ${extract_patterns} -o "${_filtered_file}.tmp" ${_ignore_opt}
+    mv "${_filtered_file}.tmp" "${_filtered_file}"
+  fi
+
 }
 
 # generate html report
@@ -136,14 +157,16 @@ generate_html() {
   genhtml "${_filtered_file}" -o "${_out_path}" ${_ignore_opt}
 }
 
-if [[ $# -ne 3 ]]; then
-  logging "Usage: $0 DIR COV_FILE OUT_PATH"
+if [[ $# -lt 3 ]]; then
+  logging "Usage: $0 DIR COV_FILE OUT_PATH [OP_NAMES]"
+  logging "OP_NAMES optional semicolon/comma-separated operator list (e.g. grid_sample)"
   exit 1
 fi
 
 _src="$1"
 _cov_file="$2"
 _out="$3"
+_op_names="${4:-}"
 
 if [[ -z "${ASCEND_HOME_PATH}" ]]; then
   logging "ASCEND_HOME_PATH is not set"
@@ -157,5 +180,5 @@ if [[ -z "${ASCEND_PARENT_PATH}" ]]; then
 fi
 
 generate_coverage "${_src}" "${_cov_file}"
-filter_coverage "${_cov_file}" "${_cov_file}_filtered"
+filter_coverage "${_cov_file}" "${_cov_file}_filtered" "${_op_names}"
 generate_html "${_cov_file}_filtered" "${_out}"
