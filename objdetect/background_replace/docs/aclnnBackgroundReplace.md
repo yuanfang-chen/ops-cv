@@ -140,7 +140,7 @@ aclnnStatus aclnnBackgroundReplace(
   第一段接口完成入参校验，出现以下场景时报错：
 
   <table style="undefined;table-layout: fixed; width: 1148px"><colgroup>
-  <col style="width: 170px">
+  <col style="width: 290px">
   <col style="width: 134px">
   <col style="width: 844px">
   </colgroup>
@@ -178,7 +178,7 @@ aclnnStatus aclnnBackgroundReplace(
 - **参数说明：**
 
   <table style="undefined;table-layout: fixed; width: 1155px"><colgroup>
-  <col style="width: 319px">
+  <col style="width: 170px">
   <col style="width: 144px">
   <col style="width: 671px">
   </colgroup>

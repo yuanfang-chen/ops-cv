@@ -87,7 +87,7 @@ aclnnStatus aclnnRoiAlignV2Backward(
       <td class="tg-0pky">必须与gradOutput、gradInput数据类型一致。</td>
       <td class="tg-0pky">FLOAT</td>
       <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">维度为2维，shape为（K，5），5代表box相关信息（image_id，x1，y1，x2，y2）。image_id取值范围[0, B)，向下取整到图像id，B为inputShape第一个值。坐标满足0 &lt;= x1 &lt;= x2 &lt;= inputWidth/spatialScale、0 &lt;= y1 &lt;= y2 &lt;= inputHeight/spatialScale。</td>
+      <td class="tg-0pky">维度为2维，shape为（K，5），5代表box相关信息（image_id，x1，y1，x2，y2）。image_id取值范围[0, B)，向下取整到图像id，B为inputShape第一个值。坐标满足0 <= x1 <= x2 <= inputWidth/spatialScale、0 <= y1 <= y2 <= inputHeight/spatialScale。</td>
       <td class="tg-0pky">√</td>
     </tr>
     <tr>
@@ -143,7 +143,7 @@ aclnnStatus aclnnRoiAlignV2Backward(
     <tr>
       <td class="tg-0pky">aligned（bool）</td>
       <td class="tg-0pky">输入</td>
-      <td class="tg-0pky">如果为false，则对齐[aclnnRoiAlign](../../roi_align/docs/aclnnRoiAlign.md)版本实现；如果为true，则box坐标像素偏移-0.5来使相邻像素索引更好对齐。</td>
+      <td class="tg-0pky">如果为false，则对齐<a href="../../roi_align/docs/aclnnRoiAlign.md">aclnnRoiAlign</a>版本实现；如果为true，则box坐标像素偏移-0.5来使相邻像素索引更好对齐。</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">BOOL</td>
       <td class="tg-0pky">-</td>
@@ -189,7 +189,7 @@ aclnnStatus aclnnRoiAlignV2Backward(
 
   第一段接口完成入参校验，出现以下场景时报错：
   <table style="undefined;table-layout: fixed; width: 1148px"><colgroup>
-  <col style="width: 170px">
+  <col style="width: 290px">
   <col style="width: 134px">
   <col style="width: 844px">
   </colgroup>
@@ -224,7 +224,7 @@ aclnnStatus aclnnRoiAlignV2Backward(
 - **参数说明：**
 
   <table style="undefined;table-layout: fixed; width: 1155px"><colgroup>
-  <col style="width: 319px">
+  <col style="width: 170px">
   <col style="width: 144px">
   <col style="width: 671px">
   </colgroup>

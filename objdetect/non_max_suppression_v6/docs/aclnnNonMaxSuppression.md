@@ -46,11 +46,11 @@ aclnnStatus aclnnNonMaxSuppression(
 
 - **参数说明：**
 
-  <table class="tg" style="undefined;table-layout: fixed; width: 1384px"><colgroup>
+  <table class="tg" style="undefined;table-layout: fixed; width: 1500px"><colgroup>
   <col style="width: 233px">
   <col style="width: 120px">
   <col style="width: 238px">
-  <col style="width: 184px">
+  <col style="width: 300px">
   <col style="width: 167px">
   <col style="width: 120px">
   <col style="width: 199px">
@@ -122,7 +122,7 @@ aclnnStatus aclnnNonMaxSuppression(
       <td class="tg-0lax">centerPointBox（int）</td>
       <td class="tg-0lax">输入</td>
       <td class="tg-0lax">用于决定边界框格式。</td>
-      <td class="tg-0lax">取值范围[0, 1]。当等于0时，主要用于TensorFlow模型, 数据以(y1, x1, y2, x2)形式提供，其中(y1, x1) 、(y2, x2)是对角线框角坐标，需要用户自行保证x1&lt;x2、y1&lt;y2。当等于1时，主要用于PyTorch模型，数据以(x_center, y_center, width, height)形式提供。</td>
+      <td class="tg-0lax"><li>取值范围[0, 1]。</li><li>当等于0时，主要用于TensorFlow模型, 数据以(y1, x1, y2, x2)形式提供，其中(y1, x1) 、(y2, x2)是对角线框角坐标，需要用户自行保证x1 < x2、y1 < y2。</li><li>当等于1时，主要用于PyTorch模型，数据以(x_center, y_center, width, height)形式提供。</li></td>
       <td class="tg-0lax">INT32</td>
       <td class="tg-0lax">-</td>
       <td class="tg-0lax">-</td>
@@ -166,7 +166,7 @@ aclnnStatus aclnnNonMaxSuppression(
 
   第一段接口完成入参校验，出现以下场景时报错：
   <table style="undefined;table-layout: fixed; width: 1148px"><colgroup>
-  <col style="width: 170px">
+  <col style="width: 290px">
   <col style="width: 134px">
   <col style="width: 844px">
   </colgroup>
@@ -219,7 +219,7 @@ aclnnStatus aclnnNonMaxSuppression(
 - **参数说明：**
 
   <table style="undefined;table-layout: fixed; width: 1155px"><colgroup>
-  <col style="width: 319px">
+  <col style="width: 170px">
   <col style="width: 144px">
   <col style="width: 671px">
   </colgroup>

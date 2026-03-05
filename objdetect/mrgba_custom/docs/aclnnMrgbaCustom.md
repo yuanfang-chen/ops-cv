@@ -75,7 +75,7 @@ aclnnStatus aclnnMrgbaCustom(
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">UINT8</td>
       <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">shape支持HWC(C=3)，与alpha满足[broadcast关系](../../../docs/zh/context/broadcast关系.md)。</td>
+      <td class="tg-0pky">shape支持HWC(C=3)，与alpha满足<a href="../../../docs/zh/context/broadcast关系.md">broadcast关系</a>。</td>
       <td class="tg-0pky">-</td>
     </tr>
     <tr>
@@ -85,7 +85,7 @@ aclnnStatus aclnnMrgbaCustom(
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">UINT8</td>
       <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">shape支持HWC(C=1)，与rgb满足[broadcast关系](../../../docs/zh/context/broadcast关系.md)。</td>
+      <td class="tg-0pky">shape支持HWC(C=1)，与rgb满足<a href="../../../docs/zh/context/broadcast关系.md">broadcast关系</a>。</td>
       <td class="tg-0pky">-</td>
     </tr>
     <tr>
@@ -127,7 +127,7 @@ aclnnStatus aclnnMrgbaCustom(
   第一段接口完成入参校验，出现以下场景时报错：
 
   <table style="undefined;table-layout: fixed; width: 1148px"><colgroup>
-  <col style="width: 170px">
+  <col style="width: 290px">
   <col style="width: 134px">
   <col style="width: 844px">
   </colgroup>
@@ -160,7 +160,7 @@ aclnnStatus aclnnMrgbaCustom(
 - **参数说明**：
 
   <table style="undefined;table-layout: fixed; width: 1155px"><colgroup>
-  <col style="width: 319px">
+  <col style="width: 170px">
   <col style="width: 144px">
   <col style="width: 671px">
   </colgroup>

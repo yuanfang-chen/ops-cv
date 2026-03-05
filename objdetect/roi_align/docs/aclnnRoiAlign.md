@@ -84,7 +84,7 @@ aclnnStatus aclnnRoiAlign(
       <td class="tg-0pky">rois（aclTensor*）</td>
       <td class="tg-0pky">输入</td>
       <td class="tg-0pky">感兴趣区域。</td>
-      <td class="tg-0pky">必须与self/out数据类型一致。坐标格式为(x1, y1, x2, y2)，且满足0 &lt;= x1 &lt;= x2 &lt;= W/spatialScale、0 &lt;= y1 &lt;= y2 &lt;= H/spatialScale。</td>
+      <td class="tg-0pky"><li>必须与self/out数据类型一致。</li><li>坐标格式为(x1, y1, x2, y2)，且满足0 <= x1 <= x2 <= W/spatialScale、0 <= y1 <= y2 <= H/spatialScale。</li></td>
       <td class="tg-0pky">FLOAT、FLOAT16</td>
       <td class="tg-0pky">ND</td>
       <td class="tg-0pky">维度为2维，shape为(numRois, 4)。</td>
@@ -189,7 +189,7 @@ aclnnStatus aclnnRoiAlign(
 
   第一段接口完成入参校验，出现以下场景时报错：
   <table style="undefined;table-layout: fixed; width: 1148px"><colgroup>
-  <col style="width: 170px">
+  <col style="width: 290px">
   <col style="width: 134px">
   <col style="width: 844px">
   </colgroup>
@@ -248,7 +248,7 @@ aclnnStatus aclnnRoiAlign(
 - **参数说明：**
 
   <table style="undefined;table-layout: fixed; width: 1155px"><colgroup>
-  <col style="width: 319px">
+  <col style="width: 170px">
   <col style="width: 144px">
   <col style="width: 671px">
   </colgroup>
