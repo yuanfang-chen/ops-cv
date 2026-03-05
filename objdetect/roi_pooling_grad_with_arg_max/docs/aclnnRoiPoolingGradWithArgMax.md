@@ -232,7 +232,7 @@ aclnnStatus aclnnRoiPoolingGradWithArgMax(
   </tbody>
   </table>
 
-## aclnnRoiPoolingWithArgMax
+## aclnnRoiPoolingGradWithArgMax
 
 * ​**参数说明**​：
 
@@ -257,7 +257,7 @@ aclnnStatus aclnnRoiPoolingGradWithArgMax(
       <tr>
         <td>workspaceSize</td>
         <td>输入</td>
-        <td>在Device侧申请的workspace大小，由第一段接口aclnnRoiPoolingWithArgMax获取。</td>
+        <td>在Device侧申请的workspace大小，由第一段接口aclnnRoiPoolingGradWithArgMax获取。</td>
       </tr>
       <tr>
         <td>executor</td>
