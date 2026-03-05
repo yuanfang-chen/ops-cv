@@ -140,11 +140,11 @@ namespace optiling {
     auto out_shape = tilingContext_->GetOutputShape(INDEX_ZERO);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, out_shape);
     const gert::Shape& out_storage_shape = Ops::Cv::OpTiling::EnsureNotScalar(out_shape->GetStorageShape());
-    // OP_CHECK_IF(
-    //   out_storage_shape.GetDimNum() != INDEX_ONE,
-    //   OP_LOGE(tilingContext_, " selected_indices shape only supports 1-D, got dim num:%lu.", 
-    //           out_storage_shape.GetDimNum()),
-    //   return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+      out_storage_shape.GetDimNum() != INDEX_ONE,
+      OP_LOGE(tilingContext_, " selected_indices shape only supports 1-D, got dim num:%lu.", 
+              out_storage_shape.GetDimNum()),
+      return ge::GRAPH_FAILED);
 
     return ge::GRAPH_SUCCESS;
   }
@@ -228,12 +228,12 @@ namespace optiling {
     auto selected_indices = tilingContext_->GetOutputDesc(INDEX_ZERO);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, selected_indices);
     auto selected_indices_dtype = selected_indices->GetDataType();
-    // OP_CHECK_IF(
-    //     selected_indices_dtype != ge::DT_INT32,
-    //     OP_LOGE(
-    //         tilingContext_, "Output selected_indices dtype not supported, only support DT_INT32, got %s",
-    //         ge::TypeUtils::DataTypeToSerialString(selected_indices_dtype).c_str()),
-    //     return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        selected_indices_dtype != ge::DT_INT32,
+        OP_LOGE(
+            tilingContext_, "Output selected_indices dtype not supported, only support DT_INT32, got %s",
+            ge::TypeUtils::DataTypeToSerialString(selected_indices_dtype).c_str()),
+        return ge::GRAPH_FAILED);
 
     return ge::GRAPH_SUCCESS;
   }
@@ -251,24 +251,17 @@ namespace optiling {
     offset_ = *(attrs->GetAttrPointer<int>(ATTR_IOU_THR_INDEX));
     // calc tiling data
     groupSize_ = BASE_BLOCK_SIZE;
-    groupNum_ = (boxesNum_ + groupSize_ - 1) / groupSize_;
-    blockNum_ = groupNum_ * (groupNum_ + 1) / 2;
-    usedCoreNum_ = blockNum_ > vectorCoreNum_ ? vectorCoreNum_ : blockNum_;
-
-    headCoreNum_ = blockNum_ % usedCoreNum_;
-    headCoreNum_ = headCoreNum_ == 0 ? usedCoreNum_ : headCoreNum_;
-    blockPerHead_ = (blockNum_ + usedCoreNum_ - 1) / usedCoreNum_;
+    int32_t groupNum = (boxesNum_ + groupSize_ - 1) / groupSize_;
+    blockNum_ = groupNum * (groupNum + 1) / 2;
+    vectorCoreNum_ = blockNum_ < vectorCoreNum_ ? blockNum_ : vectorCoreNum_;
 
     OP_LOGD(tilingContext_, "set tiling data");
     // set tiling data
     tilingData_.set_boxesNum(boxesNum_);
     tilingData_.set_offset(offset_);
-    tilingData_.set_usedCoreNum(usedCoreNum_);
     tilingData_.set_groupSize(groupSize_);
-    tilingData_.set_groupNum(groupNum_);
     tilingData_.set_blockNum(blockNum_);
-    tilingData_.set_headCoreNum(headCoreNum_);
-    tilingData_.set_blockPerHead(blockPerHead_);
+    tilingData_.set_bytesPerBlock(WORKSPACE_PER_BLOCK);
     tilingData_.set_vectorCoreNum(vectorCoreNum_);
 
     OP_LOGD(tilingContext_, "set workspace size");
@@ -278,10 +271,9 @@ namespace optiling {
     size_t* workspaceSize = tilingContext_->GetWorkspaceSizes(1);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, workspaceSize);
     workspaceSize[0] = sysWorkspaceSize;
-    // todo: 需要确认workspace空间，单位为字节数
+    // workspace空间，单位为字节数，分为三个部分：用于存indices计数的辅助空间、压缩的Iou矩阵、用于辅助GatherMask的selectedMask向量
     size_t totalWorkspaceBytes = ALIGNED_GM_BYTES + (blockNum_ * WORKSPACE_PER_BLOCK + ALIGNED_GM_BYTES - 1) / ALIGNED_GM_BYTES * ALIGNED_GM_BYTES 
-                                + (boxesNum_ + ALIGNED_GM_BYTES - 1) / ALIGNED_GM_BYTES * ALIGNED_GM_BYTES 
-                                + boxesNum_ * ELEMENT_NUM * sizeof(float);
+                                + (boxesNum_ + ALIGNED_GM_BYTES - 1) / ALIGNED_GM_BYTES * ALIGNED_GM_BYTES;
     workspaceSize[0] += totalWorkspaceBytes;
 
     OP_LOGD(tilingContext_, "get tiling key");
