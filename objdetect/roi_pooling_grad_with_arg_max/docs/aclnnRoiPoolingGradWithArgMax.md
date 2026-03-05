@@ -87,7 +87,7 @@ aclnnStatus aclnnRoiPoolingGradWithArgMax(
       <td>FLOAT16、FLOAT32</td>
       <td>ND</td>
       <td>等于4维，shape为(roisN, C, pooledH, pooledW)。</td>
-      <td>支持</td>
+      <td>√</td>
     </tr>
       <tr>
       <td>gradInputRef（aclTensor*）</td>
@@ -97,7 +97,7 @@ aclnnStatus aclnnRoiPoolingGradWithArgMax(
       <td>FLOAT16、FLOAT32</td>
       <td>ND</td>
       <td>等于4维，shape为(N, C, H, W)。</td>
-      <td>支持</td>
+      <td>√</td>
     </tr>
       <tr>
       <td>rois（aclTensor*）</td>
@@ -107,7 +107,7 @@ aclnnStatus aclnnRoiPoolingGradWithArgMax(
       <td>FLOAT16、FLOAT32</td>
       <td>ND</td>
       <td>等于2维，shape为(roisN, 5)。shape中的5指(batchId, x1, x2, y1, y2)。</td>
-      <td>支持</td>
+      <td>√</td>
     </tr>
       <tr>
       <td>argmax（aclTensor*）</td>
@@ -117,7 +117,7 @@ aclnnStatus aclnnRoiPoolingGradWithArgMax(
       <td>INT32</td>
       <td>ND</td>
       <td>等于4维，shape为(roisN, C, pooledH, pooledW)。</td>
-      <td>支持</td>
+      <td>√</td>
     </tr>
     <tr>
       <td>pooledH（int64_t）</td>
@@ -236,43 +236,44 @@ aclnnStatus aclnnRoiPoolingGradWithArgMax(
 
 * ​**参数说明**​：
 
-<div style="overflow-x: auto;">
-    <table style="undefined;table-layout: fixed; width: 900px"><colgroup>
-    <col style="width: 150px">
-    <col style="width: 100px">
-    <col style="width: 650px">
-    </colgroup>
-    <thead>
-      <tr>
-        <th>参数名</th>
-        <th>输入/输出</th>
-        <th>描述</th>
-      </tr></thead>
-    <tbody>
-      <tr>
-        <td>workspace</td>
-        <td>输入</td>
-        <td>在Device侧申请的workspace内存地址。</td>
-      </tr>
-      <tr>
-        <td>workspaceSize</td>
-        <td>输入</td>
-        <td>在Device侧申请的workspace大小，由第一段接口aclnnRoiPoolingGradWithArgMax获取。</td>
-      </tr>
-      <tr>
-        <td>executor</td>
-        <td>输入</td>
-        <td>op执行器，包含了算子计算流程。</td>
-      </tr>
-      <tr>
-        <td>stream</td>
-        <td>输入</td>
-        <td>指定执行任务的Stream。</td>
-      </tr>
-    </tbody></table>
-    </div>
+  <div style="overflow-x: auto;">
+      <table style="undefined;table-layout: fixed; width: 900px"><colgroup>
+      <col style="width: 150px">
+      <col style="width: 100px">
+      <col style="width: 650px">
+      </colgroup>
+      <thead>
+        <tr>
+          <th>参数名</th>
+          <th>输入/输出</th>
+          <th>描述</th>
+        </tr></thead>
+      <tbody>
+        <tr>
+          <td>workspace</td>
+          <td>输入</td>
+          <td>在Device侧申请的workspace内存地址。</td>
+        </tr>
+        <tr>
+          <td>workspaceSize</td>
+          <td>输入</td>
+          <td>在Device侧申请的workspace大小，由第一段接口aclnnRoiPoolingGradWithArgMax获取。</td>
+        </tr>
+        <tr>
+          <td>executor</td>
+          <td>输入</td>
+          <td>op执行器，包含了算子计算流程。</td>
+        </tr>
+        <tr>
+          <td>stream</td>
+          <td>输入</td>
+          <td>指定执行任务的Stream。</td>
+        </tr>
+      </tbody></table>
+      </div>
 
 * ​**返回值**​：
+
   返回aclnnStatus状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
