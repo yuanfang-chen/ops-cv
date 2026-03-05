@@ -48,11 +48,11 @@ aclnnStatus aclnnRoiAlign(
 
 - **参数说明：**
 
-  <table class="tg" style="undefined;table-layout: fixed; width: 1384px"><colgroup>
+  <table class="tg" style="undefined;table-layout: fixed; width: 1550px"><colgroup>
   <col style="width: 233px">
   <col style="width: 120px">
   <col style="width: 238px">
-  <col style="width: 184px">
+  <col style="width: 350px">
   <col style="width: 167px">
   <col style="width: 120px">
   <col style="width: 199px">
@@ -84,7 +84,7 @@ aclnnStatus aclnnRoiAlign(
       <td class="tg-0pky">rois（aclTensor*）</td>
       <td class="tg-0pky">输入</td>
       <td class="tg-0pky">感兴趣区域。</td>
-      <td class="tg-0pky"><li>必须与self/out数据类型一致。</li><li>坐标格式为(x1, y1, x2, y2)，且满足0 <= x1 <= x2 <= W/spatialScale、0 <= y1 <= y2 <= H/spatialScale。</li></td>
+      <td class="tg-0pky"><ul><li>必须与self/out数据类型一致。</li><li>坐标格式为(x1, y1, x2, y2)，且满足0 <= x1 <= x2 <= W/spatialScale、0 <= y1 <= y2 <= H/spatialScale。</li></ul></td>
       <td class="tg-0pky">FLOAT、FLOAT16</td>
       <td class="tg-0pky">ND</td>
       <td class="tg-0pky">维度为2维，shape为(numRois, 4)。</td>
