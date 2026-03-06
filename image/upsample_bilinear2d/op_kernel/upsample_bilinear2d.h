@@ -29,8 +29,8 @@ namespace UpsampleBilinear2d {
 using namespace AscendC;
 
 constexpr int32_t NO_BUFFER_NUM = 1;
-static constexpr int64_t MAX_CAST_ELENUM = 8192;
-static constexpr int64_t MAX_COPY_PAD_COUNT = 4095;
+static constexpr int64_t MAX_CAST_ELENUM = 3072;
+static constexpr int64_t MAX_COPY_PAD_COUNT = 3072;
 
 constexpr uint32_t BYTE_LEN_4 = 4;
 
@@ -155,7 +155,7 @@ __aicore__ inline void UpsampleBilinear2dND<T>::Init(
     if constexpr (!std::is_same_v<T, float>) {
         castTensorGm.SetGlobalBuffer(
             (__gm__ float*)workspace + (radioMatrixSizeW + radioMatrixSizeH + intermediateMatrixSize) * needCoreNum);
-        // no db 64KB
+        // no db 24KB 最大单行输入不会超过800
         pipe.InitBuffer(castBuf, MAX_CAST_ELENUM * 2 * sizeof(float));
     }
     // 固定16 * 16切块，最大系数矩阵为 50KB * 2

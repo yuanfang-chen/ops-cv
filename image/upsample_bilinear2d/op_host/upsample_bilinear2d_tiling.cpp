@@ -227,21 +227,20 @@ void UpsampleBilinear2dTiling::getShapes()
 
 inline int64_t UpsampleBilinear2dTiling::getSlideSizeByScale(float real_scale)
 {
-    // 原始性能优化的窗口值选取，当前固定16 * 16
     if (real_scale <= BEST_PERFORMANCE_SCALE_BELOW_1) {
-        // 128 * 128 * 4 --- 64KB
+        // 128 * 128 * 4 --- 64KB w最长128  0.5KB  （67.5KB）
         return static_cast<int64_t>(BEST_PERFORMANCE_SIZE_128);
     } else if (real_scale <= BEST_PERFORMANCE_SCALE_BELOW_5) {
-        // 64 * 64 * 5 --- 80KB
+        // 64 * 64 * 5 --- 80KB w最长320  1.25KB （30.75KB）
         return static_cast<int64_t>(BEST_PERFORMANCE_SIZE_64);
     } else if (real_scale <= BEST_PERFORMANCE_SCALE_BELOW_8) {
-        // 48 * 48 * 8 --- 72KB
+        // 48 * 48 * 8 --- 72KB w最长384  1.5KB  （46.5KB）
         return static_cast<int64_t>(BEST_PERFORMANCE_SIZE_48);
     } else if (real_scale <= BEST_PERFORMANCE_SCALE_BELOW_20) {
-        // 32 * 32 * 20 --- 80KB
+        // 32 * 32 * 20 --- 80KB w最长640  2.5KB  (29.5KB)
         return static_cast<int64_t>(BEST_PERFORMANCE_SIZE_32);
     } else {
-        // 16 * 16 * 50 --- 50KB
+        // 16 * 16 * 50 --- 50KB w最长800  3.125KB (88.8KB)
         return static_cast<int64_t>(BEST_PERFORMANCE_SIZE_16);
     }
 }
@@ -276,17 +275,6 @@ bool UpsampleBilinear2dTiling::getWorkSpace(const uint32_t needCoreNum)
         return false;
     }
 
-    int64_t kMinValue = getSingleCoreK(0, realScale_w, *align_corners);
-    int64_t kMaxValue = getSingleCoreK(slide_size_w, realScale_w, *align_corners);
-    singleCoreK_w = kMaxValue - kMinValue + Ceil(max_interp_size) + max_interp_size;
-    if (singleCoreK_w > input_shapes[W_INDEX]) {
-        singleCoreK_w = input_shapes[W_INDEX];
-    }
-    singleCoreK_h = Ceil(slide_size_h * realScale_h) + Ceil(max_interp_size);
-    if (singleCoreK_h > input_shapes[H_INDEX]) {
-        singleCoreK_h = input_shapes[H_INDEX];
-    }
-
     // 系数矩阵
     uint32_t radio_matrix_size = std::max(slide_size_w * singleCoreK_w, slide_size_h * singleCoreK_h) * BYTE_LEN_4;
     radio_matrix_size = (radio_matrix_size + ADDR_ALIGN_SIZE - 1) / ADDR_ALIGN_SIZE * ADDR_ALIGN_SIZE;
@@ -297,19 +285,20 @@ bool UpsampleBilinear2dTiling::getWorkSpace(const uint32_t needCoreNum)
     uint32_t radio_matrix_size_h = slide_size_h * singleCoreK_h * BYTE_LEN_4;
     radio_matrix_size_h = (radio_matrix_size + ADDR_ALIGN_SIZE - 1) / ADDR_ALIGN_SIZE * ADDR_ALIGN_SIZE;
 
-    int64_t aveBatch = std::min(output_shapes[0] * output_shapes[1], static_cast<int64_t>(BEST_PERFORMANCE_SIZE_16));
-
-    // 输入和输出的cast空间申请
     uint64_t cast_matrix_size = 0;
     if (dataType != ge::DT_FLOAT) {
-        cast_matrix_size = std::max(singleCoreK_h * singleCoreK_w, slide_size_h * slide_size_w) * BYTE_LEN_4 * aveBatch;
-        cast_matrix_size = (cast_matrix_size + ADDR_ALIGN_SIZE - 1) / ADDR_ALIGN_SIZE * ADDR_ALIGN_SIZE;
+        cast_matrix_size = std::max(singleCoreK_h * singleCoreK_w, slide_size_h * slide_size_w) * BYTE_LEN_4 ;
     }
+    uint64_t intermediate_matrix_size = singleCoreK_h * slide_size_w * BYTE_LEN_4;
 
-    // 中间结果矩阵
-    uint64_t intermediate_matrix_size = aveBatch * singleCoreK_h * slide_size_w * BYTE_LEN_4;
-    intermediate_matrix_size = (intermediate_matrix_size + ADDR_ALIGN_SIZE - 1) / ADDR_ALIGN_SIZE * ADDR_ALIGN_SIZE;
+    int64_t aveBatch = 
+        WORK_SPACE_SIZE / (cast_matrix_size + intermediate_matrix_size + radio_matrix_size_w + radio_matrix_size_h) * needCoreNum;
+    aveBatch = std::min(output_shapes[0] * output_shapes[1], aveBatch);
+    aveBatch = (aveBatch == 0) ? 1 : aveBatch;
 
+    intermediate_matrix_size = 
+        (intermediate_matrix_size * aveBatch + ADDR_ALIGN_SIZE - 1) / ADDR_ALIGN_SIZE * ADDR_ALIGN_SIZE;
+    cast_matrix_size = (cast_matrix_size * aveBatch + ADDR_ALIGN_SIZE - 1) / ADDR_ALIGN_SIZE * ADDR_ALIGN_SIZE;
     workspaces[0] =
         (cast_matrix_size + intermediate_matrix_size + radio_matrix_size_w + radio_matrix_size_h) * needCoreNum +
         WORK_SPACE_SIZE;
@@ -394,8 +383,21 @@ ge::graphStatus UpsampleBilinear2dTiling::RunBigKernelTiling()
             realScale_w, realScale_h),
         return ge::GRAPH_FAILED);
 
-    slide_size_w = BEST_PERFORMANCE_SIZE_16;
-    slide_size_h = BEST_PERFORMANCE_SIZE_16;
+    slide_size_w = getSlideSizeByScale(realScale_w);
+
+    int64_t kMinValue = getSingleCoreK(0, realScale_w, *align_corners);
+    int64_t kMaxValue = getSingleCoreK(slide_size_w, realScale_w, *align_corners);
+    singleCoreK_w = kMaxValue - kMinValue + Ceil(max_interp_size) + max_interp_size;
+    if (singleCoreK_w > input_shapes[W_INDEX]) {
+        singleCoreK_w = input_shapes[W_INDEX];
+    }
+
+    slide_size_h = getSlideSizeByScale(realScale_h);
+    singleCoreK_h = Ceil(slide_size_h * realScale_h) + Ceil(max_interp_size);
+    if (singleCoreK_h > input_shapes[H_INDEX]) {
+        singleCoreK_h = input_shapes[H_INDEX];
+    }
+    
     tilingData.set_slide_size_w(slide_size_w);
     tilingData.set_slide_size_h(slide_size_h);
 

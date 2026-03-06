@@ -332,7 +332,7 @@ static const aclTensor *GoUpsampleBilinear2DAICORE(const aclTensor *selfRefConti
         return selfRefContiguous;
     }
 
-    printf("【0305 （1117） - batch优化版 (固定单批次16个batch)】无转置与cast计算\n");
+    printf("【0306 （1656） - batch 动态选择】无转置与cast计算\n");
     const aclTensor *upsampleBilinearout = l0op::UpsampleBilinear2dNcdhw(
         selfRefContiguous, castSize, alignCorners, scalesH, scalesW,
         outContiguous, executor);
