@@ -232,14 +232,17 @@ aclnnStatus aclnnGridSampler2DBackwardGetWorkspaceSize(const aclTensor *gradOutp
 
     // 固定写法，将输入grid转换成连续的tensor
     auto gridContiguous = l0op::Contiguous(grid, uniqueExecutor.get());
+    printf("++++++++++ 235gridContiguous != nullptr:::::%d\n", gridContiguous != nullptr);
     CHECK_RET(gridContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 固定写法，将输入gradOutput转换成连续的tensor
     auto gradOutputContiguous = l0op::Contiguous(gradOutput, uniqueExecutor.get());
+    printf("++++++++++ 240gradOutputContiguous != nullptr:::::%d\n", gradOutputContiguous != nullptr);
     CHECK_RET(gradOutputContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 固定写法，将输入input转换成连续的tensor
     auto inputContiguous = l0op::Contiguous(input, uniqueExecutor.get());
+    printf("++++++++++ 245inputContiguous != nullptr:::::%d\n", inputContiguous != nullptr);
     CHECK_RET(inputContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
     int64_t dimSize = static_cast<int64_t>(inputContiguous->GetViewShape().GetDimNum());
     bool transposeFlag = CheckDtypeAndChannelCanTranspose(input, interpolationMode, paddingMode);
@@ -252,9 +255,11 @@ aclnnStatus aclnnGridSampler2DBackwardGetWorkspaceSize(const aclTensor *gradOutp
         auto valuePerm = uniqueExecutor.get()->AllocIntArray(perm.data(), dimSize);
         aclTensor *inputTranspose =
             const_cast<aclTensor *>(l0op::Transpose(inputContiguous, valuePerm, uniqueExecutor.get()));
+        printf("++++++++++ 258inputTranspose != nullptr:::::%d\n", inputTranspose != nullptr);
         CHECK_RET(inputTranspose != nullptr, ACLNN_ERR_INNER_NULLPTR);
         aclTensor *gradOutputTranspose =
             const_cast<aclTensor *>(l0op::Transpose(gradOutputContiguous, valuePerm, uniqueExecutor.get()));
+        printf("++++++++++ 262gradOutputTranspose != nullptr:::::%d\n", gradOutputTranspose != nullptr);
         CHECK_RET(gradOutputTranspose != nullptr, ACLNN_ERR_INNER_NULLPTR);
         gradOutputTranspose->SetStorageFormat(op::Format::FORMAT_NHWC);
         inputTranspose->SetStorageFormat(op::Format::FORMAT_NHWC);
@@ -269,10 +274,13 @@ aclnnStatus aclnnGridSampler2DBackwardGetWorkspaceSize(const aclTensor *gradOutp
     } else {
         if (castFlag) {
             gradOutputContiguous = l0op::Cast(gradOutputContiguous, op::DataType::DT_FLOAT, uniqueExecutor.get());
+            printf("++++++++++ 277gradOutputContiguous != nullptr:::::%d\n", gradOutputContiguous != nullptr);
             CHECK_RET(gradOutputContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
             inputContiguous = l0op::Cast(inputContiguous, op::DataType::DT_FLOAT, uniqueExecutor.get());
+            printf("++++++++++ 280inputContiguous != nullptr:::::%d\n", inputContiguous != nullptr);
             CHECK_RET(inputContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
             gridContiguous = l0op::Cast(gridContiguous, op::DataType::DT_FLOAT, uniqueExecutor.get());
+            printf("++++++++++ 283gridContiguous != nullptr:::::%d\n", gridContiguous != nullptr);
             CHECK_RET(gridContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
         }
         if (curArch == NpuArch::DAV_3510) {
@@ -294,7 +302,7 @@ aclnnStatus aclnnGridSampler2DBackwardGetWorkspaceSize(const aclTensor *gradOutp
                 uniqueExecutor.get());
         }
     }
-
+    printf("++++++++++ 305CheckTupleNullptr(gridSampler2DBackwardOut):::::%d\n", CheckTupleNullptr(gridSampler2DBackwardOut) != nullptr);
     CHECK_RET(CheckTupleNullptr(gridSampler2DBackwardOut), ACLNN_ERR_INNER_NULLPTR);
 
     // 固定写法，将计算结果拷贝到输出inputGrad上
@@ -304,22 +312,28 @@ aclnnStatus aclnnGridSampler2DBackwardGetWorkspaceSize(const aclTensor *gradOutp
             auto outValuePerm = uniqueExecutor.get()->AllocIntArray(outPerm.data(), dimSize);
             aclTensor *transOutput0 = const_cast<aclTensor *>(
                 l0op::Transpose(std::get<0>(gridSampler2DBackwardOut), outValuePerm, uniqueExecutor.get()));
+            printf("++++++++++ 315transOutput0 != nullptr:::::%d\n", transOutput0 != nullptr);
             CHECK_RET(transOutput0 != nullptr, ACLNN_ERR_INNER_NULLPTR);
             transOutput0->SetStorageFormat(inputGrad->GetStorageFormat());
             auto inputGradViewCopyResult = l0op::ViewCopy(transOutput0, inputGrad, uniqueExecutor.get());
+            printf("++++++++++ 319inputGradViewCopyResult != nullptr:::::%d\n", inputGradViewCopyResult != nullptr);
             CHECK_RET(inputGradViewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
         } else {
             if (castFlag) {
                 // 固定写法，将计算结果转换成输出out的数据类型
                 auto inputGradCal = std::get<0>(gridSampler2DBackwardOut);
+                printf("++++++++++ 325inputGradCal != nullptr:::::%d\n", inputGradCal != nullptr);
                 CHECK_RET(inputGradCal != nullptr, ACLNN_ERR_INNER_NULLPTR);
                 auto inputGradCast = l0op::Cast(inputGradCal, input->GetDataType(), uniqueExecutor.get());
+                printf("++++++++++ 328inputGradCast != nullptr:::::%d\n", inputGradCast != nullptr);
                 CHECK_RET(inputGradCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
                 auto inputGradViewCopyResult = l0op::ViewCopy(inputGradCast, inputGrad, uniqueExecutor.get());
+                printf("++++++++++ 331inputGradViewCopyResult != nullptr:::::%d\n", inputGradViewCopyResult != nullptr);
                 CHECK_RET(inputGradViewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
             } else {
                 auto inputGradViewCopyResult =
                     l0op::ViewCopy(std::get<0>(gridSampler2DBackwardOut), inputGrad, uniqueExecutor.get());
+                printf("++++++++++ 336inputGradViewCopyResult != nullptr:::::%d\n", inputGradViewCopyResult != nullptr);
                 CHECK_RET(inputGradViewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
             }
         }
@@ -328,14 +342,18 @@ aclnnStatus aclnnGridSampler2DBackwardGetWorkspaceSize(const aclTensor *gradOutp
     if ((*outputMask)[1]) {
         if (castFlag) {
             auto gridGradCal = std::get<1>(gridSampler2DBackwardOut);
+            printf("++++++++++ 345gridGradCal != nullptr:::::%d\n", gridGradCal != nullptr);
             CHECK_RET(gridGradCal != nullptr, ACLNN_ERR_INNER_NULLPTR);
             auto gridGradCast = l0op::Cast(gridGradCal, grid->GetDataType(), uniqueExecutor.get());
+            printf("++++++++++ 348gridGradCast != nullptr:::::%d\n", gridGradCast != nullptr);
             CHECK_RET(gridGradCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
             auto gridGradViewCopyResult = l0op::ViewCopy(gridGradCast, gridGrad, uniqueExecutor.get());
+            printf("++++++++++ 351gridGradViewCopyResult != nullptr:::::%d\n", gridGradViewCopyResult != nullptr);
             CHECK_RET(gridGradViewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
         } else {
             auto gridGradViewCopyResult =
                 l0op::ViewCopy(std::get<1>(gridSampler2DBackwardOut), gridGrad, uniqueExecutor.get());
+            printf("++++++++++ 356gridGradViewCopyResult != nullptr:::::%d\n", gridGradViewCopyResult != nullptr);
             CHECK_RET(gridGradViewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
         }
     }

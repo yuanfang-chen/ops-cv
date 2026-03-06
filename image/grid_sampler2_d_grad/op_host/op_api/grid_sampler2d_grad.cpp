@@ -69,6 +69,8 @@ const std::tuple<aclTensor *, aclTensor *> GridSampler2DGrad(const aclTensor *gr
     auto inputGrad = executor->AllocTensor(input->GetViewShape(), input->GetDataType(), input->GetStorageFormat());
     auto gridGrad = executor->AllocTensor(grid->GetViewShape(), grid->GetDataType(), grid->GetStorageFormat());
     if (inputGrad == nullptr || gridGrad == nullptr) {
+        printf("++++ alloc gridGrad or inputGrad tensor failed.\n");
+        printf("++++ inputGrad == nullpt:%d gridGrad == nullptr:%d.\n", inputGrad == nullptr, gridGrad == nullptr);
         OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "alloc gridGrad or inputGrad tensor failed.");
         return std::tie(inputGrad, gridGrad);
     }
@@ -80,6 +82,7 @@ const std::tuple<aclTensor *, aclTensor *> GridSampler2DGrad(const aclTensor *gr
         OP_OUTPUT(inputGrad, gridGrad),
         OP_ATTR(GetInterpolationModeStr(interpolationMode), GetPaddingModeStr(paddingMode), alignCorners));
     if (ret != ACLNN_SUCCESS) {
+        printf("++++ GridSampler2DGrad AiCpu ADD_TO_LAUNCHER_LIST_AICPU failed.\n");
         OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "GridSampler2DGrad AiCpu ADD_TO_LAUNCHER_LIST_AICPU failed.");
         return std::tuple<aclTensor *, aclTensor *>(nullptr, nullptr);
     }
@@ -99,6 +102,8 @@ const std::tuple<aclTensor *, aclTensor *> GridSamplerGrad(const aclTensor *grad
     auto inputGrad = executor->AllocTensor(input->GetViewShape(), input->GetDataType(), input->GetStorageFormat());
     auto gridGrad = executor->AllocTensor(grid->GetViewShape(), grid->GetDataType(), grid->GetStorageFormat());
     if (inputGrad == nullptr || gridGrad == nullptr) {
+        printf("*********** alloc gridGrad or inputGrad tensor failed.\n");
+        printf("*********** inputGrad == nullpt:%d gridGrad == nullptr:%d.\n", inputGrad == nullptr, gridGrad == nullptr);
         OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "alloc gridGrad or inputGrad tensor failed.");
         return std::tie(inputGrad, gridGrad);
     }
@@ -107,6 +112,7 @@ const std::tuple<aclTensor *, aclTensor *> GridSamplerGrad(const aclTensor *grad
         OP_OUTPUT(inputGrad, gridGrad),
         OP_ATTR(GetInterpolationModeStr(interpolationMode), GetPaddingModeStr(paddingMode), alignCorners));
     if (ret != ACL_SUCCESS) {
+        printf("*********** GridSamplerGrad AiCore ADD_TO_LAUNCHER_LIST_AICORE failed.\n");
         OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "GridSamplerGrad AiCore ADD_TO_LAUNCHER_LIST_AICORE failed.");
         return std::tuple<aclTensor *, aclTensor *>(nullptr, nullptr);
     }
