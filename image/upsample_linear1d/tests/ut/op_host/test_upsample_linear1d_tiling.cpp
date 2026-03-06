@@ -53,7 +53,7 @@ TEST_F(UpsampleLinear1dTiling, upsample_linear1d_tiling_002) {
                                                 {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND},
                                             },
                                             {
-                                                {{{1, 1, 1, 128}, {1, 1, 1, 128}}, ge::DT_FLOAT, ge::FORMAT_NHWC},
+                                                {{{1, 1, 128}, {1, 1, 128}}, ge::DT_FLOAT, ge::FORMAT_NHWC},
                                             },
                                             {
                                                 gert::TilingContextPara::OpAttr("align_corners", Ops::Cv::AnyValue::CreateFrom<bool>(false)),
@@ -61,7 +61,7 @@ TEST_F(UpsampleLinear1dTiling, upsample_linear1d_tiling_002) {
                                             },
                                             &compileInfo);
     uint64_t expectTilingKey = 1;
-    string expectTilingData = "0 128 2 1065353216 0 0 0 0 0 0 0 0 1 1 0 0 4096 1 0 1 0 0 0 1 0 1 0 1 1 1 128 1 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 ";
+    string expectTilingData = "0 128 2 1065353216 0 0 0 0 0 0 0 0 1 1 0 0 4096 1 0 1 0 0 0 1 0 1 0 1 1 1 128 1 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {16777728};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -74,11 +74,11 @@ TEST_F(UpsampleLinear1dTiling, upsample_linear1d_tiling_003) {
                                                 {{{1}, {2}}, ge::DT_INT32, ge::FORMAT_ND},
                                             },
                                             {
-                                                {{{1, 1, 1, 256}, {1, 1, 1, 256}}, ge::DT_FLOAT, ge::FORMAT_NHWC},
+                                                {{{1, 1, 256}, {1, 1, 256}}, ge::DT_FLOAT, ge::FORMAT_NHWC},
                                             },
                                             {
                                                 gert::TilingContextPara::OpAttr("align_corners", Ops::Cv::AnyValue::CreateFrom<bool>(true)),
-                                                gert::TilingContextPara::OpAttr("scales", Ops::Cv::AnyValue::CreateFrom<float>({2}))
+                                                gert::TilingContextPara::OpAttr("scale", Ops::Cv::AnyValue::CreateFrom<float>({2}))
                                             },
                                             &compileInfo);
     uint64_t expectTilingKey = 1;
