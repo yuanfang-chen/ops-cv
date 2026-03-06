@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -22,133 +22,146 @@
 #include "tiling/platform/platform_ascendc.h"
 
 namespace {
-  constexpr int32_t MAX_BLOCK_NUM = 39936;
-  constexpr int32_t BASE_BLOCK_SIZE = 256;
-  constexpr int32_t SCHEDULE_MODE = 1;
-  constexpr int32_t ATTR_IOU_THR_INDEX = 0;
-  constexpr int32_t ALIGNED_GM_BYTES = 512;
-  constexpr int32_t INDEX_ZERO = 0;
-  constexpr int32_t INDEX_ONE = 1;
-  constexpr int32_t INDEX_TWO = 2;
-  constexpr int32_t INDEX_THREE = 3;
-  constexpr int32_t INDEX_FOUR = 4;
-  constexpr int32_t INDEX_FIVE = 5;
-  constexpr int32_t DIM_NUM_ONE = 1;
-  constexpr int32_t DIM_NUM_TWO = 2;
-  constexpr int32_t ELEMENT_NUM = 4;
-  constexpr int32_t BIT_PER_BYTE = 8;
-  constexpr uint32_t SORTED_NMS_TILINGKEY = 10000;
-  constexpr uint64_t TILING_KEY_FOR_REGBASE = 10000UL;
-} // namespaces
+constexpr int32_t MAX_BLOCK_NUM = 39936;
+constexpr int32_t BASE_BLOCK_SIZE = 256;
+constexpr int32_t SCHEDULE_MODE = 1;
+constexpr int32_t ATTR_IOU_THR_INDEX = 0;
+constexpr int32_t ALIGNED_GM_BYTES = 512;
+constexpr int32_t INDEX_ZERO = 0;
+constexpr int32_t INDEX_ONE = 1;
+constexpr int32_t INDEX_TWO = 2;
+constexpr int32_t INDEX_THREE = 3;
+constexpr int32_t INDEX_FOUR = 4;
+constexpr int32_t INDEX_FIVE = 5;
+constexpr int32_t DIM_NUM_ONE = 1;
+constexpr int32_t DIM_NUM_TWO = 2;
+constexpr int32_t ELEMENT_NUM = 4;
+constexpr int32_t BIT_PER_BYTE = 8;
+constexpr uint32_t SORTED_NMS_TILINGKEY = 10000;
+constexpr uint64_t TILING_KEY_FOR_REGBASE = 10000UL;
+} // namespace
 
 namespace optiling {
 
-  ge::graphStatus SortedNMSRegbaseTiling::CheckShape() {
+ge::graphStatus SortedNMSRegbaseTiling::CheckShape()
+{
     OP_LOGD(tilingContext_, "Entering SortedNMSRegbaseTiling::CheckShape");
     auto input_shape = tilingContext_->GetInputShape(INDEX_ZERO);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, input_shape);
     const gert::Shape& shape_storage_boxes = Ops::Cv::OpTiling::EnsureNotScalar(input_shape->GetStorageShape());
     OP_CHECK_IF(
-      shape_storage_boxes.GetDimNum() != DIM_NUM_TWO,
-      OP_LOGE(tilingContext_, "Input boxes shape only supports 2-D, got dim num:%lu.", 
-              shape_storage_boxes.GetDimNum()),
-      return ge::GRAPH_FAILED);
+        shape_storage_boxes.GetDimNum() != DIM_NUM_TWO,
+        OP_LOGE(
+            tilingContext_, "Input boxes shape only supports 2-D, got dim num:%lu.", shape_storage_boxes.GetDimNum()),
+        return ge::GRAPH_FAILED);
     OP_CHECK_IF(
-      shape_storage_boxes.GetDim(INDEX_ONE) != ELEMENT_NUM,
-      OP_LOGE(tilingContext_, "Input boxes second dim must be 4, got :%lu.", 
-              shape_storage_boxes.GetDim(INDEX_ONE)),
-      return ge::GRAPH_FAILED);
+        shape_storage_boxes.GetDim(INDEX_ONE) != ELEMENT_NUM,
+        OP_LOGE(tilingContext_, "Input boxes second dim must be 4, got :%lu.", shape_storage_boxes.GetDim(INDEX_ONE)),
+        return ge::GRAPH_FAILED);
     boxesNum_ = shape_storage_boxes.GetDim(INDEX_ZERO);
     OP_CHECK_IF(
-      boxesNum_ < 0 || boxesNum_ >= MAX_BLOCK_NUM,
-      OP_LOGE(
-          tilingContext_, "Input boxes num must be greater than 0 and less than 39936, got :%lu.",
-          boxesNum_),
-      return ge::GRAPH_FAILED);
+        boxesNum_ < 0 || boxesNum_ >= MAX_BLOCK_NUM,
+        OP_LOGE(tilingContext_, "Input boxes num must be greater than 0 and less than 39936, got :%lu.", boxesNum_),
+        return ge::GRAPH_FAILED);
 
     auto input_one_shape = tilingContext_->GetInputShape(INDEX_ONE);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, input_one_shape);
     const gert::Shape& shape_storage_scores = Ops::Cv::OpTiling::EnsureNotScalar(input_one_shape->GetStorageShape());
     OP_CHECK_IF(
-      shape_storage_scores.GetDimNum() != DIM_NUM_ONE,
-      OP_LOGE(tilingContext_, "Input scores shape only supports 1-D, got dim num:%lu.", 
-              shape_storage_scores.GetDimNum()),
-      return ge::GRAPH_FAILED);
+        shape_storage_scores.GetDimNum() != DIM_NUM_ONE,
+        OP_LOGE(
+            tilingContext_, "Input scores shape only supports 1-D, got dim num:%lu.", shape_storage_scores.GetDimNum()),
+        return ge::GRAPH_FAILED);
     OP_CHECK_IF(
-      shape_storage_scores.GetDim(INDEX_ZERO) != boxesNum_,
-      OP_LOGE(tilingContext_, "Input scores first dim must be equal to boxes, got :%lu.", 
-              shape_storage_scores.GetDim(INDEX_ZERO)),
-      return ge::GRAPH_FAILED);
+        shape_storage_scores.GetDim(INDEX_ZERO) != boxesNum_,
+        OP_LOGE(
+            tilingContext_, "Input scores first dim must be equal to boxes, got :%lu.",
+            shape_storage_scores.GetDim(INDEX_ZERO)),
+        return ge::GRAPH_FAILED);
 
     auto input_two_shape = tilingContext_->GetInputShape(INDEX_TWO);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, input_two_shape);
-    const gert::Shape& shape_storage_input_indices = Ops::Cv::OpTiling::EnsureNotScalar(input_two_shape->GetStorageShape());
+    const gert::Shape& shape_storage_input_indices =
+        Ops::Cv::OpTiling::EnsureNotScalar(input_two_shape->GetStorageShape());
     OP_CHECK_IF(
-      shape_storage_input_indices.GetDimNum() != DIM_NUM_ONE,
-      OP_LOGE(tilingContext_, "Input input_indices shape only supports 1-D, got dim num:%lu.", 
-              shape_storage_input_indices.GetDimNum()),
-      return ge::GRAPH_FAILED);
+        shape_storage_input_indices.GetDimNum() != DIM_NUM_ONE,
+        OP_LOGE(
+            tilingContext_, "Input input_indices shape only supports 1-D, got dim num:%lu.",
+            shape_storage_input_indices.GetDimNum()),
+        return ge::GRAPH_FAILED);
     OP_CHECK_IF(
-      shape_storage_input_indices.GetDim(INDEX_ZERO) != boxesNum_,
-      OP_LOGE(tilingContext_, "Input scores first dim must be equal to boxes, got :%lu.", 
-              shape_storage_input_indices.GetDim(INDEX_ZERO)),
-      return ge::GRAPH_FAILED);
+        shape_storage_input_indices.GetDim(INDEX_ZERO) != boxesNum_,
+        OP_LOGE(
+            tilingContext_, "Input scores first dim must be equal to boxes, got :%lu.",
+            shape_storage_input_indices.GetDim(INDEX_ZERO)),
+        return ge::GRAPH_FAILED);
 
     auto input_three_shape = tilingContext_->GetInputShape(INDEX_THREE);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, input_three_shape);
-    const gert::Shape& shape_storage_input_size = Ops::Cv::OpTiling::EnsureNotScalar(input_three_shape->GetStorageShape());
+    const gert::Shape& shape_storage_input_size =
+        Ops::Cv::OpTiling::EnsureNotScalar(input_three_shape->GetStorageShape());
     OP_CHECK_IF(
-      shape_storage_input_size.GetDimNum() != DIM_NUM_ONE,
-      OP_LOGE(tilingContext_, "Input max_output_size shape only supports 1-D, got dim num:%lu.", 
-              shape_storage_input_size.GetDimNum()),
-      return ge::GRAPH_FAILED);
+        shape_storage_input_size.GetDimNum() != DIM_NUM_ONE,
+        OP_LOGE(
+            tilingContext_, "Input max_output_size shape only supports 1-D, got dim num:%lu.",
+            shape_storage_input_size.GetDimNum()),
+        return ge::GRAPH_FAILED);
     OP_CHECK_IF(
-      shape_storage_input_size.GetDim(INDEX_ZERO) != DIM_NUM_ONE,
-      OP_LOGE(tilingContext_, "Input max_output_size first dim must be equal to  one , got :%lu.", 
-              shape_storage_input_size.GetDim(INDEX_ZERO)),
-      return ge::GRAPH_FAILED);
+        shape_storage_input_size.GetDim(INDEX_ZERO) != DIM_NUM_ONE,
+        OP_LOGE(
+            tilingContext_, "Input max_output_size first dim must be equal to  one , got :%lu.",
+            shape_storage_input_size.GetDim(INDEX_ZERO)),
+        return ge::GRAPH_FAILED);
 
     auto input_four_shape = tilingContext_->GetInputShape(INDEX_FOUR);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, input_four_shape);
-    const gert::Shape& shape_storage_input_iou_threshold = Ops::Cv::OpTiling::EnsureNotScalar(input_four_shape->GetStorageShape());
+    const gert::Shape& shape_storage_input_iou_threshold =
+        Ops::Cv::OpTiling::EnsureNotScalar(input_four_shape->GetStorageShape());
     OP_CHECK_IF(
-      shape_storage_input_iou_threshold.GetDimNum() != DIM_NUM_ONE,
-      OP_LOGE(tilingContext_, "Input iou_threshold shape only supports 1-D, got dim num:%lu.", 
-              shape_storage_input_iou_threshold.GetDimNum()),
-      return ge::GRAPH_FAILED);
+        shape_storage_input_iou_threshold.GetDimNum() != DIM_NUM_ONE,
+        OP_LOGE(
+            tilingContext_, "Input iou_threshold shape only supports 1-D, got dim num:%lu.",
+            shape_storage_input_iou_threshold.GetDimNum()),
+        return ge::GRAPH_FAILED);
     OP_CHECK_IF(
-      shape_storage_input_iou_threshold.GetDim(INDEX_ZERO) != DIM_NUM_ONE,
-      OP_LOGE(tilingContext_, "Input iou_threshold first dim must be equal to  one , got :%lu.", 
-              shape_storage_input_iou_threshold.GetDim(INDEX_ZERO)),
-      return ge::GRAPH_FAILED);
+        shape_storage_input_iou_threshold.GetDim(INDEX_ZERO) != DIM_NUM_ONE,
+        OP_LOGE(
+            tilingContext_, "Input iou_threshold first dim must be equal to  one , got :%lu.",
+            shape_storage_input_iou_threshold.GetDim(INDEX_ZERO)),
+        return ge::GRAPH_FAILED);
 
     auto input_five_shape = tilingContext_->GetInputShape(INDEX_FIVE);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, input_five_shape);
-    const gert::Shape& shape_storage_input_score_threshold = Ops::Cv::OpTiling::EnsureNotScalar(input_five_shape->GetStorageShape());
+    const gert::Shape& shape_storage_input_score_threshold =
+        Ops::Cv::OpTiling::EnsureNotScalar(input_five_shape->GetStorageShape());
     OP_CHECK_IF(
-      shape_storage_input_score_threshold.GetDimNum() != DIM_NUM_ONE,
-      OP_LOGE(tilingContext_, "Input score_threshold shape only supports 1-D, got dim num:%lu.", 
-              shape_storage_input_score_threshold.GetDimNum()),
-      return ge::GRAPH_FAILED);
+        shape_storage_input_score_threshold.GetDimNum() != DIM_NUM_ONE,
+        OP_LOGE(
+            tilingContext_, "Input score_threshold shape only supports 1-D, got dim num:%lu.",
+            shape_storage_input_score_threshold.GetDimNum()),
+        return ge::GRAPH_FAILED);
     OP_CHECK_IF(
-      shape_storage_input_score_threshold.GetDim(INDEX_ZERO) != DIM_NUM_ONE,
-      OP_LOGE(tilingContext_, "Input score_threshold first dim must be equal to  one , got :%lu.", 
-              shape_storage_input_score_threshold.GetDim(INDEX_ZERO)),
-      return ge::GRAPH_FAILED);
+        shape_storage_input_score_threshold.GetDim(INDEX_ZERO) != DIM_NUM_ONE,
+        OP_LOGE(
+            tilingContext_, "Input score_threshold first dim must be equal to  one , got :%lu.",
+            shape_storage_input_score_threshold.GetDim(INDEX_ZERO)),
+        return ge::GRAPH_FAILED);
 
     auto out_shape = tilingContext_->GetOutputShape(INDEX_ZERO);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, out_shape);
     const gert::Shape& out_storage_shape = Ops::Cv::OpTiling::EnsureNotScalar(out_shape->GetStorageShape());
     OP_CHECK_IF(
-      out_storage_shape.GetDimNum() != INDEX_ONE,
-      OP_LOGE(tilingContext_, " selected_indices shape only supports 1-D, got dim num:%lu.", 
-              out_storage_shape.GetDimNum()),
-      return ge::GRAPH_FAILED);
+        out_storage_shape.GetDimNum() != INDEX_ONE,
+        OP_LOGE(
+            tilingContext_, " selected_indices shape only supports 1-D, got dim num:%lu.",
+            out_storage_shape.GetDimNum()),
+        return ge::GRAPH_FAILED);
 
     return ge::GRAPH_SUCCESS;
-  }
+}
 
-  ge::graphStatus SortedNMSRegbaseTiling::CheckDtype() {
+ge::graphStatus SortedNMSRegbaseTiling::CheckDtype()
+{
     OP_LOGD(tilingContext_, "Entering SortedNMSRegbaseTiling::CheckDtype");
     auto inputDesc = tilingContext_->GetInputDesc(INDEX_ZERO);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, inputDesc);
@@ -216,14 +229,14 @@ namespace optiling {
             tilingContext_, "score_threshold dtype not supported, only support [DT_FLOAT, DT_FLOAT16], got %s",
             ge::TypeUtils::DataTypeToSerialString(inputFiveDtype).c_str()),
         return ge::GRAPH_FAILED);
-    
+
     OP_CHECK_IF(
         inputFiveDtype != inputOneDtype,
         OP_LOGE(
             tilingContext_, "score_threshold dtype should be equal to sorted_scores, got %s",
             ge::TypeUtils::DataTypeToSerialString(inputFiveDtype).c_str()),
         return ge::GRAPH_FAILED);
-      
+
     auto selected_indices = tilingContext_->GetOutputDesc(INDEX_ZERO);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, selected_indices);
     auto selected_indices_dtype = selected_indices->GetDataType();
@@ -235,9 +248,10 @@ namespace optiling {
         return ge::GRAPH_FAILED);
 
     return ge::GRAPH_SUCCESS;
-  }
+}
 
-  ge::graphStatus SortedNMSRegbaseTiling::SetTilingData() {
+ge::graphStatus SortedNMSRegbaseTiling::SetTilingData()
+{
     OP_LOGD(tilingContext_, "Entering SortedNMSRegbaseTiling::SetTilingData");
     // get platform info
     auto compileInfo = reinterpret_cast<const SortedNMSCompileInfo*>(tilingContext_->GetCompileInfo());
@@ -274,8 +288,9 @@ namespace optiling {
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, workspaceSize);
     workspaceSize[0] = sysWorkspaceSize;
     // workspace空间，单位为字节数，分为三个部分：用于存indices计数的辅助空间、压缩的Iou矩阵、用于辅助GatherMask的selectedMask向量
-    size_t totalWorkspaceBytes = ALIGNED_GM_BYTES + (blockNum_ * bytesPerBlock_ + ALIGNED_GM_BYTES - 1) / ALIGNED_GM_BYTES * ALIGNED_GM_BYTES 
-                                + (boxesNum_ + ALIGNED_GM_BYTES - 1) / ALIGNED_GM_BYTES * ALIGNED_GM_BYTES;
+    size_t totalWorkspaceBytes =
+        ALIGNED_GM_BYTES + (blockNum_ * bytesPerBlock_ + ALIGNED_GM_BYTES - 1) / ALIGNED_GM_BYTES * ALIGNED_GM_BYTES +
+        (boxesNum_ + ALIGNED_GM_BYTES - 1) / ALIGNED_GM_BYTES * ALIGNED_GM_BYTES;
     workspaceSize[0] += totalWorkspaceBytes;
 
     OP_LOGD(tilingContext_, "get tiling key");
@@ -283,7 +298,8 @@ namespace optiling {
     auto rawTilingData = tilingContext_->GetRawTilingData();
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext_, rawTilingData);
     size_t tilingDataSize = sizeof(SortedNMSTilingData);
-    errno_t ret = memcpy_s(rawTilingData->GetData(), rawTilingData->GetCapacity(), reinterpret_cast<void*>(tilingData_), tilingDataSize);
+    errno_t ret = memcpy_s(
+        rawTilingData->GetData(), rawTilingData->GetCapacity(), reinterpret_cast<void*>(tilingData_), tilingDataSize);
     OP_CHECK_IF(ret != EOK, OP_LOGE(tilingContext_, "Save tiling data to buffer failed!"), return ge::GRAPH_FAILED);
     rawTilingData->SetDataSize(tilingDataSize);
     tilingContext_->SetTilingKey(TILING_KEY_FOR_REGBASE);
@@ -291,59 +307,53 @@ namespace optiling {
     tilingContext_->SetScheduleMode(SCHEDULE_MODE);
     OP_LOGD(tilingContext_, "SetTilingData succ");
     return ge::GRAPH_SUCCESS;
-  }
+}
 
-  ge::graphStatus SortedNMSRegbaseTiling::RunTiling() {
+ge::graphStatus SortedNMSRegbaseTiling::RunTiling()
+{
     OP_LOGD(tilingContext_, "Entering SortedNMSRegbaseTiling::RunTiling");
     OP_CHECK_IF(
-      CheckShape() == ge::GRAPH_FAILED,
-      OP_LOGE(tilingContext_, "CheckShape failed."),
-      return ge::GRAPH_FAILED);
+        CheckShape() == ge::GRAPH_FAILED, OP_LOGE(tilingContext_, "CheckShape failed."), return ge::GRAPH_FAILED);
     OP_LOGD(tilingContext_, "CheckShape Succ");
 
     OP_CHECK_IF(
-      CheckDtype() == ge::GRAPH_FAILED,
-      OP_LOGE(tilingContext_, "CheckDtype failed."),
-      return ge::GRAPH_FAILED);
+        CheckDtype() == ge::GRAPH_FAILED, OP_LOGE(tilingContext_, "CheckDtype failed."), return ge::GRAPH_FAILED);
     OP_LOGD(tilingContext_, "CheckShape Succ");
 
     return SetTilingData();
-  }
+}
 
-  static ge::graphStatus TilingPrepare4SortedNMS(gert::TilingParseContext* context) {
-      OP_LOGD(context->GetNodeName(), "TilingPrepareForSortedNMS running");
-      auto compile_info = context->GetCompiledInfo<SortedNMSCompileInfo>();
-      OP_CHECK_NULL_WITH_CONTEXT(context, compile_info);
-      auto platform_info = context->GetPlatformInfo();
-      OP_CHECK_NULL_WITH_CONTEXT(context, platform_info);
-      auto ascendc_platform = platform_ascendc::PlatformAscendC(platform_info);
-      compile_info->coreNum = ascendc_platform.GetCoreNumAiv();
-      uint64_t ubSize;
-      ascendc_platform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
-      compile_info->ubSize = static_cast<int64_t>(ubSize);
-      compile_info->max_boxes_num = MAX_BLOCK_NUM;
-      OP_CHECK_IF(
-              (compile_info->coreNum <= 0 || compile_info->ubSize <= 0),
-              OP_LOGE(context, "SortedNMS GetHardwareInfo Failed, vectorCoreNum:%d, ubSize:%lu.", 
-                      compile_info->coreNum, ubSize),
-              return ge::GRAPH_FAILED);
-      return ge::GRAPH_SUCCESS;
-  }
+static ge::graphStatus TilingPrepare4SortedNMS(gert::TilingParseContext* context)
+{
+    OP_LOGD(context->GetNodeName(), "TilingPrepareForSortedNMS running");
+    auto compile_info = context->GetCompiledInfo<SortedNMSCompileInfo>();
+    OP_CHECK_NULL_WITH_CONTEXT(context, compile_info);
+    auto platform_info = context->GetPlatformInfo();
+    OP_CHECK_NULL_WITH_CONTEXT(context, platform_info);
+    auto ascendc_platform = platform_ascendc::PlatformAscendC(platform_info);
+    compile_info->coreNum = ascendc_platform.GetCoreNumAiv();
+    uint64_t ubSize;
+    ascendc_platform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
+    compile_info->ubSize = static_cast<int64_t>(ubSize);
+    compile_info->max_boxes_num = MAX_BLOCK_NUM;
+    OP_CHECK_IF(
+        (compile_info->coreNum <= 0 || compile_info->ubSize <= 0),
+        OP_LOGE(
+            context, "SortedNMS GetHardwareInfo Failed, vectorCoreNum:%d, ubSize:%lu.", compile_info->coreNum, ubSize),
+        return ge::GRAPH_FAILED);
+    return ge::GRAPH_SUCCESS;
+}
 
-  static ge::graphStatus Tiling4SortedNMS(gert::TilingContext* context) {
-      OP_LOGD("SortedNMSTiling", "Entering Tiling4SortedNMS");
-      OP_CHECK_IF(context == nullptr,
-          OP_LOGE("SortedNMSTiling", "tiling context is nullptr"),
-          return ge::GRAPH_FAILED);
-      auto compile_info = reinterpret_cast<const SortedNMSCompileInfo*>(context->GetCompileInfo());
-      OP_CHECK_NULL_WITH_CONTEXT(context, compile_info);
-      OP_LOGD(context, "Entering Tiling4SortedNMSRegbase");
-      SortedNMSRegbaseTiling opTiling(context);
-      return opTiling.RunTiling();
-  }
+static ge::graphStatus Tiling4SortedNMS(gert::TilingContext* context)
+{
+    OP_LOGD("SortedNMSTiling", "Entering Tiling4SortedNMS");
+    OP_CHECK_IF(context == nullptr, OP_LOGE("SortedNMSTiling", "tiling context is nullptr"), return ge::GRAPH_FAILED);
+    auto compile_info = reinterpret_cast<const SortedNMSCompileInfo*>(context->GetCompileInfo());
+    OP_CHECK_NULL_WITH_CONTEXT(context, compile_info);
+    OP_LOGD(context, "Entering Tiling4SortedNMSRegbase");
+    SortedNMSRegbaseTiling opTiling(context);
+    return opTiling.RunTiling();
+}
 
-  IMPL_OP_OPTILING(SortedNMS)
-      .Tiling(Tiling4SortedNMS)
-      .TilingParse<SortedNMSCompileInfo>(TilingPrepare4SortedNMS);
+IMPL_OP_OPTILING(SortedNMS).Tiling(Tiling4SortedNMS).TilingParse<SortedNMSCompileInfo>(TilingPrepare4SortedNMS);
 } // namespace optiling
-

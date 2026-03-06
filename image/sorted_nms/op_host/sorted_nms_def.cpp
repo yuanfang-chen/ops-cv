@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -16,9 +16,10 @@
 #include <cstdint>
 #include "register/op_def_registry.h"
 namespace ops {
-class SortedNMS: public OpDef {
+class SortedNMS : public OpDef {
 public:
-    explicit SortedNMS(const char* name) : OpDef(name) {
+    explicit SortedNMS(const char* name) : OpDef(name)
+    {
         this->Input("boxes")
             .ParamType(REQUIRED)
             .DataType({ge::DT_FLOAT16, ge::DT_FLOAT})
@@ -65,4 +66,4 @@ public:
     }
 };
 OP_ADD(SortedNMS);
-}
+} // namespace ops
