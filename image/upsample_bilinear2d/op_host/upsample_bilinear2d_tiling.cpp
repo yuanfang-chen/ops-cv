@@ -330,9 +330,6 @@ void UpsampleBilinear2dTiling::getShapes()
         output_shapes[i] = input_shape.GetDim(i);
         if (i > C_INDEX) {
             output_shapes[i] = output_shape.GetDim(i);
-        } else {
-            output_shapes[DIM_TWO] = 1;
-            output_shapes[DIM_THREE] = output_shape.GetDim(DIM_TWO);
         }
     }
 
