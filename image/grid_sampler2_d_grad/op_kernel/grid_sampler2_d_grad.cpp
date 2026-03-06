@@ -55,7 +55,6 @@ extern "C" __global__ __aicore__ void grid_sampler2_d_grad(
         return;
     }
     TPipe pipe;
-    TPipe pipeExtra;
     GET_TILING_DATA(tilingData, tiling);
     GM_ADDR gmTensor[6] = {grad, x, grid, dx, dgrid, workspace};
     #if __CCE_AICORE__ == 220
@@ -79,7 +78,6 @@ extern "C" __global__ __aicore__ void grid_sampler2_d_grad(
         GridSampler2DGradFP16<float, half, GridSampler2DGradTilingData> op;
         op.Init(tilingData, gmTensor);
         op.InitBuffer(&pipe);
-        op.InitBufferExtra(&pipeExtra);
         op.InitBilinearLocalTensor();
         op.Process();
         SyncAll();
@@ -110,7 +108,6 @@ extern "C" __global__ __aicore__ void grid_sampler2_d_grad(
         GridSampler2DGradFP16<float, bfloat16_t, GridSampler2DGradTilingData> op;
         op.Init(tilingData, gmTensor);
         op.InitBuffer(&pipe);
-        op.InitBufferExtra(&pipeExtra);
         op.InitBilinearLocalTensor();
         op.Process();
         SyncAll();
