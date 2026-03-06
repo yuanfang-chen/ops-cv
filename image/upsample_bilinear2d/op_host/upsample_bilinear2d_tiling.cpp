@@ -33,8 +33,6 @@ constexpr int8_t SHAPE_SIZE = 4;
 constexpr float HALF_NUM = 0.5;
 constexpr uint32_t BYTE = 8;
 
-
-
 constexpr int8_t C_INDEX = 1;
 constexpr int8_t H_INDEX = 2;
 constexpr int8_t N_INDEX = 0;
