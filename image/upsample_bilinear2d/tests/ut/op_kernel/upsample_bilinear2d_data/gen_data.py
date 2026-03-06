@@ -24,7 +24,7 @@ def parse_str_to_shape_list(shape_str):
     shape_list = [int(x) for x in shape_str.split(",")]
     return np.array(shape_list), shape_list
 
-def gen_data_and_golden(input_shape_str, output_size_str, d_type="float32"):
+def gen_data_and_golden(input_shape_str, output_size_str, case_id, d_type="float32"):
     d_type_dict = {
         "float32": np.float32,
         "float16": np.float16,
@@ -39,8 +39,8 @@ def gen_data_and_golden(input_shape_str, output_size_str, d_type="float32"):
     y_golden = interpolate(x_tensor, output_size, mode='linear')
     tmp_golden = np.array(y_golden).astype(np_type)
 
-    tmp_input.astype(np_type).tofile(f"{d_type}_input_upsample_bilinear2d.bin")
-    tmp_golden.astype(np_type).tofile(f"{d_type}_golden_upsample_bilinear2d.bin")
+    tmp_input.astype(np_type).tofile(f"{case_id}_{d_type}_input_upsample_bilinear2d.bin")
+    tmp_golden.astype(np_type).tofile(f"{case_id}_{d_type}_golden_upsample_bilinear2d.bin")
 
 if __name__ == "__main__":
     if len(sys.argv) != 4:
