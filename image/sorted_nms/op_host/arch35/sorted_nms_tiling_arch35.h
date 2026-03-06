@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -22,34 +22,33 @@
 #include "../../op_kernel/arch35/sorted_nms_tiling_data.h"
 
 namespace optiling {
-    class SortedNMSRegbaseTiling
-    {
-    public:
-        explicit SortedNMSRegbaseTiling(gert::TilingContext* context) : tilingContext_(context) {};
-        ge::graphStatus RunTiling();
+class SortedNMSRegbaseTiling {
+public:
+    explicit SortedNMSRegbaseTiling(gert::TilingContext* context) : tilingContext_(context){};
+    ge::graphStatus RunTiling();
 
-    protected:
-        ge::graphStatus CheckDtype();
-        ge::graphStatus CheckShape();
-        ge::graphStatus SetTilingData();
+protected:
+    ge::graphStatus CheckDtype();
+    ge::graphStatus CheckShape();
+    ge::graphStatus SetTilingData();
 
-    private:
-        SortedNMSTilingData* tilingData_;
-        gert::TilingContext* tilingContext_;
-        ge::DataType inputDtype_;
-        int32_t boxesNum_ = 0;
-        int32_t groupSize_ = 0;
-        int32_t blockNum_ = 0;
-        int32_t bytesPerBlock_ = 0;
-        int32_t vectorCoreNum_ = 0;
-        int32_t offset_ = 0;
-    };
+private:
+    SortedNMSTilingData* tilingData_;
+    gert::TilingContext* tilingContext_;
+    ge::DataType inputDtype_;
+    int32_t boxesNum_ = 0;
+    int32_t groupSize_ = 0;
+    int32_t blockNum_ = 0;
+    int32_t bytesPerBlock_ = 0;
+    int32_t vectorCoreNum_ = 0;
+    int32_t offset_ = 0;
+};
 
-    struct SortedNMSCompileInfo {
-        int32_t max_boxes_num;
-        int64_t coreNum;
-        int64_t ubSize;
-    };
+struct SortedNMSCompileInfo {
+    int32_t max_boxes_num;
+    int64_t coreNum;
+    int64_t ubSize;
+};
 } // namespace optiling
 
-#endif  //  SORTED_NMS_REGBASE_TILING_ARCH35_H_
+#endif //  SORTED_NMS_REGBASE_TILING_ARCH35_H_
