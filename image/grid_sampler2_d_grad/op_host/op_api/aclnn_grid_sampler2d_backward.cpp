@@ -302,7 +302,7 @@ aclnnStatus aclnnGridSampler2DBackwardGetWorkspaceSize(const aclTensor *gradOutp
                 uniqueExecutor.get());
         }
     }
-    printf("++++++++++ 305CheckTupleNullptr(gridSampler2DBackwardOut):::::%d\n", CheckTupleNullptr(gridSampler2DBackwardOut) != nullptr);
+    printf("++++++++++ 305CheckTupleNullptr(gridSampler2DBackwardOut):::::%d\n", CheckTupleNullptr(gridSampler2DBackwardOut));
     CHECK_RET(CheckTupleNullptr(gridSampler2DBackwardOut), ACLNN_ERR_INNER_NULLPTR);
 
     // 固定写法，将计算结果拷贝到输出inputGrad上
