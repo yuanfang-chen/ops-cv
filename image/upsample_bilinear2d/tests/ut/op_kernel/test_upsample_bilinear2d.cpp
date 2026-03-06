@@ -179,7 +179,7 @@ TEST_F(upsample_bilinear2d_test, test_case_float_2)
     size_t outputByteSize = 48 * sizeof(float);
     size_t tiling_data_size = sizeof(UpsampleBilinear2dTilingData);
     size_t workspaceSize = 32 * 1024 * 1024;
-    uint32_t numBlocks = 16;
+    uint32_t numBlocks = 20;
 
     uint8_t *x = (uint8_t *)AscendC::GmAlloc(inputByteSize);
     uint8_t *outputsize = (uint8_t *)AscendC::GmAlloc(sizeByteSize);
@@ -302,14 +302,14 @@ TEST_F(upsample_bilinear2d_test, test_case_float_3)
 {
     system("cp -rf ../../../../image/upsample_bilinear2d/tests/ut/op_kernel/upsample_bilinear2d_data ./");
     system("chmod -R 755 ./upsample_bilinear2d_data/");
-    system("cd ./upsample_bilinear2d_data/ && python3 gen_data.py '(1, 1, 1, 4)' '(2, 16)' '1003' 'float16'");
+    system("cd ./upsample_bilinear2d_data/ && python3 gen_data.py '(1, 1, 1, 4)' '(3, 16)' '1003' 'float16'");
 
     size_t inputByteSize = 4 * sizeof(float);
     size_t sizeByteSize = 2 * sizeof(float);
     size_t outputByteSize = 48 * sizeof(float);
     size_t tiling_data_size = sizeof(UpsampleBilinear2dTilingData);
     size_t workspaceSize = 32 * 1024 * 1024;
-    uint32_t numBlocks = 16;
+    uint32_t numBlocks = 20;
 
     uint8_t *x = (uint8_t *)AscendC::GmAlloc(inputByteSize);
     uint8_t *outputsize = (uint8_t *)AscendC::GmAlloc(sizeByteSize);
@@ -328,7 +328,7 @@ TEST_F(upsample_bilinear2d_test, test_case_float_3)
     tilingDatafromBin->slide_size_h = 128;
     tilingDatafromBin->dataType = 1;
     tilingDatafromBin->scale_w = 0.25;
-    tilingDatafromBin->scale_h = 0.5;
+    tilingDatafromBin->scale_h = 0.333333;
     tilingDatafromBin->radio_matrix_size_w = 512;
     tilingDatafromBin->radio_matrix_size_h = 128;
     tilingDatafromBin->need_core_num_w = 1;
@@ -353,7 +353,7 @@ TEST_F(upsample_bilinear2d_test, test_case_float_3)
     tilingDatafromBin->input_shapes[3] = 4;
     tilingDatafromBin->output_shapes[0] = 1;
     tilingDatafromBin->output_shapes[1] = 1;
-    tilingDatafromBin->output_shapes[2] = 2;
+    tilingDatafromBin->output_shapes[2] = 3;
     tilingDatafromBin->output_shapes[3] = 16;
 
     tilingDatafromBin->matmulTiling_w.usedCoreNum = 1;
@@ -386,7 +386,7 @@ TEST_F(upsample_bilinear2d_test, test_case_float_3)
     tilingDatafromBin->matmulTiling_w.singleBatchN = 1;
 
     tilingDatafromBin->matmulTiling_h.usedCoreNum = 1;
-    tilingDatafromBin->matmulTiling_h.M = 2;
+    tilingDatafromBin->matmulTiling_h.M = 3;
     tilingDatafromBin->matmulTiling_h.N = 16;
     tilingDatafromBin->matmulTiling_h.Ka = 4;
     tilingDatafromBin->matmulTiling_h.Kb = 4;

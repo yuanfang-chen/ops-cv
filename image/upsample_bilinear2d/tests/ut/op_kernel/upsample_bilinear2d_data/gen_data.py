@@ -36,7 +36,7 @@ def gen_data_and_golden(input_shape_str, output_size_str, case_id, d_type="float
     size = np.prod(input_shape)
     tmp_input = np.random.random(size).reshape(input_shape).astype(np_type)
     x_tensor = torch.tensor(tmp_input, dtype=torch.float32)
-    y_golden = interpolate(x_tensor, output_size, mode='linear')
+    y_golden = interpolate(x_tensor, output_size, mode='bilinear')
     tmp_golden = np.array(y_golden).astype(np_type)
 
     tmp_input.astype(np_type).tofile(f"{case_id}_{d_type}_input_upsample_bilinear2d.bin")

@@ -578,7 +578,7 @@ TEST_F(l2_upsamplebilinear2d_test, Ascend910B2_l2_upsamplebilinear2d_test_1012)
 {
     const double_t scales_h = 1.0;
     const double_t scales_w = 10.0;
-    bool align_corners = false;
+    bool align_corners = true;
     vector<int64_t> inp_dims = {1, 1, 80, 1};
     vector<int64_t> output_size = {160, 1};
     vector<int64_t> out = {1, 1, 160, 1};
@@ -600,7 +600,7 @@ TEST_F(l2_upsamplebilinear2d_test, Ascend910B2_l2_upsamplebilinear2d_test_1013)
 {
     const double_t scales_h = 1.0;
     const double_t scales_w = 1.0;
-    bool align_corners = false;
+    bool align_corners = true;
     vector<int64_t> inp_dims = {1, 1, 80, 1};
     vector<int64_t> output_size = {160, 10};
     vector<int64_t> out = {1, 1, 160, 10};
