@@ -282,6 +282,7 @@ TEST_F(l2_grid_sampler2d_backward_test, case_8)
 
 TEST_F(l2_grid_sampler2d_backward_test, case_9_BF16)
 {
+    SetPlatformSocVersion(SocVersion::ASCEND950);
     aclDataType dtype = aclDataType::ACL_BF16;
     auto gradOutput = TensorDesc({1, 4096, 3, 3}, dtype, ACL_FORMAT_ND);
     auto input = TensorDesc({1, 4096, 5, 8}, dtype, ACL_FORMAT_ND);
@@ -297,11 +298,33 @@ TEST_F(l2_grid_sampler2d_backward_test, case_9_BF16)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
+    SetPlatformSocVersion(SocVersion::ASCEND910B);
 }
 
 TEST_F(l2_grid_sampler2d_backward_test, case_9_BIGC)
 {
+    SetPlatformSocVersion(SocVersion::ASCEND950);
     aclDataType dtype = aclDataType::ACL_FLOAT;
+    auto gradOutput = TensorDesc({1, 4096, 3, 3}, dtype, ACL_FORMAT_ND);
+    auto input = TensorDesc({1, 4096, 5, 8}, dtype, ACL_FORMAT_ND);
+    auto grid = TensorDesc({1, 3, 3, 2}, dtype, ACL_FORMAT_ND);
+    auto inputGrad = TensorDesc({1, 4096, 5, 8}, dtype, ACL_FORMAT_ND);
+    auto gridGrad = TensorDesc({1, 3, 3, 2}, dtype, ACL_FORMAT_ND);
+    bool alignCorners = false;
+    auto outputMask = BoolArrayDesc(vector<bool>{true, true});
+    auto ut = OP_API_UT(
+        aclnnGridSampler2DBackward, INPUT(gradOutput, input, grid, 0, 0, alignCorners, outputMask),
+        OUTPUT(inputGrad, gridGrad));
+
+    uint64_t workspaceSize = 0;
+    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
+    EXPECT_EQ(aclRet, ACL_SUCCESS);
+    SetPlatformSocVersion(SocVersion::ASCEND910B);
+}
+
+TEST_F(l2_grid_sampler2d_backward_test, case_9_FP16)
+{
+    aclDataType dtype = aclDataType::ACL_FLOAT16;
     auto gradOutput = TensorDesc({1, 4096, 3, 3}, dtype, ACL_FORMAT_ND);
     auto input = TensorDesc({1, 4096, 5, 8}, dtype, ACL_FORMAT_ND);
     auto grid = TensorDesc({1, 3, 3, 2}, dtype, ACL_FORMAT_ND);
