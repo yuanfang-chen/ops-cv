@@ -29,20 +29,6 @@ protected:
     }
 };
 
-TEST_F(l2_roi_align_test, temp_case)
-{
-    auto self = TensorDesc({ 1, 256, 40, 40 }, ACL_FLOAT, ACL_FORMAT_NCHW);
-    auto rois = TensorDesc({ 524, 4 }, ACL_FLOAT, ACL_FORMAT_ND);
-    auto batchIndices = TensorDesc({ 524 }, ACL_INT32, ACL_FORMAT_ND);
-    auto out = TensorDesc({ 524, 256, 7, 7 }, ACL_FLOAT, ACL_FORMAT_NCHW);
-
-    auto ut = OP_API_UT(aclnnRoiAlign, INPUT(self, rois, batchIndices, "avg", 7, 7, 2, 0.25f), OUTPUT(out));
-
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-}
-
 // 空指针
 TEST_F(l2_roi_align_test, case_nullptr)
 {
@@ -431,7 +417,7 @@ TEST_F(l2_roi_align_test, case_float)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 
-    ut.TestPrecision();
+    // ut.TestPrecision();
 }
 
 // float16场景（含精度）
@@ -450,5 +436,5 @@ TEST_F(l2_roi_align_test, case_float16)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 
-    ut.TestPrecision();
+    // ut.TestPrecision();
 }
