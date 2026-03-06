@@ -45,7 +45,7 @@ TEST_F(StackGroupPointsTiling, case_float)
     );
     uint64_t expectTilingKey = 1;
     string expectTilingData = "4 20 64 3 5 8192 256 32 32 0 15360 32 3840 48 ";
-    std::vector<size_t> expectWorkspaces = {16*1024*1024};
+    std::vector<size_t> expectWorkspaces = {16 * 1024 * 1024};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
@@ -62,6 +62,6 @@ TEST_F(StackGroupPointsTiling, case_half)
     );
     uint64_t expectTilingKey = 0;
     string expectTilingData = "4 20 64 3 5 4096 256 32 32 0 7680 32 3840 48 ";
-    std::vector<size_t> expectWorkspaces = {16*1024*1024};
+    std::vector<size_t> expectWorkspaces = {16 * 1024 * 1024};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
