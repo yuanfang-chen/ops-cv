@@ -20,7 +20,7 @@ using namespace UpsampleLinear1d;
 extern "C" __global__ __aicore__ void upsample_linear1d(
     GM_ADDR input, GM_ADDR size, GM_ADDR output, GM_ADDR workspace, GM_ADDR tiling)
 {
-    // KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIC_1_1);
+    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIC_1_1);
     GET_TILING_DATA(tilingData, tiling);
 
     // foreach(vector) not need workspace
