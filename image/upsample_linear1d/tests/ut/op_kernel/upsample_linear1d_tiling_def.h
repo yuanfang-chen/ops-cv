@@ -34,9 +34,6 @@ struct UpsampleLinear1dTilingData {
     uint32_t radio_matrix_size_w;
     uint32_t need_core_num_w;
 
-    int64_t input_shapes[4] = {0, 0, 0, 0};
-    int64_t output_shapes[4] = {0, 0, 0, 0};
-
     int64_t eachCoreSlideNumW;
     int64_t tailStartSlideNumW;
     int64_t slideNumW;
@@ -49,17 +46,27 @@ struct UpsampleLinear1dTilingData {
     uint64_t loopTail;
     uint64_t inputUbSize;
     uint64_t outputUbSize;
-    uint64_t matmulLoopTimes;
-    uint64_t matmulBlockTail;
-    uint64_t matmulBlockPerTime;
 
     uint64_t loopTailTimes;
     uint64_t loopTailTail;
-    uint64_t singleCoreK;
+
+    uint64_t matmulLoopTimes;
+    uint64_t matmulBlockTail;
+
     uint64_t remainderMatmulLoopTimes;
     uint64_t remainderMatmulBlockTail;
     uint64_t remainderLoopTailTimes;
     uint64_t remainderLoopTailTail;
+
+    uint64_t matmulBlockPerTime;
+    uint64_t singleCoreK;
+    uint64_t inputH;
+    uint64_t mmInputNum;
+    uint64_t mmtotalPerCoreNum;
+    uint64_t blockSizeNum;
+
+    int64_t input_shapes[3] = {0, 0, 0, 0};
+    int64_t output_shapes[3] = {0, 0, 0, 0};
 
     TCubeTiling matmulTiling_w;
 };
@@ -108,7 +115,11 @@ struct UpsampleLinear1dTilingData {
     (tilingData).remainderMatmulBlockTail = tilingDataPointer->remainderMatmulBlockTail;                                 \
     (tilingData).remainderLoopTailTimes = tilingDataPointer->remainderLoopTailTimes;                               \
     (tilingData).remainderLoopTailTail = tilingDataPointer->remainderLoopTailTail;                               \
-    COPY_ARR((tilingData).input_shapes, tilingDataPointer->input_shapes, 4);             \
-    COPY_ARR((tilingData).output_shapes, tilingDataPointer->output_shapes, 4);
+    (tilingData).inputH = tilingDataPointer->inputH;                               \
+    (tilingData).mmInputNum = tilingDataPointer->mmInputNum;                               \
+    (tilingData).mmtotalPerCoreNum = tilingDataPointer->mmtotalPerCoreNum;                               \
+    (tilingData).blockSizeNum = tilingDataPointer->blockSizeNum;                               \
+    COPY_ARR((tilingData).input_shapes, tilingDataPointer->input_shapes, 3);             \
+    COPY_ARR((tilingData).output_shapes, tilingDataPointer->output_shapes, 3);
 
 #endif  // UPSAMPLE_LINEAR1D_INPLACE_TILING_DEF_H
