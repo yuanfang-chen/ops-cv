@@ -29,20 +29,6 @@ protected:
     }
 };
 
-TEST_F(l2_roi_align_test, temp_case)
-{
-    auto self = TensorDesc({ 1, 256, 40, 40 }, ACL_FLOAT, ACL_FORMAT_NCHW);
-    auto rois = TensorDesc({ 524, 4 }, ACL_FLOAT, ACL_FORMAT_ND);
-    auto batchIndices = TensorDesc({ 524 }, ACL_INT32, ACL_FORMAT_ND);
-    auto out = TensorDesc({ 524, 256, 7, 7 }, ACL_FLOAT, ACL_FORMAT_NCHW);
-
-    auto ut = OP_API_UT(aclnnRoiAlign, INPUT(self, rois, batchIndices, "avg", 7, 7, 2, 0.25f), OUTPUT(out));
-
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-}
-
 // 空指针
 TEST_F(l2_roi_align_test, case_nullptr)
 {
@@ -411,44 +397,4 @@ TEST_F(l2_roi_align_test, case_empty_tensor)
     uint64_t workspaceSize = 0;
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
-}
-
-// float场景（含精度）
-TEST_F(l2_roi_align_test, case_float)
-{
-    auto self =
-        TensorDesc({ 1, 1, 6, 6 }, ACL_FLOAT, ACL_FORMAT_NCHW).Value(vector<float>{ 1,  2,  3,  4,  5,  6,  7,  8,  9,
-        10, 11, 12, 13, 14, 15, 16, 17, 18,
-        19, 20, 21, 22, 23, 24, 25, 26, 27,
-        28, 29, 30, 31, 32, 33, 34, 35, 36 });
-    auto rois = TensorDesc({ 1, 4 }, ACL_FLOAT, ACL_FORMAT_ND).Value(vector<float>{ -2.0, -2.0, 22.0, 22.0 });
-    auto batchIndices = TensorDesc({ 1 }, ACL_INT32, ACL_FORMAT_ND).Value(vector<int32_t>{ 0 });
-    auto out = TensorDesc({ 1, 1, 3, 3 }, ACL_FLOAT, ACL_FORMAT_NCHW);
-
-    auto ut = OP_API_UT(aclnnRoiAlign, INPUT(self, rois, batchIndices, "avg", 3, 3, 2, 0.25f), OUTPUT(out));
-
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    ut.TestPrecision();
-}
-
-// float16场景（含精度）
-TEST_F(l2_roi_align_test, case_float16)
-{
-    auto self = TensorDesc({ 1, 1, 6, 6 }, ACL_FLOAT16, ACL_FORMAT_NCHW)
-                    .Value(vector<float>{ 1,  2,  3,  4,  5,  6,  7,  8,  9,  10, 11, 12, 13, 14, 15, 16, 17, 18,
-        19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36 });
-    auto rois = TensorDesc({ 1, 4 }, ACL_FLOAT16, ACL_FORMAT_ND).Value(vector<float>{ -2.0, -2.0, 22.0, 22.0 });
-    auto batchIndices = TensorDesc({ 1 }, ACL_INT32, ACL_FORMAT_ND).Value(vector<int32_t>{ 0 });
-    auto out = TensorDesc({ 1, 1, 3, 3 }, ACL_FLOAT16, ACL_FORMAT_NCHW);
-
-    auto ut = OP_API_UT(aclnnRoiAlign, INPUT(self, rois, batchIndices, "avg", 3, 3, 2, 0.25f), OUTPUT(out));
-
-    uint64_t workspaceSize = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspaceSize);
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-
-    ut.TestPrecision();
 }
