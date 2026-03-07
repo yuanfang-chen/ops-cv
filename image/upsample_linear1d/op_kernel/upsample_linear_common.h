@@ -131,16 +131,4 @@ __aicore__ inline void calculateRadioTensorW(
     }
 }
 
-__aicore__ inline void getWorkSize(
-    int64_t& totalPerCore, int64_t& inputWorkStartOffset_0, int64_t& outputWorkStartOffset_0,
-    int64_t matmulBlockPerTime, int64_t singleCoreKTiling, int64_t slide_size_w, 
-    int64_t radio_matrix_size_w, int64_t blockIdx)
-{
-    int64_t inputSize = matmulBlockPerTime * singleCoreKTiling;
-    int64_t outputSize = matmulBlockPerTime * slide_size_w;
-    totalPerCore = radio_matrix_size_w + inputSize + outputSize;
-    inputWorkStartOffset_0 = totalPerCore * blockIdx + radio_matrix_size_w;
-    outputWorkStartOffset_0 = totalPerCore * blockIdx + radio_matrix_size_w + inputSize;
-}
-
 #endif  // UPSAMPLE_LINEAR_COMMON_H

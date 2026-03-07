@@ -40,8 +40,7 @@ constexpr uint32_t BYTE_BASIC_BLOCK = 1024;
 constexpr int8_t SHAPE_SIZE = 4;
 constexpr int8_t N_INDEX = 0;
 constexpr int8_t C_INDEX = 1;
-constexpr int8_t H_INDEX = 2;
-constexpr int8_t W_INDEX = 3;
+constexpr int8_t W_INDEX = 2;
 constexpr int8_t DIM_ZERO = 0;
 constexpr int8_t DIM_ONE = 1;
 constexpr int8_t DIM_TWO = 2;
@@ -63,7 +62,7 @@ constexpr uint32_t ADDR_ALIGN_SIZE = 512;
 
 constexpr int8_t NUM_ONE = 1;
 constexpr int8_t NUM_TWO = 2;
-constexpr int8_t NUM_FIVE = 4;
+constexpr int8_t NUM_FOUR = 4;
 constexpr int64_t NUM_1024 = 1024;
 
 constexpr float MAX_SUPPORT_SHRINK_SCALE = 50.0f;
@@ -120,8 +119,8 @@ private:
     float scale_w = 0.0f;
     float realScale_w{0.0f};
 
-    int64_t output_shapes[4] = {0};
-    int64_t input_shapes[4] = {0};
+    int64_t output_shapes[3] = {0};
+    int64_t input_shapes[3] = {0};
 
     int64_t slide_size_list[4] = {BEST_PERFORMANCE_SIZE_16,
         BEST_PERFORMANCE_SIZE_32,
@@ -135,7 +134,9 @@ private:
 
 void UpsampleLinear1dTiling::setScale()
 {
+    printf("==in=%d   out=%d   scale=%f\n", input_shapes[W_INDEX], output_shapes[W_INDEX], scale_w);
     realScale_w = compute_scale_value(input_shapes[W_INDEX], output_shapes[W_INDEX], *align_corners, scale_w);
+    printf("==realScale_w=%f\n", realScale_w);
     tilingData.set_scale_w(realScale_w);
 }
 
@@ -175,7 +176,6 @@ inline bool UpsampleLinear1dTiling::CheckScales(
             maxSupport,
             scales_w),
         return false);
-    
     return true;
 }
 
@@ -271,11 +271,11 @@ void UpsampleLinear1dTiling::getTCubeTiling_w()
     mmTiling_w.SetAType(matmul_tiling::TPosition::GM, matmul_tiling::CubeFormat::ND, matmul_tiling::DataType::DT_FLOAT, false);
     mmTiling_w.SetBType(matmul_tiling::TPosition::GM, matmul_tiling::CubeFormat::ND, matmul_tiling::DataType::DT_FLOAT, false);
     mmTiling_w.SetCType(matmul_tiling::TPosition::GM, matmul_tiling::CubeFormat::ND, matmul_tiling::DataType::DT_FLOAT);
-    mmTiling_w.SetOrgShape(input_shapes[N_INDEX] * input_shapes[C_INDEX] * input_shapes[H_INDEX],
+    mmTiling_w.SetOrgShape(input_shapes[N_INDEX] * input_shapes[C_INDEX],
         output_shapes[W_INDEX],
         input_shapes[W_INDEX]);
     if(dataTypeSize == 4) {
-        mmTiling_w.SetShape(input_shapes[N_INDEX] * input_shapes[C_INDEX] * input_shapes[H_INDEX], slide_size_w, singleCoreK_w);
+        mmTiling_w.SetShape(input_shapes[N_INDEX] * input_shapes[C_INDEX], slide_size_w, singleCoreK_w);
     } else {
         uint64_t matmulBlockPerTime = tilingData.get_matmulBlockPerTime();
         mmTiling_w.SetShape(matmulBlockPerTime, slide_size_w, singleCoreK_w);
@@ -294,9 +294,12 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
     uint64_t blockSizeNum = (32 / dataTypeSize);
     uint64_t singleCoreK = singleCoreK_w;
     uint64_t slide_size = slide_size_w;
-    uint64_t radioMatrixWorkspaceSize = slide_size * singleCoreK * 4;
     uint64_t singleCoreKAlign = (singleCoreK + blockSizeNum - 1) / blockSizeNum * blockSizeNum;
-    tilingData.set_radio_matrix_size_w(slide_size_w * singleCoreK_w);
+    uint64_t radio_matrix_num_w = slide_size_w * singleCoreK;
+    radio_matrix_num_w = (radio_matrix_num_w + BEST_PERFORMANCE_SIZE_128 - 1) / BEST_PERFORMANCE_SIZE_128 * BEST_PERFORMANCE_SIZE_128;
+    uint64_t radioMatrixWorkspaceSize = radio_matrix_num_w * 4;
+    tilingData.set_blockSizeNum(blockSizeNum);
+    tilingData.set_radio_matrix_size_w(radio_matrix_num_w);
     tilingData.set_intermediate_matrix_size(intermediate_matrix_size);
     tilingData.set_singleCoreK(singleCoreKAlign);
     bool res = getWorkLoopInfo(ubSize, radioMatrixWorkspaceSize, singleCoreKAlign, slide_size, needCoreNum);
@@ -359,7 +362,7 @@ bool UpsampleLinear1dTiling::getWorkLoopInfo(
         return false;
     }
     uint64_t blockSizeNum = (32 / dataTypeSize);
-    int64_t input_h = input_shapes[0] * input_shapes[1] * input_shapes[2];
+    int64_t input_h = input_shapes[N_INDEX] * input_shapes[C_INDEX];
     uint64_t ubEnable = static_cast<uint64_t>(ubSize) - UB_FREE - radioMatrixWorkspaceSize;
     uint64_t workspaceEnablePerCore = (1024 * 1024 * 16) / 20;
     uint64_t mPerTime = ubEnable / (4 * singleCoreKAlign + 4 * slide_size);
@@ -392,13 +395,20 @@ bool UpsampleLinear1dTiling::getWorkLoopInfo(
     uint64_t outputUbSize = mPerTimeUpAlign * slide_size * 4;
     tilingData.set_inputUbSize(inputUbSize);
     tilingData.set_outputUbSize(outputUbSize);
+    tilingData.set_inputH(input_h);
     tilingData.set_mPerTime(mPerTime);
     tilingData.set_remainderMatmulLoopTimes(remainderMatmulLoopTimes);
     tilingData.set_remainderMatmulBlockTail(remainderMatmulBlockTail);
     tilingData.set_remainderLoopTailTimes(remainderLoopTailTimes);
     tilingData.set_remainderLoopTailTail(remainderLoopTailTail);
-    uint64_t inputWorkSpaceSize = matmulBlockPerTime * singleCoreKAlign * 4 * needCoreNum;
-    uint64_t outputWorkSpaceSize = matmulBlockPerTime * slide_size * 4 * needCoreNum;
+    uint64_t mmInputNum = matmulBlockPerTime * singleCoreKAlign;
+    uint64_t mmOutputNum = matmulBlockPerTime * slide_size;
+    uint64_t radio_matrix_size_w = tilingData.get_radio_matrix_size_w();
+    uint64_t mmtotalPerCoreNum = radio_matrix_size_w + mmInputNum + mmOutputNum;
+    tilingData.set_mmInputNum(mmInputNum);
+    tilingData.set_mmtotalPerCoreNum(mmtotalPerCoreNum);
+    uint64_t inputWorkSpaceSize = mmInputNum * 4 * needCoreNum;
+    uint64_t outputWorkSpaceSize = mmOutputNum * 4 * needCoreNum;
     uint64_t middleRatioSize = radioMatrixWorkspaceSize * needCoreNum;
     workspaces[0] = middleRatioSize + inputWorkSpaceSize + outputWorkSpaceSize + WORK_SPACE_SIZE;
     return true;
@@ -406,14 +416,10 @@ bool UpsampleLinear1dTiling::getWorkLoopInfo(
 
 void UpsampleLinear1dTiling::getShapes()
 {
-    for (int8_t i = 0; i < 2; i++) {
+    for (int8_t i = 0; i < DIM_THREE; i++) {
         input_shapes[i] = input_shape.GetDim(i);
         output_shapes[i] = output_shape.GetDim(i);
     }
-    output_shapes[DIM_TWO] = 1;
-    output_shapes[DIM_THREE] = output_shape.GetDim(DIM_TWO);
-    input_shapes[DIM_TWO] = 1;
-    input_shapes[DIM_THREE] = input_shape.GetDim(DIM_THREE);
     tilingData.set_input_shapes(input_shapes);
     tilingData.set_output_shapes(output_shapes);
 }
@@ -430,7 +436,7 @@ inline int64_t UpsampleLinear1dTiling::getSlideSizeByScale(
     int64_t slide_size = 16;
 
     int64_t slideSizeBysize = calculateSlideSize(coreNumPlatFormInfo);
-    if (input_shapes[DIM_TWO] == NUM_ONE && input_shapes[DIM_THREE] == NUM_ONE) {
+    if (input_shapes[DIM_TWO] == NUM_ONE) {
         slideSizeBysize = NUM_1024;
     }
     if (real_scale <= BEST_PERFORMANCE_SCALE_BELOW_1) {
@@ -450,7 +456,7 @@ inline int64_t UpsampleLinear1dTiling::calculateSlideSize(const uint32_t coreNum
     int64_t slide_size = BEST_PERFORMANCE_SIZE_16;
     uint32_t neeCoreNumMax = 0;
 
-    for (uint32_t coreIndex = 0; coreIndex < NUM_FIVE; coreIndex++) {
+    for (uint32_t coreIndex = 0; coreIndex < NUM_FOUR; coreIndex++) {
         uint32_t res = 0;
         res = GetNeedCoreNumW(coreNumPlatFormInfo, NUM_ONE, slide_size_list[coreIndex]);
         slide_size = res >= neeCoreNumMax ? slide_size_list[coreIndex] : slide_size;
@@ -524,13 +530,13 @@ uint64_t UpsampleLinear1dTiling::GetDataTypeVal() const
 uint32_t UpsampleLinear1dTiling::GetNeedCoreNumW(
     const uint32_t coreNumPlatform, uint8_t isCalculate, int64_t slide_size)
 {
-    int64_t outputSize = output_shapes[3];
+    int64_t outputSize = output_shapes[W_INDEX];
     int64_t slideNum = CeilA2B(outputSize, slide_size);
     int64_t eachCoreSlideNum = coreNumPlatform > 0 ? slideNum / coreNumPlatform : 0;
     int64_t remainder = coreNumPlatform > 0 ? slideNum % coreNumPlatform : 0;
 
     // H维度总数
-    int64_t input_h = input_shapes[0] * input_shapes[1] * input_shapes[2];
+    int64_t input_h = input_shapes[N_INDEX] * input_shapes[C_INDEX];
     int64_t groupCoreNum = coreNumPlatform;
     int64_t tailAvergingRows = slide_size;
 
