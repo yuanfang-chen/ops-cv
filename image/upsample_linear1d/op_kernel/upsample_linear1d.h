@@ -503,16 +503,20 @@ __aicore__ inline void UpsampleLinear1dND<T>::ParseTilingData(const UpsampleLine
     align_corners = tilingData->align_corners;
     slide_size_w = tilingData->slide_size_w;
     scale_w = tilingData->scale_w;
-
+    printf("slide_size_w=%d \n", slide_size_w);
+    printf("scale_w=%f \n", scale_w);
     need_core_num_w = tilingData->need_core_num_w;
-
+    printf("need_core_num_w=%d \n", need_core_num_w);
     for (int8_t i = 0; i < 3; i++) {
         output_shapes[i] = tilingData->output_shapes[i];
         input_shapes[i] = tilingData->input_shapes[i];
+        printf("i=%d, input_shapes[i]=%d, output_shapes[i]=%d \n", i, input_shapes[i], output_shapes[i]);
     }
 
     radio_matrix_size_w = tilingData->radio_matrix_size_w;
     numPerBlock = tilingData->blockSizeNum;
+    printf("radio_matrix_size_w=%d \n", radio_matrix_size_w);
+    printf("numPerBlock=%d \n", numPerBlock);
 
     eachCoreSlideNumW = tilingData->eachCoreSlideNumW;
     tailStartSlideNumW = tilingData->tailStartSlideNumW;
@@ -521,29 +525,66 @@ __aicore__ inline void UpsampleLinear1dND<T>::ParseTilingData(const UpsampleLine
     tailAvergingRowsW = tilingData->tailAvergingRowsW;
     remainderW = tilingData->remainderW;
 
+    printf("eachCoreSlideNumW=%d \n", eachCoreSlideNumW);
+    printf("tailStartSlideNumW=%d \n", tailStartSlideNumW);
+    printf("slideNumW=%d \n", slideNumW);
+    printf("groupCoreNumW=%d \n", groupCoreNumW);
+    printf("tailAvergingRowsW=%d \n", tailAvergingRowsW);
+    printf("remainderW=%d \n", remainderW);
+
+
     mPerTime = tilingData->mPerTime;
     loopTimes = tilingData->loopTimes;
     loopTail = tilingData->loopTail;
+
+    printf("mPerTime=%d \n", mPerTime);
+    printf("loopTimes=%d \n", loopTimes);
+    printf("loopTail=%d \n", loopTail);
     
     loopTailTimes = tilingData->loopTailTimes;
     loopTailTail = tilingData->loopTailTail;
     remainderLoopTailTimes = tilingData->remainderLoopTailTimes;
     remainderLoopTailTail = tilingData->remainderLoopTailTail;
+
+    printf("loopTailTimes=%d \n", loopTailTimes);
+    printf("loopTailTail=%d \n", loopTailTail);
+    printf("remainderLoopTailTimes=%d \n", remainderLoopTailTimes);
+    printf("remainderLoopTailTail=%d \n", remainderLoopTailTail);
+    
     inputUbSize = tilingData->inputUbSize;
     outputUbSize = tilingData->outputUbSize;
     matmulLoopTimes = tilingData->matmulLoopTimes;
     matmulBlockTail = tilingData->matmulBlockTail;
+
+    printf("inputUbSize=%d \n", inputUbSize);
+    printf("outputUbSize=%d \n", outputUbSize);
+    printf("matmulLoopTimes=%d \n", matmulLoopTimes);
+    printf("matmulBlockTail=%d \n", matmulBlockTail);
+
     remainderMatmulLoopTimes = tilingData->remainderMatmulLoopTimes;
     remainderMatmulBlockTail = tilingData->remainderMatmulBlockTail;
     matmulBlockPerTime = tilingData->matmulBlockPerTime;
     singleCoreKTiling = tilingData->singleCoreK;
     totalPerCore = tilingData->mmtotalPerCoreNum;
+
+    printf("remainderMatmulLoopTimes=%d \n", remainderMatmulLoopTimes);
+    printf("remainderMatmulBlockTail=%d \n", remainderMatmulBlockTail);
+    printf("matmulBlockPerTime=%d \n", matmulBlockPerTime);
+    printf("singleCoreKTiling=%d \n", singleCoreKTiling);
+    printf("totalPerCore=%d \n", totalPerCore);
+
     uint64_t mmInputNum = tilingData->mmInputNum;
     inputWorkStartOffset_0 = totalPerCore * blockIdx + radio_matrix_size_w;
     outputWorkStartOffset_0 = totalPerCore * blockIdx + radio_matrix_size_w + mmInputNum;
     inputH = tilingData->inputH;
     matmulTiling_w = &tilingData->matmulTiling_w;
     singleCoreN = matmulTiling_w->singleCoreN;
+
+    printf("mmInputNum=%d \n", mmInputNum);
+    printf("inputWorkStartOffset_0=%d \n", inputWorkStartOffset_0);
+    printf("outputWorkStartOffset_0=%d \n", outputWorkStartOffset_0);
+    printf("inputH=%d \n", inputH);
+    printf("singleCoreN=%d \n", singleCoreN);
 }
 
 template <typename T>

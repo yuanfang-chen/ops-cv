@@ -129,7 +129,6 @@ private:
 
     TCubeTiling matmulTiling_w;
     int64_t singleCoreK_w = 0;
-    uint32_t coreNumPlatForm = 20;
 };
 
 void UpsampleLinear1dTiling::setScale()
@@ -419,6 +418,7 @@ void UpsampleLinear1dTiling::getShapes()
     for (int8_t i = 0; i < DIM_THREE; i++) {
         input_shapes[i] = input_shape.GetDim(i);
         output_shapes[i] = output_shape.GetDim(i);
+        printf("i=%d, input_shapes[i]=%d, output_shapes[i]=%d \n", i, input_shapes[i], output_shapes[i]);
     }
     tilingData.set_input_shapes(input_shapes);
     tilingData.set_output_shapes(output_shapes);
@@ -597,7 +597,7 @@ static ge::graphStatus tilingPrepareTiling(gert::TilingParseContext *context)
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
     auto platformInfo = context->GetPlatformInfo();
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
-    compileInfo->coreNum = ascendcPlatform.GetCoreNumAic();
+    compileInfo->coreNum = ascendcPlatform.GetCoreNumAiv();
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, compileInfo->totalUbSize);
 
     OP_CHECK_IF(compileInfo->coreNum <= 0,
