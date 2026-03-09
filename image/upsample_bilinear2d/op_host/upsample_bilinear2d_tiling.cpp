@@ -56,7 +56,7 @@ constexpr uint64_t DATE_TYPE_BFLOAT16 = 3;
 constexpr uint32_t BYTE_LEN_4 = 4;
 constexpr uint32_t BYTE_LEN_2 = 2;
 
-constexpr uint64_t WORK_SPACE_SIZE = 16 * 1024 * 1024;
+constexpr uint64_t WORK_SPACE_SIZE = 51 * 1024 * 1024;
 constexpr uint32_t ADDR_ALIGN_SIZE = 512;
 
 constexpr float MAX_SUPPORT_SHRINK_SCALE = 50.0f;
@@ -228,19 +228,19 @@ void UpsampleBilinear2dTiling::getShapes()
 inline int64_t UpsampleBilinear2dTiling::getSlideSizeByScale(float real_scale)
 {
     if (real_scale <= BEST_PERFORMANCE_SCALE_BELOW_1) {
-        // 128 * 128 * 4 --- 64KB w最长128  0.5KB  （67.5KB）
+        // 128 * 128 * 4 --- 64KB w最长128  0.5KB  （67.5KB）  128 * 128 + 128 * 128 * 2 0.19MB
         return static_cast<int64_t>(BEST_PERFORMANCE_SIZE_128);
     } else if (real_scale <= BEST_PERFORMANCE_SCALE_BELOW_5) {
-        // 64 * 64 * 5 --- 80KB w最长320  1.25KB （30.75KB）
+        // 64 * 64 * 5 --- 80KB w最长320  1.25KB （30.75KB） 320 * 320 + 64 * 320 * 2  0.56MB
         return static_cast<int64_t>(BEST_PERFORMANCE_SIZE_64);
     } else if (real_scale <= BEST_PERFORMANCE_SCALE_BELOW_8) {
-        // 48 * 48 * 8 --- 72KB w最长384  1.5KB  （46.5KB）
+        // 48 * 48 * 8 --- 72KB w最长384  1.5KB  （46.5KB）    384 * 384 + 48 * 384 * 2 0.71mb
         return static_cast<int64_t>(BEST_PERFORMANCE_SIZE_48);
     } else if (real_scale <= BEST_PERFORMANCE_SCALE_BELOW_20) {
-        // 32 * 32 * 20 --- 80KB w最长640  2.5KB  (29.5KB)
+        // 32 * 32 * 20 --- 80KB w最长640  2.5KB  (29.5KB)   640 * 640 + 32 * 640 * 2 1.72MB
         return static_cast<int64_t>(BEST_PERFORMANCE_SIZE_32);
     } else {
-        // 16 * 16 * 50 --- 50KB w最长800  3.125KB (88.8KB)
+        // 16 * 16 * 50 --- 50KB w最长800  3.125KB (88.8KB) 800 * 800 + 16 * 800 * 2  2.54MB
         return static_cast<int64_t>(BEST_PERFORMANCE_SIZE_16);
     }
 }
@@ -292,7 +292,7 @@ bool UpsampleBilinear2dTiling::getWorkSpace(const uint32_t needCoreNum)
     uint64_t intermediate_matrix_size = singleCoreK_h * slide_size_w * BYTE_LEN_4;
 
     int64_t aveBatch = 
-        WORK_SPACE_SIZE / (cast_matrix_size + intermediate_matrix_size + radio_matrix_size_w + radio_matrix_size_h) * needCoreNum;
+        WORK_SPACE_SIZE / ((cast_matrix_size + intermediate_matrix_size + radio_matrix_size_w + radio_matrix_size_h) * needCoreNum);
     aveBatch = std::min(output_shapes[0] * output_shapes[1], aveBatch);
     aveBatch = (aveBatch == 0) ? 1 : aveBatch;
 
