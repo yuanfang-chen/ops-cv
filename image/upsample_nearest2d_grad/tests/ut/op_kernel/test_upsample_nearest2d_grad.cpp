@@ -21,6 +21,7 @@
 #include "gtest/gtest.h"
 #include "tikicpulib.h"
 #include "data_utils.h"
+#include "./upsample_nearest2d_grad_tiling.h"
 
 #include <cstdint>
 

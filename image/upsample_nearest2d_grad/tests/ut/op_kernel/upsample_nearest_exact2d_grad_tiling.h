@@ -64,53 +64,63 @@ struct UpsampleNearestExact2dGradTilingData {
     TCubeTiling matmulTiling_h;
 };
 
-#define COPY_ARR(arrA, arrB, count)        \
-    for (uint16_t i = 0; i < count; i++) { \
-        arrA[i] = arrB[i];                 \
-    }
+struct UpsampleNearestExact2dGradTransposeTilingData {
+    int64_t slideSize;
+    int64_t slideSizeH;
+    int64_t slideSizeW;
+    float scaleH;
+    float scaleW;
+    float realScaleH;
+    float realScaleW;
+    int64_t needCoreNum;
+    int64_t batches;
 
-#define CONVERT_TILING_DATA(tilingStruct, tilingDataPointer, tilingPointer) \
-    __ubuf__ tilingStruct* tilingDataPointer =                              \
-        reinterpret_cast<__ubuf__ tilingStruct*>((__ubuf__ uint8_t*)(tilingPointer));
+    float support_w;
+    float support_h;
+    int16_t max_interp_size_w;
+    int16_t max_interp_size_h;
+    uint64_t intermediate_matrix_size;
+    uint32_t radio_matrix_size;
+    uint32_t radio_matrix_size_h;
+    uint32_t need_core_num_w;
+    uint32_t need_core_num_h;
+    bool isHResizeSmall;
+    bool isWResizeSmall;
+    bool isHAlign;
+    bool isWAlign;
 
-#define INIT_TILING_DATA(tilingStruct, tilingDataPointer, tilingPointer) \
-    CONVERT_TILING_DATA(tilingStruct, tilingDataPointer, tilingPointer);
+    int64_t input_shapes[4] = {0};
+    int64_t output_shapes[4] = {0};
 
-#define GET_TILING_DATA(tilingData, tilingPointer)                                                       \
-    UpsampleNearestExact2dGradTilingData tilingData;                                                     \
-    INIT_TILING_DATA(UpsampleNearestExact2dGradTilingData, tilingDataPointer, tilingPointer);            \
-    (tilingData).slide_size = tilingDataPointer->slide_size;                                             \
-    (tilingData).dataType = tilingDataPointer->dataType;                                                 \
-    (tilingData).scale_w = tilingDataPointer->scale_w;                                                   \
-    (tilingData).scale_h = tilingDataPointer->scale_h;                                                   \
-    (tilingData).invscale_w = tilingDataPointer->invscale_w;                                             \
-    (tilingData).invscale_h = tilingDataPointer->invscale_h;                                             \
-    (tilingData).support_w = tilingDataPointer->support_w;                                               \
-    (tilingData).max_interp_size_w = tilingDataPointer->max_interp_size_w;                               \
-    (tilingData).support_h = tilingDataPointer->support_h;                                               \
-    (tilingData).max_interp_size_h = tilingDataPointer->max_interp_size_h;                               \
-    (tilingData).intermediate_matrix_size = tilingDataPointer->intermediate_matrix_size;                 \
-    (tilingData).radio_matrix_size = tilingDataPointer->radio_matrix_size;                               \
-    (tilingData).radio_matrix_size_h = tilingDataPointer->radio_matrix_size_h;                           \
-    (tilingData).need_core_num_w = tilingDataPointer->need_core_num_w;                                   \
-    (tilingData).need_core_num_h = tilingDataPointer->need_core_num_h;                                   \
-    (tilingData).matmulTiling_w = tilingDataPointer->matmulTiling_w;                                     \
-    (tilingData).matmulTiling_h = tilingDataPointer->matmulTiling_h;                                     \
-    COPY_ARR((tilingData).input_shapes, tilingDataPointer->input_shapes, 4);                             \
-    COPY_ARR((tilingData).output_shapes, tilingDataPointer->output_shapes, 4);                           \
-    COPY_ARR((tilingData).slideStartList_w, tilingDataPointer->slideStartList_w, MAX_CORE_CONT);         \
-    COPY_ARR((tilingData).slideEndList_w, tilingDataPointer->slideEndList_w, MAX_CORE_CONT);             \
-    COPY_ARR((tilingData).tailSlideStartList_w, tilingDataPointer->tailSlideStartList_w, MAX_CORE_CONT); \
-    COPY_ARR((tilingData).tailSlideEndList_w, tilingDataPointer->tailSlideEndList_w, MAX_CORE_CONT);     \
-    COPY_ARR((tilingData).tailRowStartList_w, tilingDataPointer->tailRowStartList_w, MAX_CORE_CONT);     \
-    COPY_ARR((tilingData).tailRowEndList_w, tilingDataPointer->tailRowEndList_w, MAX_CORE_CONT);         \
-    COPY_ARR((tilingData).slideStartList_h, tilingDataPointer->slideStartList_h, MAX_CORE_CONT);         \
-    COPY_ARR((tilingData).slideEndList_h, tilingDataPointer->slideEndList_h, MAX_CORE_CONT);             \
-    COPY_ARR((tilingData).tailSlideStartList_h, tilingDataPointer->tailSlideStartList_h, MAX_CORE_CONT); \
-    COPY_ARR((tilingData).tailSlideEndList_h, tilingDataPointer->tailSlideEndList_h, MAX_CORE_CONT);     \
-    COPY_ARR((tilingData).tailRowStartList_h, tilingDataPointer->tailRowStartList_h, MAX_CORE_CONT);     \
-    COPY_ARR((tilingData).tailRowEndList_h, tilingDataPointer->tailRowEndList_h, MAX_CORE_CONT);         \
-    COPY_ARR((tilingData).tailBatchStartListH, tilingDataPointer->tailBatchStartListH, MAX_CORE_CONT);   \
-    COPY_ARR((tilingData).tailBatchEndListH, tilingDataPointer->tailBatchEndListH, MAX_CORE_CONT);
+    int64_t startW[MAX_CORE_CONT] = {0};
+    int64_t endW[MAX_CORE_CONT] = {0};
+    int64_t startH[MAX_CORE_CONT] = {0};
+    int64_t endH[MAX_CORE_CONT] = {0};
+    int64_t startBatches[MAX_CORE_CONT] = {0};
+    int64_t endBatches[MAX_CORE_CONT] = {0};
+};
+
+#ifdef __NPU_TILING__
+template <typename T>
+inline[aicore] void InitTilingData(const __gm__ uint8_t *tiling, T *constData)
+{
+    const __gm__ uint32_t *src = (const __gm__ uint32_t *)tiling;
+    uint32_t *dst = (uint32_t *)constData;
+    for (auto i = 0; i < sizeof(T) / 4; i++)
+        *(dst + i) = *(src + i);
+}
+#else
+template <typename T>
+inline void InitTilingData(uint8_t *tiling, T *constData)
+{
+    memcpy(constData, tiling, sizeof(T));
+}
+#endif
+
+#define GET_TILING_DATA_WITH_STRUCT(tilingStruct, tilingData, tilingArg) \
+    tilingStruct tilingData;                                             \
+    InitTilingData(tilingArg, &tilingData)
+
+
 
 #endif // UPSAMPLE_NEAREST_EXACT2D_GRAD_TILING_DEF_H
