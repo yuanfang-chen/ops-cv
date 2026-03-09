@@ -56,7 +56,7 @@ constexpr uint64_t DATE_TYPE_BFLOAT16 = 3;
 constexpr uint32_t BYTE_LEN_4 = 4;
 constexpr uint32_t BYTE_LEN_2 = 2;
 
-constexpr uint64_t WORK_SPACE_SIZE = 16 * 1024 * 1024;
+constexpr uint64_t WORK_SPACE_SIZE = 51 * 1024 * 1024;
 constexpr uint32_t ADDR_ALIGN_SIZE = 512;
 
 constexpr float MAX_SUPPORT_SHRINK_SCALE = 50.0f;
