@@ -38,7 +38,7 @@ constexpr int64_t THREAD_NUM = 512; // simt开的线程数
 constexpr int32_t CACHE_LINE = 128;
 constexpr size_t WORKSPACE_SIZE = static_cast<size_t>(16 * 1024 * 1024);
 
-struct BaseTilingData {
+struct Bicubic2dAAGradBaseTilingData {
     int64_t dimN = 0;
     int64_t dimC = 0;
     int64_t inH = 0;
@@ -90,7 +90,7 @@ private:
     float ComputeScale(int64_t inSize, int64_t outSize, float originalScale);
 
 private:
-    BaseTilingData baseTiling_;
+    Bicubic2dAAGradBaseTilingData baseTiling_;
     gert::TilingContext *context_ = nullptr;
     UpsampleBicubic2dAAGradRegBaseTilingData *tilingData_{ nullptr };
 };
@@ -324,7 +324,7 @@ ge::graphStatus UpsampleBicubic2dAAGradRegbaseTiling::Init()
         tilingData_ = context_->GetTilingData<UpsampleBicubic2dAAGradRegBaseTilingData>();
         OP_CHECK_IF(tilingData_ == nullptr, OP_LOGE(context_, "get tilingdata ptr failed"), return ge::GRAPH_FAILED);
     }
-    baseTiling_.isDeterministic = 1;
+    baseTiling_.isDeterministic = context_->GetDeterministic();
     OP_CHECK_IF((memset_s(tilingData_, sizeof(UpsampleBicubic2dAAGradRegBaseTilingData), 0,
         sizeof(UpsampleBicubic2dAAGradRegBaseTilingData)) != EOK),
         OP_LOGE(context_, "memset tilingdata failed"), return ge::GRAPH_FAILED);
@@ -343,7 +343,7 @@ ge::graphStatus UpsampleBicubic2dAAGradRegbaseTiling::DoTiling()
     uint64_t schId = static_cast<uint64_t>(baseTiling_.schId);
     uint64_t isInt32 = static_cast<uint64_t>(baseTiling_.isInt32);
     uint64_t isDeterministic = static_cast<uint64_t>(baseTiling_.isDeterministic);
-    const uint64_t tilingKey = GET_TPL_TILING_KEY((uint64_t)schId, (uint64_t)isInt32, (uint64_t)isDeterministic);
+    const uint64_t tilingKey = GET_TPL_TILING_KEY(schId, isInt32, isDeterministic);
     OP_LOGI(context_, "tilingKey %lu, schId %lu, isInt32 %lu, isDeterministic %lu, realCoreNum %d", tilingKey, schId, isInt32,
         isDeterministic, baseTiling_.realCoreNum);
     context_->SetTilingKey(tilingKey);

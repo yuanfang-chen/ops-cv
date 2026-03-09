@@ -71,7 +71,9 @@ public:
 private:
     void getScale();
     void getShapes();
-    void getTCubeTiling();
+    void setSlideSize(const uint32_t coreNumPlatFormInfo);
+    inline int64_t calculateSlideSize(const uint32_t coreNumPlatFormInfo, uint8_t direction);
+    inline int64_t getSlideSizeByScale(const uint32_t coreNumPlatFormInfo, uint8_t direction, float realScale);
     uint8_t GetDataTypeSize() const;
     uint64_t GetDataTypeVal() const;
     bool getWorkSpace(const uint32_t coreNumPlatform, const uint32_t needCoreNum);
@@ -85,7 +87,8 @@ private:
     void FillTilingData();
 
     template <typename T1, typename T2>
-    inline T1 CeilA2B(T1 a, T2 b) const;
+    inline T1 CeilA2B(T1 m, T2 n) const;
+
     template <typename T1>
     inline int32_t Ceil(T1 x) const;
 
