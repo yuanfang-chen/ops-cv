@@ -74,7 +74,7 @@ private:
     void getTCubeTiling();
     uint8_t GetDataTypeSize() const;
     uint64_t GetDataTypeVal() const;
-    bool getWorkSpace(const uint32_t needCoreNum);
+    bool getWorkSpace(const uint32_t coreNumPlatform, const uint32_t needCoreNum);
     uint32_t GetNeedCoreNum(const uint32_t coreNumPlatform, int64_t slide_h, int64_t slide_w);
 
     inline float computeScaleValue(
@@ -268,7 +268,7 @@ void UpsampleBilinear2dTiling::getTCubeTiling()
     }
 }
 
-bool UpsampleBilinear2dTiling::getWorkSpace(const uint32_t needCoreNum)
+bool UpsampleBilinear2dTiling::getWorkSpace(const uint32_t coreNumPlatform, const uint32_t needCoreNum)
 {
     size_t* workspaces = tilingContext->GetWorkspaceSizes(1);
     if (workspaces == nullptr) {
@@ -294,6 +294,13 @@ bool UpsampleBilinear2dTiling::getWorkSpace(const uint32_t needCoreNum)
     int64_t aveBatch = 
         WORK_SPACE_SIZE / ((cast_matrix_size + intermediate_matrix_size + radio_matrix_size_w + radio_matrix_size_h) * needCoreNum);
     aveBatch = std::min(output_shapes[0] * output_shapes[1], aveBatch);
+
+    if(needCoreNum == coreNumPlatform){
+        aveBatch = std::min(output_shapes[0] * output_shapes[1], aveBatch);
+    } else {
+        aveBatch = std::min(tilingData.get_tailAvergingBatch(), aveBatch);
+    }
+
     aveBatch = (aveBatch == 0) ? 1 : aveBatch;
 
     intermediate_matrix_size = 
@@ -319,11 +326,31 @@ uint32_t UpsampleBilinear2dTiling::GetNeedCoreNum(const uint32_t coreNumPlatform
     int64_t eachCoreTaskNum = coreNumPlatform > 0 ? taskNumW * taskNumH / coreNumPlatform : 0;
     int64_t remainder = coreNumPlatform > 0 ? taskNumW * taskNumH % coreNumPlatform : 0;
 
+    int64_t batchNum = input_shapes[0] * input_shapes[1];
+    int64_t groupCoreNum = coreNumPlatform;
+    int64_t tailAvergingBatch = 1;
+
+    if (remainder != 0) {
+        // 获取最小分行数
+        int64_t minAvergingRows = 1;
+        // 按照剩余尾块数给核分组，然后每组核再均分行数
+        groupCoreNum = coreNumPlatform / remainder;
+        tailAvergingBatch = std::max(CeilA2B(batchNum, groupCoreNum), minAvergingRows);
+        groupCoreNum = std::min(groupCoreNum, CeilA2B(batchNum, tailAvergingBatch));
+    }
     int64_t needCoreNum = 0;
+
     if (eachCoreTaskNum > 0) {
         needCoreNum = coreNumPlatform;
     } else if (remainder != 0) {
-        needCoreNum = remainder;
+        for (uint32_t coreIndex = 0; coreIndex < coreNumPlatform; coreIndex++) {
+            groupCoreNum = groupCoreNum == 0 ? 1 : groupCoreNum;
+            // 尾块处理
+            int64_t groupIndex = coreIndex / groupCoreNum;
+            if (groupIndex < remainder) {
+                needCoreNum++;
+            }
+        }
     }
 
     tilingData.set_eachCoreTaskNum(eachCoreTaskNum);
@@ -331,6 +358,8 @@ uint32_t UpsampleBilinear2dTiling::GetNeedCoreNum(const uint32_t coreNumPlatform
     tilingData.set_taskNumW(taskNumW);
     tilingData.set_taskNumH(taskNumH);
     tilingData.set_need_core_num(needCoreNum);
+    tilingData.set_groupCoreNum(groupCoreNum);
+    tilingData.set_tailAvergingBatch(tailAvergingBatch);
 
     return needCoreNum;
 }
@@ -403,7 +432,7 @@ ge::graphStatus UpsampleBilinear2dTiling::RunBigKernelTiling()
 
     uint32_t needCoreNum = GetNeedCoreNum(coreNumPlatFormInfo, slide_size_h, slide_size_w);
     needCoreNum = needCoreNum < 1 ? 1 : needCoreNum;
-    if (!getWorkSpace(needCoreNum)) {
+    if (!getWorkSpace(coreNumPlatFormInfo, needCoreNum)) {
         return ge::GRAPH_FAILED;
     }
     tilingContext->SetBlockDim(needCoreNum);
