@@ -63,3 +63,7 @@ tbetoolkits-*.log
 
 # third_party
 third_party/
+
+# scripts tools and backup files
+scripts/tools/
+*.backup
