@@ -24,7 +24,7 @@
 #include "opdev/op_log.h"
 #include "opdev/tensor_view_utils.h"
 #include "opdev/platform.h"
-#include "common/aclnn_check.h"
+#include "op_api/aclnn_check.h"
 
 #include "image/resize_bilinear_v2_grad/op_api/resize_bilinear_v2_grad.h"
 #include "upsample_bilinear2d_grad.h"
@@ -165,7 +165,7 @@ static bool CheckShape(const aclTensor *gradOut, const aclIntArray *outputSize, 
     return true;
 }
 
-static bool CheckUplimit(const aclTensor* gradOut, const aclTensor* out)
+static bool CheckUplimit(const aclTensor* gradOut)
 {
     if (IsRegBase()) {
         return true;
@@ -213,7 +213,7 @@ static aclnnStatus CheckParams(
     CHECK_RET(CheckDtypeValid(gradOut, out, inputSize), ACLNN_ERR_PARAM_INVALID);
 
     // 7. 校验上边界
-    CHECK_RET(CheckUplimit(gradOut, out), ACLNN_ERR_PARAM_INVALID);
+    CHECK_RET(CheckUplimit(gradOut), ACLNN_ERR_PARAM_INVALID);
     return ACLNN_SUCCESS;
 }
 
