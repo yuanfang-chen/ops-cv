@@ -249,6 +249,7 @@ aclnnStatus aclnnGridSampler2DBackwardGetWorkspaceSize(const aclTensor *gradOutp
     auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
     bool castFlag = input->GetDataType() == op::DataType::DT_FLOAT16 &&
                     curArch == NpuArch::DAV_1001;
+    printf("++++++++++ 252 curArch:::::%d\n", curArch);
     std::tuple<aclTensor *, aclTensor *> gridSampler2DBackwardOut;
     if (transposeFlag) {
         std::vector<int64_t> perm = {0, 2, 3, 1};
@@ -272,6 +273,7 @@ aclnnStatus aclnnGridSampler2DBackwardGetWorkspaceSize(const aclTensor *gradOutp
             alignCorners,
             uniqueExecutor.get());
     } else {
+        printf("++++++++++ 275castFlag:::::%d\n", castFlag);
         if (castFlag) {
             gradOutputContiguous = l0op::Cast(gradOutputContiguous, op::DataType::DT_FLOAT, uniqueExecutor.get());
             printf("++++++++++ 277gradOutputContiguous != nullptr:::::%d\n", gradOutputContiguous != nullptr);
@@ -284,6 +286,7 @@ aclnnStatus aclnnGridSampler2DBackwardGetWorkspaceSize(const aclTensor *gradOutp
             CHECK_RET(gridContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
         }
         if (curArch == NpuArch::DAV_3510) {
+            printf("++++++++++ curArch == NpuArch::DAV_3510:::::\n");
             gridSampler2DBackwardOut = l0op::GridSamplerGrad(gradOutputContiguous,
                 inputContiguous,
                 gridContiguous,
@@ -293,6 +296,7 @@ aclnnStatus aclnnGridSampler2DBackwardGetWorkspaceSize(const aclTensor *gradOutp
                 uniqueExecutor.get());
         } else {
             // 进行计算
+            printf("++++++++++ gridSampler2DBackwardOut = l0op::GridSampler2DGrad(gradOutputContiguous,:::::\n");
             gridSampler2DBackwardOut = l0op::GridSampler2DGrad(gradOutputContiguous,
                 inputContiguous,
                 gridContiguous,
