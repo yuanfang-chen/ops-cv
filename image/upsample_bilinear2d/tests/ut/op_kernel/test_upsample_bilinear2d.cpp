@@ -304,9 +304,9 @@ TEST_F(upsample_bilinear2d_test, test_case_float_3)
     system("chmod -R 755 ./upsample_bilinear2d_data/");
     system("cd ./upsample_bilinear2d_data/ && python3 gen_data.py '(1, 1, 1, 4)' '(3, 16)' '1003' 'float16'");
 
-    size_t inputByteSize = 4 * sizeof(float);
+    size_t inputByteSize = 4 * 2;
     size_t sizeByteSize = 2 * sizeof(float);
-    size_t outputByteSize = 48 * sizeof(float);
+    size_t outputByteSize = 48 * 2;
     size_t tiling_data_size = sizeof(UpsampleBilinear2dTilingData);
     size_t workspaceSize = 32 * 1024 * 1024;
     uint32_t numBlocks = 20;
