@@ -46,12 +46,12 @@ ops-cv:
       - "*/*/op_host/config/"
 
 objdetect@ops-cv:
-    src:                                  ## 组件负责人排查本组件需要进行代码质量看护的路径配置（自研代码）——“release”、不需要进行代码质量看护的路径配置——“unrelease”（包括组件引入使用的第三方代码目录、llt目录、htl目录）配置是否正确。
+    src:
         release:
-            huawei_style:                 ## 配置组件需要满足华为编程规范的自研代码代码目录
+            huawei_style:
                 - ops/ops-cv/objdetect/
-            opensource_style: null        ## 配置组件需要满足开源风格编程规范（已对外开源的组件需要关注）的自研代码代码目录
-            kernel_style: null            ## 配置组件需要满足内核风格编程规范的自研代码代码目录
+            opensource_style: null
+            kernel_style: null
         unrelease:
             test_code: 
                 - ops/ops-cv/objdetect/stack_group_points/examples/
@@ -76,7 +76,7 @@ objdetect@ops-cv:
                 - ops/ops-cv/objdetect/roi_align_rotated/examples/
                 - ops/ops-cv/objdetect/roi_align_rotated/tests/
                 - ops/ops-cv/objdetect/blend_images_custom/examples/
-                - ops/ops-cv/objdetect/blend_images_custom/tests/       
-              ## 配置本组件的测试代码路径，如llt、hlt等，不做静态检查。
-            non_delivery: null  ## 配置本组件的（自研）非商用交付代码路径，此配置项下的代码也需要做静态检查，如果该目录下的工具仅本组件使用，则不允许放在主线上保存。
-            open_source: null ## 配置本组件引入的开源第三方代码路径。该配置段下的目录是明确不做llt、及静态检查的。
+                - ops/ops-cv/objdetect/blend_images_custom/tests/
+
+            non_delivery: null
+            open_source: null
