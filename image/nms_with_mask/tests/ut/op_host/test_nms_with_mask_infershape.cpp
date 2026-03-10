@@ -45,8 +45,8 @@ TEST_F(NMSWithMaskInfershape, nms_with_mask_infer_dynamic_shape)
         },
         {
             {{{-1, 5}, {-1, 5}}, ge::DT_FLOAT, ge::FORMAT_ND},
-            {{-1}, {-1}}, ge::DT_INT32, ge::FORMAT_ND,
-            {{-1}, {-1}}, ge::DT_UINT8, ge::FORMAT_ND,
+            {{{-1}, {-1}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{-1}, {-1}}, ge::DT_UINT8, ge::FORMAT_ND},
         },
         {
             {"iou_threshold", Ops::Cv::AnyValue::CreateFrom<float>(0.5f)},
@@ -69,8 +69,8 @@ TEST_F(NMSWithMaskInfershape, nms_with_mask_infer_static_shape)
         },
         {
             {{{100, 5}, {100, 5}}, ge::DT_FLOAT, ge::FORMAT_ND},
-            {{100}, {100}}, ge::DT_INT32, ge::FORMAT_ND,
-            {{100}, {100}}, ge::DT_UINT8, ge::FORMAT_ND,
+            {{{100}, {100}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{100}, {100}}, ge::DT_UINT8, ge::FORMAT_ND},
         },
         {
             {"iou_threshold", Ops::Cv::AnyValue::CreateFrom<float>(0.5f)},
@@ -93,8 +93,8 @@ TEST_F(NMSWithMaskInfershape, nms_with_mask_infer_unknown_rank)
         },
         {
             {{{-2}, {-2}}, ge::DT_FLOAT, ge::FORMAT_ND},
-            {{-2}, {-2}}, ge::DT_INT32, ge::FORMAT_ND,
-            {{-2}, {-2}}, ge::DT_UINT8, ge::FORMAT_ND,
+            {{{-2}, {-2}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{-2}, {-2}}, ge::DT_UINT8, ge::FORMAT_ND},
         },
         {
             {"iou_threshold", Ops::Cv::AnyValue::CreateFrom<float>(0.5f)},
@@ -117,8 +117,8 @@ TEST_F(NMSWithMaskInfershape, nms_with_mask_infer_float16)
         },
         {
             {{{10, 5}, {10, 5}}, ge::DT_FLOAT16, ge::FORMAT_ND},
-            {{10}, {10}}, ge::DT_INT32, ge::FORMAT_ND,
-            {{10}, {10}}, ge::DT_UINT8, ge::FORMAT_ND,
+            {{{10}, {10}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{10}, {10}}, ge::DT_UINT8, ge::FORMAT_ND},
         },
         {
             {"iou_threshold", Ops::Cv::AnyValue::CreateFrom<float>(0.7f)},
@@ -141,8 +141,8 @@ TEST_F(NMSWithMaskInfershape, nms_with_mask_infer_bf16)
         },
         {
             {{{5, 5}, {5, 5}}, ge::DT_BF16, ge::FORMAT_ND},
-            {{5}, {5}}, ge::DT_INT32, ge::FORMAT_ND,
-            {{5}, {5}}, ge::DT_UINT8, ge::FORMAT_ND,
+            {{{5}, {5}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{5}, {5}}, ge::DT_UINT8, ge::FORMAT_ND},
         },
         {
             {"iou_threshold", Ops::Cv::AnyValue::CreateFrom<float>(0.3f)},
@@ -165,8 +165,8 @@ TEST_F(NMSWithMaskInfershape, nms_with_mask_infer_single_box)
         },
         {
             {{{1, 5}, {1, 5}}, ge::DT_FLOAT, ge::FORMAT_ND},
-            {{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND,
-            {{1}, {1}}, ge::DT_UINT8, ge::FORMAT_ND,
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_UINT8, ge::FORMAT_ND},
         },
         {
             {"iou_threshold", Ops::Cv::AnyValue::CreateFrom<float>(0.5f)},
