@@ -63,7 +63,6 @@ objdetect@ops-cv:
                 - ops/ops-cv/objdetect/ciou/examples/
                 - ops/ops-cv/objdetect/ciou/tests/
                 - ops/ops-cv/objdetect/roi_align/examples/
-                - ops/ops-cv/objdetect/roi_align/examples/
                 - ops/ops-cv/objdetect/roi_align/tests/
                 - ops/ops-cv/objdetect/mrgba_custom/examples/
                 - ops/ops-cv/objdetect/mrgba_custom/tests/
