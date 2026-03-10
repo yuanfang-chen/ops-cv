@@ -14,7 +14,7 @@
  */
 #include <cmath>
 #include "tiling/tiling_api.h"
-#include "tiling_base/tiling_base.h"
+#include "op_host/tiling_base.h"
 #include "log/log.h"
 #include "register/op_impl_registry.h"
 #include "exe_graph/runtime/storage_format.h"
@@ -36,11 +36,11 @@ bool AddWorkspaces(gert::TilingContext *context, const size_t workspace)
 
 inline bool FloatEqual(float a, float b)
 {
-    float closeTo0 = float(1e-6);
+    float closeToZero = float(1e-6);
     if (a > b) {
-        return a - b < closeTo0;
+        return a - b < closeToZero;
     } else {
-        return b - a < closeTo0;
+        return b - a < closeToZero;
     }
 }
 

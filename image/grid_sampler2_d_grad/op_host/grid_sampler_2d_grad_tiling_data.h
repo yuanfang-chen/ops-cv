@@ -21,9 +21,9 @@
 #include "util/math_util.h"
 #include "tiling/platform/platform_ascendc.h"
 #include "platform/platform_infos_def.h"
-#include "tiling_base/tiling_base.h"
+#include "op_host/tiling_base.h"
 #include "op_common/op_host/util/platform_util.h"
-#include "tiling_base/tiling_templates_registry.h"
+#include "op_host/tiling_templates_registry.h"
 
 namespace optiling {
 
@@ -55,7 +55,7 @@ REGISTER_TILING_DATA_CLASS(GridSampler2DGrad, GridSampler2DGradTilingData)
 struct Tiling4GridSampler2DGradCompileInfo {
     uint32_t coreNum;
     uint64_t ubSizePlatForm;
-    bool isDavid{false};
+    bool regBase{false};
 };
 
 struct InputParamsInfo {
@@ -69,7 +69,7 @@ struct InputParamsInfo {
     int interpolation = 0;
     int padding = 0;
     int alignCorners = 0;
-    bool isDavid = false;
+    bool regBase = false;
 };
 } // namespace optiling
 #endif // __GRID_SAMPLER_2D_GRAD_TILINGDATA_H__

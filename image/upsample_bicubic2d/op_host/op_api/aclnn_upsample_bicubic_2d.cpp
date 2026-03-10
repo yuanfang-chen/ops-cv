@@ -32,8 +32,8 @@
 #include "opdev/make_op_executor.h"
 #include "aclnn_kernels/transpose.h"
 #include "aclnn_kernels/reshape.h"
-#include "common/level2_base.h"
-#include "common/aclnn_check.h"
+#include "op_api/level2_base.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -69,8 +69,8 @@ struct BicubicV2Data {
 
 static bool CheckNotNull(const aclTensor *self, const aclIntArray *outputSize, const aclTensor *out)
 {
-    OP_CHECK_NULL(self, return false);
     OP_CHECK_NULL(outputSize, return false);
+    OP_CHECK_NULL(self, return false);
     OP_CHECK_NULL(out, return false);
     return true;
 }
@@ -277,8 +277,8 @@ aclnnStatus aclnnUpsampleBicubic2dGetWorkspaceSizeRegBase(const aclTensor *self,
     CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
 
     // 固定写法，参数检查
-    auto ret = CheckParams(self, outputSize, out);
-    CHECK_RET(ret == ACLNN_SUCCESS, ret);
+    auto checkBicubic2dRet = CheckParams(self, outputSize, out);
+    CHECK_RET(checkBicubic2dRet == ACLNN_SUCCESS, checkBicubic2dRet);
 
     // 空tensor在kernel中支持
     if (self->IsEmpty()) {
