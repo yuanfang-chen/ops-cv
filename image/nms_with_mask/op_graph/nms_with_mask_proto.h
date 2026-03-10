@@ -24,7 +24,7 @@ namespace ge {
 * intersection-over-union (IoU) . \n
 
 * @par Inputs:
-* box_scores: 2-D tensor with shape of [N, 8], including proposal boxes and
+* box_scores: 2-D tensor with shape of [N, 5], including proposal boxes and
 * corresponding confidence scores . Support dtype: [float16, float32, bfloat16], Support format: [ND]. \n
 
 * @par Attributes:
@@ -41,7 +41,7 @@ namespace ge {
 * the output proposal boxes is valid . Support dtype: [uint8,bool], Support format: [ND]. \n
 
 * @attention Constraints:
-* The 2nd-dim of input box_scores must be equal to 8.\n
+* The 2nd-dim of input box_scores must be equal to 5.\n
 
 */
 REG_OP(NMSWithMask)
