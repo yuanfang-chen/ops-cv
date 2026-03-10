@@ -157,9 +157,9 @@ __aicore__ inline void UpsampleBilinear2dND<T>::Init(
     if constexpr (!std::is_same_v<T, float>) {
         castTensorGm.SetGlobalBuffer(
             (__gm__ float*)workspace + (radioMatrixSizeW + radioMatrixSizeH + intermediateMatrixSize) * needCoreNum);
-        // no db 24KB 最大单行输入不会超过800
-        pipe.InitBuffer(castBuf, MAX_CAST_ELENUM * 2 * sizeof(float));
     }
+    // no db 24KB 最大单行输入不会超过800
+    pipe.InitBuffer(castBuf, MAX_CAST_ELENUM * 2 * sizeof(float));
     //最大系数矩阵为 80KB * 2  160KB
     pipe.InitBuffer(radioQueue, NO_BUFFER_NUM, (radioMatrixSizeW + radioMatrixSizeH) * sizeof(float));
 }
@@ -174,8 +174,6 @@ __aicore__ inline void UpsampleBilinear2dND<T>::Process()
     int32_t taskId = 0;
     int32_t taskWId = 0;
     int32_t taskHId = 0;
-
-    // eachCoreTaskNum = (blockIdx < taskRemainderNum) ? eachCoreTaskNum + 1 : eachCoreTaskNum;
 
     for (int64_t i = 0; i < eachCoreTaskNum; i++) {
         taskId = i * needCoreNum + blockIdx;
@@ -300,7 +298,6 @@ __aicore__ inline void UpsampleBilinear2dND<T>::calculateRadioTensor()
         }
     }
 
-    PipeBarrier<PIPE_ALL>();
     radioQueue.EnQue(radioTensor);
 }
 
@@ -313,6 +310,9 @@ __aicore__ inline void UpsampleBilinear2dND<T>::copyRadioTensorToGm()
     LocalTensor<float> radioTensor;
     radioTensor = radioQueue.DeQue<float>();
     DataCopy(radioTensorGm[radioMatrixOffset], radioTensor, radioTensor.GetSize());
+    event_t eventID2 = static_cast<event_t>(pipe.FetchEventID(HardEvent::MTE3_MTE2));
+    SetFlag<HardEvent::MTE3_MTE2>(eventID2);
+    WaitFlag<HardEvent::MTE3_MTE2>(eventID2);
     radioQueue.FreeTensor(radioTensor);
 }
 
@@ -326,9 +326,6 @@ __aicore__ inline void UpsampleBilinear2dND<T>::castInputTensorHgroupProcess(
     event_t event_mte3_mte2_0 = static_cast<event_t>(pipe.FetchEventID(HardEvent::MTE3_MTE2));
     SetFlag<HardEvent::MTE3_MTE2>(event_mte3_mte2_0);
     WaitFlag<HardEvent::MTE3_MTE2>(event_mte3_mte2_0);
-    // event_t event_mte2_mte3_0 = static_cast<event_t>(pipe.FetchEventID(HardEvent::MTE2_MTE3));
-    // SetFlag<HardEvent::MTE2_MTE3>(event_mte2_mte3_0);
-    // WaitFlag<HardEvent::MTE2_MTE3>(event_mte2_mte3_0);
 
     LocalTensor<float> inputLocalFp32 = castBuf.Get<float>();
     LocalTensor<T> inputLocal = inputLocalFp32.ReinterpretCast<T>()[MAX_CAST_ELENUM];
@@ -343,9 +340,6 @@ __aicore__ inline void UpsampleBilinear2dND<T>::castInputTensorHgroupProcess(
 
     DataCopyPad(inputLocal, inTensorGM[eleOffset], copyInParams, padParams);
 
-    // event_t event_v_mte2_0 = static_cast<event_t>(pipe.FetchEventID(HardEvent::V_MTE2));
-    // SetFlag<HardEvent::V_MTE2>(event_v_mte2_0);
-    // WaitFlag<HardEvent::V_MTE2>(event_v_mte2_0);
     event_t event_mte2_v_0 = static_cast<event_t>(pipe.FetchEventID(HardEvent::MTE2_V));
     SetFlag<HardEvent::MTE2_V>(event_mte2_v_0);
     WaitFlag<HardEvent::MTE2_V>(event_mte2_v_0);
@@ -353,21 +347,21 @@ __aicore__ inline void UpsampleBilinear2dND<T>::castInputTensorHgroupProcess(
     Cast(inputLocalFp32, inputLocal, RoundMode::CAST_NONE, (curCalElenum + padNum) * groupNum);
 
     PipeBarrier<PIPE_V>();
-    // event_t event_mte2_mte3_1 = static_cast<event_t>(pipe.FetchEventID(HardEvent::MTE2_MTE3));
-    // SetFlag<HardEvent::MTE2_MTE3>(event_mte2_mte3_1);
-    // WaitFlag<HardEvent::MTE2_MTE3>(event_mte2_mte3_1);
     event_t event_v_mte3_0 = static_cast<event_t>(pipe.FetchEventID(HardEvent::V_MTE3));
     SetFlag<HardEvent::V_MTE3>(event_v_mte3_0);
     WaitFlag<HardEvent::V_MTE3>(event_v_mte3_0);
 
     uint32_t outBlockLen = curCalElenum * sizeof(float);
     DataCopyExtParams copyOutParams{groupNum, outBlockLen, strideNum, 0, 0};
-    DataCopyPad(castTensorGm[outOffset], inputLocalFp32, copyOutParams);
+    if(FloatEqual(scaleW, 1.0)){
+        DataCopyPad(intermediateTensorGm[outOffset], inputLocalFp32, copyOutParams);
+    }else {
+        DataCopyPad(castTensorGm[outOffset], inputLocalFp32, copyOutParams);
+    }
 
     event_t event_mte3_mte2_1 = static_cast<event_t>(pipe.FetchEventID(HardEvent::MTE3_MTE2));
     SetFlag<HardEvent::MTE3_MTE2>(event_mte3_mte2_1);
     WaitFlag<HardEvent::MTE3_MTE2>(event_mte3_mte2_1);
-    PipeBarrier<PIPE_ALL>();
 }
 
 template <typename T>
@@ -396,6 +390,9 @@ __aicore__ inline void UpsampleBilinear2dND<T>::castInputTensor(int32_t taskWId,
     for (int64_t i = batchId; i < Min<int64_t>(batchId + aveBatch, batchNum); i++) {
         uint64_t offsetIn = inputShapes[2] * inputShapes[3] * i + inputShapes[3] * HMin + WMin;
         uint64_t offsetOut = castMatrixOffset + hKval * wKval * (i - batchId);
+        if(FloatEqual(scaleW, 1.0)){
+            offsetOut = intermediateMatrixOffset + hKval * wKval * (i - batchId);
+        }
         if (wLoop == 0) {
             for (int32_t j = 0; j < hLoop; j++) {
                 uint16_t hCount = aveH * (j + 1) > hKval ? remH : aveH;
@@ -427,16 +424,9 @@ __aicore__ inline void UpsampleBilinear2dND<T>::castOutputTensorHgroupProcess(
     uint32_t resBlockNum = CeilA2B(curCalElenum, HALF_ONE_BLK_SIZE);
     uint32_t srcBlockNum = CeilA2B(curCalElenum, FLOAT_ONE_BLK_SIZE);
 
-    PipeBarrier<PIPE_ALL>();
     event_t event_mte3_mte2_2 = static_cast<event_t>(pipe.FetchEventID(HardEvent::MTE3_MTE2));
     SetFlag<HardEvent::MTE3_MTE2>(event_mte3_mte2_2);
     WaitFlag<HardEvent::MTE3_MTE2>(event_mte3_mte2_2);
-    // event_t event_mte2_mte3_2 = static_cast<event_t>(pipe.FetchEventID(HardEvent::MTE2_MTE3));
-    // SetFlag<HardEvent::MTE2_MTE3>(event_mte2_mte3_2);
-    // WaitFlag<HardEvent::MTE2_MTE3>(event_mte2_mte3_2);
-    // event_t event_v_mte2_1 = static_cast<event_t>(pipe.FetchEventID(HardEvent::V_MTE2));
-    // SetFlag<HardEvent::V_MTE2>(event_v_mte2_1);
-    // WaitFlag<HardEvent::V_MTE2>(event_v_mte2_1);
 
     LocalTensor<float> outputLocalFp32 = castBuf.Get<float>();
     LocalTensor<T> outputLocal = outputLocalFp32.ReinterpretCast<T>();
@@ -444,7 +434,12 @@ __aicore__ inline void UpsampleBilinear2dND<T>::castOutputTensorHgroupProcess(
     uint32_t inBlockLen = curCalElenum * sizeof(float);
     DataCopyExtParams copyInParams{groupNum, inBlockLen, 0, resBlockNum * 2 - srcBlockNum, 0};
     DataCopyPadExtParams<float> padParams{false, 0, 0, 0};
-    DataCopyPad(outputLocalFp32, castTensorGm[eleOffset], copyInParams, padParams);
+
+    if (FloatEqual(scaleH, 1.0)) {
+        DataCopyPad(outputLocalFp32, intermediateTensorGm[eleOffset], copyInParams, padParams);
+    } else {
+        DataCopyPad(outputLocalFp32, castTensorGm[eleOffset], copyInParams, padParams);
+    }
 
     event_t event_mte2_v_1 = static_cast<event_t>(pipe.FetchEventID(HardEvent::MTE2_V));
     SetFlag<HardEvent::MTE2_V>(event_mte2_v_1);
@@ -457,9 +452,6 @@ __aicore__ inline void UpsampleBilinear2dND<T>::castOutputTensorHgroupProcess(
     }
 
     PipeBarrier<PIPE_V>();
-    // event_t event_mte2_mte3_3 = static_cast<event_t>(pipe.FetchEventID(HardEvent::MTE2_MTE3));
-    // SetFlag<HardEvent::MTE2_MTE3>(event_mte2_mte3_3);
-    // WaitFlag<HardEvent::MTE2_MTE3>(event_mte2_mte3_3);
     event_t event_v_mte3_1 = static_cast<event_t>(pipe.FetchEventID(HardEvent::V_MTE3));
     SetFlag<HardEvent::V_MTE3>(event_v_mte3_1);
     WaitFlag<HardEvent::V_MTE3>(event_v_mte3_1);
@@ -467,12 +459,15 @@ __aicore__ inline void UpsampleBilinear2dND<T>::castOutputTensorHgroupProcess(
     uint32_t outBlockLen = curCalElenum * sizeof(T);
     DataCopyExtParams copyOutParams{
         groupNum, outBlockLen, 0, static_cast<uint32_t>((outputShapes[3] - curCalElenum) * sizeof(T)), 0};
-    DataCopyPad(outTensorGM[outOffset], outputLocal, copyOutParams);
+    if constexpr (std::is_same_v<T, float>) {
+        DataCopyPad(outTensorGM[outOffset], outputLocalFp32, copyOutParams);
+    } else {
+        DataCopyPad(outTensorGM[outOffset], outputLocal, copyOutParams);
+    }
 
     event_t event_mte3_mte2_3 = static_cast<event_t>(pipe.FetchEventID(HardEvent::MTE3_MTE2));
     SetFlag<HardEvent::MTE3_MTE2>(event_mte3_mte2_3);
     WaitFlag<HardEvent::MTE3_MTE2>(event_mte3_mte2_3);
-    PipeBarrier<PIPE_ALL>();
 }
 
 template <typename T>
@@ -483,7 +478,8 @@ __aicore__ inline void UpsampleBilinear2dND<T>::castOutputTensor(int32_t taskWId
     }
 
     if constexpr (std::is_same_v<T, float>) {
-        return;
+        if (!FloatEqual(scaleH, 1.0))
+            return;
     }
 
     int32_t wNum = (taskWId == taskNumW - 1) ? outputShapes[3] - (taskNumW - 1) * slideSizeW : slideSizeW;
@@ -497,6 +493,9 @@ __aicore__ inline void UpsampleBilinear2dND<T>::castOutputTensor(int32_t taskWId
 
     for (int64_t i = batchId; i < Min<int64_t>(batchId + aveBatch, batchNum); i++) {
         uint64_t offsetIn = castMatrixOffset + wNum * hNum * (i - batchId);
+        if (FloatEqual(scaleH, 1.0)) {
+            offsetIn = intermediateMatrixOffset + wNum * hNum * (i - batchId);
+        }
         uint64_t offsetOut =
             outputShapes[3] * slideSizeH * taskHId + slideSizeW * taskWId + outputShapes[2] * outputShapes[3] * i;
         for (int32_t j = 0; j < hLoop; j++) {
@@ -511,7 +510,7 @@ __aicore__ inline void UpsampleBilinear2dND<T>::castOutputTensor(int32_t taskWId
 template <typename T>
 __aicore__ inline void UpsampleBilinear2dND<T>::calculateWidthExtension(int32_t taskWId, int32_t taskHId, int64_t batchId)
 {
-    if (wKval <= 0) {
+    if (wKval <= 0 || FloatEqual(scaleW, 1.0)) {
         return;
     }
 
@@ -544,7 +543,7 @@ __aicore__ inline void UpsampleBilinear2dND<T>::calculateWidthExtension(int32_t 
 template <typename T>
 __aicore__ inline void UpsampleBilinear2dND<T>::calculateHeightExtension(int32_t taskWId, int32_t taskHId, int64_t batchId)
 {
-    if (hKval <= 0) {
+    if (hKval <= 0 || FloatEqual(scaleH, 1.0)) {
         return;
     }
 
@@ -564,7 +563,15 @@ __aicore__ inline void UpsampleBilinear2dND<T>::calculateHeightExtension(int32_t
     matmulH.SetTensorA(radioTensorGm[radioMatrixOffset + radioMatrixSizeW], false);
 
     for (int64_t i = batchId; i < Min<int64_t>(batchId + aveBatch, batchNum); i++) {
-        matmulH.SetTensorB(intermediateTensorGm[intermediateMatrixOffset + (i - batchId) * hKval * lengthW], false);
+        if(FloatEqual(scaleW, 1.0)){
+            if constexpr (std::is_same_v<T, float>) {
+                matmulH.SetTensorB(inTensorGM[i * inputShapes[2] * inputShapes[3] + inputShapes[3] * HMin + WMin], false);
+            } else {
+                matmulH.SetTensorB(intermediateTensorGm[intermediateMatrixOffset + (i - batchId) * hKval * lengthW], false);
+            }
+        } else {
+            matmulH.SetTensorB(intermediateTensorGm[intermediateMatrixOffset + (i - batchId) * hKval * lengthW], false);
+        }
         if constexpr (std::is_same_v<T, float>) {
             matmulH.IterateAll(
                 outTensorGM
