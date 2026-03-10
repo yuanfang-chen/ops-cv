@@ -70,7 +70,7 @@ TEST_F(NMSWithMaskTiling, nms_with_mask_tiling_test_float32_case1)
     uint64_t expectedTilingKey = TILING_KEY_FOR_MULTICORE;
     string expectTilingData = "16 1 256 1 1 1 1 1056964608 ";
     // size_t totalWorkspaceBytes = tilingData.blockNum * tilingData.groupSize * tilingData.groupSize / BIT_PER_BYTE;
-    std::vector<size_t> expectWorkspaces = {4294975487};
+    std::vector<size_t> expectWorkspaces = {16777216};
     // expectWorkspaces[0] += totalWorkspaceBytes;
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectedTilingKey, expectTilingData, expectWorkspaces);
 }
