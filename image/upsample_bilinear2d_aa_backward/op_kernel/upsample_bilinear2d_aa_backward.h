@@ -633,7 +633,6 @@ __aicore__ inline void UpsampleBilinear2dAABackwardND<T>::ParseTilingData(
     tailRowEndH = tilingData->tailRowEndListH[blockIdx];
 
     dataType = tilingData->dataType;
-
     matmulTilingW = &tilingData->matmulTilingW;
     matmulTilingH = &tilingData->matmulTilingH;
 }
