@@ -142,6 +142,20 @@
     /* 4. check tiling func */                                                                                         \
     auto tilingRet = tilingFunc(tilingContext);
 
+struct ExpectPaddingParam {
+    int32_t paddingSwitch = 0;
+    int32_t leftPaddingSize = 0;
+    int32_t rightPaddingSize = 0;
+    int32_t topPaddingSize = 0;
+    int32_t bottomPaddingSize = 0;
+    float padValue = 0.0f;
+
+    ExpectPaddingParam() = default;
+    ExpectPaddingParam(int32_t padSwitch, int32_t left, int32_t right, int32_t top, int32_t bottom, float padVal)
+        : paddingSwitch(padSwitch),  leftPaddingSize(left), rightPaddingSize(right),
+          topPaddingSize(top), bottomPaddingSize(bottom), padValue(padVal) {}
+};
+
 template <typename T>
 static string to_string(void* buf, size_t size) {
     string result;
@@ -239,7 +253,8 @@ void AippExecuteTestCase(const gert::TilingContextPara& tilingContextPara,
                      ge::graphStatus                expectResult,
                      uint64_t                       expectTilingKey, 
                      const string&                  expectTilingData,
-                     const std::vector<size_t>&     expectWorkspaces)
+                     const std::vector<size_t>&     expectWorkspaces,
+                     const ExpectPaddingParam&      expectPadding = ExpectPaddingParam())
 {
     DO_TILING(tilingContextPara)
 
@@ -292,11 +307,28 @@ void AippExecuteTestCase(const gert::TilingContextPara& tilingContextPara,
        << " " << tilingParam.dtcParam.dtcPixelVarReciChn0
        << " " << tilingParam.dtcParam.dtcPixelVarReciChn1
        << " " << tilingParam.dtcParam.dtcPixelVarReciChn2
-       << " " << tilingParam.dtcParam.dtcPixelVarReciChn3;
+       << " " << tilingParam.dtcParam.dtcPixelVarReciChn3
+       << " " << tilingParam.paddingParam.paddingSwitch
+       << " " << tilingParam.paddingParam.leftPaddingSize
+       << " " << tilingParam.paddingParam.rightPaddingSize
+       << " " << tilingParam.paddingParam.topPaddingSize
+       << " " << tilingParam.paddingParam.bottomPaddingSize
+       << " " << tilingParam.paddingParam.padValue;
 
     auto tilingDataResult = ss.str();
     // fixme
     EXPECT_EQ(tilingDataResult, expectTilingData);
+
+    if (expectPadding.paddingSwitch != 0) {
+        EXPECT_EQ(tilingParam.paddingParam.paddingSwitch, expectPadding.paddingSwitch);
+        EXPECT_EQ(tilingParam.paddingParam.leftPaddingSize, expectPadding.leftPaddingSize);
+        EXPECT_EQ(tilingParam.paddingParam.rightPaddingSize, expectPadding.rightPaddingSize);
+        EXPECT_EQ(tilingParam.paddingParam.topPaddingSize, expectPadding.topPaddingSize);
+        EXPECT_EQ(tilingParam.paddingParam.bottomPaddingSize, expectPadding.bottomPaddingSize);
+        EXPECT_EQ(tilingParam.paddingParam.padValue, expectPadding.padValue);
+    } else {
+        EXPECT_EQ(tilingParam.paddingParam.paddingSwitch, 0);
+    }
 }
 
 TEST_F(AippTiling, aipp_tiling_test_0)
@@ -311,7 +343,7 @@ TEST_F(AippTiling, aipp_tiling_test_0)
         &compileInfo);
 
     uint64_t expectTilingKey = 1;
-    string expectTilingData = "2 1 10 3 256 224 0 0 0 256 224 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 1 1";
+    string expectTilingData = "2 1 10 3 256 224 0 0 0 256 224 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 1 1 0 0 0 0 0 0";
     std::vector<size_t> expectWorkspaces = {16777216};
     AippExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -337,7 +369,7 @@ TEST_F(AippTiling, aipp_tiling_test_1)
 
     uint64_t expectTilingKey = 3;
     string expectTilingData = \
-        "2 2 100 3 2560 2240 1 16 16 256 224 1 256 101 -202 301 -256 402 503 601 256 110 120 83 0 0 0 0 0 0 0 123.675 116.28 103.53 0 0.0171248 0.017507 0.0174292 1";
+        "2 2 100 3 2560 2240 1 16 16 256 224 1 256 101 -202 301 -256 402 503 601 256 110 120 83 0 0 0 0 0 0 0 123.675 116.28 103.53 0 0.0171248 0.017507 0.0174292 1 0 0 0 0 0 0";
     std::vector<size_t> expectWorkspaces = {16777216};
     AippExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -355,7 +387,7 @@ TEST_F(AippTiling, aipp_tiling_test_2)
         &compileInfo);
 
     uint64_t expectTilingKey = 1;
-    string expectTilingData = "2 1 1 3 224 224 0 0 0 224 224 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 128 128 128 0 0 0 0 0 0.00781 0.00781 0.00781 1";
+    string expectTilingData = "2 1 1 3 224 224 0 0 0 224 224 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 128 128 128 0 0 0 0 0 0.00781 0.00781 0.00781 1 0 0 0 0 0 0";
     std::vector<size_t> expectWorkspaces = {16777216};
     AippExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -373,7 +405,7 @@ TEST_F(AippTiling, aipp_tiling_test_3)
         &compileInfo);
 
     uint64_t expectTilingKey = 3;
-    string expectTilingData = "2 1 1 3 1080 256 1 2 16 256 224 1 298 10 409 298 -100 -208 298 516 20 110 120 83 0 0 0 10 20 30 0 123.675 116.28 103.53 0 0.0171248 0.017507 0.0174292 1";
+    string expectTilingData = "2 1 1 3 1080 256 1 2 16 256 224 1 298 10 409 298 -100 -208 298 516 20 110 120 83 0 0 0 10 20 30 0 123.675 116.28 103.53 0 0.0171248 0.017507 0.0174292 1 0 0 0 0 0 0";
     std::vector<size_t> expectWorkspaces = {16777216};
     AippExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -391,7 +423,7 @@ TEST_F(AippTiling, aipp_tiling_test_4)
         &compileInfo);
 
     uint64_t expectTilingKey = 2;
-    string expectTilingData = "1 2 1 3 256 256 0 0 0 256 256 1 298 0 409 298 -100 -208 298 516 0 110 120 83 110 120 83 10 20 30 0 123.675 116.28 103.53 0 0.0171248 0.017507 0.0174292 1";
+    string expectTilingData = "1 2 1 3 256 256 0 0 0 256 256 1 298 0 409 298 -100 -208 298 516 0 110 120 83 110 120 83 10 20 30 0 123.675 116.28 103.53 0 0.0171248 0.017507 0.0174292 1 0 0 0 0 0 0";
     std::vector<size_t> expectWorkspaces = {16777216};
     AippExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -463,4 +495,99 @@ TEST_F(AippTiling, aipp_tiling_test_8)
     string expectTilingData = "";
     std::vector<size_t> expectWorkspaces = {16777216};
     AippExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED, expectTilingKey, expectTilingData, expectWorkspaces);
+}
+
+TEST_F(AippTiling, aipp_tiling_padding_test_1)
+{
+    AippCompileInfo compileInfo = {56, 253952};
+    std::string filePath = std::filesystem::current_path() / "aipp_ut_test_04.cfg";
+    std::string command = "cp ../../../../image/aipp/tests/ut/op_host/aipp_ut_test_04.cfg " + filePath;
+    system(command.c_str());
+    gert::TilingContextPara tilingContextPara("Aipp",
+        {{{{1, 224, 224, 3}, {1, 224, 224, 3}}, ge::DT_UINT8, ge::FORMAT_NHWC}},
+        {{{{1, 3, 220, 220}, {1, 3, 220, 220}}, ge::DT_FLOAT16, ge::FORMAT_NCHW}},
+        {gert::TilingContextPara::OpAttr("aipp_config_path", Ops::Cv::AnyValue::CreateFrom<string>(filePath))},
+        &compileInfo);
+
+    uint64_t expectTilingKey = 1;
+    string expectTilingData = "2 1 1 3 224 224 0 0 0 224 224 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 128 128 128 0 0 0 0 0 0.00781 0.00781 0.00781 1 1 10 10 10 10 0";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExpectPaddingParam expectPadding(1, 10, 10, 10, 10, 0.0f);
+    AippExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces, expectPadding);
+}
+
+TEST_F(AippTiling, aipp_tiling_padding_test_2)
+{
+    AippCompileInfo compileInfo = {56, 253952};
+    std::string filePath = std::filesystem::current_path() / "aipp_ut_test_05.cfg";
+    std::string command = "cp ../../../../image/aipp/tests/ut/op_host/aipp_ut_test_05.cfg " + filePath;
+    system(command.c_str());
+    gert::TilingContextPara tilingContextPara("Aipp",
+        {{{{1, 224, 224, 3}, {1, 224, 224, 3}}, ge::DT_UINT8, ge::FORMAT_NHWC}},
+        {{{{1, 3, 224, 224}, {1, 3, 224, 224}}, ge::DT_FLOAT16, ge::FORMAT_NCHW}},
+        {gert::TilingContextPara::OpAttr("aipp_config_path", Ops::Cv::AnyValue::CreateFrom<string>(filePath))},
+        &compileInfo);
+
+    uint64_t expectTilingKey = 1;
+    string expectTilingData = "2 1 1 3 224 224 0 0 0 224 224 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 128 128 128 0 0 0 0 0 0.00781 0.00781 0.00781 1 1 20 0 0 0 0";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExpectPaddingParam expectPadding(1, 20, 0, 0, 0, 0.0f);
+    AippExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces, expectPadding);
+}
+
+TEST_F(AippTiling, aipp_tiling_padding_test_3)
+{
+    AippCompileInfo compileInfo = {56, 253952};
+    std::string filePath = std::filesystem::current_path() / "aipp_ut_test_06.cfg";
+    std::string command = "cp ../../../../image/aipp/tests/ut/op_host/aipp_ut_test_06.cfg " + filePath;
+    system(command.c_str());
+    gert::TilingContextPara tilingContextPara("Aipp",
+        {{{{1, 256, 256, 3}, {1, 256, 256, 3}}, ge::DT_UINT8, ge::FORMAT_NHWC}},
+        {{{{1, 3, 254, 254}, {1, 3, 254, 254}}, ge::DT_FLOAT16, ge::FORMAT_NCHW}},
+        {gert::TilingContextPara::OpAttr("aipp_config_path", Ops::Cv::AnyValue::CreateFrom<string>(filePath))},
+        &compileInfo);
+
+    uint64_t expectTilingKey = 2;
+    string expectTilingData = "1 1 1 3 256 256 0 0 0 256 256 1 298 0 409 298 -100 -208 298 516 0 110 120 83 110 120 83 10 20 30 0 123.675 116.28 103.53 0 0.0171248 0.017507 0.0174292 1 1 1 1 0 0 0";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExpectPaddingParam expectPadding(1, 1, 1, 0, 0, 0.0f);
+    AippExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces, expectPadding);
+}
+
+TEST_F(AippTiling, aipp_tiling_padding_test_4)
+{
+    AippCompileInfo compileInfo = {56, 253952};
+    std::string filePath = std::filesystem::current_path() / "aipp_ut_test_08.cfg";
+    std::string command = "cp ../../../../image/aipp/tests/ut/op_host/aipp_ut_test_08.cfg " + filePath;
+    system(command.c_str());
+    gert::TilingContextPara tilingContextPara("Aipp",
+        {{{{1, 256, 1080, 3}, {1, 256, 1080, 3}}, ge::DT_UINT8, ge::FORMAT_NHWC}},
+        {{{{1, 3, 234, 244}, {1, 3, 234, 244}}, ge::DT_FLOAT16, ge::FORMAT_NCHW}},
+        {gert::TilingContextPara::OpAttr("aipp_config_path", Ops::Cv::AnyValue::CreateFrom<string>(filePath))},
+        &compileInfo);
+
+    uint64_t expectTilingKey = 3;
+    string expectTilingData = "2 2 1 3 1080 256 1 2 16 256 224 1 298 10 409 298 -100 -208 298 516 20 110 120 83 0 0 0 10 20 30 0 123.675 116.28 103.53 0 0.0171248 0.017507 0.0174292 1 1 10 5 10 5 10.5";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExpectPaddingParam expectPadding(1, 10, 5, 10, 5, 10.5f);
+    AippExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces, expectPadding);
+}
+
+TEST_F(AippTiling, aipp_tiling_padding_test_5)
+{
+    AippCompileInfo compileInfo = {56, 253952};
+    std::string filePath = std::filesystem::current_path() / "aipp_ut_test_10.cfg";
+    std::string command = "cp ../../../../image/aipp/tests/ut/op_host/aipp_ut_test_10.cfg " + filePath;
+    system(command.c_str());
+    gert::TilingContextPara tilingContextPara("Aipp",
+        {{{{1, 224, 224, 3}, {1, 224, 224, 3}}, ge::DT_UINT8, ge::FORMAT_NHWC}},
+        {{{{1, 3, 288, 288}, {1, 3, 288, 288}}, ge::DT_FLOAT16, ge::FORMAT_NCHW}},
+        {gert::TilingContextPara::OpAttr("aipp_config_path", Ops::Cv::AnyValue::CreateFrom<string>(filePath))},
+        &compileInfo);
+
+    uint64_t expectTilingKey = 3;
+    string expectTilingData = "2 2 1 3 224 224 0 0 0 224 224 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 128 128 128 0 0 0 0 0 0.00781 0.00781 0.00781 1 1 32 32 32 32 255";
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExpectPaddingParam expectPadding(1, 32, 32, 32, 32, 255.0f);
+    AippExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces, expectPadding);
 }

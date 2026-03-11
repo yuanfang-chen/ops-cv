@@ -41,30 +41,30 @@ __aicore__ inline void AippYuv<T, DataType>::Init(const AippTilingData& tilingDa
 
 template <typename DataType>
 __aicore__ __attribute__((always_inline)) inline void ComputeDstIdx(
-    RgbPack<DataType>* dstRgbIdx, const CoordPack<DataType>& coord, uint32_t cropSizeH, 
-    uint64_t cropSizeW, uint8_t outputFormat)
+    RgbPack<DataType>* dstRgbIdx, const CoordPack<DataType>& coord, uint32_t outputSizeH, 
+    uint64_t outputSizeW, uint8_t outputFormat)
 {
     if (outputFormat == NCHW_FORMAT_INDEX) {
-        dstRgbIdx[YUV_DEAL_NUM_0].r = coord.nIdx * (cropSizeH * cropSizeW * RGB_CHANNEL_NUM) + 
-                                DIGIT_TWO * coord.hIdx * cropSizeW  + DIGIT_TWO * coord.wIdx;
-        dstRgbIdx[YUV_DEAL_NUM_0].g = dstRgbIdx[YUV_DEAL_NUM_0].r + cropSizeH * cropSizeW;
-        dstRgbIdx[YUV_DEAL_NUM_0].b = dstRgbIdx[YUV_DEAL_NUM_0].g + cropSizeH * cropSizeW;
+        dstRgbIdx[YUV_DEAL_NUM_0].r = coord.nIdx * (outputSizeH * outputSizeW * RGB_CHANNEL_NUM) + 
+                                DIGIT_TWO * coord.hIdx * outputSizeW  + DIGIT_TWO * coord.wIdx;
+        dstRgbIdx[YUV_DEAL_NUM_0].g = dstRgbIdx[YUV_DEAL_NUM_0].r + outputSizeH * outputSizeW;
+        dstRgbIdx[YUV_DEAL_NUM_0].b = dstRgbIdx[YUV_DEAL_NUM_0].g + outputSizeH * outputSizeW;
 
         dstRgbIdx[YUV_DEAL_NUM_1].r = dstRgbIdx[YUV_DEAL_NUM_0].r + 1;
         dstRgbIdx[YUV_DEAL_NUM_1].g = dstRgbIdx[YUV_DEAL_NUM_0].g + 1;
         dstRgbIdx[YUV_DEAL_NUM_1].b = dstRgbIdx[YUV_DEAL_NUM_0].b + 1;
 
-        dstRgbIdx[YUV_DEAL_NUM_2].r = coord.nIdx * (cropSizeH * cropSizeW * RGB_CHANNEL_NUM) +
-                                    (DIGIT_TWO * coord.hIdx + 1) * cropSizeW + DIGIT_TWO * coord.wIdx;
-        dstRgbIdx[YUV_DEAL_NUM_2].g = dstRgbIdx[YUV_DEAL_NUM_2].r + cropSizeH * cropSizeW;
-        dstRgbIdx[YUV_DEAL_NUM_2].b = dstRgbIdx[YUV_DEAL_NUM_2].g + cropSizeH * cropSizeW;
+        dstRgbIdx[YUV_DEAL_NUM_2].r = coord.nIdx * (outputSizeH * outputSizeW * RGB_CHANNEL_NUM) +
+                                    (DIGIT_TWO * coord.hIdx + 1) * outputSizeW + DIGIT_TWO * coord.wIdx;
+        dstRgbIdx[YUV_DEAL_NUM_2].g = dstRgbIdx[YUV_DEAL_NUM_2].r + outputSizeH * outputSizeW;
+        dstRgbIdx[YUV_DEAL_NUM_2].b = dstRgbIdx[YUV_DEAL_NUM_2].g + outputSizeH * outputSizeW;
 
         dstRgbIdx[YUV_DEAL_NUM_3].r = dstRgbIdx[YUV_DEAL_NUM_2].r + 1;
         dstRgbIdx[YUV_DEAL_NUM_3].g = dstRgbIdx[YUV_DEAL_NUM_2].g + 1;
         dstRgbIdx[YUV_DEAL_NUM_3].b = dstRgbIdx[YUV_DEAL_NUM_2].b + 1;
     } else {
-        dstRgbIdx[YUV_DEAL_NUM_0].r = coord.nIdx * (cropSizeH * cropSizeW * RGB_CHANNEL_NUM) + 
-                                DIGIT_TWO * coord.hIdx * cropSizeW * RGB_CHANNEL_NUM +
+        dstRgbIdx[YUV_DEAL_NUM_0].r = coord.nIdx * (outputSizeH * outputSizeW * RGB_CHANNEL_NUM) + 
+                                DIGIT_TWO * coord.hIdx * outputSizeW * RGB_CHANNEL_NUM +
                                 DIGIT_TWO * coord.wIdx * RGB_CHANNEL_NUM;
         dstRgbIdx[YUV_DEAL_NUM_0].g = dstRgbIdx[YUV_DEAL_NUM_0].r + 1;
         dstRgbIdx[YUV_DEAL_NUM_0].b = dstRgbIdx[YUV_DEAL_NUM_0].g + 1;
@@ -73,8 +73,8 @@ __aicore__ __attribute__((always_inline)) inline void ComputeDstIdx(
         dstRgbIdx[YUV_DEAL_NUM_1].g = dstRgbIdx[YUV_DEAL_NUM_0].g + RGB_CHANNEL_NUM;
         dstRgbIdx[YUV_DEAL_NUM_1].b = dstRgbIdx[YUV_DEAL_NUM_0].b + RGB_CHANNEL_NUM;
 
-        dstRgbIdx[YUV_DEAL_NUM_2].r = coord.nIdx * (cropSizeH * cropSizeW * RGB_CHANNEL_NUM) +
-                                    (DIGIT_TWO * coord.hIdx + 1) * cropSizeW * RGB_CHANNEL_NUM +
+        dstRgbIdx[YUV_DEAL_NUM_2].r = coord.nIdx * (outputSizeH * outputSizeW * RGB_CHANNEL_NUM) +
+                                    (DIGIT_TWO * coord.hIdx + 1) * outputSizeW * RGB_CHANNEL_NUM +
                                     DIGIT_TWO * coord.wIdx * RGB_CHANNEL_NUM;
         dstRgbIdx[YUV_DEAL_NUM_2].g = dstRgbIdx[YUV_DEAL_NUM_2].r + 1;
         dstRgbIdx[YUV_DEAL_NUM_2].b = dstRgbIdx[YUV_DEAL_NUM_2].g + 1;
@@ -128,38 +128,97 @@ __simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeYuv(
     uint32_t cropSizeW = tD.cropParam.cropSizeW;
     uint32_t cropStartPosH = tD.cropParam.cropStartPosH;
     uint32_t cropStartPosW = tD.cropParam.cropStartPosW;
+    int32_t paddingSwitch = tD.paddingParam.paddingSwitch;
+    int32_t leftPaddingSize = tD.paddingParam.leftPaddingSize;
+    int32_t rightPaddingSize = tD.paddingParam.rightPaddingSize;
+    int32_t topPaddingSize = tD.paddingParam.topPaddingSize;
+    int32_t bottomPaddingSize = tD.paddingParam.bottomPaddingSize;
+    float padValue = tD.paddingParam.padValue;
+
+    // Output size after padding
+    uint32_t outputSizeH = cropSizeH + topPaddingSize + bottomPaddingSize;
+    uint32_t outputSizeW = cropSizeW + leftPaddingSize + rightPaddingSize;
+
+    uint32_t halfOutH = outputSizeH >> 1;
+    uint32_t halfOutW = outputSizeW >> 1;
+
+    // Padding extension: record odd padding for bboundary handling
+    PadExtParams padExt;
+    if (paddingSwitch != 0) {
+        padExt.top = topPaddingSize % DIGIT_TWO;
+        padExt.bottom = bottomPaddingSize % DIGIT_TWO;
+        padExt.left = leftPaddingSize % DIGIT_TWO;
+        padExt.right = rightPaddingSize % DIGIT_TWO;
+    }
 
     for (DataType idx = Simt::GetThreadIdx() + blockIdx * Simt::GetThreadNum(); idx < batchSize;
          idx += blockNum * Simt::GetThreadNum()) {
         CoordPack<DataType> coord;
-        coord.nIdx = idx / ((cropSizeH >> 1) * (cropSizeW >> 1)) ;
-        DataType newIdx = idx - coord.nIdx *  ((cropSizeH >> 1) * (cropSizeW >> 1));
-        coord.hIdx = newIdx / (cropSizeW >> 1);
-        coord.wIdx = newIdx - coord.hIdx * (cropSizeW >> 1);
+        coord.nIdx = idx / (halfOutH * halfOutW) ;
+        DataType newIdx = idx - coord.nIdx *  (halfOutH * halfOutW);
+        coord.hIdx = newIdx / halfOutW;
+        coord.wIdx = newIdx - coord.hIdx * halfOutW;
 
         RgbPack<DataType> dstRgbIdx[YUV_PER_DEAL_NUM];
-        ComputeDstIdx(dstRgbIdx, coord, cropSizeH, cropSizeW, outputFormat);
+        ComputeDstIdx(dstRgbIdx, coord, outputSizeH, outputSizeW, outputFormat);
 
-        // YUV420SP_U8 format: 1 UV value shared for 2x2 pixels, Y:U:V sampled as 4:1:1
-        // Calculate address indices for the required 4 Y values
-        DataType srcYIdx[YUV_PER_DEAL_NUM];
-        ComputeSrcIdx(srcYIdx, coord, cropStartPosH, cropStartPosW, inputSizeW, inputSizeH);
-        // Calculate address index for the required 1 U value (V is adjacent to U)
-        DataType srcUIdx = coord.nIdx * inputSizeH * inputSizeW * 3 / 2 + inputSizeH * inputSizeW +
-                           ((cropStartPosH + DIGIT_TWO * coord.hIdx) >> 1) * inputSizeW +
-                           (cropStartPosW + DIGIT_TWO * coord.wIdx);
-        DataType srcVIdx = srcUIdx + 1;
+        // Calculate actual YUV cootdinates (for crop image, before padding)
+        uint32_t actualH = coord.hIdx * DIGIT_TWO;
+        uint32_t actualW = coord.wIdx * DIGIT_TWO;
+
+        bool blockAllInPadding = false;
+        if (paddingSwitch != 0 && padExt.top == 0 && padExt.bottom == 0 && padExt.left == 0 && padExt.right == 0) {
+            blockAllInPadding = (actualH < topPaddingSize) ||
+                                (actualH >= topPaddingSize + cropSizeH) ||
+                                (actualW < leftPaddingSize) ||
+                                (actualW >= leftPaddingSize + cropSizeW);
+        }
 
         for (uint8_t i = 0; i < YUV_PER_DEAL_NUM; i++) {
-            DataType srcYIdxIndex = srcYIdx[i];
+            // DataType srcYIdxIndex = srcYIdx[i];
             RgbPack<DataType> dstRgbIdxIndex = dstRgbIdx[i];
 
-            RgbPack<uint8_t> dstRgb;
-            Yuv2Rgb(dstRgb, yuvGM[srcYIdxIndex], yuvGM[srcUIdx], yuvGM[srcVIdx], tD.cscParam);
+            // Calculate pixel position in th 2x2 block
+            // i=0: (h=0, w=0), i=1: (h=0, w=1), i=2: (h=1, w=0), i=3: (h=1, w=1)
+            uint32_t pixelH = (i >= YUV_DEAL_NUM_2) ? actualH + 1 : actualH;
+            uint32_t pixelW = (i == YUV_DEAL_NUM_1 || i == YUV_DEAL_NUM_3) ? actualW + 1 : actualW;
 
-            DataConversion(outputGM[dstRgbIdxIndex.r], dstRgb.r, tD.dtcParam, CHANNEL_NUM_0);
-            DataConversion(outputGM[dstRgbIdxIndex.g], dstRgb.g, tD.dtcParam, CHANNEL_NUM_1);
-            DataConversion(outputGM[dstRgbIdxIndex.b], dstRgb.b, tD.dtcParam, CHANNEL_NUM_2);
+            bool pixelInPadding = false;
+
+            if (paddingSwitch == 0) {
+                pixelInPadding = false;
+            } else if (padExt.top == 0 && padExt.bottom == 0 && padExt.left == 0 && padExt.right == 0) {
+                pixelInPadding = blockAllInPadding;
+            } else {
+                pixelInPadding = (pixelH < topPaddingSize) ||
+                                 (pixelH >= topPaddingSize + cropSizeH) ||
+                                 (pixelW < leftPaddingSize) ||
+                                 (pixelW >= leftPaddingSize + cropSizeW);
+            }
+
+            if (pixelInPadding) {
+                DataConversion(outputGM[dstRgbIdxIndex.r], padValue, tD.dtcParam, CHANNEL_NUM_0);
+                DataConversion(outputGM[dstRgbIdxIndex.g], padValue, tD.dtcParam, CHANNEL_NUM_1);
+                DataConversion(outputGM[dstRgbIdxIndex.b], padValue, tD.dtcParam, CHANNEL_NUM_2);
+            } else {
+                uint32_t cropCoordH = pixelH - topPaddingSize;
+                uint32_t cropCoordW = pixelW - leftPaddingSize;
+
+                uint32_t srcYIdex = coord.nIdx * inputSizeH * inputSizeW * 3 / 2 + 
+                                    (cropStartPosH + cropCoordH) * inputSizeW +
+                                    (cropStartPosW + cropCoordW);
+                uint32_t srcUIdex = coord.nIdx * inputSizeH * inputSizeW * 3 / 2 + inputSizeH * inputSizeW +
+                                    ((cropStartPosH + (cropCoordH & ~1)) >> 1) * inputSizeW +
+                                    (cropStartPosW + (cropCoordW & ~1));
+                uint32_t srcVIdex = srcUIdex + 1;
+
+                RgbPack<uint8_t> dstRgb;
+                Yuv2Rgb(dstRgb, yuvGM[srcYIdex], yuvGM[srcUIdex], yuvGM[srcVIdex], tD.cscParam);
+
+                DataConversion(outputGM[dstRgbIdxIndex.r], dstRgb.r, tD.dtcParam, CHANNEL_NUM_0);
+                DataConversion(outputGM[dstRgbIdxIndex.g], dstRgb.g, tD.dtcParam, CHANNEL_NUM_1);
+                DataConversion(outputGM[dstRgbIdxIndex.b], dstRgb.b, tD.dtcParam, CHANNEL_NUM_2);
+            }
         }
     }
 }
