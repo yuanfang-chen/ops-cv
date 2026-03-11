@@ -418,6 +418,8 @@ bool UpsampleLinear1dTiling::getWorkLoopInfo(
     uint64_t inputWorkSpaceSize = mmInputNum * 4 * needCoreNumAic;
     uint64_t outputWorkSpaceSize = mmOutputNum * 4 * needCoreNumAic;
     uint64_t middleRatioSize = radioMatrixWorkspaceSize * needCoreNumAic;
+    printf("==needCoreNumAic=%d \n   inputWorkSpaceSize=%d \n   outputWorkSpaceSize=%d \n", needCoreNumAic, inputWorkSpaceSize, outputWorkSpaceSize);
+    printf("==middleRatioSize=%d \n", middleRatioSize);
     workspaces[0] = middleRatioSize + inputWorkSpaceSize + outputWorkSpaceSize + WORK_SPACE_SIZE;
     return true;
 };

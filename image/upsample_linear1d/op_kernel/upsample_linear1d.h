@@ -72,6 +72,7 @@ private:
     bool isAicAvilable = false;
     int64_t subIdx = 0;
     int64_t blockIdx = 0;
+    int64_t aicIdx = 0;
     int64_t slide_size_w = 0;
     float scale_w;
 
@@ -297,8 +298,10 @@ __aicore__ inline void UpsampleLinear1dND<T>::WDirectionExpansion(int64_t startN
         if ASCEND_IS_AIV {
             CrossCoreSetFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
         }
-        if (ASCEND_IS_AIC && isAicAvilable)  {
-            CrossCoreWaitFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
+        if (isAicAvilable) {
+            if ASCEND_IS_AIC {
+                CrossCoreWaitFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
+            }
         }
     }
 }
@@ -444,8 +447,10 @@ __aicore__ inline void UpsampleLinear1dND<T>::RowLoopFunc(int64_t index, int16_t
             part1(inputWorkStartOffset_0, rowOffset, m_i);
             CrossCoreSetFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
         }
-        if (ASCEND_IS_AIC && isAicAvilable) {
-            CrossCoreWaitFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
+        if (isAicAvilable) {
+            if ASCEND_IS_AIC {
+                CrossCoreWaitFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
+            }
         }
 
         uint64_t matmulRowStart = m_i * matmulBlockPerTime;
@@ -462,8 +467,10 @@ __aicore__ inline void UpsampleLinear1dND<T>::RowLoopFunc(int64_t index, int16_t
             tailPart1(outputWorkStartOffset_0, rowOffset, mmLoopTimes, mmLoopTailTimes, mmLoopTailNum);
             CrossCoreSetFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
         }
-        if (ASCEND_IS_AIC && isAicAvilable) {
-            CrossCoreWaitFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
+        if (isAicAvilable) {
+            if ASCEND_IS_AIC {
+                CrossCoreWaitFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
+            }
         }
 
         uint64_t matmulRowStart = mmLoopTimes * matmulBlockPerTime;
@@ -518,7 +525,8 @@ __aicore__ inline void UpsampleLinear1dND<T>::ParseTilingData(const UpsampleLine
     printf("scale_w=%f \n", scale_w);
     need_core_num_w = tilingData->need_core_num_w;
     need_core_num_aic = (need_core_num_w + 1) / 2;
-    isAicAvilable = ((blockIdx + 1) / 2) < need_core_num_aic;
+    aicIdx = (blockIdx / 2);
+    isAicAvilable = aicIdx < need_core_num_aic;
     printf("need_core_num_w=%d \n", need_core_num_w);
     for (int8_t i = 0; i < 3; i++) {
         output_shapes[i] = tilingData->output_shapes[i];
