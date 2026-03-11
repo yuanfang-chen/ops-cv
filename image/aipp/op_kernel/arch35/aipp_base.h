@@ -60,6 +60,14 @@ struct CoordPack {
     T wIdx = 0;
 };
 
+// Records whitch padding sides have odd size
+struct PadExtParams {
+    uint8_t top = 0;  // topPaddingSize % 2
+    uint8_t bottom = 0;
+    uint8_t left = 0;
+    uint8_t right = 0;
+}
+
 template <typename T, typename DataType>
 class AippBase {
 public:
@@ -81,7 +89,13 @@ __aicore__ inline void AippBase<T, DataType>::BaseInit(const AippTilingData& til
 
     blockNum_ = GetBlockNum();
     blockIdx_ = GetBlockIdx();
-    totalNum_ = tilingData_.batchNum * tilingData_.cropParam.cropSizeH * tilingData_.cropParam.cropSizeW;
+    uint32_t outputSizeH = tilingData_.cropParam.cropSizeH +
+                           tilingData_.paddingParam.topPaddingSize +
+                           tilingData_.paddingParam.bottomPaddingSize;
+    uint32_t outputSizeW = tilingData_.cropParam.cropSizeW +
+                           tilingData_.paddingParam.leftPaddingSize +
+                           tilingData_.paddingParam.rightPaddingSize;
+    totalNum_ = tilingData_.batchNum * outputSizeH * outputSizeW; // channelNum???
 }
 
 template <typename T>
@@ -104,6 +118,17 @@ __aicore__ __attribute__((always_inline)) inline void DataConversion(
         }
     } else {
         dst = src;
+    }
+}
+
+template <typename T>
+__aicore__ __attribute__((always_inline)) inline void DataConversion(
+    T& dst, float padValue, const DtcParam& dtcParam, int32_t channelIndex)
+{
+    if constexpr (sizeof(T) == sizeof(uint8)) {
+        dst = static_cast<T>(CLIP3(padValue, 0.0f, 255.0f));
+    } else {
+        dst = static_cast<T>(padValue);
     }
 }
 
