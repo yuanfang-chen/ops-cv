@@ -165,6 +165,16 @@ inline float UpsampleLinear1dTiling::compute_scale_value(
     }
 }
 
+inline bool FloatEqual(const float a, const float b)
+{
+    const float closeTo0 = float(1e-6);
+    if (a > b) {
+        return a - b < closeTo0;
+    } else {
+        return b - a < closeTo0;
+    }
+};
+
 inline bool UpsampleLinear1dTiling::CheckScales(
     const gert::TilingContext *context, const float scales_w) const
 {
@@ -178,16 +188,6 @@ inline bool UpsampleLinear1dTiling::CheckScales(
         return false);
     return true;
 }
-
-inline bool FloatEqual(const float a, const float b)
-{
-    const float closeTo0 = float(1e-6);
-    if (a > b) {
-        return a - b < closeTo0;
-    } else {
-        return b - a < closeTo0;
-    }
-};
 
 ge::graphStatus UpsampleLinear1dTiling::RunBigKernelTiling()
 {
