@@ -618,8 +618,8 @@ __aicore__ inline void UpsampleLinear1dND<T>::ParseTilingData(const UpsampleLine
     inputWorkStartOffsetAic = totalPerCore * aicIdx + radio_matrix_size_w * 2;
     outputWorkStartOffsetAic = totalPerCore * aicIdx + radio_matrix_size_w * 2 + mmInputNum;
 
-    inputWorkStartOffset_0 = inputWorkStartOffsetAiv;
-    outputWorkStartOffset_0 = outputWorkStartOffsetAiv;
+    inputWorkStartOffset_0 = inputWorkStartOffsetAic;
+    outputWorkStartOffset_0 = outputWorkStartOffsetAic;
     workSpaceRadioOffset = totalPerCore * aicIdx;
     if(subIdx == 1) {
         workSpaceRadioOffset = totalPerCore * aicIdx + radio_matrix_size_w;
