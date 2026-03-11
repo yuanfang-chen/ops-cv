@@ -83,10 +83,10 @@ int main() {
   auto ret = Init(deviceId, &stream);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
-  std::vector<int64_t> xShape = {2, 16, 25, 42};
+  std::vector<int64_t> xShape = {2, 2, 6, 8};
   std::vector<int64_t> roisShape = {2, 5};
-  std::vector<int64_t> yShape = {2, 16, 3, 3};
-  std::vector<int64_t> argmaxShape = {2, 16, 3, 3};
+  std::vector<int64_t> yShape = {2, 2, 2, 2};
+  std::vector<int64_t> argmaxShape = {2, 2, 2, 2};
 
   void* xDeviceAddr = nullptr;
   void* roisDeviceAddr = nullptr;
@@ -104,13 +104,13 @@ int main() {
   roisHostData[0] = 0.0f;
   roisHostData[1] = 0.0f;
   roisHostData[2] = 0.0f;
-  roisHostData[3] = 24.0f;
-  roisHostData[4] = 41.0f;
+  roisHostData[3] = 7.0f;
+  roisHostData[4] = 5.0f;
   roisHostData[5] = 1.0f;
   roisHostData[6] = 0.0f;
   roisHostData[7] = 0.0f;
-  roisHostData[8] = 24.0f;
-  roisHostData[9] = 41.0f;
+  roisHostData[8] = 7.0f;
+  roisHostData[9] = 5.0f;
 
   ret = CreateAclTensor(xHostData, xShape, &xDeviceAddr, aclDataType::ACL_FLOAT, &x);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -121,8 +121,8 @@ int main() {
   ret = CreateAclTensorOutput<int32_t>(argmaxShape, &argmaxDeviceAddr, aclDataType::ACL_INT32, &argmax);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-  int64_t pooledH = 3;
-  int64_t pooledW = 3;
+  int64_t pooledH = 2;
+  int64_t pooledW = 2;
   float spatialScaleH = 1.0f;
   float spatialScaleW = 1.0f;
 
@@ -157,13 +157,14 @@ int main() {
                     argmaxElem * sizeof(int32_t), ACL_MEMCPY_DEVICE_TO_HOST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy argmax from device to host failed. ERROR: %d\n", ret); return ret);
 
-  LOG_PRINT("y size: %ld, first 8: ", yElem);
-  for (int64_t i = 0; i < 8 && i < yElem; i++) {
-    LOG_PRINT("%f ", yResult[i]);
+  LOG_PRINT("y shape [%ld,%ld,%ld,%ld], size %ld, full:\n", yShape[0], yShape[1], yShape[2], yShape[3], yElem);
+  for (int64_t i = 0; i < yElem; i++) {
+    LOG_PRINT("%f%s", yResult[i], (i + 1) % yShape[3] == 0 ? "\n" : " ");
   }
-  LOG_PRINT("\nargmax size: %ld, first 8: ", argmaxElem);
-  for (int64_t i = 0; i < 8 && i < argmaxElem; i++) {
-    LOG_PRINT("%d ", argmaxResult[i]);
+  LOG_PRINT("argmax shape [%ld,%ld,%ld,%ld], size %ld, full:\n", argmaxShape[0], argmaxShape[1], argmaxShape[2],
+            argmaxShape[3], argmaxElem);
+  for (int64_t i = 0; i < argmaxElem; i++) {
+    LOG_PRINT("%d%s", argmaxResult[i], (i + 1) % argmaxShape[3] == 0 ? "\n" : " ");
   }
   LOG_PRINT("\n");
 
