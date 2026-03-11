@@ -60,6 +60,15 @@ struct DtcParam {
     float dtcPixelVarReciChn3 = 1;
 };
 
+struct PaddingParam {
+    int32_t paddingSwitch = 0;
+    int32_t leftPaddingSize = 0;
+    int32_t rightPaddingSize = 0;
+    int32_t topPaddingSize = 0;
+    int32_t bottomPaddingSize = 0;
+    float padValue = 0.0f;
+};
+
 struct AippTilingData {
     uint8_t imageFormat = 0;
     uint8_t outputFormat = 0;
@@ -72,6 +81,7 @@ struct AippTilingData {
     CscParam cscParam;
     CropParam cropParam;
     DtcParam dtcParam;
+    PaddingParam paddingParam;
 };
 
 #endif // AIPP_OP_KERNEL_ARCH35_STRUCT_H
