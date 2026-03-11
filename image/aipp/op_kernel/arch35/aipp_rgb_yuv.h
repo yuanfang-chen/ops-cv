@@ -66,36 +66,62 @@ __simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeRgb2Yuv(
     uint32_t cropSizeW = tD.cropParam.cropSizeW;
     uint32_t cropStartPosH = tD.cropParam.cropStartPosH;
     uint32_t cropStartPosW = tD.cropParam.cropStartPosW;
+    int32_t paddingSwitch = tD.paddingParam.paddingSwitch;
+    int32_t leftPaddingSize = tD.paddingParam.leftPaddingSize;
+    int32_t rightPaddingSize = tD.paddingParam.rightPaddingSize;
+    int32_t topPaddingSize = tD.paddingParam.topPaddingSize;
+    int32_t bottomPaddingSize = tD.paddingParam.bottomPaddingSize;
+    float padValue = tD.paddingParam.padValue;
+
+    // Output size after padding
+    uint32_t outputSizeH = cropSizeH + topPaddingSize + bottomPaddingSize;
+    uint32_t outputSizeW = cropSizeW + leftPaddingSize + rightPaddingSize;
 
     for (DataType idx = Simt::GetThreadIdx() + blockIdx * Simt::GetThreadNum(); idx < batchSize;
          idx += blockNum * Simt::GetThreadNum()) {
-        DataType nIdx = idx / (cropSizeH * cropSizeW);
-        DataType newIdx = idx - nIdx * cropSizeH * cropSizeW;
-        DataType hIdx = newIdx / cropSizeW;
-        DataType wIdx = newIdx - hIdx * cropSizeW;
+        DataType nIdx = idx / (outputSizeH * outputSizeW);
+        DataType newIdx = idx - nIdx * outputSizeH * outputSizeW;
+        DataType hIdx = newIdx / outputSizeW;
+        DataType wIdx = newIdx - hIdx * outputSizeW;
 
         YuvPack<DataType> dstYuvIdx;
         if (outputFormat == NCHW_FORMAT_INDEX) {
-            dstYuvIdx.y = nIdx * cropSizeH * cropSizeW * YUV_CHANNEL_NUM + hIdx * cropSizeW  + wIdx;
-            dstYuvIdx.u = dstYuvIdx.y + cropSizeH * cropSizeW;
-            dstYuvIdx.v = dstYuvIdx.u + cropSizeH * cropSizeW;
+            dstYuvIdx.y = nIdx * outputSizeH * outputSizeW * YUV_CHANNEL_NUM + hIdx * outputSizeW  + wIdx;
+            dstYuvIdx.u = dstYuvIdx.y + outputSizeH * outputSizeW;
+            dstYuvIdx.v = dstYuvIdx.u + outputSizeH * outputSizeW;
         } else {
-            dstYuvIdx.y = nIdx * cropSizeH * cropSizeW * YUV_CHANNEL_NUM + hIdx * cropSizeW * YUV_CHANNEL_NUM + wIdx * YUV_CHANNEL_NUM;
+            dstYuvIdx.y = nIdx * outputSizeH * outputSizeW * YUV_CHANNEL_NUM +
+                          hIdx * outputSizeW * YUV_CHANNEL_NUM + wIdx * YUV_CHANNEL_NUM;
             dstYuvIdx.u = dstYuvIdx.y + 1;
             dstYuvIdx.v = dstYuvIdx.u + 1;
         }
 
-        RgbPack<DataType> srcRgbIdx;
-        srcRgbIdx.r = nIdx * inputSizeH * inputSizeW * RGB_CHANNEL_NUM + (cropStartPosH + hIdx) * inputSizeW * RGB_CHANNEL_NUM +
-                      (cropStartPosW + wIdx) * RGB_CHANNEL_NUM;
-        srcRgbIdx.g = srcRgbIdx.r + 1;
-        srcRgbIdx.b = srcRgbIdx.g + 1;
+        // Check if current pixel is in padding region
+        bool isPadding = paddingSwitch == 0 ? false :
+                         (hIdx < topPaddingSize) ||
+                         (hIdx >= topPaddingSize + cropSizeH) ||
+                         (wIdx < leftPaddingSize) ||
+                         (hIdx >= leftPaddingSize + cropSizeW);
+        if (isPadding) {
+            // fill with padValue
+            DataConversion(yuvGM[dstYuvIdx.y], padValue, CHANNEL_NUM_0);
+            DataConversion(yuvGM[dstYuvIdx.u], padValue, CHANNEL_NUM_1);
+            DataConversion(yuvGM[dstYuvIdx.v], padValue, CHANNEL_NUM_2);
+        } else {
+            // Use input RGB
+            RgbPack<DataType> srcRgbIdx;
+            srcRgbIdx.r = nIdx * inputSizeH * inputSizeW * RGB_CHANNEL_NUM +
+                          (cropStartPosH + hIdx - topPaddingSize) * inputSizeW * RGB_CHANNEL_NUM +
+                          (cropStartPosW + wIdx - leftPaddingSize) * RGB_CHANNEL_NUM;
+            srcRgbIdx.g = srcRgbIdx.r + 1;
+            srcRgbIdx.b = srcRgbIdx.g + 1;
 
-        YuvPack<uint8_t> dstYuv;
-        Rgb2Yuv(dstYuv, rgbGM[srcRgbIdx.r], rgbGM[srcRgbIdx.g], rgbGM[srcRgbIdx.b], tD.cscParam);
-        DataConversion(yuvGM[dstYuvIdx.y], dstYuv.y, tD.dtcParam, CHANNEL_NUM_0);
-        DataConversion(yuvGM[dstYuvIdx.u], dstYuv.u, tD.dtcParam, CHANNEL_NUM_1);
-        DataConversion(yuvGM[dstYuvIdx.v], dstYuv.v, tD.dtcParam, CHANNEL_NUM_2);
+            YuvPack<uint8_t> dstYuv;
+            Rgb2Yuv(dstYuv, rgbGM[srcRgbIdx.r], rgbGM[srcRgbIdx.g], rgbGM[srcRgbIdx.b], tD.cscParam);
+            DataConversion(yuvGM[dstYuvIdx.y], dstYuv.y, tD.dtcParam, CHANNEL_NUM_0);
+            DataConversion(yuvGM[dstYuvIdx.u], dstYuv.u, tD.dtcParam, CHANNEL_NUM_1);
+            DataConversion(yuvGM[dstYuvIdx.v], dstYuv.v, tD.dtcParam, CHANNEL_NUM_2);
+        }
     }
 }
 
