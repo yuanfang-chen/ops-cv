@@ -123,6 +123,13 @@
         input_bias_0 : 16
         input_bias_1 : 128
         input_bias_2 : 128
+
+        padding : false
+        left_padding_size : 0
+        right_padding_size : 0
+        top_padding_size : 0
+        bottom_padding_size : 0
+        padding_value : 0
     }
     ```
 
@@ -246,6 +253,25 @@
         <td>可选属性</td>
         <td>每个通道方差的倒数，取值范围：[-65504, 65504]。</td>
         <td>FLOAT16</td>
+        </tr>
+        <tr>
+        <td rowspan="3">padding参数设置</td>
+        <td>padding</td>
+        <td>可选属性</td>
+        <td>AIPP处理图片时padding使能开关，取值范围：true/false。</td>
+        <td>bool</td>
+        </tr>
+        <tr>
+        <td>left_padding_size right_padding_size top_padding_size bottom_padding_size</td>
+        <td>可选属性</td>
+        <td>H和W的填充值，静态AIPP配置，取值范围：[0, 32]。</td>
+        <td>INT32</td>
+        </tr>
+        <tr>
+        <td>padding_value</td>
+        <td>可选属性</td>
+        <td>上下左右方向上padding的像素取值，静态AIPP配置。取值范围：[0, 255]/[-65504, 65504]。</td>
+        <td>UINT8/FLOAT16</td>
         </tr>
         <tr>
     </tbody></table>
