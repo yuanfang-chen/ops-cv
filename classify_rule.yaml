@@ -49,7 +49,7 @@ ops-cv:
 objdetect@ops-cv:
     src:                                 
         release:
-            huawei_style:     
+            style:     
                 - ops/ops-cv/objdetect/
             opensource_style: null
             kernel_style: null
@@ -78,6 +78,5 @@ objdetect@ops-cv:
                 - ops/ops-cv/objdetect/roi_align_rotated/tests/
                 - ops/ops-cv/objdetect/blend_images_custom/examples/
                 - ops/ops-cv/objdetect/blend_images_custom/tests/
-
             non_delivery: null
             open_source: null
