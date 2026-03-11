@@ -241,7 +241,7 @@ ge::graphStatus UpsampleLinear1dTiling::RunBigKernelTiling()
     if (!FloatEqual(realScale_w, 1.0)) {
         getTCubeTiling_w();
     }
-    tilingContext->SetBlockDim(needCoreNum);
+    tilingContext->SetBlockDim((needCoreNum + 1) / 2);
     FillTilingData();
     return ge::GRAPH_SUCCESS;
 }
