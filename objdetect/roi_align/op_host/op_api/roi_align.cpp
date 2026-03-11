@@ -9,20 +9,9 @@
  */
 
 #include "roi_align.h"
-#include "opdev/make_op_executor.h"
-#include "opdev/op_def.h"
-#include "opdev/op_dfx.h"
-#include "opdev/op_log.h"
-#include "opdev/shape_utils.h"
-
-using namespace op;
+#include "roi_align_l0_common.h"
 
 namespace l0op {
-static const size_t DIM_0 = 0;
-static const size_t DIM_1 = 1;
-static const size_t DIM_2 = 2;
-static const size_t DIM_3 = 3;
-
 OP_TYPE_REGISTER(ROIAlign);
 
 const aclTensor *ROIAlign(const aclTensor *self, const aclTensor *rois, const aclTensor *batchIndices,
