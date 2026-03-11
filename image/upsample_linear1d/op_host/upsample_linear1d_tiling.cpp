@@ -365,7 +365,7 @@ bool UpsampleLinear1dTiling::getWorkLoopInfo(
     uint64_t workspaceEnablePerCore = (1024 * 1024 * 16) / 20;
     uint64_t mPerTime = ubEnable / (4 * singleCoreKAlign + 4 * slide_size);
     mPerTime = mPerTime / blockSizeNum * blockSizeNum;
-    uint64_t tailAvergingRowsW = tilingData.get_tailAvergingRowsW();
+    uint64_t tailAvergingRowsW = std::min(tilingData.get_tailAvergingRowsW(), input_h);
     mPerTime = mPerTime >= input_h ? input_h : mPerTime;
     uint64_t matmulBlockPerTime = (workspaceEnablePerCore - radioMatrixWorkspaceSize) / (4 * (singleCoreKAlign + slide_size));
     matmulBlockPerTime = matmulBlockPerTime / blockSizeNum * blockSizeNum;
