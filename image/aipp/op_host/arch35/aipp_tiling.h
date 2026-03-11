@@ -70,6 +70,12 @@ constexpr size_t NHWC_IMAGE_H_DIM = 1;
 constexpr size_t NHWC_IMAGE_W_DIM = 2;
 constexpr size_t NHWC_IMAGE_CHANNEL_DIM = 3;
 
+constexpr int64_t MAX_PADDING_SIZE = 32;
+constexpr int64_t MIN_PADDING_VALUE_UINT8 = 0;
+constexpr int64_t MAX_PADDING_VALUE_UINT8 = 255;
+constexpr float MIN_PADDING_VALUE_FP16 = (-65504.0f);
+constexpr float MAX_PADDING_VALUE_FP16 = (65504.0f);
+
 const string IMAGE_FORMAT_RGB888_U8 = "RGB888_U8";
 const string IMAGE_FORMAT_YUV420SP_U8 = "YUV420SP_U8";
 constexpr uint8_t IMAGE_FORMAT_RGB888_U8_SIZE_LIMIT = (3);
@@ -85,6 +91,14 @@ const string AIPP_CROP_SIZE_W = "crop_size_w";
 const string AIPP_CROP_SIZE_H = "crop_size_h";
 const string AIPP_CROP_LOAD_START_POS_H = "load_start_pos_h";
 const string AIPP_CROP_LOAD_START_POS_W = "load_start_pos_w";
+
+const string AIPP_PADDING = "padding";
+const string AIPP_LEFT_PADDING_SIZE = "left_padding_size";
+const string AIPP_RIGHT_PADDING_SIZE = "right_padding_size";
+const string AIPP_TOP_PADDING_SIZE = "top_padding_size";
+const string AIPP_BOTTOM_PADDING_SIZE = "bottom_padding_size";
+const string AIPP_PADDING_VALUE = "padding_value";
+
 
 const string AIPP_CFG_CSC_SWITCH = "csc_switch";
 const string AIPP_CFG_MATRIX_R0C0 = "matrix_r0c0";
@@ -156,6 +170,8 @@ private:
     ge::graphStatus CheckCropSize();
     ge::graphStatus SetCscValue();
     ge::graphStatus SetDTCValue();
+    ge::graphStatus SetPaddingValue();
+    ge::graphStatus CheckPaddingSize();
 
     map<string, string> parseAippConfig(string jsonStr);
     map<string, string> parseAippCfgFromPath(string fileName);
