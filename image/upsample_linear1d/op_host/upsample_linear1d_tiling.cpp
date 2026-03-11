@@ -376,7 +376,7 @@ bool UpsampleLinear1dTiling::getWorkLoopInfo(
     uint64_t tailAvergingRowsW = tilingData.get_tailAvergingRowsW();
     mPerTime = mPerTime >= input_h ? input_h : mPerTime;
     // workspaceEnablePerCore = radioMatrixWorkspaceSize + sizeof(float) * matmulBlockPerTime * (singleCoreKAlign + slide_size)
-    uint64_t matmulBlockPerTime = (workspaceEnablePerCore - radioMatrixWorkspaceSize) / (4 * (singleCoreKAlign + slide_size));
+    uint64_t matmulBlockPerTime = (workspaceEnablePerCore - 2 * radioMatrixWorkspaceSize) / (4 * (singleCoreKAlign + slide_size));
     matmulBlockPerTime = matmulBlockPerTime / blockSizeNum * blockSizeNum;
     getWorkspaceBlock(input_h, mPerTime, slide_size, matmulBlockPerTime);
     uint64_t remainderMatmulLoopTimes = 1;
@@ -417,7 +417,7 @@ bool UpsampleLinear1dTiling::getWorkLoopInfo(
     uint64_t needCoreNumAic = (needCoreNum + 1) / 2;
     uint64_t inputWorkSpaceSize = mmInputNum * 4 * needCoreNumAic;
     uint64_t outputWorkSpaceSize = mmOutputNum * 4 * needCoreNumAic;
-    uint64_t middleRatioSize = radioMatrixWorkspaceSize * needCoreNumAic;
+    uint64_t middleRatioSize = radioMatrixWorkspaceSize * needCoreNum;
     printf("==needCoreNumAic=%d \n   inputWorkSpaceSize=%d \n   outputWorkSpaceSize=%d \n", needCoreNumAic, inputWorkSpaceSize, outputWorkSpaceSize);
     printf("==middleRatioSize=%d \n", middleRatioSize);
     workspaces[0] = middleRatioSize + inputWorkSpaceSize + outputWorkSpaceSize + WORK_SPACE_SIZE;
