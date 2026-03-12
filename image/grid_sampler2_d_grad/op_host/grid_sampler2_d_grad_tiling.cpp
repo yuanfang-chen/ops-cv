@@ -415,7 +415,7 @@ static ge::graphStatus GetInputInfo(gert::TilingContext* tilingContext, InputPar
 
     size_t xWorkspaceSize = params.batch * params.channel * params.height * params.width * sizeof(float);
     size_t sysWorkspaceSize = 16 * 1024 * 1024;
-    uint32_t isDeterministic = tilingContext->Deterministic();
+
     if (dtype == ge::DT_FLOAT && params.interpolation == 0) {
         params.tilingKey = FLOAT_BILINEAR_TILING_KEY; // mode1: float, bilinear
     } else if (dtype == ge::DT_FLOAT && params.interpolation == 1) {
