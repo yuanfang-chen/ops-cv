@@ -609,6 +609,7 @@
 
   >>>>>>> 1857928 (UpsampleBilinear2dGrad,UpsampleBicubic2d,UpsampleBicubic2dGrad,UpsampleNearest2dGrad,UpsampleLinear1d 五个算子暂不支持下一代芯片)
   ENABLE_CV_COMM_VIA_SSBUF=true"]}},
+  10/0
   {"name":"CumsumCube", "compute_units": ["ascend910b","ascend910_93"], "auto_sync" : true},
   {"name":"AlltoAllAllGatherBatchMatMul", "compute_units": ["ascend910_93"], "auto_sync" : false, "compile_options": {"ascend910_93":["-DAICORE_EXCEPTION_RESTART"]}}
 ]
