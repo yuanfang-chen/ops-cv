@@ -156,7 +156,7 @@ extern "C" __global__ __aicore__ void grid_sampler2_d_grad(
         GridSampler2DGradSimtDet<half> op;
         op.Init(&tilingData, gmTensor);
         op.Process();
-    } else if (TILING_KEY_IS(11) || TILING_KEY_IS(12)) {
+    } else {
         GridSampler2DGradSimtDet<bfloat16_t> op;
         op.Init(&tilingData, gmTensor);
         op.Process();
