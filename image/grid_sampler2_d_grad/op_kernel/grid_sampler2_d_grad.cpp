@@ -48,12 +48,6 @@ __aicore__ inline void InitWorkspace(const GridSampler2DGradTilingData& tiling, 
 extern "C" __global__ __aicore__ void grid_sampler2_d_grad(
     GM_ADDR grad, GM_ADDR x, GM_ADDR grid, GM_ADDR dx, GM_ADDR dgrid, GM_ADDR workspace, GM_ADDR tiling)
 {
-    #if __CCE_AICORE__ != 220
- 	     if ASCEND_IS_AIC {
- 	         return;
- 	     }
- 	#endif
-    
     if (workspace == nullptr || GetUserWorkspace(workspace) == nullptr) {
         return;
     }
@@ -136,6 +130,9 @@ extern "C" __global__ __aicore__ void grid_sampler2_d_grad(
         castOp.Process();
     }
 #else
+    if ASCEND_IS_AIC {
+        return;
+    }
     if (TILING_KEY_IS(1) || TILING_KEY_IS(2)) {
         GridSampler2DGradSimt<float> op;
         op.Init(&tilingData, gmTensor);
