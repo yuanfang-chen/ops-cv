@@ -19,6 +19,9 @@
 #include "grid_sampler2_d_grad_cast.h"
 #else
 #include "arch35/grid_sampler2_d_grad_simt.h"
+#include "arch35/grid_sampler2_d_grad_simt_det.h"
+using namespace GridSampler2DSimtA5;
+using namespace GridSampler2DSimtA5Det;
 #endif
 
 __aicore__ inline void InitWorkspace(const GridSampler2DGradTilingData& tiling, GM_ADDR workSpace)
@@ -143,6 +146,18 @@ extern "C" __global__ __aicore__ void grid_sampler2_d_grad(
         op.Process();
     } else if (TILING_KEY_IS(5) || TILING_KEY_IS(6)) {
         GridSampler2DGradSimt<bfloat16_t> op;
+        op.Init(&tilingData, gmTensor);
+        op.Process();
+    } else if (TILING_KEY_IS(7) || TILING_KEY_IS(8)) {
+        GridSampler2DGradSimtDet<float> op;
+        op.Init(&tilingData, gmTensor);
+        op.Process();
+    } else if (TILING_KEY_IS(9) || TILING_KEY_IS(10)) {
+        GridSampler2DGradSimtDet<half> op;
+        op.Init(&tilingData, gmTensor);
+        op.Process();
+    } else if (TILING_KEY_IS(11) || TILING_KEY_IS(12)) {
+        GridSampler2DGradSimtDet<bfloat16_t> op;
         op.Init(&tilingData, gmTensor);
         op.Process();
     }
