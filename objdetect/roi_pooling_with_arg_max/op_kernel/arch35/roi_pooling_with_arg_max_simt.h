@@ -124,6 +124,10 @@ __simt_vf__ LAUNCH_BOUND(ROI_POOLING_SIMT_LAUNCH_BOUND) inline void RoiPoolingWi
     float roi_h = static_cast<float>(offset_rois[ROI_Y2_IDX] - offset_rois[ROI_Y1_IDX] + ROI_RIGHT_BOTTOM_OFFSET) *
                   spatial_scale_h;
     if (roi_w <= 0 || roi_h <= 0) {
+      y[idx] = static_cast<dT>(ROI_EMPTY_BIN_VAL);
+      if (argmax != nullptr) {
+        argmax[idx] = static_cast<int32_t>(INVALID_ARGMAX_OFFSET);
+      }
       continue;
     }
 
