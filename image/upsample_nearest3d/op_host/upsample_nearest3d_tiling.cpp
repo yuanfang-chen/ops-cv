@@ -26,6 +26,7 @@ using namespace ge;
 using namespace UpsampleNearest3d;
 
 namespace optiling {
+constexpr uint8_t INPUT_INDEX = 0;
 constexpr uint8_t BATCH_DIM = 2;
 constexpr uint8_t DIM = 3;
 constexpr uint8_t SCHEDULE_MODE = 1;
@@ -70,7 +71,7 @@ ge::graphStatus UpsampleNearest3dTiling::RunBigKernelTiling(gert::TilingContext*
         return Tiling4UpsampleNearest3dRegbase(tilingContext);
     }
     // 获取输入矩阵
-    auto srcTensor = tilingContext->GetInputTensor(0);
+    auto srcTensor = tilingContext->GetInputTensor(INPUT_INDEX);
     if (srcTensor == nullptr) {
         return ge::GRAPH_FAILED;
     }

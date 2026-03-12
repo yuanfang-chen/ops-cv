@@ -116,13 +116,13 @@ private:
     int64_t gradOutputShapes[3] = {0};
     int64_t gradInputShapes[3] = {0};
 
+    int64_t needCoreNums[3] = {0, 0, 0};
     int64_t eachCoreSlideNums[3] = {0, 0, 0};
     int64_t remainders[3] = {0, 0, 0};
     int64_t tailStartSlideNums[3] = {0, 0, 0};
     int64_t groupCoreNums[3] = {0, 0, 0};
     int64_t inputRows[3] = {0, 0, 0};
     int64_t tailAvergingRows[3] = {0, 0, 0};
-    int64_t needCoreNums[3] = {0, 0, 0};
 
     int64_t singleCoreKW = 0;
     int64_t singleCoreKH = 0;
@@ -520,13 +520,13 @@ void UpsampleNearest3dGradTiling::GetTCubeTilingD()
 
 void UpsampleNearest3dGradTiling::FillTilingData()
 {
+    tilingData.set_needCoreNums(needCoreNums);
     tilingData.set_eachCoreSlideNums(eachCoreSlideNums);
     tilingData.set_remainders(remainders);
     tilingData.set_tailStartSlideNums(tailStartSlideNums);
     tilingData.set_groupCoreNums(groupCoreNums);
     tilingData.set_inputRows(inputRows);
     tilingData.set_tailAvergingRows(tailAvergingRows);
-    tilingData.set_needCoreNums(needCoreNums);
     tilingData.set_dataType(GetDataTypeVal());
     tilingData.SaveToBuffer(
         tilingContext->GetRawTilingData()->GetData(), tilingContext->GetRawTilingData()->GetCapacity());

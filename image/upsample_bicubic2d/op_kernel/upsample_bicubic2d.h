@@ -179,15 +179,15 @@ private:
     };
 
     template <typename T1>
-    __aicore__ inline T1 Min(T1 a, T1 b)
-    {
-        return a < b ? a : b;
-    };
-
-    template <typename T1>
     __aicore__ inline T1 Max(T1 a, T1 b)
     {
         return a > b ? a : b;
+    };
+
+    template <typename T1>
+    __aicore__ inline T1 Min(T1 a, T1 b)
+    {
+        return a < b ? a : b;
     };
 
     __aicore__ inline bool FloatEqual(float a, float b)
@@ -682,10 +682,10 @@ __aicore__ inline void UpsampleBicubic2dND<T>::ParseTilingData(const UpsampleBic
     need_core_num_h = tilingData->need_core_num_h;
 
     for (int8_t i = 0; i < 4; i++) {
-        output_shapes[i] = tilingData->output_shapes[i];
+        input_shapes[i] = tilingData->input_shapes[i];
     }
     for (int8_t i = 0; i < 4; i++) {
-        input_shapes[i] = tilingData->input_shapes[i];
+        output_shapes[i] = tilingData->output_shapes[i];
     }
 
     intermediate_matrix_size = tilingData->intermediate_matrix_size / sizeof(T);
@@ -694,18 +694,17 @@ __aicore__ inline void UpsampleBicubic2dND<T>::ParseTilingData(const UpsampleBic
 
     slideStart_w = tilingData->slideStartList_w[blockIdx];
     slideEnd_w = tilingData->slideEndList_w[blockIdx];
-    tailSlideStart_w = tilingData->tailSlideStartList_w[blockIdx];
     tailSlideEnd_w = tilingData->tailSlideEndList_w[blockIdx];
+    tailSlideStart_w = tilingData->tailSlideStartList_w[blockIdx];
     tailRowStart_w = tilingData->tailRowStartList_w[blockIdx];
     tailRowEnd_w = tilingData->tailRowEndList_w[blockIdx];
 
     slideStart_h = tilingData->slideStartList_h[blockIdx];
-
     slideEnd_h = tilingData->slideEndList_h[blockIdx];
-    tailSlideStart_h = tilingData->tailSlideStartList_h[blockIdx];
-    tailSlideEnd_h = tilingData->tailSlideEndList_h[blockIdx];
     tailRowStart_h = tilingData->tailRowStartList_h[blockIdx];
     tailRowEnd_h = tilingData->tailRowEndList_h[blockIdx];
+    tailSlideStart_h = tilingData->tailSlideStartList_h[blockIdx];
+    tailSlideEnd_h = tilingData->tailSlideEndList_h[blockIdx];
 
     dataType = tilingData->dataType;
 

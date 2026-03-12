@@ -82,11 +82,11 @@ private:
     TBuf<QuePosition::VECCALC> coorBuf_;
     TBuf<QuePosition::VECCALC> coorTmpBuf_;
     TBuf<QuePosition::VECCALC> intTmpBuf_;
-    TBuf<QuePosition::VECCALC> outValueBuf_;
     TBuf<QuePosition::VECCALC> maskBuf_;
     TBuf<QuePosition::VECCALC> weightMaskBuf_;
     TBuf<QuePosition::VECCALC> modBuf_;
     TBuf<QuePosition::VECCALC> extraBuf_;
+    TBuf<QuePosition::VECCALC> outValueBuf_;
     TBuf<QuePosition::VECCALC> outTmpBuf_;
 
     GlobalTensor<T> gmX_;

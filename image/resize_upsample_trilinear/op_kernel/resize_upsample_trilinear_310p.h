@@ -35,6 +35,12 @@ public:
     __aicore__ inline void Process();
 
 private:
+    template <typename T1>
+    __aicore__ inline T1 Max(T1 a, T1 b)
+    {
+        return a > b ? a : b;
+    };
+
     __aicore__ inline bool FloatEqual(float a, float b)
     {
         float closeTo0 = float(1e-6);
@@ -45,6 +51,12 @@ private:
         }
     };
 
+    template <typename T1>
+    __aicore__ inline T1 Min(T1 a, T1 b)
+    {
+        return a < b ? a : b;
+    };
+
     template <typename T1, typename T2>
     __aicore__ inline T1 CeilA2B(T1 a, T2 b)
     {
@@ -52,18 +64,6 @@ private:
             return a;
         }
         return (a + b - 1) / b;
-    };
-
-    template <typename T1>
-    __aicore__ inline T1 Min(T1 a, T1 b)
-    {
-        return a < b ? a : b;
-    };
-
-    template <typename T1>
-    __aicore__ inline T1 Max(T1 a, T1 b)
-    {
-        return a > b ? a : b;
     };
 
     __aicore__ inline void ParseTilingData(UpsampleTrilinearTilingData* tilingData);
@@ -452,12 +452,12 @@ __aicore__ inline void KernelUpsampleTrilinear310p<T>::ParseTilingData(UpsampleT
     scale_w = tilingData->scale_w;
     scale_h = tilingData->scale_h;
     scale_d = tilingData->scale_d;
-    output_w = tilingData->output_w;
-    output_h = tilingData->output_h;
-    output_d = tilingData->output_d;
     input_w = tilingData->input_w;
     input_h = tilingData->input_h;
     input_d = tilingData->input_d;
+    output_w = tilingData->output_w;
+    output_h = tilingData->output_h;
+    output_d = tilingData->output_d;
     batches = tilingData->batches;
     batch_size = tilingData->batch_size;
 

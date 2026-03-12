@@ -101,7 +101,7 @@ static ge::graphStatus Upsample3dGradInferShapeImpl(
 
 static ge::graphStatus InferShape4Upsample3dGrad(gert::InferShapeContext *context)
 {
-    OP_LOGD(context, "begin to do InferShape4Upsample3dGrad");
+    OP_LOGD(context, "begin to do InferShape4UpsampleTrilinear3dGrad");
     const gert::Shape *grad_output_shape = context->GetInputShape(IN_X);
     OP_CHECK_NULL_WITH_CONTEXT(context, grad_output_shape);
     gert::Shape *y_shape = context->GetOutputShape(OUT_Y);

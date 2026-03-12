@@ -56,8 +56,8 @@ static bool CheckInputElement(
     int64_t inputD = (*inputSize)[DIM_TWO];
     int64_t inputH = (*inputSize)[DIM_THREE];
     int64_t inputW = (*inputSize)[DIM_FOUR];
-    FVector<int64_t> fullOutputSize = {batch, channels, outD, outH, outW};
     FVector<int64_t> fullInputSize = {batch, channels, inputD, inputH, inputW};
+    FVector<int64_t> fullOutputSize = {batch, channels, outD, outH, outW};
     if (gradOut->GetStorageFormat() == op::Format::FORMAT_NDHWC) {
         fullOutputSize = {batch, outD, outH, outW, channels};
     }

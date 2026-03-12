@@ -138,19 +138,19 @@ static inline bool FloatEqual(float a, float b)
     }
 }
 
-static float AreaPixelComputeScale(bool alignCorners, int64_t inputSize, int64_t outputSize, float scale)
+static float AreaPixelComputeScale(bool alignCorners, int64_t inSize, int64_t outSize, float scale)
 {
-    if (outputSize == inputSize) {
+    if (outSize == inSize) {
         return static_cast<float>(1);
     }
     if (alignCorners) {
-        if (outputSize > 1) {
-            return static_cast<float>(inputSize - 1) / (outputSize - 1);
+        if (outSize > 1) {
+            return static_cast<float>(inSize - 1) / (outSize - 1);
         } else {
             return static_cast<float>(0);
         }
     } else {
-        return ComputeScales(scale, inputSize, outputSize);
+        return ComputeScales(scale, inSize, outSize);
     }
 }
 

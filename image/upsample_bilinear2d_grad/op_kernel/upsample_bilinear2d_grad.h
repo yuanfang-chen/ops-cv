@@ -61,6 +61,16 @@ private:
         }
     };
 
+    template <typename T1>
+    __aicore__ inline T1 getMin(T1 x, T1 y)
+    {
+        if (x >= y) {
+            return y;
+        } else {
+            return x;
+        }
+    }
+
     template <typename T1, typename T2>
     __aicore__ inline T1 CeilA2B(T1 a, T2 b)
     {
@@ -85,15 +95,7 @@ private:
             return y;
         }
     }
-    template <typename T1>
-    __aicore__ inline T1 getMin(T1 x, T1 y)
-    {
-        if (x >= y) {
-            return y;
-        } else {
-            return x;
-        }
-    }
+
     __aicore__ inline void setRadioValueW(LocalTensor<float> xIndexTensor, LocalTensor<float> xLambdaTensor,
         LocalTensor<float> centerTensor, int64_t index, int64_t length);
 
@@ -741,10 +743,10 @@ __aicore__ inline void UpSampleBilinear2dGradND<T>::ParseTilingData(UpsampleBili
 
     slideStart_w = tilingData->slideStartList_w[blockIdx];
     slideEnd_w = tilingData->slideEndList_w[blockIdx];
-    tailSlideStart_w = tilingData->tailSlideStartList_w[blockIdx];
-    tailSlideEnd_w = tilingData->tailSlideEndList_w[blockIdx];
     tailRowStart_w = tilingData->tailRowStartList_w[blockIdx];
     tailRowEnd_w = tilingData->tailRowEndList_w[blockIdx];
+    tailSlideStart_w = tilingData->tailSlideStartList_w[blockIdx];
+    tailSlideEnd_w = tilingData->tailSlideEndList_w[blockIdx];
 
     slideStart_h = tilingData->slideStartList_h[blockIdx];
     slideEnd_h = tilingData->slideEndList_h[blockIdx];
@@ -754,10 +756,10 @@ __aicore__ inline void UpSampleBilinear2dGradND<T>::ParseTilingData(UpsampleBili
     tailRowEnd_h = tilingData->tailRowEndList_h[blockIdx];
     tailBatchStart_h = tilingData->tailBatchStartList_h[blockIdx];
     tailBatchEnd_h = tilingData->tailBatchEndList_h[blockIdx];
-    dataType = tilingData->dataType;
-
+    
     matmulTiling_w = &tilingData->matmulTiling_w;
     matmulTiling_h = &tilingData->matmulTiling_h;
+    dataType = tilingData->dataType;
 }
 
 }  // namespace UpSampleBilinear2dGrad

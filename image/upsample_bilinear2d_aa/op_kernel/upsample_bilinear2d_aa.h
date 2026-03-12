@@ -618,8 +618,8 @@ __aicore__ inline void UpsampleBilinearAAND<T>::ParseTilingData(const UpsampleBi
     max_interp_size_w = tilingData->max_interp_size_w;
     max_interp_size_h = tilingData->max_interp_size_h;
 
-    need_core_num_w = tilingData->need_core_num_w;
     need_core_num_h = tilingData->need_core_num_h;
+    need_core_num_w = tilingData->need_core_num_w;
 
     for (int8_t i = 0; i < 4; i++) {
         output_shapes[i] = tilingData->output_shapes[i];

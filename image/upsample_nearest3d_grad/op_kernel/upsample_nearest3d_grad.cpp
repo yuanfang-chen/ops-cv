@@ -21,9 +21,9 @@ extern "C" __global__ __aicore__ void upsample_nearest3d_grad(GM_ADDR x, GM_ADDR
 {
     GET_TILING_DATA(tilingData, tiling);
     const UpsampleNearest3dGradTilingData* __restrict tiling_data = &tilingData;
-    const TCubeTiling* __restrict matmulTilingWTiling = &(tiling_data->matmulTilingW);
-    const TCubeTiling* __restrict matmulTilingHTiling = &(tiling_data->matmulTilingH);
     const TCubeTiling* __restrict matmulTilingDTiling = &(tiling_data->matmulTilingD);
+    const TCubeTiling* __restrict matmulTilingHTiling = &(tiling_data->matmulTilingH);
+    const TCubeTiling* __restrict matmulTilingWTiling = &(tiling_data->matmulTilingW);
 
     GM_ADDR userWS = GetUserWorkspace(workspace);
     if (userWS == nullptr) {

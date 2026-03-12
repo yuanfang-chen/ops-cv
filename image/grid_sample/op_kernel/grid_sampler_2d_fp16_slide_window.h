@@ -46,10 +46,10 @@ private:
     __aicore__ inline void CoordinatesGetMaskWithRange(LocalTensor<float> iXFpUb, LocalTensor<float> iYFpUb,
         LocalTensor<uint8_t> maskXUb, LocalTensor<uint8_t> maskYUb, LocalTensor<uint8_t> maskTmpXUb,
         LocalTensor<uint8_t> maskTmpYUb);
-    __aicore__ inline void CoordinatesSelectScalar(LocalTensor<float> iFpUb, LocalTensor<float> oFpUb,
-        LocalTensor<uint8_t> maskUb, const float scalarVal, const uint32_t calNum);
     __aicore__ inline void CoordinatesSelectTensor(
         LocalTensor<float> src0, LocalTensor<float> src1, LocalTensor<float> coorUb, LocalTensor<uint8_t> maskUb);
+    __aicore__ inline void CoordinatesSelectScalar(LocalTensor<float> iFpUb, LocalTensor<float> oFpUb,
+        LocalTensor<uint8_t> maskUb, const float scalarVal, const uint32_t calNum);
     __aicore__ inline void Clip(LocalTensor<float> iXFpUb, LocalTensor<float> iYFpUb);
     __aicore__ inline void BorderClip(LocalTensor<float> iXFpUb, LocalTensor<float> iYFpUb);
     __aicore__ inline void ReflectClip(LocalTensor<float> iXFpUb, LocalTensor<float> iYFpUb);
@@ -158,8 +158,8 @@ private:
     constexpr static int64_t PADDING_MODE_REFLECTION = 2;
     constexpr static int64_t LAYOUT_NHWC = 1;
 
-    constexpr static uint64_t B32_VECTOR_MASK = 64;
     constexpr static uint64_t B32_BLOCK_STRIDE = 1;
+    constexpr static uint64_t B32_VECTOR_MASK = 64;
     constexpr static uint64_t B32_REPEAT_STRIDE = 8;
     constexpr static int64_t B32_ALIGN_FACTOR = 8;
     constexpr static int64_t B16_ALIGN_FACTOR = 16;

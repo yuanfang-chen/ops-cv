@@ -39,7 +39,7 @@ public:
         matmul::MatmulType<TPosition::GM, CubeFormat::ND, T>, matmul::MatmulType<TPosition::GM, CubeFormat::ND, T>,
         matmul::MatmulType<TPosition::GM, CubeFormat::ND, T>, matmul::MatmulType<TPosition::GM, CubeFormat::ND, T>,
         MDL_CFG>
-        matmulW;
+        matmulD;
 
     matmul::Matmul<
         matmul::MatmulType<TPosition::GM, CubeFormat::ND, T>, matmul::MatmulType<TPosition::GM, CubeFormat::ND, T>,
@@ -51,7 +51,7 @@ public:
         matmul::MatmulType<TPosition::GM, CubeFormat::ND, T>, matmul::MatmulType<TPosition::GM, CubeFormat::ND, T>,
         matmul::MatmulType<TPosition::GM, CubeFormat::ND, T>, matmul::MatmulType<TPosition::GM, CubeFormat::ND, T>,
         MDL_CFG>
-        matmulD;
+        matmulW;
 
     __aicore__ inline UpsampleNearest3dGradND(){};
     __aicore__ inline void Init(
@@ -147,13 +147,13 @@ private:
     int64_t intermediateMatrixSizeW;
     int64_t intermediateMatrixSizeH;
 
+    int64_t needCoreNums[3] = {0, 0, 0};
     int64_t eachCoreSlideNums[3] = {0, 0, 0};
     int64_t remainders[3] = {0, 0, 0};
     int64_t tailStartSlideNums[3] = {0, 0, 0};
     int64_t groupCoreNums[3] = {0, 0, 0};
     int64_t inputRows[3] = {0, 0, 0};
     int64_t tailAvergingRows[3] = {0, 0, 0};
-    int64_t needCoreNums[3] = {0, 0, 0};
 
     int64_t slideStarts[3] = {0, 0, 0};
     int64_t slideEnds[3] = {0, 0, 0};
@@ -223,17 +223,17 @@ __aicore__ inline void UpsampleNearest3dGradND<T>::Process()
         return;
     }
 
-    if (needResizeW && blockIdx < needCoreNums[W_DIRECTION]) {
+    if (blockIdx < needCoreNums[W_DIRECTION] && needResizeW) {
         DirectionExpansion(W_DIRECTION, scaleW);
     }
     SyncAll();
 
-    if (needResizeH && blockIdx < needCoreNums[H_DIRECTION]) {
+    if (blockIdx < needCoreNums[H_DIRECTION] && needResizeH) {
         DirectionExpansion(H_DIRECTION, scaleH);
     }
     SyncAll();
 
-    if (needResizeD && blockIdx < needCoreNums[D_DIRECTION]) {
+    if (blockIdx < needCoreNums[D_DIRECTION] && needResizeD) {
         DirectionExpansion(D_DIRECTION, scaleD);
     }
 }
@@ -263,10 +263,10 @@ __aicore__ inline void UpsampleNearest3dGradND<T>::DirectionExpansion(int8_t dir
         }
     }
 
-    int64_t tailSlideStart = tailSlideStarts[direction];
-    int64_t tailSlideEnd = tailSlideEnds[direction];
     int64_t tailRowStart = tailRowStarts[direction];
     int64_t tailRowEnd = tailRowEnds[direction];
+    int64_t tailSlideStart = tailSlideStarts[direction];
+    int64_t tailSlideEnd = tailSlideEnds[direction];
     // 处理尾块部分数据
     if (tailSlideStart < tailSlideEnd) {
         int64_t length = tailSlideEnd - tailSlideStart;
@@ -479,7 +479,7 @@ __aicore__ inline void UpsampleNearest3dGradND<T>::CalculateDepthExtension(
         } else if (!needResizeH) {
             matmulD.SetTensorB(intermediateTensorGm[xIndex + inOffset], false);
         } else {
-            matmulD.SetTensorB(intermediateTensorGm[intermediateMatrixSizeW + xIndex + inOffset], false);
+            matmulD.SetTensorB(intermediateTensorGm[xIndex + inOffset + intermediateMatrixSizeW], false);
         }
         matmulD.IterateAll(outTensorsGM[tensorCIndexWithOffset + outOffset], true);
         matmulD.End();
@@ -504,9 +504,9 @@ __aicore__ inline void UpsampleNearest3dGradND<T>::ParseTilingData(UpsampleNeare
         needCoreNums[i] = tilingData->needCoreNums[i];
     }
 
-    scaleW = tilingData->scaleW;
-    scaleH = tilingData->scaleH;
     scaleD = tilingData->scaleD;
+    scaleH = tilingData->scaleH;
+    scaleW = tilingData->scaleW;
 
     scaleArray[0] = scaleD;
     scaleArray[1] = scaleH;

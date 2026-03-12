@@ -37,13 +37,13 @@ static bool CheckInputElement(
     int64_t outH = (*outputSize)[DIM_ONE];
     int64_t outW = (*outputSize)[DIM_TWO];
     int64_t batch = (*inputSize)[DIM_ZERO];
-    int64_t channels = (*inputSize)[DIM_ONE];
+    int64_t channel = (*inputSize)[DIM_ONE];
     int64_t inputD = (*inputSize)[DIM_TWO];
     int64_t inputH = (*inputSize)[DIM_THREE];
     int64_t inputW = (*inputSize)[DIM_FOUR];
-    FVector<int64_t> fullOutputSize = {batch, channels, outD, outH, outW};
+    FVector<int64_t> fullOutputSize = {batch, channel, outD, outH, outW};
     if (gradOut->GetStorageFormat() == op::Format::FORMAT_NDHWC) {
-        fullOutputSize = {batch, outD, outH, outW, channels};
+        fullOutputSize = {batch, outD, outH, outW, channel};
     }
     auto gradOutShape = gradOut->GetViewShape();
     size_t dimNum = gradOutShape.GetDimNum();
@@ -60,22 +60,22 @@ static bool CheckInputElement(
     auto res = CheckSizeLoop(dimNum, gradOutShape, fullOutputSize);
     CHECK_RET(res == true, res);
 
-    op::Shape expectShape = op::Shape{batch, channels, inputD, inputH, inputW};
+    op::Shape expectShape = op::Shape{batch, channel, inputD, inputH, inputW};
     if (gradInput->GetStorageFormat() == op::Format::FORMAT_NDHWC) {
-        expectShape = op::Shape{batch, inputD, inputH, inputW, channels};
+        expectShape = op::Shape{batch, inputD, inputH, inputW, channel};
     }
     OP_CHECK_SHAPE_NOT_EQUAL_WITH_EXPECTED_SIZE(gradInput, expectShape, return false);
     
     if (!IsRegBase()) {
-        OP_CHECK(batch <= INT32_MAX && channels <= INT32_MAX && outD <= INT32_MAX && outH <= INT32_MAX && outW <= INT32_MAX,
+        OP_CHECK(batch <= INT32_MAX && channel <= INT32_MAX && outD <= INT32_MAX && outH <= INT32_MAX && outW <= INT32_MAX,
             OP_LOGE(ACLNN_ERR_PARAM_INVALID,
                 "GradOut sizes should not be greater than %d, but got gradOut(%ld, %ld, %ld, %ld, %ld)",
-                INT32_MAX, batch, channels, outD, outH, outW),
+                INT32_MAX, batch, channel, outD, outH, outW),
             return false);
-        OP_CHECK(batch <= INT32_MAX && channels <= INT32_MAX && inputD <= INT32_MAX && inputH <= INT32_MAX && inputW <= INT32_MAX,
+        OP_CHECK(batch <= INT32_MAX && channel <= INT32_MAX && inputD <= INT32_MAX && inputH <= INT32_MAX && inputW <= INT32_MAX,
             OP_LOGE(ACLNN_ERR_PARAM_INVALID,
                 "InputSize should not be greater than %d, but got inputSize[%ld, %ld, %ld, %ld, %ld]",
-                INT32_MAX, batch, channels, inputD , inputH , inputW),
+                INT32_MAX, batch, channel, inputD , inputH , inputW),
             return false);
     }
     return true;
@@ -129,7 +129,7 @@ aclnnStatus aclnnUpsampleNearest3dBackwardGetWorkspaceSize(
     CHECK_RET(gradOutContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     vector<float> scalesList{};
-    if (scalesD > 0 && scalesH > 0 && scalesW > 0) {
+    if (scalesW > 0 && scalesH > 0 && scalesD > 0) {
         scalesList.insert(scalesList.end(), {static_cast<float>(scalesD), static_cast<float>(scalesH), static_cast<float>(scalesW)});
         outputSize = uniqueExecutor.get()->AllocIntArray({}, 0);
     }

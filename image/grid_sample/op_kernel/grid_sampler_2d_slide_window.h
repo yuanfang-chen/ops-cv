@@ -293,9 +293,9 @@ __aicore__ inline void GridSampler2DSlideWindow<T>::ParseTilingData(const GridSa
     channelLast_ = tilingData->channelLast;
     needCoreNum_ = tilingData->needCoreNum;
     gridHW_ = outputH_ * outputW_;
+    totalUbLoop_ = preNUbLoop_ * inputN_;
     preNUbLoop_ = Ceil(gridHW_, CAL_H_W_BLOCK);
     lastLoopHW_ = gridHW_ - CAL_H_W_BLOCK * (preNUbLoop_ - 1);
-    totalUbLoop_ = preNUbLoop_ * inputN_;
     preCoreLoop_ = Ceil(totalUbLoop_, needCoreNum_);
     needCoreNum_ = Ceil(totalUbLoop_, preCoreLoop_);
     lastCoreLoop_ = totalUbLoop_ - preCoreLoop_ * (needCoreNum_ - 1);
