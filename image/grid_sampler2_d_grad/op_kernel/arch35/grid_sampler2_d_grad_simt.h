@@ -67,7 +67,7 @@ __aicore__ inline void GridSampler2DGradSimt<T>::Init(
 }
 
 __aicore__ __attribute__((always_inline)) inline float UnnormalizeSetGrad(
-    float coord, int64_t size, int64_t padding, int64_t alignCorners, float* gradInValue)
+    float coord, uint32_t size, uint32_t padding, uint32_t alignCorners, float* gradInValue)
 {
     if (alignCorners == 1) {
         // unnormalize coord from [-1, 1] to [0, size - 1]
@@ -82,7 +82,7 @@ __aicore__ __attribute__((always_inline)) inline float UnnormalizeSetGrad(
 }
 
 __aicore__ __attribute__((always_inline)) inline float ClipCoorDinatesSetGrad(
-    float coord, int64_t clip_limit, float* gradClipValue)
+    float coord, uint32_t clip_limit, float* gradClipValue)
 {
     if (coord <= static_cast<float>(0)) {
         *gradClipValue = static_cast<float>(0);
@@ -100,7 +100,7 @@ __aicore__ __attribute__((always_inline)) inline float ClipCoorDinatesSetGrad(
 }
 
 __aicore__ __attribute__((always_inline)) inline float ReflectCoordinatesSetGrad(
-    float coord, int twiceLow, int64_t twiceHigh, float* gradReflValue)
+    float coord, int twiceLow, uint32_t twiceHigh, float* gradReflValue)
 {
     if (twiceLow == twiceHigh) {
         *gradReflValue = static_cast<float>(0);
@@ -153,12 +153,12 @@ __aicore__ __attribute__((always_inline)) inline void GetGradOutValueAndDxIndex(
         uint32_t gradOutValueIndex = batchNum * channel * gridH * gridW + channelIndex * gridH * gridW +
                                     heightCol * gridW + widthCol;
         *gradOutValue = static_cast<float>(gradOutGmAddr[gradOutValueIndex]);
-        *dxIndex = static_cast<int64_t>(newInputIndex + channelIndex * xH * xW + inputXHeight * xW + inputXWidth);
+        *dxIndex = static_cast<uint32_t>(newInputIndex + channelIndex * xH * xW + inputXHeight * xW + inputXWidth);
     }
 }
 
 __aicore__ __attribute__((always_inline)) inline float ComputeSourceIndexSetGrad(
-    float coord, int64_t size, int64_t padding, int64_t alignCorners, float* gradInValue)
+    float coord, uint32_t size, uint32_t padding, uint32_t alignCorners, float* gradInValue)
 {
     float gradClipValue = 0;
     float gradReflValue = 0;
@@ -293,8 +293,8 @@ template <typename T>
 __simt_vf__ LAUNCH_BOUND(VF_MAX_THREAD_NUM)
 __aicore__ void ComputeGridSampler2DGrad(
     __gm__ T* gradOutGmAddr, __gm__ T* xGmAddr, __gm__ T* gridGmAddr, __gm__ T* dxGmAddr, __gm__ T* dgridGmAddr,
-    int64_t blockNum, int64_t batch, int64_t channel, int64_t xH, int64_t xW, int64_t gridH,
-    int64_t gridW, int64_t interpolation, int64_t padding, int64_t alignCorners, uint32_t gridSize,
+    uint32_t blockNum, uint32_t batch, uint32_t channel, uint32_t xH, uint32_t xW, uint32_t gridH,
+    uint32_t gridW, uint32_t interpolation, uint32_t padding, uint32_t alignCorners, uint32_t gridSize,
     uint32_t shiftH_, uint32_t mH_, uint32_t shiftW_, uint32_t mW_, uint32_t blockId_)
 {
     for (uint32_t index = blockId_ * VF_MAX_THREAD_NUM + Simt::GetThreadIdx(); index < gridSize * batch;
