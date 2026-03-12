@@ -151,14 +151,12 @@ uint32_t xH, uint32_t xW, uint32_t channel, float* ixGradMultValue, float* iyGra
     float tne = (ix - ix_tnw) * (iy_tnw + 1 - iy);
     float tsw = (ix_tnw + 1 - ix) * (iy - iy_tnw);
     float tse = (ix - ix_tnw) * (iy - iy_tnw);
-
-    float gix = static_cast<float>(0);
-    float giy = static_cast<float>(0);
+    float gix = static_cast<float>(0.0);
+    float giy = static_cast<float>(0.0);
 
     // calculate and set grad_input.
 	for (uint32_t channelIndex = 0; channelIndex < channel; channelIndex++) {
-		ComputePoints(
- 	             (__gm__ T*)gradOutGmAddr, (__gm__ T*)xGmAddr, (__gm__ T*)dxGmAddr, (__gm__ uint32_t*)dxOutGmAddr, (__gm__ T*)dxOutValueGmAddr, iy, ix, gridH, gridW,
+		ComputePoints((__gm__ T*)gradOutGmAddr, (__gm__ T*)xGmAddr, (__gm__ T*)dxGmAddr, (__gm__ uint32_t*)dxOutGmAddr, (__gm__ T*)dxOutValueGmAddr, iy, ix, gridH, gridW,
  	             batchNum, channelIndex, heightCol, widthCol, newInputIndex, offsetBaseAddr, xH, xW, channel,
  	             tnw, tne, tsw, tse, iy_tnw, ix_tnw, &gix, &giy, pNumPerCore, blockNum, blockId);
 
@@ -199,11 +197,8 @@ __aicore__ void ComputeGridSampler2DGradDet(
     uint32_t gridW, uint32_t interpolation, uint32_t padding, uint32_t alignCorners, uint32_t pNumPerCore, uint32_t gridSize,
     uint32_t shiftH_, uint32_t mH_, uint32_t shiftW_, uint32_t mW_, uint32_t blockId_)
 {
-    for (uint32_t index = blockId_ * gridSize * pNumPerCore + Simt::GetThreadIdx(); index < (blockId_ + 1) * gridSize * pNumPerCore && (index < gridSize * batch);
-        index += VF_MAX_THREAD_NUM) {
-        // output info (N D K_d H K_h W K_w, groups, groupC)
+    for (uint32_t index = blockId_ * gridSize * pNumPerCore + Simt::GetThreadIdx(); index < (blockId_ + 1) * gridSize * pNumPerCore && (index < gridSize * batch); index += VF_MAX_THREAD_NUM) {
         uint32_t batchNum, heightCol, widthCol;
-        // fast division, addr/factor
         batchNum = Simt::UintDiv(index, mH_, shiftH_);
         uint32_t remain = index - batchNum * gridSize;
 
@@ -211,23 +206,19 @@ __aicore__ void ComputeGridSampler2DGradDet(
         widthCol = remain - heightCol * gridW;
 
         uint32_t newInputIndex = batchNum * channel * xH * xW;
-        uint32_t offsetBaseAddr =
-            (batchNum * gridH * gridW + heightCol * gridW + widthCol) * 2;
+        uint32_t offsetBaseAddr = (batchNum * gridH * gridW + heightCol * gridW + widthCol) * 2;
 
-        // get the corresponding input x, y, z co-ordinates from grid
+        // get the corresponding input x, y co-ordinates from grid
         float ix = static_cast<float>(gridGmAddr[offsetBaseAddr]);     // ix
         float iy = static_cast<float>(gridGmAddr[offsetBaseAddr + 1]); // iy
 
         // multipliers for gradients on ix, iy
         float ixGradMultValue = 0;
         float iyGradMultValue = 0;
-
         ix = ComputeSourceIndexSetGrad(ix, xW, padding, alignCorners, &ixGradMultValue);
         iy = ComputeSourceIndexSetGrad(iy, xH, padding, alignCorners, &iyGradMultValue);
 
         if (interpolation == BILINEAR) {
-            // get corner pixel values from (x, y, z)
-            // for 5d, we add top-bottom
             ComputeBilinear(
                 (__gm__ T*)gradOutGmAddr, (__gm__ T*)xGmAddr, (__gm__ T*)dxGmAddr, (__gm__ T*)dgridGmAddr, (__gm__ uint32_t*)dxOutGmAddr, (__gm__ T*)dxOutValueGmAddr, iy, ix,
                 gridH, gridW, batchNum, heightCol, widthCol, newInputIndex, offsetBaseAddr, xH, xW,
