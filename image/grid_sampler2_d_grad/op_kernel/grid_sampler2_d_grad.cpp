@@ -44,6 +44,21 @@ __aicore__ inline void InitWorkspace(const GridSampler2DGradTilingData& tiling, 
     InitOutput(indexCountGm, computePNum, initParam);
 }
 
+void ProcessDeterministic(GridSampler2DGradTilingData tilingData, GM_ADDR gmTensor[]) {
+    if (TILING_KEY_IS(7) || TILING_KEY_IS(8)) {
+        GridSampler2DGradSimtDet<float> op;
+        op.Init(&tilingData, gmTensor);
+        op.Process();
+    } else if (TILING_KEY_IS(9) || TILING_KEY_IS(10)) {
+        GridSampler2DGradSimtDet<half> op;
+        op.Init(&tilingData, gmTensor);
+        op.Process();
+    } else {
+        GridSampler2DGradSimtDet<bfloat16_t> op;
+        op.Init(&tilingData, gmTensor);
+        op.Process();
+    }
+}
 // kernel function
 extern "C" __global__ __aicore__ void grid_sampler2_d_grad(
     GM_ADDR grad, GM_ADDR x, GM_ADDR grid, GM_ADDR dx, GM_ADDR dgrid, GM_ADDR workspace, GM_ADDR tiling)
@@ -148,18 +163,8 @@ extern "C" __global__ __aicore__ void grid_sampler2_d_grad(
         GridSampler2DGradSimt<bfloat16_t> op;
         op.Init(&tilingData, gmTensor);
         op.Process();
-    } else if (TILING_KEY_IS(7) || TILING_KEY_IS(8)) {
-        GridSampler2DGradSimtDet<float> op;
-        op.Init(&tilingData, gmTensor);
-        op.Process();
-    } else if (TILING_KEY_IS(9) || TILING_KEY_IS(10)) {
-        GridSampler2DGradSimtDet<half> op;
-        op.Init(&tilingData, gmTensor);
-        op.Process();
     } else {
-        GridSampler2DGradSimtDet<bfloat16_t> op;
-        op.Init(&tilingData, gmTensor);
-        op.Process();
+        ProcessDeterministic(tilingData, gmTensor);
     }
 #endif
 }
