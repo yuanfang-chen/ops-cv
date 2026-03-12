@@ -19,7 +19,7 @@
 #include "kernel_operator.h"
 
 using namespace AscendC;
-
+namespace GridSampler2DSimtA5 {
 constexpr int32_t INT_MAX = 2147483647;
 constexpr int32_t INT_MIN = -2147483648;
 constexpr int32_t INPUT_NUM = 3;
@@ -67,7 +67,7 @@ __aicore__ inline void GridSampler2DGradSimt<T>::Init(
 }
 
 __aicore__ __attribute__((always_inline)) inline float UnnormalizeSetGrad(
-    float coord, int64_t size, int64_t padding, int64_t alignCorners, float* gradInValue)
+    float coord, uint32_t size, uint32_t padding, uint32_t alignCorners, float* gradInValue)
 {
     if (alignCorners == 1) {
         // unnormalize coord from [-1, 1] to [0, size - 1]
@@ -82,7 +82,7 @@ __aicore__ __attribute__((always_inline)) inline float UnnormalizeSetGrad(
 }
 
 __aicore__ __attribute__((always_inline)) inline float ClipCoorDinatesSetGrad(
-    float coord, int64_t clip_limit, float* gradClipValue)
+    float coord, uint32_t clip_limit, float* gradClipValue)
 {
     if (coord <= static_cast<float>(0)) {
         *gradClipValue = static_cast<float>(0);
@@ -100,7 +100,7 @@ __aicore__ __attribute__((always_inline)) inline float ClipCoorDinatesSetGrad(
 }
 
 __aicore__ __attribute__((always_inline)) inline float ReflectCoordinatesSetGrad(
-    float coord, int twiceLow, int64_t twiceHigh, float* gradReflValue)
+    float coord, int twiceLow, uint32_t twiceHigh, float* gradReflValue)
 {
     if (twiceLow == twiceHigh) {
         *gradReflValue = static_cast<float>(0);
@@ -144,35 +144,21 @@ __aicore__ __attribute__((always_inline)) inline int32_t GetFloorValue(float x)
 }
 
 template <typename T>
-__aicore__ __attribute__((always_inline)) inline T GetGradOutPointValue(
-    __gm__ T* gradOutGmAddr, int32_t inputXHeight, int32_t inputXWidth,
-    uint32_t gridH, uint32_t gridW, 
-	uint32_t batchNum, uint32_t heightCol, uint32_t widthCol, uint32_t channelIndex, uint32_t xH, uint32_t xW, uint32_t channel)
+__aicore__ __attribute__((always_inline)) inline void GetGradOutValueAndDxIndex(
+    __gm__ T* gradOutGmAddr, int32_t inputXHeight, int32_t inputXWidth, uint32_t gridH, uint32_t gridW,
+    uint32_t batchNum, uint32_t heightCol, uint32_t widthCol, uint32_t channelIndex,
+    uint32_t newInputIndex, uint32_t xH, uint32_t xW, uint32_t channel, float* gradOutValue, uint32_t* dxIndex)
 {
     if (inputXHeight >= 0 && inputXWidth >= 0 && inputXHeight < xH && inputXWidth < xW) {
         uint32_t gradOutValueIndex = batchNum * channel * gridH * gridW + channelIndex * gridH * gridW +
                                     heightCol * gridW + widthCol;
-        return gradOutGmAddr[gradOutValueIndex];
-    }
-    return static_cast<T>(0.0);
-}
-
-__aicore__ __attribute__((always_inline)) inline int64_t GetDxIndex(
-    uint32_t newInputIndex, int32_t inputXHeight, int32_t inputXWidth, uint32_t channelIndex,
-	uint32_t xH, uint32_t xW)
-{
-    if (inputXHeight >= 0 && inputXWidth >= 0 && inputXHeight < xH &&
-        inputXWidth < xW) {
-        uint32_t dxIndex =
-            newInputIndex + channelIndex * xH * xW + inputXHeight * xW + inputXWidth;
-        return static_cast<int64_t>(dxIndex);
-    } else {
-        return -100;
+        *gradOutValue = static_cast<float>(gradOutGmAddr[gradOutValueIndex]);
+        *dxIndex = static_cast<uint32_t>(newInputIndex + channelIndex * xH * xW + inputXHeight * xW + inputXWidth);
     }
 }
 
 __aicore__ __attribute__((always_inline)) inline float ComputeSourceIndexSetGrad(
-    float coord, int64_t size, int64_t padding, int64_t alignCorners, float* gradInValue)
+    float coord, uint32_t size, uint32_t padding, uint32_t alignCorners, float* gradInValue)
 {
     float gradClipValue = 0;
     float gradReflValue = 0;
@@ -201,54 +187,46 @@ template <typename T>
     __aicore__ __attribute__((always_inline)) inline void ComputePoints(
         __gm__ T* gradOutGmAddr, __gm__ T* xGmAddr, __gm__ T* dxGmAddr, float iy, float ix, uint32_t gridH, uint32_t gridW, uint32_t batchNum, uint32_t channelIndex, uint32_t heightCol,
         uint32_t widthCol, uint32_t newInputIndex, uint32_t offsetBaseAddr, uint32_t xH, uint32_t xW, uint32_t channel, float tnw, float tne, float tsw, float tse, int32_t iy_tnw, int32_t ix_tnw,
-        int32_t iy_tne, int32_t ix_tne, int32_t iy_tsw, int32_t ix_tsw, int32_t iy_tse, int32_t ix_tse, float* gix, float* giy)
+        float* gix, float* giy)
 {
-    float tnwGradOutValue = static_cast<float>(GetGradOutPointValue(
-    gradOutGmAddr, iy_tnw, ix_tnw, gridH, gridW, batchNum, heightCol, widthCol,
-    channelIndex, xH, xW, channel));
-    float tnwDxValue = tnw * tnwGradOutValue;
-    int64_t tnwDxIndex = GetDxIndex(newInputIndex, iy_tnw, ix_tnw, channelIndex, xH, xW);
+    float tnwGradOutValue = static_cast<float>(0.0);
+    uint32_t tnwDxIndex = static_cast<uint32_t>(-100);
+    GetGradOutValueAndDxIndex(gradOutGmAddr, iy_tnw, ix_tnw, gridH, gridW, batchNum, heightCol, widthCol, channelIndex, newInputIndex, xH, xW, channel, &tnwGradOutValue, &tnwDxIndex);
     if (tnwDxIndex != -100) {
-        Simt::AtomicAdd(dxGmAddr + tnwDxIndex, static_cast<T>(tnwDxValue));
+        Simt::AtomicAdd(dxGmAddr + tnwDxIndex, static_cast<T>(tnw * tnwGradOutValue));
         float tnw_val = xGmAddr[tnwDxIndex];
-        *gix -= tnw_val * (iy_tse - iy) * tnwGradOutValue;
-        *giy -= tnw_val * (ix_tse - ix) * tnwGradOutValue;
+        *gix -= tnw_val * (iy_tnw + 1 - iy) * tnwGradOutValue;
+        *giy -= tnw_val * (ix_tnw + 1 - ix) * tnwGradOutValue;
     }
 
     // tne
-    float tneGradOutValue = static_cast<float>(GetGradOutPointValue(
-        gradOutGmAddr, iy_tne, ix_tne, gridH, gridW, batchNum, heightCol, widthCol,
-        channelIndex, xH, xW, channel));
-    float tneDxValue = tne * tneGradOutValue;
-    int64_t tneDxIndex = GetDxIndex(newInputIndex, iy_tne, ix_tne, channelIndex, xH, xW);
+    float tneGradOutValue = static_cast<float>(0.0);
+    uint32_t tneDxIndex = static_cast<uint32_t>(-100);
+    GetGradOutValueAndDxIndex(gradOutGmAddr, iy_tnw, ix_tnw + 1, gridH, gridW, batchNum, heightCol, widthCol, channelIndex, newInputIndex, xH, xW, channel, &tneGradOutValue, &tneDxIndex);
     if (tneDxIndex != -100) {
-        Simt::AtomicAdd(dxGmAddr + tneDxIndex, static_cast<T>(tneDxValue));
+        Simt::AtomicAdd(dxGmAddr + tneDxIndex, static_cast<T>(tne * tneGradOutValue));
         float tne_val = xGmAddr[tneDxIndex];
-        *gix += tne_val * (iy_tsw - iy) * tneGradOutValue;
-        *giy -= tne_val * (ix - ix_tsw) * tneGradOutValue;
+        *gix += tne_val * (iy_tnw + 1 - iy) * tneGradOutValue;
+        *giy -= tne_val * (ix - ix_tnw) * tneGradOutValue;
     }
 
     // tsw
-    float tswGradOutValue = static_cast<float>(GetGradOutPointValue(
-        gradOutGmAddr, iy_tsw, ix_tsw, gridH, gridW, batchNum, heightCol, widthCol,
-        channelIndex, xH, xW, channel));
-    float tswDxValue = tsw * tswGradOutValue;
-    int64_t tswDxIndex = GetDxIndex(newInputIndex, iy_tsw, ix_tsw, channelIndex, xH, xW);
+    float tswGradOutValue = static_cast<float>(0.0);
+    uint32_t tswDxIndex = static_cast<uint32_t>(-100);
+    GetGradOutValueAndDxIndex(gradOutGmAddr, iy_tnw + 1, ix_tnw, gridH, gridW, batchNum, heightCol, widthCol, channelIndex, newInputIndex, xH, xW, channel, &tswGradOutValue, &tswDxIndex);
     if (tswDxIndex != -100) {
-        Simt::AtomicAdd(dxGmAddr + tswDxIndex, static_cast<T>(tswDxValue));
+        Simt::AtomicAdd(dxGmAddr + tswDxIndex, static_cast<T>(tsw * tswGradOutValue));
         float tsw_val = xGmAddr[tswDxIndex];
-        *gix -= tsw_val * (iy - iy_tne) * tswGradOutValue;
-        *giy += tsw_val * (ix_tne - ix) * tswGradOutValue;
+        *gix -= tsw_val * (iy - iy_tnw) * tswGradOutValue;
+        *giy += tsw_val * (ix_tnw + 1 - ix) * tswGradOutValue;
     }
 
     // tse
-    float tseGradOutValue = static_cast<float>(GetGradOutPointValue(
-        gradOutGmAddr, iy_tse, ix_tse, gridH, gridW, batchNum, heightCol, widthCol,
-        channelIndex, xH, xW, channel));
-    float tseDxValue = tse * tseGradOutValue;
-    int64_t tseDxIndex = GetDxIndex(newInputIndex, iy_tse, ix_tse, channelIndex, xH, xW);
+    float tseGradOutValue = static_cast<float>(0.0);
+    uint32_t tseDxIndex = static_cast<uint32_t>(-100);
+    GetGradOutValueAndDxIndex(gradOutGmAddr, iy_tnw + 1, ix_tnw + 1, gridH, gridW, batchNum, heightCol, widthCol, channelIndex, newInputIndex, xH, xW, channel, &tseGradOutValue, &tseDxIndex);
     if (tseDxIndex != -100) {
-        Simt::AtomicAdd(dxGmAddr + tseDxIndex, static_cast<T>(tseDxValue));
+        Simt::AtomicAdd(dxGmAddr + tseDxIndex, static_cast<T>(tse * tseGradOutValue));
         float tse_val = xGmAddr[tseDxIndex];
         *gix += tse_val * (iy - iy_tnw) * tseGradOutValue;
         *giy += tse_val * (ix - ix_tnw) * tseGradOutValue;
@@ -265,19 +243,10 @@ __aicore__ __attribute__((always_inline)) inline void ComputeBilinear(
     int32_t ix_tnw = GetFloorValue(ix);
     int32_t iy_tnw = GetFloorValue(iy);
 
-    int32_t ix_tne = ix_tnw + 1;
-    int32_t iy_tne = iy_tnw;
-
-    int32_t ix_tsw = ix_tnw;
-    int32_t iy_tsw = iy_tnw + 1;
-
-    int32_t ix_tse = ix_tnw + 1;
-    int32_t iy_tse = iy_tnw + 1;
-
     // get surfaces to each neighbor:
-    float tnw = (ix_tse - ix) * (iy_tse - iy);
-    float tne = (ix - ix_tsw) * (iy_tsw - iy);
-    float tsw = (ix_tne - ix) * (iy - iy_tne);
+    float tnw = (ix_tnw + 1 - ix) * (iy_tnw + 1 - iy);
+    float tne = (ix - ix_tnw) * (iy_tnw + 1 - iy);
+    float tsw = (ix_tnw + 1 - ix) * (iy - iy_tnw);
     float tse = (ix - ix_tnw) * (iy - iy_tnw);
 
     float gix = static_cast<float>(0);
@@ -288,8 +257,7 @@ __aicore__ __attribute__((always_inline)) inline void ComputeBilinear(
 		ComputePoints(
  	             (__gm__ T*)gradOutGmAddr, (__gm__ T*)xGmAddr, (__gm__ T*)dxGmAddr, iy, ix, gridH, gridW,
  	             batchNum, channelIndex, heightCol, widthCol, newInputIndex, offsetBaseAddr, xH, xW, channel,
- 	             tnw, tne, tsw, tse, iy_tnw, ix_tnw, iy_tne, ix_tne, iy_tsw, ix_tsw, iy_tse,
- 	             ix_tse, &gix, &giy);
+ 	             tnw, tne, tsw, tse, iy_tnw, ix_tnw, &gix, &giy);
 
 		dgridGmAddr[offsetBaseAddr] = static_cast<T>((*ixGradMultValue) * gix);
 		dgridGmAddr[offsetBaseAddr + 1] = static_cast<T>((*iyGradMultValue) * giy);
@@ -307,10 +275,9 @@ __aicore__ __attribute__((always_inline)) inline void ComputeNearest(
     int32_t iy_nearest = Simt::Rint(iy);
 
     for (uint32_t channelIndex = 0; channelIndex < channel; channelIndex++) {
-        float gradOutValue = static_cast<float>(GetGradOutPointValue(
-            gradOutGmAddr, iy_nearest, ix_nearest, gridH, gridW, batchNum, heightCol,
-            widthCol, channelIndex, xH, xW, channel));
-        int64_t dxIndex = GetDxIndex(newInputIndex, iy_nearest, ix_nearest, channelIndex, xH, xW);
+        float gradOutValue = static_cast<float>(0.0);
+        uint32_t dxIndex = static_cast<uint32_t>(-100);
+        GetGradOutValueAndDxIndex(gradOutGmAddr, iy_nearest, ix_nearest, gridH, gridW, batchNum, heightCol, widthCol, channelIndex, newInputIndex, xH, xW, channel, &gradOutValue, &dxIndex);
         if (dxIndex != -100) {
             Simt::AtomicAdd(dxGmAddr + dxIndex, static_cast<T>(gradOutValue));
         }
@@ -326,8 +293,8 @@ template <typename T>
 __simt_vf__ LAUNCH_BOUND(VF_MAX_THREAD_NUM)
 __aicore__ void ComputeGridSampler2DGrad(
     __gm__ T* gradOutGmAddr, __gm__ T* xGmAddr, __gm__ T* gridGmAddr, __gm__ T* dxGmAddr, __gm__ T* dgridGmAddr,
-    int64_t blockNum, int64_t batch, int64_t channel, int64_t xH, int64_t xW, int64_t gridH,
-    int64_t gridW, int64_t interpolation, int64_t padding, int64_t alignCorners, uint32_t gridSize,
+    uint32_t blockNum, uint32_t batch, uint32_t channel, uint32_t xH, uint32_t xW, uint32_t gridH,
+    uint32_t gridW, uint32_t interpolation, uint32_t padding, uint32_t alignCorners, uint32_t gridSize,
     uint32_t shiftH_, uint32_t mH_, uint32_t shiftW_, uint32_t mW_, uint32_t blockId_)
 {
     for (uint32_t index = blockId_ * VF_MAX_THREAD_NUM + Simt::GetThreadIdx(); index < gridSize * batch;
@@ -387,4 +354,5 @@ __aicore__ inline void GridSampler2DGradSimt<T>::Process()
         tiling_->gridH, tiling_->gridW, tiling_->interpolation, tiling_->padding, tiling_->alignCorners, gridSize,
         shiftH_, mH_, shiftW_, mW_, blockId_);
 }
+} // namespace GridSampler2DSimtA5
 #endif // GRID_SAMPLER2D_GRAD_SIMT_H_
