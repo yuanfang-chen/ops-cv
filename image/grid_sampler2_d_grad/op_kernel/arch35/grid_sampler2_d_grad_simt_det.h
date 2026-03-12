@@ -29,7 +29,7 @@ constexpr int32_t X_INPUT_INDEX = 1;
 constexpr int32_t GRID_INPUT_INDEX = 2;
 constexpr int32_t DX_INPUT_INDEX = 3;
 constexpr int32_t DGRID_INPUT_INDEX = 4;
-constexpr int32_t WORKSAPCE_INDEX = 5;
+constexpr int32_t WORKSPACE_INDEX = 5;
 constexpr int32_t TMP_OUT_INDEX = 0;
 constexpr int32_t GM_PARAMS_SIZE = 6;
 constexpr int32_t DX_OUTPUT_INDEX = 0;
@@ -69,8 +69,8 @@ __aicore__ inline void GridSampler2DGradSimtDet<T>::Init(
     inputGm[GRID_INPUT_INDEX].SetGlobalBuffer(reinterpret_cast<__gm__ T*>(inputTensors[GRID_INPUT_INDEX]));
     inputGm[DX_INPUT_INDEX].SetGlobalBuffer(reinterpret_cast<__gm__ T*>(inputTensors[DX_INPUT_INDEX]));
     inputGm[DGRID_INPUT_INDEX].SetGlobalBuffer(reinterpret_cast<__gm__ T*>(inputTensors[DGRID_INPUT_INDEX]));
-    tmpOutGm[TMP_OUT_INDEX].SetGlobalBuffer(reinterpret_cast<__gm__ uint32_t*>(inputTensors[WORKSAPCE_INDEX]), static_cast<uint64_t>(VF_MAX_THREAD_NUM * 4 * tiling_->blockNum));
-    tmpOutValueGm[TMP_OUT_INDEX].SetGlobalBuffer(reinterpret_cast<__gm__ T*>(inputTensors[WORKSAPCE_INDEX] + static_cast<uint64_t>(VF_MAX_THREAD_NUM * sizeof(uint32_t) * 4 * tiling_->blockNum)), static_cast<uint64_t>(VF_MAX_THREAD_NUM * 4 * tiling_->blockNum));
+    tmpOutGm[TMP_OUT_INDEX].SetGlobalBuffer(reinterpret_cast<__gm__ uint32_t*>(inputTensors[WORKSPACE_INDEX]), static_cast<uint64_t>(VF_MAX_THREAD_NUM * 4 * tiling_->blockNum));
+    tmpOutValueGm[TMP_OUT_INDEX].SetGlobalBuffer(reinterpret_cast<__gm__ T*>(inputTensors[WORKSPACE_INDEX] + static_cast<uint64_t>(VF_MAX_THREAD_NUM * sizeof(uint32_t) * 4 * tiling_->blockNum)), static_cast<uint64_t>(VF_MAX_THREAD_NUM * 4 * tiling_->blockNum));
 }
 
 __aicore__ __attribute__((always_inline)) inline float UnnormalizeSetGrad(
@@ -151,30 +151,16 @@ __aicore__ __attribute__((always_inline)) inline int32_t GetFloorValue(float x)
 }
 
 template <typename T>
-__aicore__ __attribute__((always_inline)) inline T GetGradOutPointValue(
-    __gm__ T* gradOutGmAddr, int32_t inputXHeight, int32_t inputXWidth,
-    uint32_t gridH, uint32_t gridW, 
-uint32_t batchNum, uint32_t heightCol, uint32_t widthCol, uint32_t channelIndex, uint32_t xH, uint32_t xW, uint32_t channel)
+__aicore__ __attribute__((always_inline)) inline void GetGradOutValueAndDxIndex(
+    __gm__ T* gradOutGmAddr, int32_t inputXHeight, int32_t inputXWidth, uint32_t gridH, uint32_t gridW,
+    uint32_t batchNum, uint32_t heightCol, uint32_t widthCol, uint32_t channelIndex,
+    uint32_t newInputIndex, uint32_t xH, uint32_t xW, uint32_t channel, float* gradOutValue, uint32_t* dxIndex)
 {
     if (inputXHeight >= 0 && inputXWidth >= 0 && inputXHeight < xH && inputXWidth < xW) {
         uint32_t gradOutValueIndex = batchNum * channel * gridH * gridW + channelIndex * gridH * gridW +
                                     heightCol * gridW + widthCol;
-        return gradOutGmAddr[gradOutValueIndex];
-    }
-    return static_cast<T>(0.0);
-}
-
-__aicore__ __attribute__((always_inline)) inline uint32_t GetDxIndex(
-    uint32_t newInputIndex, int32_t inputXHeight, int32_t inputXWidth, uint32_t channelIndex,
-uint32_t xH, uint32_t xW)
-{
-    if (inputXHeight >= 0 && inputXWidth >= 0 && inputXHeight < xH &&
-        inputXWidth < xW) {
-        uint32_t dxIndex =
-            newInputIndex + channelIndex * xH * xW + inputXHeight * xW + inputXWidth;
-        return dxIndex;
-    } else {
-        return -100;
+        *gradOutValue = static_cast<float>(gradOutGmAddr[gradOutValueIndex]);
+        *dxIndex = static_cast<uint32_t>(newInputIndex + channelIndex * xH * xW + inputXHeight * xW + inputXWidth);
     }
 }
 
@@ -235,17 +221,15 @@ __aicore__ __attribute__((always_inline)) inline void DeterministicCompute(
 
 template <typename T>
     __aicore__ __attribute__((always_inline)) inline void ComputePoints(
-        __gm__ T* gradOutGmAddr, __gm__ T* xGmAddr, __gm__ T* dxGmAddr,__gm__ uint32_t* dxOutGmAddr, __gm__ T* dxOutValueGmAddr, float iy, float ix, uint32_t gridH, uint32_t gridW, uint32_t batchNum, uint32_t channelIndex, uint32_t heightCol,
+        __gm__ T* gradOutGmAddr, __gm__ T* xGmAddr, __gm__ T* dxGmAddr ,__gm__ uint32_t* dxOutGmAddr, __gm__ T* dxOutValueGmAddr, float iy, float ix, uint32_t gridH, uint32_t gridW, uint32_t batchNum, uint32_t channelIndex, uint32_t heightCol,
         uint32_t widthCol, uint32_t newInputIndex, uint32_t offsetBaseAddr, uint32_t xH, uint32_t xW, uint32_t channel, float tnw, float tne, float tsw, float tse, int32_t iy_tnw, int32_t ix_tnw,
-        int32_t iy_tne, int32_t ix_tne, int32_t iy_tsw, int32_t ix_tsw, int32_t iy_tse, int32_t ix_tse, float* gix, float* giy, uint32_t pNumPerCore, uint32_t blockNum, uint32_t blockId)
+        float* gix, float* giy, uint32_t pNumPerCore, uint32_t blockNum, uint32_t blockId)
 {
     uint32_t gridSize = gridH * gridW; 
-    float tnwGradOutValue = static_cast<float>(GetGradOutPointValue(
-    gradOutGmAddr, iy_tnw, ix_tnw, gridH, gridW, batchNum, heightCol, widthCol,
-    channelIndex, xH, xW, channel));
-    float tnwDxValue = tnw * tnwGradOutValue;
-    uint32_t tnwDxIndex = GetDxIndex(newInputIndex, iy_tnw, ix_tnw, channelIndex, xH, xW);
-    DeterministicCompute((__gm__ uint32_t*)dxOutGmAddr, (__gm__ T*)dxOutValueGmAddr, (__gm__ T*)dxGmAddr, tnwDxIndex, tnwDxValue, gridSize, blockNum, batchNum, blockId, static_cast<uint32_t>(0), channelIndex);
+    float tnwGradOutValue = static_cast<float>(0.0);
+    uint32_t tnwDxIndex = static_cast<uint32_t>(-100);
+    GetGradOutValueAndDxIndex(gradOutGmAddr, iy_tnw, ix_tnw, gridH, gridW, batchNum, heightCol, widthCol, channelIndex, newInputIndex, xH, xW, channel, &tnwGradOutValue, &tnwDxIndex);
+    DeterministicCompute((__gm__ uint32_t*)dxOutGmAddr, (__gm__ T*)dxOutValueGmAddr, (__gm__ T*)dxGmAddr, tnwDxIndex, tnw * tnwGradOutValue, gridSize, blockNum, batchNum, blockId, static_cast<uint32_t>(0), channelIndex);
     if (tnwDxIndex != -100) {
         float tnw_val = xGmAddr[tnwDxIndex];
         *gix -= tnw_val * (iy_tse - iy) * tnwGradOutValue;
@@ -253,38 +237,32 @@ template <typename T>
     }
 
     // tne
-    float tneGradOutValue = static_cast<float>(GetGradOutPointValue(
-        gradOutGmAddr, iy_tne, ix_tne, gridH, gridW, batchNum, heightCol, widthCol,
-        channelIndex, xH, xW, channel));
-    float tneDxValue = tne * tneGradOutValue;
-    uint32_t tneDxIndex = GetDxIndex(newInputIndex, iy_tne, ix_tne, channelIndex, xH, xW);
-    DeterministicCompute((__gm__ uint32_t*)dxOutGmAddr, (__gm__ T*)dxOutValueGmAddr, (__gm__ T*)dxGmAddr, tneDxIndex, tneDxValue, gridSize, blockNum, batchNum, blockId, static_cast<uint32_t>(1), channelIndex);
+    float tneGradOutValue = static_cast<float>(0.0);
+    uint32_t tneDxIndex = static_cast<uint32_t>(-100);
+    GetGradOutValueAndDxIndex(gradOutGmAddr, iy_tnw, ix_tnw + 1, gridH, gridW, batchNum, heightCol, widthCol, channelIndex, newInputIndex, xH, xW, channel, &tneGradOutValue, &tneDxIndex);
+    DeterministicCompute((__gm__ uint32_t*)dxOutGmAddr, (__gm__ T*)dxOutValueGmAddr, (__gm__ T*)dxGmAddr, tneDxIndex, tne * tneGradOutValue, gridSize, blockNum, batchNum, blockId, static_cast<uint32_t>(1), channelIndex);
     if (tneDxIndex != -100) {
         float tne_val = xGmAddr[tneDxIndex];
-        *gix += tne_val * (iy_tsw - iy) * tneGradOutValue;
-        *giy -= tne_val * (ix - ix_tsw) * tneGradOutValue;
+        *gix += tne_val * (iy_tnw + 1 - iy) * tneGradOutValue;
+        *giy -= tne_val * (ix - ix_tnw) * tneGradOutValue;
     }
 
     // tsw
-    float tswGradOutValue = static_cast<float>(GetGradOutPointValue(
-        gradOutGmAddr, iy_tsw, ix_tsw, gridH, gridW, batchNum, heightCol, widthCol,
-        channelIndex, xH, xW, channel));
-    float tswDxValue = tsw * tswGradOutValue;
-    uint32_t tswDxIndex = GetDxIndex(newInputIndex, iy_tsw, ix_tsw, channelIndex, xH, xW);
-    DeterministicCompute((__gm__ uint32_t*)dxOutGmAddr, (__gm__ T*)dxOutValueGmAddr, (__gm__ T*)dxGmAddr, tswDxIndex, tswDxValue, gridSize, blockNum, batchNum, blockId, static_cast<uint32_t>(2), channelIndex);
+    float tswGradOutValue = static_cast<float>(0.0);
+    uint32_t tswDxIndex = static_cast<uint32_t>(-100);
+    GetGradOutValueAndDxIndex(gradOutGmAddr, iy_tnw + 1, ix_tnw, gridH, gridW, batchNum, heightCol, widthCol, channelIndex, newInputIndex, xH, xW, channel, &tswGradOutValue, &tswDxIndex);
+    DeterministicCompute((__gm__ uint32_t*)dxOutGmAddr, (__gm__ T*)dxOutValueGmAddr, (__gm__ T*)dxGmAddr, tswDxIndex, tsw * tswGradOutValue, gridSize, blockNum, batchNum, blockId, static_cast<uint32_t>(2), channelIndex);
     if (tswDxIndex != -100) {
         float tsw_val = xGmAddr[tswDxIndex];
-        *gix -= tsw_val * (iy - iy_tne) * tswGradOutValue;
-        *giy += tsw_val * (ix_tne - ix) * tswGradOutValue;
+        *gix -= tsw_val * (iy - iy_tnw) * tswGradOutValue;
+        *giy += tsw_val * (ix_tnw + 1 - ix) * tswGradOutValue;
     }
 
     // tse
-    float tseGradOutValue = static_cast<float>(GetGradOutPointValue(
-        gradOutGmAddr, iy_tse, ix_tse, gridH, gridW, batchNum, heightCol, widthCol,
-        channelIndex, xH, xW, channel));
-    float tseDxValue = tse * tseGradOutValue;
-    uint32_t tseDxIndex = GetDxIndex(newInputIndex, iy_tse, ix_tse, channelIndex, xH, xW);
-    DeterministicCompute((__gm__ uint32_t*)dxOutGmAddr, (__gm__ T*)dxOutValueGmAddr, (__gm__ T*)dxGmAddr, tseDxIndex, tseDxValue, gridSize, blockNum, batchNum, blockId, static_cast<uint32_t>(3), channelIndex);
+    float tseGradOutValue = static_cast<float>(0.0);
+    uint32_t tseDxIndex = static_cast<uint32_t>(-100);
+    GetGradOutValueAndDxIndex(gradOutGmAddr, iy_tnw + 1, ix_tnw + 1, gridH, gridW, batchNum, heightCol, widthCol, channelIndex, newInputIndex, xH, xW, channel, &tseGradOutValue, &tseDxIndex);
+    DeterministicCompute((__gm__ uint32_t*)dxOutGmAddr, (__gm__ T*)dxOutValueGmAddr, (__gm__ T*)dxGmAddr, tseDxIndex, tse * tseGradOutValue, gridSize, blockNum, batchNum, blockId, static_cast<uint32_t>(3), channelIndex);
     if (tseDxIndex != -100) {
         float tse_val = xGmAddr[tseDxIndex];
         *gix += tse_val * (iy - iy_tnw) * tseGradOutValue;
@@ -297,45 +275,35 @@ template <typename T>
 __aicore__ __attribute__((always_inline)) inline void ComputeBilinear(
     __gm__ T* gradOutGmAddr, __gm__ T* xGmAddr, __gm__ T* dxGmAddr, __gm__ T* dgridGmAddr,  __gm__ uint32_t* dxOutGmAddr, __gm__ T* dxOutValueGmAddr,
 float iy, float ix, uint32_t gridH, uint32_t gridW, uint32_t batchNum, uint32_t heightCol, uint32_t widthCol, uint32_t newInputIndex, uint32_t offsetBaseAddr, 
-uint32_t xH, uint32_t xW, uint32_t channel, float* ixGradMultValue, float* iyGradMultValue, uint32_t pNumPerCore, uin32_t blockNum, uint32_t blockId)
+uint32_t xH, uint32_t xW, uint32_t channel, float* ixGradMultValue, float* iyGradMultValue, uint32_t pNumPerCore, uint32_t blockNum, uint32_t blockId)
 {
     int32_t ix_tnw = GetFloorValue(ix);
     int32_t iy_tnw = GetFloorValue(iy);
 
-    int32_t ix_tne = ix_tnw + 1;
-    int32_t iy_tne = iy_tnw;
-
-    int32_t ix_tsw = ix_tnw;
-    int32_t iy_tsw = iy_tnw + 1;
-
-    int32_t ix_tse = ix_tnw + 1;
-    int32_t iy_tse = iy_tnw + 1;
-
     // get surfaces to each neighbor:
-    float tnw = (ix_tse - ix) * (iy_tse - iy);
-    float tne = (ix - ix_tsw) * (iy_tsw - iy);
-    float tsw = (ix_tne - ix) * (iy - iy_tne);
+    float tnw = (ix_tnw + 1 - ix) * (iy_tnw + 1 - iy);
+    float tne = (ix - ix_tnw) * (iy_tnw + 1 - iy);
+    float tsw = (ix_tnw + 1 - ix) * (iy - iy_tnw);
     float tse = (ix - ix_tnw) * (iy - iy_tnw);
 
     float gix = static_cast<float>(0);
     float giy = static_cast<float>(0);
 
     // calculate and set grad_input.
-for (uint32_t channelIndex = 0; channelIndex < channel; channelIndex++) {
-    ComputePoints(
-                (__gm__ T*)gradOutGmAddr, (__gm__ T*)xGmAddr, (__gm__ T*)dxGmAddr, (__gm__ uint32_t*)dxOutGmAddr, (__gm__ T*)dxOutValueGmAddr, iy, ix, gridH, gridW,
-                batchNum, channelIndex, heightCol, widthCol, newInputIndex, offsetBaseAddr, xH, xW, channel,
-                tnw, tne, tsw, tse, iy_tnw, ix_tnw, iy_tne, ix_tne, iy_tsw, ix_tsw, iy_tse,
-                ix_tse, &gix, &giy, pNumPerCore, blockNum, blockId);
+	for (uint32_t channelIndex = 0; channelIndex < channel; channelIndex++) {
+		ComputePoints(
+ 	             (__gm__ T*)gradOutGmAddr, (__gm__ T*)xGmAddr, (__gm__ T*)dxGmAddr, (__gm__ uint32_t*)dxOutGmAddr, (__gm__ T*)dxOutValueGmAddr, iy, ix, gridH, gridW,
+ 	             batchNum, channelIndex, heightCol, widthCol, newInputIndex, offsetBaseAddr, xH, xW, channel,
+ 	             tnw, tne, tsw, tse, iy_tnw, ix_tnw, &gix, &giy, pNumPerCore, blockNum, blockId);
 
-    dgridGmAddr[offsetBaseAddr] = static_cast<T>((*ixGradMultValue) * gix);
-    dgridGmAddr[offsetBaseAddr + 1] = static_cast<T>((*iyGradMultValue) * giy);
-}
+		dgridGmAddr[offsetBaseAddr] = static_cast<T>((*ixGradMultValue) * gix);
+		dgridGmAddr[offsetBaseAddr + 1] = static_cast<T>((*iyGradMultValue) * giy);
+	}
 }
 
 template <typename T>
 __aicore__ __attribute__((always_inline)) inline void ComputeNearest(
-    __gm__ T* gradOutGmAddr, __gm__ T* xGmAddr, __gm__ T* dxGmAddr, __gm__ T* dgridGmAddr,__gm__ uint32_t* dxOutGmAddr, __gm__ T* dxOutValueGmAddr, float iy, float ix,
+    __gm__ T* gradOutGmAddr, __gm__ T* xGmAddr, __gm__ T* dxGmAddr, __gm__ T* dgridGmAddr,  __gm__ uint32_t* dxOutGmAddr, __gm__ T* dxOutValueGmAddr, float iy, float ix,
     uint32_t gridH, uint32_t gridW, uint32_t batchNum, uint32_t heightCol,
     uint32_t widthCol, uint32_t newInputIndex, uint32_t offsetBaseAddr, uint32_t xH, uint32_t xW,
     uint32_t channel, uint32_t pNumPerCore, uint32_t blockNum, uint32_t blockId)
@@ -345,10 +313,9 @@ __aicore__ __attribute__((always_inline)) inline void ComputeNearest(
     int32_t iy_nearest = Simt::Rint(iy);
 
     for (uint32_t channelIndex = 0; channelIndex < channel; channelIndex++) {
-        float gradOutValue = static_cast<float>(GetGradOutPointValue(
-            gradOutGmAddr, iy_nearest, ix_nearest, gridH, gridW, batchNum, heightCol,
-            widthCol, channelIndex, xH, xW, channel));
-        uint32_t dxIndex = GetDxIndex(newInputIndex, iy_nearest, ix_nearest, channelIndex, xH, xW);
+        float gradOutValue = static_cast<float>(0.0);
+        uint32_t dxIndex = static_cast<uint32_t>(-100);
+        GetGradOutValueAndDxIndex(gradOutGmAddr, iy_nearest, ix_nearest, gridH, gridW, batchNum, heightCol, widthCol, channelIndex, newInputIndex, xH, xW, channel, &gradOutValue, &dxIndex);
         DeterministicCompute((__gm__ uint32_t*)dxOutGmAddr, (__gm__ T*)dxOutValueGmAddr, (__gm__ T*)dxGmAddr, dxIndex, gradOutValue, gridSize, blockNum, batchNum, blockId, static_cast<uint32_t>(0), channelIndex);
 
         dgridGmAddr[offsetBaseAddr] = static_cast<T>(0);
@@ -398,12 +365,12 @@ __aicore__ void ComputeGridSampler2DGradDet(
             ComputeBilinear(
                 (__gm__ T*)gradOutGmAddr, (__gm__ T*)xGmAddr, (__gm__ T*)dxGmAddr, (__gm__ T*)dgridGmAddr, (__gm__ uint32_t*)dxOutGmAddr, (__gm__ T*)dxOutValueGmAddr, iy, ix,
                 gridH, gridW, batchNum, heightCol, widthCol, newInputIndex, offsetBaseAddr, xH, xW,
-                channel, &ixGradMultValue, &iyGradMultValue, pNumPerCore);
+                channel, &ixGradMultValue, &iyGradMultValue, pNumPerCore, blockNum, blockId_);
         } else if (interpolation == NEAREST) {
             ComputeNearest(
                 (__gm__ T*)gradOutGmAddr, (__gm__ T*)xGmAddr, (__gm__ T*)dxGmAddr, (__gm__ T*)dgridGmAddr, (__gm__ uint32_t*)dxOutGmAddr, (__gm__ T*)dxOutValueGmAddr, iy, ix,
                 gridH, gridW, batchNum, heightCol, widthCol, newInputIndex, offsetBaseAddr, xH, xW,
-                channel, pNumPerCore);
+                channel, pNumPerCore, blockNum, blockId_);
         }
     }
 }
