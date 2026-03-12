@@ -19,7 +19,7 @@
 #include "kernel_operator.h"
 
 using namespace AscendC;
-
+namespace GridSampler2DSimtA5 {
 constexpr int32_t INT_MAX = 2147483647;
 constexpr int32_t INT_MIN = -2147483648;
 constexpr int32_t INPUT_NUM = 3;
@@ -387,4 +387,5 @@ __aicore__ inline void GridSampler2DGradSimt<T>::Process()
         tiling_->gridH, tiling_->gridW, tiling_->interpolation, tiling_->padding, tiling_->alignCorners, gridSize,
         shiftH_, mH_, shiftW_, mW_, blockId_);
 }
+} // namespace GridSampler2DSimtA5
 #endif // GRID_SAMPLER2D_GRAD_SIMT_H_

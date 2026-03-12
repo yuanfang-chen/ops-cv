@@ -17,7 +17,7 @@
 #include <map>
 #include <vector>
 #include "grid_sampler_2d_grad_tiling_data.h"
-#include "op_host/tiling_util.h"
+#include "tiling_base/tiling_util.h"
 
 namespace optiling {
 
@@ -69,6 +69,7 @@ constexpr uint8_t SCHEDULE_MODE = 1;
 constexpr uint32_t GRID_LAST_NUM = 2;
 constexpr uint32_t VF_MAX_THREAD_NUM = 1024;
 constexpr uint32_t DAVID_MAX_CORE_NUM = 56;
+constexpr uint32_t WORKSPACE_SIZE = 16 * 1024 * 1024;
 
 static std::map<std::string, int> INTER_MODE_MAP = {{"bilinear", 0}, {"nearest", 1}, {"bicubic", 2}};
 static std::map<std::string, int> PADDING_MODE_MAP = {{"zeros", 0}, {"border", 1}, {"reflection", 2}};
@@ -189,6 +190,14 @@ void GridSampler2DGradTiling<TilingData, dataTypeLen>::GetUsedCore()
         usedCoreNum = tmpCoreNum <= DAVID_MAX_CORE_NUM ? tmpCoreNum : DAVID_MAX_CORE_NUM;
         pNumPerCore = 0;
         tailPNum = 0;
+        if (isDeterministic == 1){
+            if (batch > coreNum) {
+                usedCoreNum = coreNum;
+                pNumPerCore = FloorDiv(batch, usedCoreNum);
+            }
+            usedCoreNum = batch;
+            pNumPerCore = 1;
+        }
         return;
     }
     if (isDeterministic == 0) {
@@ -405,7 +414,7 @@ static ge::graphStatus GetInputInfo(gert::TilingContext* tilingContext, InputPar
 
     size_t xWorkspaceSize = params.batch * params.channel * params.height * params.width * sizeof(float);
     size_t sysWorkspaceSize = 16 * 1024 * 1024;
-
+    uint32_t isDeterministic = tilingContext->Deterministic();
     if (dtype == ge::DT_FLOAT && params.interpolation == 0) {
         params.tilingKey = FLOAT_BILINEAR_TILING_KEY; // mode1: float, bilinear
     } else if (dtype == ge::DT_FLOAT && params.interpolation == 1) {
@@ -433,7 +442,12 @@ static ge::graphStatus GetInputInfo(gert::TilingContext* tilingContext, InputPar
         return false);
     currentWorkspace[0] = sysWorkspaceSize;
     if (params.isDavid) {
-        currentWorkspace[0] = 0;
+         params.tilingKey += 6;
+         if (isDeterministic == 1) {
+            currentWorkspace[0] = WORKSPACE_SIZE + DAVID_MAX_CORE_NUM * sizeof(int32_t) * 2;
+        } else {
+            currentWorkspace[0] = WORKSPACE_SIZE;
+        }
     }
     OP_LOGI(tilingContext->GetNodeName(), "sysWorkspaceSize is %zu.", sysWorkspaceSize);
     return ge::GRAPH_SUCCESS;
