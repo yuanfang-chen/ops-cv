@@ -387,9 +387,9 @@ static ge::graphStatus GetNCHWInfo(gert::TilingContext* tilingContext, InputPara
     }
     return ge::GRAPH_SUCCESS;
 }
-static ge::graphStatus GetInputInfo(gert::TilingContext* tilingContext, InputParamsInfo& params, ge::DataType dtype)
+
+static ge::graphStatus CheckInputInfo(gert::TilingContext* tilingContext, InputParamsInfo& params, ge::DataType dtype)
 {
-    OP_LOGI(tilingContext->GetNodeName(), "strat to get input dims");
     if (GetNCHWInfo(tilingContext, params) != ge::GRAPH_SUCCESS) {
         OP_LOGW(tilingContext->GetNodeName(), "Failed to Parse input params NCHW, please check inputs");
         return ge::GRAPH_FAILED;
@@ -410,6 +410,16 @@ static ge::graphStatus GetInputInfo(gert::TilingContext* tilingContext, InputPar
 
     if (params.padding < ZEROS || params.padding > REFLECTION) {
         OP_LOGW(tilingContext->GetNodeName(), "paddingMode %d is not supported", params.padding);
+        return ge::GRAPH_FAILED;
+    }
+    return ge::GRAPH_SUCCESS;
+}
+
+static ge::graphStatus GetInputInfo(gert::TilingContext* tilingContext, InputParamsInfo& params)
+{
+    OP_LOGI(tilingContext->GetNodeName(), "strat to get input dims");
+    if (CheckInputInfo(tilingContext, params) != ge::GRAPH_SUCCESS) {
+        OP_LOGW(tilingContext->GetNodeName(), "Check inputs info failed, please check inputs");
         return ge::GRAPH_FAILED;
     }
 
