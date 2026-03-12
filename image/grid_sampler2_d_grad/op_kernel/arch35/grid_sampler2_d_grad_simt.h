@@ -22,6 +22,8 @@
 using namespace AscendC;
 using namespace GridSampler2DGradSimtBase;
 namespace GridSampler2DSimtA5 {
+constexpr int32_t GM_PARAMS_SIZE = 5;
+constexpr uint32_t VF_MAX_THREAD_NUM = 1024;
 
 template <typename T>
 class GridSampler2DGradSimt {

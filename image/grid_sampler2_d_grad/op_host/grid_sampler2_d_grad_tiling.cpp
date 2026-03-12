@@ -68,6 +68,7 @@ constexpr uint32_t ALIGN_256_BYTES = 256;
 constexpr uint8_t SCHEDULE_MODE = 1;
 constexpr uint32_t GRID_LAST_NUM = 2;
 constexpr uint32_t VF_MAX_THREAD_NUM = 1024;
+constexpr uint32_t VF_MAX_THREAD_NUM_DET = 512;
 constexpr uint32_t DAVID_MAX_CORE_NUM = 56;
 constexpr uint32_t WORKSPACE_SIZE = 16 * 1024 * 1024;
 constexpr uint32_t DETERMINISTIC_BATCH_NORM = 1;
@@ -192,9 +193,12 @@ void GridSampler2DGradTiling<TilingData, dataTypeLen>::GetUsedCore()
         pNumPerCore = 0;
         tailPNum = 0;
         if (isDeterministic == 1){
+            tmpCoreNum = Ceil(mulNCHW, VF_MAX_THREAD_NUM_DET);
+            usedCoreNum = tmpCoreNum <= DAVID_MAX_CORE_NUM ? tmpCoreNum : DAVID_MAX_CORE_NUM;
             if (batch > coreNum) {
                 usedCoreNum = coreNum;
                 pNumPerCore = Ceil(batch, usedCoreNum);
+                return;
             }
             usedCoreNum = batch;
             pNumPerCore = 1;
@@ -454,12 +458,12 @@ static ge::graphStatus GetInputInfo(gert::TilingContext* tilingContext, InputPar
     currentWorkspace[0] = sysWorkspaceSize;
     if (params.isDavid) {
         uint32_t isDeterministic = tilingContext->GetDeterministic();
-         params.tilingKey += 6;
-         if (isDeterministic == 1) {
+        if (isDeterministic == 1) {
+            params.tilingKey += 6;
             uint32_t batchNumPerCore = params.batch > DAVID_MAX_CORE_NUM ? (params.batch / DAVID_MAX_CORE_NUM) : 1;
-            currentWorkspace[0] = WORKSPACE_SIZE + VF_MAX_THREAD_NUM * sizeof(int32_t) * 2 * 4 * params.batch * batchNumPerCore;
+            currentWorkspace[0] = WORKSPACE_SIZE + VF_MAX_THREAD_NUM_DET * sizeof(int32_t) * 2 * 4 * params.batch * batchNumPerCore;
         } else {
-            currentWorkspace[0] = WORKSPACE_SIZE;
+            currentWorkspace[0] = 0;
         }
     }
     OP_LOGI(tilingContext->GetNodeName(), "sysWorkspaceSize is %zu.", sysWorkspaceSize);

@@ -30,9 +30,6 @@ constexpr int32_t X_INPUT_INDEX = 1;
 constexpr int32_t GRID_INPUT_INDEX = 2;
 constexpr int32_t DX_INPUT_INDEX = 3;
 constexpr int32_t DGRID_INPUT_INDEX = 4;
-constexpr int32_t WORKSPACE_INDEX = 5;
-constexpr int32_t TMP_OUT_INDEX = 0;
-constexpr int32_t GM_PARAMS_SIZE = 6;
 constexpr int32_t DX_OUTPUT_INDEX = 0;
 constexpr int32_t DGRID_OUTPUT_INDEX = 1;
 constexpr int32_t BILINEAR = 0;
@@ -40,7 +37,6 @@ constexpr int32_t NEAREST = 1;
 constexpr int32_t BORDER = 1;
 constexpr int32_t REFLECTION = 2;
 constexpr float DEFAULT_FAULT_VALUE = -100.0f;
-constexpr uint32_t VF_MAX_THREAD_NUM = 1024;
 
 __aicore__ __attribute__((always_inline)) inline float UnnormalizeSetGrad(
     float coord, uint32_t size, uint32_t padding, uint32_t alignCorners, float* gradInValue)
