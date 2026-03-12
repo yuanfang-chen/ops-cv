@@ -46,7 +46,8 @@ namespace optiling
     const uint32_t TILING_KEY = 1;
     const uint32_t TILE_NUM = 8;
 
-    static ge::graphStatus TilingPrepare4RoiAlignRotated(gert::TilingParseContext *context)
+    static ge::graphStatus GetRoiAlignRotatedPlatformInfo(void *platform,
+        uint32_t &BLOCK_DIM, uint64_t &ub_total_size)
     {
         auto platform = context->GetPlatformInfo();
         if (platform == nullptr)
@@ -113,13 +114,10 @@ namespace optiling
         return ge::GRAPH_SUCCESS;
     }
 
-    static ge::graphStatus ComputeRoiBlockPartition(uint32_t rois_num, uint32_t &BLOCK_DIM,
+    static void ComputeRoiBlockPartition(uint32_t rois_num, uint32_t &BLOCK_DIM,
         uint32_t &rois_num_aligned, uint32_t &tail_num, uint32_t &rois_num_per_Score, uint32_t &rois_num_per_Lcore,
         uint32_t &Score_num, uint32_t &Lcore_num)
     {
-        if (BLOCK_DIM == 0) {
-            return ge::GRAPH_FAILED;  // 避免 rois_num_aligned / BLOCK_DIM 除零
-        }
         rois_num_aligned = AlignRoisNum(rois_num);
         tail_num = rois_num_aligned - rois_num;
         rois_num_per_Score = (rois_num_aligned / BLOCK_DIM / ALIGN_VALUE) * ALIGN_VALUE;
@@ -132,7 +130,6 @@ namespace optiling
         if (rois_num_per_Lcore == 0) {
             BLOCK_DIM = BLOCK_DIM - Lcore_num;
         }
-        return ge::GRAPH_SUCCESS;
     }
 
     static void FillTilingAndFlushToContext(gert::TilingContext *context, uint32_t BLOCK_DIM, uint64_t ub_total_size,
@@ -143,90 +140,6 @@ namespace optiling
         uint32_t input_buffer_size)
     {
         RoiAlignRotatedTilingData tiling;
-
-        auto inputTensorPtr = context->GetInputTensor(INPUT_INDEX);
-        auto RoisTensorPtr = context->GetInputTensor(ROIS_INDEX);
-        if (inputTensorPtr == nullptr || RoisTensorPtr == nullptr)
-        {
-            return ge::GRAPH_FAILED;
-        }
-
-        uint32_t batch_size = inputTensorPtr->GetStorageShape().GetDim(BS_INDEX);
-        uint32_t input_h = inputTensorPtr->GetStorageShape().GetDim(H_INDEX);
-        uint32_t input_w = inputTensorPtr->GetStorageShape().GetDim(W_INDEX);
-        uint32_t channels = inputTensorPtr->GetStorageShape().GetDim(CHANNEL_INDEX);
-        uint32_t channels_aligned;
-        if (static_cast<uint32_t>(channels % ALIGN_VALUE) == 0)
-        {
-            channels_aligned = channels;
-        }
-        else
-        {
-            channels_aligned = (static_cast<uint32_t>(channels / ALIGN_VALUE) + 1) * ALIGN_VALUE;
-        }
-
-        auto attrsPtr = context->GetAttrs();
-        if (attrsPtr == nullptr)
-        {
-            return ge::GRAPH_FAILED;
-        }
-
-        float spatial_scale = *(attrsPtr->GetAttrPointer<float>(SPATIAL_INDEX));
-        int32_t sampling_ratio = *(attrsPtr->GetAttrPointer<int32_t>(SAMPLING_INDEX));
-        int32_t pooled_height = *(attrsPtr->GetAttrPointer<int32_t>(PH_INDEX));
-        int32_t pooled_width = *(attrsPtr->GetAttrPointer<int32_t>(PW_INDEX));
-        bool aligned = *(attrsPtr->GetAttrPointer<bool>(ALIGNED_INDEX));
-        bool clockwise = *(attrsPtr->GetAttrPointer<bool>(CLOCKWISE_INDEX));
-
-        uint32_t rois_num = RoisTensorPtr->GetStorageShape().GetDim(ROIS_NUM_INDEX);
-        if (rois_num == 0)
-        {
-            return ge::GRAPH_FAILED;
-        }
-
-        auto platform = context->GetPlatformInfo();
-        if (platform == nullptr)
-        {
-            return ge::GRAPH_FAILED;
-        }
-
-        auto platform_info = platform_ascendc::PlatformAscendC(platform);
-        uint64_t ub_total_size;
-        platform_info.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ub_total_size);
-        uint32_t BLOCK_DIM = platform_info.GetCoreNumAiv();
-        if (BLOCK_DIM == 0)
-        {
-            return ge::GRAPH_FAILED;
-        }
-
-        uint32_t rois_num_aligned;
-        if (static_cast<uint32_t>(rois_num % ALIGN_VALUE) == 0)
-        {
-            rois_num_aligned = rois_num;
-        }
-        else
-        {
-            rois_num_aligned = (static_cast<uint32_t>(rois_num / ALIGN_VALUE) + 1) * ALIGN_VALUE;
-        }
-
-        uint32_t tail_num = rois_num_aligned - rois_num; // 获取计算完成后需要丢弃的rois数目
-        uint32_t rois_num_per_Score = (rois_num_aligned / BLOCK_DIM / ALIGN_VALUE) * ALIGN_VALUE;
-        uint32_t rois_num_per_Lcore = rois_num_per_Score + ALIGN_VALUE;
-        uint32_t Score_num = (BLOCK_DIM * (ALIGN_VALUE + rois_num_per_Score) - rois_num_aligned) / ALIGN_VALUE;
-        uint32_t Lcore_num = BLOCK_DIM - Score_num;
-
-        if (rois_num_per_Score == 0)
-        {
-            BLOCK_DIM = BLOCK_DIM - Score_num;
-        }
-        if (rois_num_per_Lcore == 0)
-        {
-            BLOCK_DIM = BLOCK_DIM - Lcore_num;
-        }
-
-        float input_size = float(channels_aligned) / ALIGN_VALUE;
-        uint32_t input_buffer_size = static_cast<uint32_t>(ceil(input_size)) * ALIGN_VALUE * sizeof(float);
-
         tiling.set_numBlocks(BLOCK_DIM);
         tiling.set_ub_total_size(ub_total_size);
         tiling.set_tileNum(TILE_NUM);
@@ -249,12 +162,12 @@ namespace optiling
         tiling.set_Score_num(Score_num);
         tiling.set_input_buffer_size(input_buffer_size);
         tiling.SaveToBuffer(context->GetRawTilingData()->GetData(), context->GetRawTilingData()->GetCapacity());
-
         context->GetRawTilingData()->SetDataSize(tiling.GetDataSize());
         context->SetBlockDim(BLOCK_DIM);
         context->SetTilingKey(TILING_KEY);
         size_t *currentWorkspace = context->GetWorkspaceSizes(1);
         currentWorkspace[0] = static_cast<size_t>(0);
+    }
 
     static ge::graphStatus TilingPrepare4RoiAlignRotated(gert::TilingParseContext *context)
     {
@@ -292,10 +205,8 @@ namespace optiling
 
         uint32_t rois_num_aligned = 0, tail_num = 0, rois_num_per_Score = 0, rois_num_per_Lcore = 0;
         uint32_t Score_num = 0, Lcore_num = 0;
-        if (ComputeRoiBlockPartition(rois_num, BLOCK_DIM, rois_num_aligned, tail_num,
-                rois_num_per_Score, rois_num_per_Lcore, Score_num, Lcore_num) != ge::GRAPH_SUCCESS) {
-            return ge::GRAPH_FAILED;
-        }
+        ComputeRoiBlockPartition(rois_num, BLOCK_DIM, rois_num_aligned, tail_num,
+            rois_num_per_Score, rois_num_per_Lcore, Score_num, Lcore_num);
 
         uint32_t input_buffer_size =
             static_cast<uint32_t>(ceil(static_cast<float>(channels_aligned) / ALIGN_VALUE)) * ALIGN_VALUE * sizeof(float);
