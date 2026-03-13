@@ -34,7 +34,20 @@ constexpr int32_t NUM_BIT_UINT8 = 8;
 constexpr int32_t LOGIC_COUNT = NUM_PIXEL / NUM_BIT_UINT8 * sizeof(uint8_t) / sizeof(uint16_t);
 constexpr float MAGN = static_cast(2 << 17);
 
-// float32 int32
+constexpr uint32_t TMPBUF_NUM = 4;
+constexpr uint32_t BYTENUM_BLOCK = 32;
+constexpr uint32_t BYTENUM_REPEAT = 256;
+constexpr uint32_t MAX_REPEAT_NUM = 256;
+constexpr uint32_t COMPLEX_ELENUM = 2;
+constexpr uint32_t ELENUM_BLOCK_FP32 = 8;
+constexpr uint32_t ELENUM_REPEAT_FP32 = 64;
+constexpr uint32_t MAX_PROC_ELENUM = 1920; // max proc pix num
+constexpr uint32_t TRANS_COL_ELENUM = 96; // trans pix num
+constexpr uint32_t FACE_VERT_NUM = 3;
+constexpr uint32_t VERT_COORD_NUM = 4;
+constexpr uint32_t BARY_COORD_NUM = 3;
+constexpr float SCREEN_PIX_COEF = 0.5f;
+
 template <typename T>
 class Rasterizer {
 public:
@@ -63,7 +76,6 @@ private:
     __aicore__ inline void CopyInZBuffer(int32_t x, int32_t y, int32_t count);
     __aicore__ inline void CopyOutZBuffer(int32_t x, int32_t y, int32_t count);
     __aicore__ inline uint64_t CalcMask(uint32_t idx, LocalTensor<uint16_t>& tensor);
-    __aicore__ inline void TestMask();
 
 private:
     TPipe pipe;
@@ -174,15 +186,13 @@ __aicore__ inline void Rasterizer<T>::Init(GM_ADDR v, GM_ADDR f, GM_ADDR d, GM_A
         offsetFid = blockIdx * numFindices + numFindicesReminder;
     }
 
-    // this->findicesGM.SetGlobalBuffer(reinterpret_cast<__gm__ int32_t *>(findices) + offsetFid);
-    // this->barycentricGM.SetGlobalBuffer(reinterpret_cast<__gm__ T *>(barycentric) + offsetFid * NUM_VAL_PER_BARY);
+    this->findicesGM.SetGlobalBuffer(reinterpret_cast<__gm__ int32_t *>(findices) + offsetFid);
+    this->barycentricGM.SetGlobalBuffer(reinterpret_cast<__gm__ T *>(barycentric) + offsetFid * NUM_VAL_PER_BARY);
 
     const int64_t findicesSize = height * width;
 
-    // fIdxGM.SetGlobalBuffer(reinterpret_cast<__gm__ int32_t *>(workSpace) + findicesSize * blockIdx);
-    // depthGM.SetGlobalBuffer(reinterpret_cast<__gm__ T *>(workSpace) + findicesSize * blockNum + findicesSize * blockIdx);
-    fIdxGM.SetGlobalBuffer(reinterpret_cast<__gm__ int32_t*>(findices) + findicesSize * blockIdx);
-    depthGM.SetGlobalBuffer(reinterpret_cast<__gm__ T*>(barycentric) + findicesSize * blockIdx);
+    fIdxGM.SetGlobalBuffer(reinterpret_cast<__gm__ int32_t *>(workSpace) + findicesSize * blockIdx);
+    depthGM.SetGlobalBuffer(reinterpret_cast<__gm__ T *>(workSpace) + findicesSize * blockNum + findicesSize * blockIdx);
 
     InitBuf();
     InitGM();
@@ -208,16 +218,17 @@ __aicore__ inline void Rasterizer<T>::InitGM()
     copyParams.blockLen = remainder * sizeof(T);
     DataCopyPad(depthGM[turns * NUM_PIXEL], depthLocal, copyParams);
 
-    // Duplicate(fIdxLocal, 0, NUM_PIXEL);
-    // turns = this->numFindices / NUM_PIXEL;
-    // remainder = this->numFindices % NUM_PIXEL;
-    // SetFlag<AscendC::HardEvent::V_MTE3>(EVENT_ID0);
-    // WaitFlag<AscendC::HardEvent::V_MTE3>(EVENT_ID0);
-    // for (int32_t i = 0; i < turns; ++i) {
-    //     DataCopy(findicesGM[i * NUM_PIXEL], fIdxLocal, NUM_PIXEL);
-    // }
-    // copyParams.blockCount = static_cast<uint32_t>(remainder * sizeof(int32_t));
-    // DataCopyPad(findicesGM[turns * NUM_PIXEL], fIdxLocal, copyParams);
+    PipeBarrier<PIPE_V>();
+    Duplicate(fIdxLocal, 0, NUM_PIXEL);
+    turns = this->numFindices / NUM_PIXEL;
+    remainder = this->numFindices % NUM_PIXEL;
+    SetFlag<AscendC::HardEvent::V_MTE3>(EVENT_ID0);
+    WaitFlag<AscendC::HardEvent::V_MTE3>(EVENT_ID0);
+    for (int32_t i = 0; i < turns; ++i) {
+        DataCopy(findicesGM[i * NUM_PIXEL], fIdxLocal, NUM_PIXEL);
+    }
+    copyParams.blockCount = static_cast<uint32_t>(remainder * sizeof(int32_t));
+    DataCopyPad(findicesGM[turns * NUM_PIXEL], fIdxLocal, copyParams);
 }
 
 template <typename T>
