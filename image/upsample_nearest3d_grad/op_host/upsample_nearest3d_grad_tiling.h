@@ -44,13 +44,13 @@ TILING_DATA_FIELD_DEF(int64_t, radioMatrixSize);
 TILING_DATA_FIELD_DEF(int64_t, intermediateMatrixSizeW);
 TILING_DATA_FIELD_DEF(int64_t, intermediateMatrixSizeH);
 
+TILING_DATA_FIELD_DEF_ARR(int64_t, 3, needCoreNums);
 TILING_DATA_FIELD_DEF_ARR(int64_t, 3, eachCoreSlideNums);
 TILING_DATA_FIELD_DEF_ARR(int64_t, 3, remainders);
 TILING_DATA_FIELD_DEF_ARR(int64_t, 3, tailStartSlideNums);
 TILING_DATA_FIELD_DEF_ARR(int64_t, 3, groupCoreNums);
 TILING_DATA_FIELD_DEF_ARR(int64_t, 3, inputRows);
 TILING_DATA_FIELD_DEF_ARR(int64_t, 3, tailAvergingRows);
-TILING_DATA_FIELD_DEF_ARR(int64_t, 3, needCoreNums);
 
 TILING_DATA_FIELD_DEF_STRUCT(TCubeTiling, matmulTilingW);
 TILING_DATA_FIELD_DEF_STRUCT(TCubeTiling, matmulTilingH);

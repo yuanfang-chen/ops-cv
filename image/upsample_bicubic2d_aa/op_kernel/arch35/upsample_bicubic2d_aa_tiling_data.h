@@ -24,9 +24,9 @@ struct UpsampleBicubic2dAARegBaseTilingData {
     int64_t inW;
     int64_t outH;
     int64_t outW;
-    int64_t alignCorners;
     int32_t ubFactor;
     int32_t tailBlockNum;
+    int64_t alignCorners;
     float scaleH;
     float scaleW;
     float invScaleH;
