@@ -330,22 +330,22 @@ __aicore__ inline void GridSampler2DSlideWindow<T>::Init(
     pipe.InitBuffer(inputMaxXYFpBuf_, 32);   // 32B
     pipe.InitBuffer(inputMaxXYIntBuf_, 32);  // 32B
 
-    pipe.InitBuffer(xBuf_, X_UB_SIZE_4_GENERAL);              // 80KB
-    pipe.InitBuffer(inputXYFPBuf_, GRID_UB_SIZE_4_GENERAL);   // 4KB
-    pipe.InitBuffer(inputXIntBuf_, GRID_UB_SIZE_4_GENERAL);   // 4KB
-    pipe.InitBuffer(inputYIntBuf_, GRID_UB_SIZE_4_GENERAL);   // 4KB
-    pipe.InitBuffer(inputXFpBuf_, GRID_UB_SIZE_4_GENERAL);    // 4KB
-    pipe.InitBuffer(inputYFpBuf_, GRID_UB_SIZE_4_GENERAL);    // 4KB
-    pipe.InitBuffer(weightBuf_, Y_UB_SIZE_4_GENERAL * 4);     // 8KB
-    pipe.InitBuffer(weightTmpBuf_, Y_UB_SIZE_4_GENERAL * 4);  // 8KB
-    pipe.InitBuffer(intTmpBuf_, Y_UB_SIZE_4_GENERAL);         // 2KB
-    pipe.InitBuffer(coorBuf_, Y_UB_SIZE_4_GENERAL);           // 2KB
-    pipe.InitBuffer(coorTmpBuf_, Y_UB_SIZE_4_GENERAL);        // 2KB
-    pipe.InitBuffer(outValueBuf_, OUT_UB_SIZE_4_GENERAL);     // 32KB
-    pipe.InitBuffer(maskBuf_, 960);                           // 960B
-    pipe.InitBuffer(maskBuf2_, 960);                          // 960B
-    pipe.InitBuffer(maskBuf3_, 960);                          // 960B
-    pipe.InitBuffer(maskBuf4_, 960);                          // 960B
+    pipe.InitBuffer(xBuf_, X_UB_SIZE_4_GENERAL);
+    pipe.InitBuffer(inputXYFPBuf_, GRID_UB_SIZE_4_GENERAL);
+    pipe.InitBuffer(inputXIntBuf_, GRID_UB_SIZE_4_GENERAL);
+    pipe.InitBuffer(inputYIntBuf_, GRID_UB_SIZE_4_GENERAL);
+    pipe.InitBuffer(inputXFpBuf_, GRID_UB_SIZE_4_GENERAL);
+    pipe.InitBuffer(inputYFpBuf_, GRID_UB_SIZE_4_GENERAL);
+    pipe.InitBuffer(intTmpBuf_, Y_UB_SIZE_4_GENERAL);
+    pipe.InitBuffer(coorBuf_, Y_UB_SIZE_4_GENERAL);
+    pipe.InitBuffer(coorTmpBuf_, Y_UB_SIZE_4_GENERAL);
+    pipe.InitBuffer(weightBuf_, Y_UB_SIZE_4_GENERAL * 4);
+    pipe.InitBuffer(weightTmpBuf_, Y_UB_SIZE_4_GENERAL * 4);
+    pipe.InitBuffer(outValueBuf_, OUT_UB_SIZE_4_GENERAL);
+    pipe.InitBuffer(maskBuf_, 960);
+    pipe.InitBuffer(maskBuf2_, 960);
+    pipe.InitBuffer(maskBuf3_, 960);
+    pipe.InitBuffer(maskBuf4_, 960);
 
     pipe.InitBuffer(weightMaskBuf_, 320);   // 320B
     pipe.InitBuffer(weightMaskBuf2_, 320);  // 320B
@@ -584,17 +584,16 @@ __aicore__ inline void GridSampler2DSlideWindow<T>::handleExceptionValue(
 template <typename T>
 __aicore__ inline void GridSampler2DSlideWindow<T>::BorderClip(LocalTensor<float> iXFpUb, LocalTensor<float> iYFpUb)
 {
-    Mins(iXFpUb, iXFpUb, (float)(inputW_ - 1), CAL_H_W_BLOCK);
-    PipeBarrier<PIPE_V>();
-    Maxs(iXFpUb, iXFpUb, (float)0, CAL_H_W_BLOCK);
-    PipeBarrier<PIPE_V>();
-
     Mins(iYFpUb, iYFpUb, (float)(inputH_ - 1), CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
     Maxs(iYFpUb, iYFpUb, (float)0, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
-    // weightMaskBuf_作tmpBuf用，和weight无关
+    Mins(iXFpUb, iXFpUb, (float)(inputW_ - 1), CAL_H_W_BLOCK);
+    PipeBarrier<PIPE_V>();
+    Maxs(iXFpUb, iXFpUb, (float)0, CAL_H_W_BLOCK);
+    PipeBarrier<PIPE_V>();
+
     LocalTensor<uint8_t> maskUb = weightMaskBuf_.Get<uint8_t>(MASK_UB_SIZE);
     LocalTensor<T> tmpUb = inputXYFPBuf_.Get<T>();
     handleExceptionValue(iXFpUb, maskUb, tmpUb);
@@ -757,14 +756,13 @@ __aicore__ inline void GridSampler2DSlideWindow<T>::MTE2ForNHWC(int32_t nIdx, in
     auto timeStep = loopElems / 8;
     auto timeStepRes = loopElems - loopElems / 8 * 8;
 
-    DataCopyExtParams params;
-    params.blockCount = 1;
-    params.blockLen = calCElems * sizeof(T);
-    params.srcStride = 0;
-    params.dstStride = 0;
+    DataCopyExtParams copyParams;
+    copyParams.blockCount = 1;
+    copyParams.blockLen = calCElems * sizeof(T);
+    copyParams.srcStride = 0;
+    copyParams.dstStride = 0;
     DataCopyPadExtParams<float> padParams{false, 0, 0, 0};
 
-    // 这边为了不打断流水，提高性能
     for (int32_t i = 0; i < timeStep; i++) {
         int64_t coordVal_0 = coorUb.GetValue(loopOffset + i * 8) * inputC_;
         int64_t coordVal_1 = coorUb.GetValue(loopOffset + i * 8 + 1) * inputC_;
@@ -783,20 +781,20 @@ __aicore__ inline void GridSampler2DSlideWindow<T>::MTE2ForNHWC(int32_t nIdx, in
         int64_t location_6 = base + coordVal_6;
         int64_t location_7 = base + coordVal_7;
 
-        DataCopyPad(xLocal[(i * 8) * channelAlign], gmX_[location_0], params, padParams);
-        DataCopyPad(xLocal[(i * 8 + 1) * channelAlign], gmX_[location_1], params, padParams);
-        DataCopyPad(xLocal[(i * 8 + 2) * channelAlign], gmX_[location_2], params, padParams);
-        DataCopyPad(xLocal[(i * 8 + 3) * channelAlign], gmX_[location_3], params, padParams);
-        DataCopyPad(xLocal[(i * 8 + 4) * channelAlign], gmX_[location_4], params, padParams);
-        DataCopyPad(xLocal[(i * 8 + 5) * channelAlign], gmX_[location_5], params, padParams);
-        DataCopyPad(xLocal[(i * 8 + 6) * channelAlign], gmX_[location_6], params, padParams);
-        DataCopyPad(xLocal[(i * 8 + 7) * channelAlign], gmX_[location_7], params, padParams);
+        DataCopyPad(xLocal[(i * 8) * channelAlign], gmX_[location_0], copyParams, padParams);
+        DataCopyPad(xLocal[(i * 8 + 1) * channelAlign], gmX_[location_1], copyParams, padParams);
+        DataCopyPad(xLocal[(i * 8 + 2) * channelAlign], gmX_[location_2], copyParams, padParams);
+        DataCopyPad(xLocal[(i * 8 + 3) * channelAlign], gmX_[location_3], copyParams, padParams);
+        DataCopyPad(xLocal[(i * 8 + 4) * channelAlign], gmX_[location_4], copyParams, padParams);
+        DataCopyPad(xLocal[(i * 8 + 5) * channelAlign], gmX_[location_5], copyParams, padParams);
+        DataCopyPad(xLocal[(i * 8 + 6) * channelAlign], gmX_[location_6], copyParams, padParams);
+        DataCopyPad(xLocal[(i * 8 + 7) * channelAlign], gmX_[location_7], copyParams, padParams);
     }
     for (auto i = loopElems / 8 * 8; i < loopElems; i++) {
         int64_t coordVal_0 = coorUb.GetValue(loopOffset + i) * inputC_;
         int64_t location_0 = base + coordVal_0;
 
-        DataCopyPad(xLocal[i * channelAlign], gmX_[location_0], params, padParams);
+        DataCopyPad(xLocal[i * channelAlign], gmX_[location_0], copyParams, padParams);
     }
 }
 

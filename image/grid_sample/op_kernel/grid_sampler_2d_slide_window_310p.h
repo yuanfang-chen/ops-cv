@@ -551,7 +551,6 @@ __aicore__ inline void GridSampler2DSlideWindow310P<T>::ReflectClip(
     LocalTensor<float> tmpFpUb = outTmpBuf_.Get<float>(CAL_H_W_BLOCK);
     LocalTensor<int32_t> tmpIntUb = intTmpBuf_.Get<int32_t>(CAL_H_W_BLOCK);
 
-    // coorUb = Y * inputW_ + X
     int64_t twiceLow = (alignCorners_ == 1) ? 0 : -1;
     int64_t twiceLowY = REFLECT_RATIO * (inputH_ - 1);
     int64_t twiceLowX = REFLECT_RATIO * (inputW_ - 1);
@@ -566,17 +565,17 @@ __aicore__ inline void GridSampler2DSlideWindow310P<T>::ReflectClip(
     PipeBarrier<PIPE_V>();
 
     LocalTensor<T> tmpUb = inputXYFPBuf_.Get<T>();
-    Muls(tmpUb, iXFpUb, (float)(0.0), CAL_H_W_BLOCK);
-    PipeBarrier<PIPE_V>();
-    Compare(maskUb, tmpUb, tmpUb, CMPMODE::EQ, CAL_H_W_BLOCK);
-    PipeBarrier<PIPE_V>();
-    CoordinatesSelectScalar(iXFpUb, iXFpUb, maskUb, 0.0f, CAL_H_W_BLOCK);
-    PipeBarrier<PIPE_V>();
     Muls(tmpUb, iYFpUb, (float)(0.0), CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
     Compare(maskUb, tmpUb, tmpUb, CMPMODE::EQ, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
     CoordinatesSelectScalar(iYFpUb, iYFpUb, maskUb, 0.0f, CAL_H_W_BLOCK);
+    PipeBarrier<PIPE_V>();
+    Muls(tmpUb, iXFpUb, (float)(0.0), CAL_H_W_BLOCK);
+    PipeBarrier<PIPE_V>();
+    Compare(maskUb, tmpUb, tmpUb, CMPMODE::EQ, CAL_H_W_BLOCK);
+    PipeBarrier<PIPE_V>();
+    CoordinatesSelectScalar(iXFpUb, iXFpUb, maskUb, 0.0f, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
     Mins(iXFpUb, iXFpUb, (float)(inputW_ - 1), CAL_H_W_BLOCK);
@@ -683,12 +682,12 @@ template <typename T>
 __aicore__ inline void GridSampler2DSlideWindow310P<T>::MTE2ForNCHW(int32_t nIdx, int16_t cIdx, int32_t calCElems,
     int32_t channelAlign, int32_t loopOffset, int16_t loopElems, LocalTensor<int32_t> coorUb, LocalTensor<float> xLocal)
 {
-    for (int16_t i = 0; i < loopElems; i++) {
-        int64_t coordVal = coorUb.GetValue(loopOffset + i);
+    for (int16_t hwIdx = 0; hwIdx < loopElems; hwIdx++) {
+        int64_t coordVal = coorUb.GetValue(loopOffset + hwIdx);
         int64_t baseLocation =
             (int64_t)nIdx * inputC_ * inputH_ * inputW_ + coordVal + cIdx * CHANNEL_BLOCK * inputH_ * inputW_;
         for (int16_t cIter = 0; cIter < channelAlign; cIter++) {
-            int32_t xLocalOffset = i * channelAlign + cIter;
+            int32_t xLocalOffset = hwIdx * channelAlign + cIter;
             if (cIter >= calCElems) {
                 xLocal.SetValue(xLocalOffset, 0.0f);
                 continue;
@@ -1240,9 +1239,9 @@ __aicore__ inline void GridSampler2DSlideWindow310P<T>::PerLoopCompute(
     Adds(inputXYUb, gridLocal, (float)1.0, CAL_H_W_BLOCK * 2);
 
     uint32_t mask = CAL_H_W_BLOCK * 2;
-    uint64_t rsvdCnt = 0;
     uint8_t xPattern = 1;
     uint8_t yPattern = 2;
+    uint64_t rsvdCnt = 0;
 
     uint8_t src0RepeatStride = 8;
     uint8_t src1RepeatStride = 8;

@@ -167,26 +167,26 @@ private:
     GlobalTensor<float> gmWorkspace_;
     GlobalTensor<T> gmY_;
 
-    const int64_t CHANNEL_BLOCK = 32;
-    const int64_t BLOCK_SIZE = 32;
-    const int64_t BLOCK_NUM = BLOCK_SIZE / sizeof(T);
+    const int64_t CHANNEL_BLOCK_FP16 = 32;
+    const int64_t BLOCK_SIZE_FP16 = 32;
+    const int64_t BLOCK_NUM_FP16 = BLOCK_SIZE_FP16 / sizeof(T);
 
-    const int64_t B32_MASK = 64;
-    const int32_t TRANSE_MUL_WEGHT_LOOPS = 2;
-    const int64_t TRANSE_REP_STRIDE = 128;
-    const int64_t GRID_UB_SIZE_4_GENERAL = 4096;
-    const int64_t Y_UB_SIZE_4_GENERAL = 2048;
-    const int64_t CAL_H_W_BLOCK = 512;
-    const int64_t MASK_UB_SIZE = CAL_H_W_BLOCK / 8;
-    const int64_t MASK_SIZE = 960;
-    const int64_t WEIGHT_MASK_SIZE = 320;
-    const int64_t GRID_FP16_OFFSET = CAL_H_W_BLOCK;
-    const int64_t OUT_FP16_OFFSET = TRANSE_REP_STRIDE * CHANNEL_BLOCK * 4 * sizeof(T);
+    const int64_t B32_MASK_FP16 = 64;
+    const int32_t TRANSE_MUL_WEGHT_LOOPS_FP16 = 2;
+    const int64_t TRANSE_REP_STRIDE_FP16 = 128;
+    const int64_t GRID_UB_SIZE_4_GENERAL_FP16 = 4096;
+    const int64_t Y_UB_SIZE_4_GENERAL_FP16 = 2048;
+    const int64_t CAL_H_W_BLOCK_FP16 = 512;
+    const int64_t MASK_UB_SIZE_FP16 = CAL_H_W_BLOCK_FP16 / 8;
+    const int64_t MASK_SIZE_FP16 = 960;
+    const int64_t WEIGHT_MASK_SIZE_FP16 = 320;
+    const int64_t GRID_FP16_OFFSET = CAL_H_W_BLOCK_FP16;
+    const int64_t OUT_FP16_OFFSET = TRANSE_REP_STRIDE_FP16 * CHANNEL_BLOCK_FP16 * 4 * sizeof(T);
 
-    const int64_t OUT_UB_SIZE_4_GENERAL = 65536;
-    const int64_t OUT_UB_SIZE_GENERAL = 16384;
-    const int64_t X_UB_SIZE_4_GENERAL = 32768;
-    const int64_t X_UB_SIZE_4_FP16 = 16384;  // 16k
+    const int64_t OUT_UB_SIZE_4_GENERAL_FP16 = 65536;
+    const int64_t OUT_UB_SIZE_GENERAL_FP16 = 16384;
+    const int64_t X_UB_SIZE_4_GENERAL_FP16 = 32768;
+    const int64_t X_UB_SIZE_4_FP16 = 16384;
     const int64_t GRID_UB_SIZE_4_FP16 = 2048;
 
     int64_t blockIDX = 0;
@@ -409,15 +409,15 @@ __aicore__ inline void GridSampler2DFP16SlideWindow310B<T>::InitTensor()
     inputYEFpLocal = inputYFpBuf_.GetWithOffset<float>(CAL_H_W_BLOCK, CAL_H_W_BLOCK * 4);
     coorUb = coorBuf_.Get<int32_t>(CAL_H_W_BLOCK);
 
-    weightMaskUb = weightMaskBuf_.Get<uint8_t>(MASK_UB_SIZE);
-    weightMaskUb2 = weightMaskBuf2_.Get<uint8_t>(MASK_UB_SIZE);
-    weightMaskUb3 = weightMaskBuf3_.Get<uint8_t>(MASK_UB_SIZE);
-    weightMaskUb4 = weightMaskBuf4_.Get<uint8_t>(MASK_UB_SIZE);
-    weightMaskUb5 = weightMaskBuf5_.Get<uint16_t>(MASK_UB_SIZE);
-    weightMaskUb6 = weightMaskBuf6_.Get<uint16_t>(MASK_UB_SIZE);
-    weightMaskUb7 = weightMaskBuf7_.Get<uint16_t>(MASK_UB_SIZE);
-    weightMaskUb8 = weightMaskBuf8_.Get<uint16_t>(MASK_UB_SIZE);
-    weightMaskUb9 = weightMaskBuf9_.Get<uint16_t>(MASK_UB_SIZE);
+    weightMaskUb = weightMaskBuf_.Get<uint8_t>(MASK_UB_SIZE_FP16);
+    weightMaskUb2 = weightMaskBuf2_.Get<uint8_t>(MASK_UB_SIZE_FP16);
+    weightMaskUb3 = weightMaskBuf3_.Get<uint8_t>(MASK_UB_SIZE_FP16);
+    weightMaskUb4 = weightMaskBuf4_.Get<uint8_t>(MASK_UB_SIZE_FP16);
+    weightMaskUb5 = weightMaskBuf5_.Get<uint16_t>(MASK_UB_SIZE_FP16);
+    weightMaskUb6 = weightMaskBuf6_.Get<uint16_t>(MASK_UB_SIZE_FP16);
+    weightMaskUb7 = weightMaskBuf7_.Get<uint16_t>(MASK_UB_SIZE_FP16);
+    weightMaskUb8 = weightMaskBuf8_.Get<uint16_t>(MASK_UB_SIZE_FP16);
+    weightMaskUb9 = weightMaskBuf9_.Get<uint16_t>(MASK_UB_SIZE_FP16);
     weightMaskUbTmp = weightMaskUb7.ReinterpretCast<uint64_t>();
     weightMaskUbTmp_3 = weightMaskUb5.ReinterpretCast<uint64_t>();
     weightMaskUbTmp_4 = weightMaskUb4.ReinterpretCast<uint64_t>();
@@ -425,12 +425,12 @@ __aicore__ inline void GridSampler2DFP16SlideWindow310B<T>::InitTensor()
     weightMaskUbTmp_8 = weightMaskUb8.ReinterpretCast<uint64_t>();
     weightMaskUbTmp_9 = weightMaskUb9.ReinterpretCast<uint64_t>();
 
-    maskUb = maskBuf_.Get<uint32_t>(MASK_UB_SIZE);
-    maskUb3 = maskBuf3_.Get<uint32_t>(MASK_UB_SIZE);
-    maskUb4 = maskBuf4_.Get<uint32_t>(MASK_UB_SIZE);
-    maskUb6 = maskBuf6_.Get<uint32_t>(MASK_UB_SIZE);
-    maskUb8 = maskBuf8_.Get<uint32_t>(MASK_UB_SIZE);
-    maskUb9 = maskBuf9_.Get<uint32_t>(MASK_UB_SIZE);
+    maskUb = maskBuf_.Get<uint32_t>(MASK_UB_SIZE_FP16);
+    maskUb3 = maskBuf3_.Get<uint32_t>(MASK_UB_SIZE_FP16);
+    maskUb4 = maskBuf4_.Get<uint32_t>(MASK_UB_SIZE_FP16);
+    maskUb6 = maskBuf6_.Get<uint32_t>(MASK_UB_SIZE_FP16);
+    maskUb8 = maskBuf8_.Get<uint32_t>(MASK_UB_SIZE_FP16);
+    maskUb9 = maskBuf9_.Get<uint32_t>(MASK_UB_SIZE_FP16);
 
     int32_t trans_loop = Ceil(lastLoopHWAlign_, TRANSE_REP_STRIDE);
     int16_t loopElems = lastLoopHW_ - TRANSE_REP_STRIDE * (trans_loop - 1);
@@ -467,11 +467,11 @@ __aicore__ inline void GridSampler2DFP16SlideWindow310B<T>::ClipCoordinates(Loca
     LocalTensor<float> iYFpUb, LocalTensor<int32_t> iXIntUb, LocalTensor<int32_t> iYIntUb, LocalTensor<uint8_t> wMaskUb,
     uint16_t id)
 {
-    LocalTensor<uint8_t> maskUb = maskBuf_.Get<uint8_t>(MASK_UB_SIZE * 3);
+    LocalTensor<uint8_t> maskUb = maskBuf_.Get<uint8_t>(MASK_UB_SIZE_FP16 * 3);
     LocalTensor<uint8_t> maskXUb = wMaskUb;
     LocalTensor<uint8_t> maskYUb = maskUb;
-    LocalTensor<uint8_t> maskTmpXUb = maskUb[MASK_UB_SIZE];
-    LocalTensor<uint8_t> maskTmpYUb = maskUb[MASK_UB_SIZE * 2];  // 2: iY temp mask
+    LocalTensor<uint8_t> maskTmpXUb = maskUb[MASK_UB_SIZE_FP16];
+    LocalTensor<uint8_t> maskTmpYUb = maskUb[MASK_UB_SIZE_FP16 * 2];  // 2: iY temp mask
     CoordinatesGetMaskWithRange(iXFpUb, iYFpUb, maskXUb, maskYUb, maskTmpXUb, maskTmpYUb);
 
     if (id == 1) {
@@ -542,16 +542,15 @@ __aicore__ inline void GridSampler2DFP16SlideWindow310B<T>::CoordinatesGetMaskWi
     // maskYUb存的是小于inputH_的合法点
     CompareScalar(maskYUb, iYFpUb, static_cast<float>(inputH_ - 1), CMPMODE::LE, CAL_H_W_BLOCK);
 
-    int32_t maskNum = (MASK_UB_SIZE + 1) / 2;  // 除2数据量按照uint16类型折半
+    int32_t maskNum = (MASK_UB_SIZE_FP16 + 1) / 2;
     auto maskTmpXUbTmp = maskTmpXUb.ReinterpretCast<uint16_t>();
     auto maskXUbTmp = maskXUb.ReinterpretCast<uint16_t>();
     auto maskTmpYUbTmp = maskTmpYUb.ReinterpretCast<uint16_t>();
     auto maskYUbTmp = maskYUb.ReinterpretCast<uint16_t>();
-    // 合并上面的两个结果，得到最终合法点
-    And(maskXUbTmp, maskTmpXUbTmp, maskXUbTmp, MASK_UB_SIZE);
-    And(maskYUbTmp, maskTmpYUbTmp, maskYUbTmp, MASK_UB_SIZE);
+    And(maskXUbTmp, maskTmpXUbTmp, maskXUbTmp, MASK_UB_SIZE_FP16);
+    And(maskYUbTmp, maskTmpYUbTmp, maskYUbTmp, MASK_UB_SIZE_FP16);
 
-    And(maskXUbTmp, maskYUbTmp, maskXUbTmp, MASK_UB_SIZE);
+    And(maskXUbTmp, maskYUbTmp, maskXUbTmp, MASK_UB_SIZE_FP16);
 
     maskXUb = maskXUbTmp.ReinterpretCast<uint8_t>();
     maskYUb = maskYUbTmp.ReinterpretCast<uint8_t>();
@@ -618,7 +617,7 @@ __aicore__ inline void GridSampler2DFP16SlideWindow310B<T>::ReflectClip(
 {
     LocalTensor<float> extraFpUb = extraBuf_.Get<float>(CAL_H_W_BLOCK);
     LocalTensor<float> fmodFpUb = modBuf_.Get<float>(CAL_H_W_BLOCK);
-    LocalTensor<uint8_t> maskUb = maskBuf_.Get<uint8_t>(MASK_UB_SIZE * 3);
+    LocalTensor<uint8_t> maskUb = maskBuf_.Get<uint8_t>(MASK_UB_SIZE_FP16 * 3);
     LocalTensor<float> tmpFpUb = outTmpBuf_.Get<float>(CAL_H_W_BLOCK);
     LocalTensor<int32_t> tmpIntUb = intTmpBuf_.Get<int32_t>(CAL_H_W_BLOCK);
 
@@ -921,7 +920,7 @@ __aicore__ inline void GridSampler2DFP16SlideWindow310B<T>::PointBilinear(
     LocalTensor<T> outValueFp16Ub =
         outValueBuf_.GetWithOffset<T>(perLoopChannel_ * (TRANSE_REP_STRIDE), OUT_FP16_OFFSET);
     LocalTensor<float> outValueUbSum = outValueBuf2_.Get<float>();
-    int32_t maskNum = (MASK_UB_SIZE + 1) / 2;  // 除2数据量按照uint16类型折半  32
+    int32_t maskNum = (MASK_UB_SIZE_FP16 + 1) / 2;
 
     GetWeightMask();
 
@@ -965,11 +964,11 @@ __aicore__ inline void GridSampler2DFP16SlideWindow310B<T>::GetWeightMask()
     auto weightMaskUbTmp2 = weightMaskUb2.ReinterpretCast<uint16_t>();
     auto weightMaskUbTmp3 = weightMaskUb3.ReinterpretCast<uint16_t>();
     auto weightMaskUbTmp4 = weightMaskUb4.ReinterpretCast<uint16_t>();
-    And(weightMaskUb5, weightMaskUbTmp1, weightMaskUbTmp3, MASK_UB_SIZE);
-    And(weightMaskUb7, weightMaskUbTmp1, weightMaskUbTmp2, MASK_UB_SIZE);
-    And(weightMaskUb6, weightMaskUbTmp3, weightMaskUbTmp4, MASK_UB_SIZE);
-    And(weightMaskUb9, weightMaskUbTmp2, weightMaskUbTmp4, MASK_UB_SIZE);
-    Or(weightMaskUb8, weightMaskUbTmp2, weightMaskUbTmp3, MASK_UB_SIZE);
+    And(weightMaskUb5, weightMaskUbTmp1, weightMaskUbTmp3, MASK_UB_SIZE_FP16);
+    And(weightMaskUb7, weightMaskUbTmp1, weightMaskUbTmp2, MASK_UB_SIZE_FP16);
+    And(weightMaskUb6, weightMaskUbTmp3, weightMaskUbTmp4, MASK_UB_SIZE_FP16);
+    And(weightMaskUb9, weightMaskUbTmp2, weightMaskUbTmp4, MASK_UB_SIZE_FP16);
+    Or(weightMaskUb8, weightMaskUbTmp2, weightMaskUbTmp3, MASK_UB_SIZE_FP16);
 }
 
 template <typename T>

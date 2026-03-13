@@ -100,10 +100,10 @@ private:
     TBuf<QuePosition::VECCALC> outValueBuf_;
     TBuf<QuePosition::VECCALC> maskBuf_;
     TBuf<QuePosition::VECCALC> weightMaskBuf_;
-    TBuf<QuePosition::VECCALC> infNanMaskBuf_;
     TBuf<QuePosition::VECCALC> modBuf_;
     TBuf<QuePosition::VECCALC> extraBuf_;
     TBuf<QuePosition::VECCALC> outTmpBuf_;
+    TBuf<QuePosition::VECCALC> infNanMaskBuf_;
 
     TBuf<QuePosition::VECCALC> gridFp16Buf_;
     TBuf<QuePosition::VECCALC> yFp16Buf_;
@@ -618,7 +618,7 @@ __aicore__ inline void GridSamplerBicubic2D<T>::MTE2ForNCHW(int32_t nIdx, int32_
 {
     for (int32_t i = 0; i < loopElems; i++) {
         int64_t coordVal = coorUb.GetValue(loopOffset + i);
-        int64_t baseLocation = nIdx * inputC_ * inputH_ * inputW_ + coordVal + cIdx * CHANNEL_BLOCK * inputH_ * inputW_;
+        int64_t baseLocation = nIdx * inputC_ * inputH_ * inputW_ + cIdx * CHANNEL_BLOCK * inputH_ * inputW_ + coordVal;
         for (int cIter = 0; cIter < channelAlign; cIter++) {
             int32_t xLocalOffset = i * channelAlign + cIter;
             if (cIter >= calCElems) {
@@ -659,8 +659,8 @@ __aicore__ inline void GridSamplerBicubic2D<T>::MTE2ForNHWC(int32_t nIdx, int32_
         int64_t coordVal_6 = coorUb.GetValue(loopOffset + i * 8 + 6) * inputC_;
         int64_t coordVal_7 = coorUb.GetValue(loopOffset + i * 8 + 7) * inputC_;
         int64_t location_0 = base + coordVal_0;
-        int64_t location_1 = base + coordVal_1;
         int64_t location_2 = base + coordVal_2;
+        int64_t location_1 = base + coordVal_1;
         int64_t location_3 = base + coordVal_3;
         int64_t location_4 = base + coordVal_4;
         int64_t location_5 = base + coordVal_5;
@@ -698,8 +698,8 @@ __aicore__ inline void GridSamplerBicubic2D<T>::OutTransposeFp16(
     transDataParams.srcHighHalf = false;
     if (channelAlign == B16_ALIGN_FACTOR) {
         transDataParams.repeatTimes = 8;
-        transDataParams.dstRepStride = 1;
         transDataParams.srcRepStride = 16;
+        transDataParams.dstRepStride = 1;
 
         for (int32_t i = 0; i < 16; i++) {
             srcList[i] = xLocal[i * 16];
@@ -1072,9 +1072,9 @@ __aicore__ inline void GridSamplerBicubic2D<T>::PerLoopCompute(int32_t nIdx, int
     Adds(inputXYUb, gridFp32Local, (float)1.0, CAL_H_W_BLOCK * 2);
 
     uint32_t mask = CAL_H_W_BLOCK * 2;
-    uint64_t rsvdCnt = 0;
     uint8_t xPattern = 1;
     uint8_t yPattern = 2;
+    uint64_t rsvdCnt = 0;
 
     uint8_t src0RepeatStride = 8;
     uint8_t src1RepeatStride = 8;
@@ -1433,8 +1433,8 @@ __aicore__ inline void GridSamplerBicubic2D<T>::Process()
 
     int32_t nIdx = 0;
     int32_t hwIdx = 0;
-    int32_t preLoopNum = blockIDX * preCoreLoop_;
     int32_t calHWElems = 0;
+    int32_t preLoopNum = blockIDX * preCoreLoop_;
 
     int64_t loopSize = preCoreLoop_;
     if (blockIDX == needCoreNum_ - 1) {

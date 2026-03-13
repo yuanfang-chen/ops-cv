@@ -760,9 +760,9 @@ __aicore__ inline void GridSampler2D<T>::PerLoopCompute(int32_t nIdx, int32_t hw
     Adds(inputXYUb, gridLocal, (float)1.0, CAL_H_W_BLOCK * 2);
 
     uint32_t mask = CAL_H_W_BLOCK * 2;
-    uint64_t rsvdCnt = 0;
     uint8_t xPattern = 1;
     uint8_t yPattern = 2;
+    uint64_t rsvdCnt = 0;
 
     uint8_t src0RepeatStride = 8;
     uint8_t src1RepeatStride = 8;
