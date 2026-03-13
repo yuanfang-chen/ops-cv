@@ -67,18 +67,18 @@ private:
     };
 
     template <typename T1, typename T2>
-    __aicore__ inline T1 CeilA2B(T1 a, T2 b)
+    __aicore__ inline T1 CeilA2B(T1 m, T2 n)
     {
-        if (b == 0) {
-            return a;
+        if (n == 0) {
+            return m;
         }
-        return (a + b - 1) / b;
+        return (m + n - 1) / n;
     };
 
     template <typename T1>
-    __aicore__ inline T1 Min(T1 a, T1 b)
+    __aicore__ inline T1 Min(T1 m, T1 n)
     {
-        return a < b ? a : b;
+        return m < n ? m : n;
     };
 
     template <typename T1>
@@ -88,16 +88,6 @@ private:
             return x;
         } else {
             return y;
-        }
-    }
-
-    template <typename T1>
-    __aicore__ inline T1 getMin(T1 x, T1 y)
-    {
-        if (x >= y) {
-            return y;
-        } else {
-            return x;
         }
     }
 
@@ -584,8 +574,8 @@ __aicore__ inline void UpSampleNearestExact2dGradND<T>::ParseTilingData(
     invscale_w = tilingData->invscale_w;
     invscale_h = tilingData->invscale_h;
 
-    support_w = tilingData->support_w;
     support_h = tilingData->support_h;
+    support_w = tilingData->support_w;
     max_interp_size_w = tilingData->max_interp_size_w;
     max_interp_size_h = tilingData->max_interp_size_h;
 
@@ -593,10 +583,10 @@ __aicore__ inline void UpSampleNearestExact2dGradND<T>::ParseTilingData(
     need_core_num_h = tilingData->need_core_num_h;
 
     for (int8_t i = 0; i < 4; i++) {
-        output_shapes[i] = tilingData->output_shapes[i];
+        input_shapes[i] = tilingData->input_shapes[i];
     }
     for (int8_t i = 0; i < 4; i++) {
-        input_shapes[i] = tilingData->input_shapes[i];
+        output_shapes[i] = tilingData->output_shapes[i];
     }
 
     intermediate_matrix_size = tilingData->intermediate_matrix_size;
@@ -606,9 +596,9 @@ __aicore__ inline void UpSampleNearestExact2dGradND<T>::ParseTilingData(
     slideStart_w = tilingData->slideStartList_w[blockIdx];
     slideEnd_w = tilingData->slideEndList_w[blockIdx];
     tailSlideStart_w = tilingData->tailSlideStartList_w[blockIdx];
-    tailSlideEnd_w = tilingData->tailSlideEndList_w[blockIdx];
     tailRowStart_w = tilingData->tailRowStartList_w[blockIdx];
     tailRowEnd_w = tilingData->tailRowEndList_w[blockIdx];
+    tailSlideEnd_w = tilingData->tailSlideEndList_w[blockIdx];
 
     slideStart_h = tilingData->slideStartList_h[blockIdx];
     slideEnd_h = tilingData->slideEndList_h[blockIdx];

@@ -41,9 +41,9 @@ static bool CheckInputElement(
     int64_t inputD = (*inputSize)[DIM_TWO];
     int64_t inputH = (*inputSize)[DIM_THREE];
     int64_t inputW = (*inputSize)[DIM_FOUR];
-    FVector<int64_t> fullOutputSize = {batch, channels, outD, outH, outW};
+    FVector<int64_t> fullOutSize = {batch, channels, outD, outH, outW};
     if (gradOut->GetStorageFormat() == op::Format::FORMAT_NDHWC) {
-        fullOutputSize = {batch, outD, outH, outW, channels};
+        fullOutSize = {batch, outD, outH, outW, channels};
     }
     auto gradOutShape = gradOut->GetViewShape();
     size_t dimNum = gradOutShape.GetDimNum();
@@ -53,11 +53,10 @@ static bool CheckInputElement(
         OP_LOGE(
             ACLNN_ERR_PARAM_INVALID,
             "Input and output sizes should greater than 0, but got input (H: %ld,"
-            " W: %ld) output (H: %ld, W: %ld)",
-            inputH, inputW, outH, outW),
+            " W: %ld) output (H: %ld, W: %ld)", inputH, inputW, outH, outW),
         return false);
 
-    auto res = CheckSizeLoop(dimNum, gradOutShape, fullOutputSize);
+    auto res = CheckSizeLoop(dimNum, gradOutShape, fullOutSize);
     CHECK_RET(res == true, res);
 
     op::Shape expectShape = op::Shape{batch, channels, inputD, inputH, inputW};

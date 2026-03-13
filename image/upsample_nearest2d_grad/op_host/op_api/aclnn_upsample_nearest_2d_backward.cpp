@@ -78,15 +78,15 @@ bool CheckInputElements(const aclTensor* gradOut, const aclIntArray* outputSize,
     int64_t inputW = (*inputSize)[DIM_THREE];
     auto gradOutShape = gradOut->GetViewShape();
     size_t dimNum = gradOutShape.GetDimNum();
-    FVector<int64_t> fullOutputSize = {batch, channels, outH, outW};
+    FVector<int64_t> fullOutSize = {batch, channels, outH, outW};
 
     if (gradOut->GetStorageFormat() == op::Format::FORMAT_NHWC) {
         inputH = (*inputSize)[DIM_ONE];
         inputW = (*inputSize)[DIM_TWO];
         channels = (*inputSize)[DIM_THREE];
-        fullOutputSize[DIM_ONE] = outH;
-        fullOutputSize[DIM_TWO] = outW;
-        fullOutputSize[DIM_THREE] = channels;
+        fullOutSize[DIM_ONE] = outH;
+        fullOutSize[DIM_TWO] = outW;
+        fullOutSize[DIM_THREE] = channels;
     }
 
     OP_CHECK(
@@ -94,17 +94,16 @@ bool CheckInputElements(const aclTensor* gradOut, const aclIntArray* outputSize,
         OP_LOGE(
             ACLNN_ERR_PARAM_INVALID,
             "Input and output sizes should greater than 0, but got input (H: %ld,"
-            " W: %ld) output (H: %ld, W: %ld)",
-            inputH, inputW, outH, outW),
+            " W: %ld) output (H: %ld, W: %ld)",inputH, inputW, outH, outW),
         return false);
 
     for (size_t i = 0; i < dimNum; ++i) {
-        if (gradOutShape.GetDim(i) != fullOutputSize[i]) {
+        if (gradOutShape.GetDim(i) != fullOutSize[i]) {
             OP_LOGE(
                 ACLNN_ERR_PARAM_INVALID,
                 "Expected grad_output to have the same shape as output;"
                 " output.size(%zu) = %ld but got grad_output.size(%zu) = %ld",
-                i, fullOutputSize[i], i, gradOutShape.GetDim(i));
+                i, fullOutSize[i], i, gradOutShape.GetDim(i));
             return false;
         }
     }

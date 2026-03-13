@@ -294,14 +294,14 @@ void UpsampleBilinearAATiling::getTCubeTiling_w()
 void UpsampleBilinearAATiling::getTCubeTiling_h()
 {
     auto mmDataType = static_cast<matmul_tiling::DataType>(dataType);
-    matmul_tiling::MatmulApiTiling mmTiling_h;
-    mmTiling_h.SetAType(matmul_tiling::TPosition::GM, matmul_tiling::CubeFormat::ND, mmDataType, false);
-    mmTiling_h.SetBType(matmul_tiling::TPosition::GM, matmul_tiling::CubeFormat::ND, mmDataType, false);
-    mmTiling_h.SetCType(matmul_tiling::TPosition::GM, matmul_tiling::CubeFormat::ND, mmDataType);
-    mmTiling_h.SetOrgShape(output_shapes[H_INDEX], output_shapes[W_INDEX], input_shapes[W_INDEX]);
-    mmTiling_h.SetShape(slide_size, output_shapes[W_INDEX], singleCoreK_h);
+    matmul_tiling::MatmulApiTiling mmTilingH;
+    mmTilingH.SetAType(matmul_tiling::TPosition::GM, matmul_tiling::CubeFormat::ND, mmDataType, false);
+    mmTilingH.SetBType(matmul_tiling::TPosition::GM, matmul_tiling::CubeFormat::ND, mmDataType, false);
+    mmTilingH.SetCType(matmul_tiling::TPosition::GM, matmul_tiling::CubeFormat::ND, mmDataType);
+    mmTilingH.SetOrgShape(output_shapes[H_INDEX], output_shapes[W_INDEX], input_shapes[W_INDEX]);
+    mmTilingH.SetShape(slide_size, output_shapes[W_INDEX], singleCoreK_h);
 
-    if (mmTiling_h.GetTiling(tilingData.matmulTiling_h) == -1) {
+    if (mmTilingH.GetTiling(tilingData.matmulTiling_h) == -1) {
         OP_LOGE(tilingContext->GetNodeName(), "getTCubeTiling_h Error, please Check inputShapes.");
         return;
     }
@@ -411,18 +411,18 @@ uint32_t UpsampleBilinearAATiling::GetNeedCoreNumW(uint32_t coreNumPlatform)
     int64_t outputSize = output_shapes[3];
     int64_t slideNum = CeilA2B(outputSize, slide_size);
     int64_t eachCoreSlideNum = coreNumPlatform > 0 ? slideNum / coreNumPlatform : 0;
-    int64_t remainder = coreNumPlatform > 0 ? slideNum % coreNumPlatform : 0;
+    int64_t remainderW = coreNumPlatform > 0 ? slideNum % coreNumPlatform : 0;
 
     // H维度总数
     int64_t input_h = input_shapes[0] * input_shapes[1] * input_shapes[2];
     int64_t groupCoreNum = coreNumPlatform;
     int64_t tailAvergingRows = slide_size;
 
-    if (remainder != 0) {
+    if (remainderW != 0) {
         // 获取最小分行数
         int64_t minAvergingRows = slide_size;
         // 按照剩余尾块数给核分组，然后每组核再均分行数
-        groupCoreNum = coreNumPlatform / remainder;
+        groupCoreNum = coreNumPlatform / remainderW;
         tailAvergingRows = std::max(CeilA2B(input_h, groupCoreNum), minAvergingRows);
         groupCoreNum = std::min(groupCoreNum, CeilA2B(input_h, tailAvergingRows));
     }
@@ -434,16 +434,16 @@ uint32_t UpsampleBilinearAATiling::GetNeedCoreNumW(uint32_t coreNumPlatform)
     tilingData.set_slideNumW(slideNum);
     tilingData.set_groupCoreNumW(groupCoreNum);
     tilingData.set_tailAvergingRowsW(tailAvergingRows);
-    tilingData.set_remainderW(remainder);
+    tilingData.set_remainderW(remainderW);
 
     if (eachCoreSlideNum > 0) {
         needCoreNum = coreNumPlatform;
-    } else if (remainder != 0) {
+    } else if (remainderW != 0) {
         for (uint32_t coreIndex = 0; coreIndex < coreNumPlatform; coreIndex++) {
             groupCoreNum = groupCoreNum == 0 ? 1 : groupCoreNum;
             // 尾块处理
             int64_t groupIndex = coreIndex / groupCoreNum;
-            if (groupIndex < remainder) {
+            if (groupIndex < remainderW) {
                 needCoreNum++;
             }
         }
