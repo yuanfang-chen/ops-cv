@@ -34,20 +34,6 @@ constexpr int32_t NUM_BIT_UINT8 = 8;
 constexpr int32_t LOGIC_COUNT = NUM_PIXEL / NUM_BIT_UINT8 * sizeof(uint8_t) / sizeof(uint16_t);
 constexpr float MAGN = static_cast(2 << 17);
 
-constexpr uint32_t TMPBUF_NUM = 4;
-constexpr uint32_t BYTENUM_BLOCK = 32;
-constexpr uint32_t BYTENUM_REPEAT = 256;
-constexpr uint32_t MAX_REPEAT_NUM = 256;
-constexpr uint32_t COMPLEX_ELENUM = 2;
-constexpr uint32_t ELENUM_BLOCK_FP32 = 8;
-constexpr uint32_t ELENUM_REPEAT_FP32 = 64;
-constexpr uint32_t MAX_PROC_ELENUM = 1920; // max proc pix num
-constexpr uint32_t TRANS_COL_ELENUM = 96; // trans pix num
-constexpr uint32_t FACE_VERT_NUM = 3;
-constexpr uint32_t VERT_COORD_NUM = 4;
-constexpr uint32_t BARY_COORD_NUM = 3;
-constexpr float SCREEN_PIX_COEF = 0.5f;
-
 template <typename T>
 class Rasterizer {
 public:
