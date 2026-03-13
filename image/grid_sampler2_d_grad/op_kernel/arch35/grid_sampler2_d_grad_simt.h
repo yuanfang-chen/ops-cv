@@ -17,7 +17,11 @@
 
 #include "simt_api/asc_simt.h"
 #include "kernel_operator.h"
-#include "grid_sampler2_d_grad_simt_base.h"
+#ifdef __CCE_KT_TEST__	 
+#include "../../../grid_sampler3_d_grad/op_kernel/arch35/grid_sampler3_d_grad_simt_base.h"
+#else 
+#include "../../grid_sampler3_d_grad/arch35/grid_sampler3_d_grad_simt_base.h 
+#endif
 
 using namespace AscendC;
 using namespace GridSampler2DGradSimtBase;
