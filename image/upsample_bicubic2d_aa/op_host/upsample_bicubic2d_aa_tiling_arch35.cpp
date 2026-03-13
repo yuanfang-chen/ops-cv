@@ -95,14 +95,14 @@ void UpsampleBicubic2dAARegbaseTiling::ComputeDataCopy()
     if (baseTiling_.outSize <= static_cast<int64_t>(baseTiling_.cacheLineNum * baseTiling_.coreNum)) {
         baseTiling_.realCoreNum = static_cast<int32_t>(baseTiling_.outSize) / baseTiling_.cacheLineNum;
     }
-    if (baseTiling_.realCoreNum == 0) {
+    if (0 == baseTiling_.realCoreNum) {
         baseTiling_.realCoreNum = 1;
     }
     baseTiling_.blkProcessNum = baseTiling_.outSize / static_cast<int64_t>(baseTiling_.realCoreNum);
     baseTiling_.tailBlockNum =
         static_cast<int32_t>(baseTiling_.outSize % static_cast<int64_t>(baseTiling_.realCoreNum));
     baseTiling_.ubFactor =
-        (baseTiling_.ubSize - baseTiling_.oneBlockNum * baseTiling_.dtypeSize) / (CONST_2 * baseTiling_.dtypeSize);
+        (baseTiling_.ubSize - baseTiling_.dtypeSize * baseTiling_.oneBlockNum) / (CONST_2 * baseTiling_.dtypeSize);
     baseTiling_.ubFactor = (baseTiling_.ubFactor / baseTiling_.oneBlockNum) * baseTiling_.oneBlockNum;
     return;
 }

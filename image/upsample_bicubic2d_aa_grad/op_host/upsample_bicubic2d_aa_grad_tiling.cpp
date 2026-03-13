@@ -576,10 +576,10 @@ void UpsampleBicubic2dAAGradTiling::FillTilingData()
 {
     tilingData.set_slideStartList_w(slideStartList_w);
     tilingData.set_slideEndList_w(slideEndList_w);
-    tilingData.set_tailSlideStartList_w(tailSlideStartList_w);
-    tilingData.set_tailSlideEndList_w(tailSlideEndList_w);
     tilingData.set_tailRowStartList_w(tailRowStartList_w);
     tilingData.set_tailRowEndList_w(tailRowEndList_w);
+    tilingData.set_tailSlideStartList_w(tailSlideStartList_w);
+    tilingData.set_tailSlideEndList_w(tailSlideEndList_w);
 
     tilingData.set_slideStartList_h(slideStartList_h);
     tilingData.set_slideEndList_h(slideEndList_h);
