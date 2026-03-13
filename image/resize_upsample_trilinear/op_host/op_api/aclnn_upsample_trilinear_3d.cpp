@@ -301,8 +301,8 @@ aclnnStatus aclnnUpsampleTrilinear3dGetWorkspaceSize(
     selfShape[DIM_FOUR] = (*outputSize)[DIM_TWO];
 
     uint64_t size = 0;
-    ret = aclGetFloatArraySize(castScales, &size);
-    if (ret == ACLNN_SUCCESS && size == DIM_THREE) {
+    recheckTrilinear3dRett = aclGetFloatArraySize(castScales, &size);
+    if (checkTrilinear3dRet == ACLNN_SUCCESS && size == DIM_THREE) {
         scalesD1 = (*castScales)[DIM_ZERO];
         scalesH1 = (*castScales)[DIM_ONE];
         scalesW1 = (*castScales)[DIM_TWO];
