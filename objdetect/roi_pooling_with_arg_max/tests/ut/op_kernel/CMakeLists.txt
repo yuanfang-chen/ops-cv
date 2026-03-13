@@ -17,5 +17,5 @@ set(roi_pooling_with_arg_max_tiling_files
     # param2：soc版本，多个以分号分隔，例如："ascend910_95;ascend910b"
     # param3：自定义编译选项，一般填写测试的一种典型数据类型组合，不需要则传入空字符串，例如："-DDTYPE_X=float"，多个使用空格分隔，例如："-DDTYPE_X=float -DDTYPE_Y=float"
     # param4：该算子依赖的所有tiling源码文件
-    AddOpTestCase(roi_pooling_with_arg_max "ascend910_95" "-DDTYPE_X=float" "${roi_pooling_with_arg_max_tiling_files}")
+    AddOpTestCase(roi_pooling_with_arg_max "ascend950" "" "${roi_pooling_with_arg_max_tiling_files}")
 endif()
