@@ -382,23 +382,23 @@ __aicore__ inline void UpsampleBilinear2dND<T>::copyRadioTensorToGm(int8_t direc
     }
 
     if (dataType == 2) {
-        LocalTensor<T> radioTensor = initRadioTensor(direction);
-        DataCopy(intermediateTensorGm[workSpaceRadioOffset], radioTensor, radioTensor.GetSize());
+        LocalTensor<T> radioLocalTensor = initRadioTensor(direction);
+        DataCopy(intermediateTensorGm[workSpaceRadioOffset], radioLocalTensor, radioLocalTensor.GetSize());
         event_t eventID2 = static_cast<event_t>(pipe.FetchEventID(HardEvent::MTE3_MTE2));
         SetFlag<HardEvent::MTE3_MTE2>(eventID2);
         WaitFlag<HardEvent::MTE3_MTE2>(eventID2);
 
-        releaseRadioTensor(direction, radioTensor);
+        releaseRadioTensor(direction, radioLocalTensor);
     } else {
         int8_t size = 32 / sizeof(T);
-        LocalTensor<T> radioTensor = initRadioTensor(direction);
+        LocalTensor<T> radioLocalTensor = initRadioTensor(direction);
         DataCopy(
-            intermediateTensorGm[workSpaceRadioOffset], radioTensor, (radioTensor.GetSize() + size - 1) / size * size);
+            intermediateTensorGm[workSpaceRadioOffset], radioLocalTensor, (radioLocalTensor.GetSize() + size - 1) / size * size);
         event_t eventID2 = static_cast<event_t>(pipe.FetchEventID(HardEvent::MTE3_MTE2));
         SetFlag<HardEvent::MTE3_MTE2>(eventID2);
         WaitFlag<HardEvent::MTE3_MTE2>(eventID2);
 
-        releaseRadioTensor(direction, radioTensor);
+        releaseRadioTensor(direction, radioLocalTensor);
     }
 }
 
@@ -508,8 +508,8 @@ __aicore__ inline void UpsampleBilinear2dND<T>::ParseTilingData(UpsampleBilinear
     scale_w = tilingData->scale_w;
     scale_h = tilingData->scale_h;
 
-    need_core_num_w = tilingData->need_core_num_w;
     need_core_num_h = tilingData->need_core_num_h;
+    need_core_num_w = tilingData->need_core_num_w;
 
     for (int8_t i = 0; i < 4; i++) {
         output_shapes[i] = tilingData->output_shapes[i];
@@ -519,15 +519,8 @@ __aicore__ inline void UpsampleBilinear2dND<T>::ParseTilingData(UpsampleBilinear
     }
 
     intermediate_matrix_size = tilingData->intermediate_matrix_size / sizeof(T);
-    radio_matrix_size_w = (tilingData->radio_matrix_size_w + ADDR_ALIGN_SIZE - 1) / ADDR_ALIGN_SIZE * ADDR_ALIGN_SIZE;
     radio_matrix_size_h = (tilingData->radio_matrix_size_h + ADDR_ALIGN_SIZE - 1) / ADDR_ALIGN_SIZE * ADDR_ALIGN_SIZE;
-
-    eachCoreSlideNumW = tilingData->eachCoreSlideNumW;
-    tailStartSlideNumW = tilingData->tailStartSlideNumW;
-    slideNumW = tilingData->slideNumW;
-    groupCoreNumW = tilingData->groupCoreNumW;
-    tailAvergingRowsW = tilingData->tailAvergingRowsW;
-    remainderW = tilingData->remainderW;
+    radio_matrix_size_w = (tilingData->radio_matrix_size_w + ADDR_ALIGN_SIZE - 1) / ADDR_ALIGN_SIZE * ADDR_ALIGN_SIZE;
 
     eachCoreSlideNumH = tilingData->eachCoreSlideNumH;
     tailStartSlideNumH = tilingData->tailStartSlideNumH;
@@ -536,10 +529,17 @@ __aicore__ inline void UpsampleBilinear2dND<T>::ParseTilingData(UpsampleBilinear
     tailAvergingRowsH = tilingData->tailAvergingRowsH;
     remainderH = tilingData->remainderH;
 
+    eachCoreSlideNumW = tilingData->eachCoreSlideNumW;
+    tailStartSlideNumW = tilingData->tailStartSlideNumW;
+    slideNumW = tilingData->slideNumW;
+    groupCoreNumW = tilingData->groupCoreNumW;
+    tailAvergingRowsW = tilingData->tailAvergingRowsW;
+    remainderW = tilingData->remainderW;
+
     dataType = tilingData->dataType;
 
-    matmulTiling_w = &tilingData->matmulTiling_w;
     matmulTiling_h = &tilingData->matmulTiling_h;
+    matmulTiling_w = &tilingData->matmulTiling_w;
 
     wInMaxIdx = input_shapes[3] - 1;
     hInMaxIdx = input_shapes[2] - 1;

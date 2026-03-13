@@ -39,11 +39,11 @@ struct UpsampleNearestExact2dGradCompileInfo {
 
 BEGIN_TILING_DATA_DEF(UpsampleNearestExact2dGradTilingData)
 TILING_DATA_FIELD_DEF(int64_t, slide_size);
-TILING_DATA_FIELD_DEF(int64_t, dataType);
 TILING_DATA_FIELD_DEF(float, scale_w);
 TILING_DATA_FIELD_DEF(float, scale_h);
 TILING_DATA_FIELD_DEF(float, invscale_w);
 TILING_DATA_FIELD_DEF(float, invscale_h);
+TILING_DATA_FIELD_DEF(int64_t, dataType);
 
 TILING_DATA_FIELD_DEF(float, support_w);
 TILING_DATA_FIELD_DEF(int16_t, max_interp_size_w);
@@ -52,17 +52,17 @@ TILING_DATA_FIELD_DEF(int16_t, max_interp_size_h);
 TILING_DATA_FIELD_DEF(uint64_t, intermediate_matrix_size);
 TILING_DATA_FIELD_DEF(uint32_t, radio_matrix_size);
 TILING_DATA_FIELD_DEF(uint32_t, radio_matrix_size_h);
-TILING_DATA_FIELD_DEF_ARR(int64_t, 4, input_shapes);
 TILING_DATA_FIELD_DEF_ARR(int64_t, 4, output_shapes);
+TILING_DATA_FIELD_DEF_ARR(int64_t, 4, input_shapes);
 TILING_DATA_FIELD_DEF(uint32_t, need_core_num_w);
 TILING_DATA_FIELD_DEF(uint32_t, need_core_num_h);
 
 TILING_DATA_FIELD_DEF_ARR(int64_t, MAX_CORE_CONT, slideStartList_w);
 TILING_DATA_FIELD_DEF_ARR(int64_t, MAX_CORE_CONT, slideEndList_w);
-TILING_DATA_FIELD_DEF_ARR(int64_t, MAX_CORE_CONT, tailSlideStartList_w);
-TILING_DATA_FIELD_DEF_ARR(int64_t, MAX_CORE_CONT, tailSlideEndList_w);
 TILING_DATA_FIELD_DEF_ARR(int64_t, MAX_CORE_CONT, tailRowStartList_w);
 TILING_DATA_FIELD_DEF_ARR(int64_t, MAX_CORE_CONT, tailRowEndList_w);
+TILING_DATA_FIELD_DEF_ARR(int64_t, MAX_CORE_CONT, tailSlideStartList_w);
+TILING_DATA_FIELD_DEF_ARR(int64_t, MAX_CORE_CONT, tailSlideEndList_w);
 
 TILING_DATA_FIELD_DEF_ARR(int64_t, MAX_CORE_CONT, slideStartList_h);
 TILING_DATA_FIELD_DEF_ARR(int64_t, MAX_CORE_CONT, slideEndList_h);

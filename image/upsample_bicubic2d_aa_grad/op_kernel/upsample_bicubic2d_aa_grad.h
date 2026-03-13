@@ -68,12 +68,12 @@ private:
         return (((float)2.5 - (float)0.5 * x) * x - (float)4.0) * x + (float)2.0;
     };
     template <typename T1, typename T2>
-    __aicore__ inline T1 CeilA2B(T1 a, T2 b)
+    __aicore__ inline T1 CeilA2B(T1 x, T2 y)
     {
-        if (b == 0) {
-            return a;
+        if (y == 0) {
+            return x;
         }
-        return (a + b - 1) / b;
+        return (x + y - 1) / y;
     };
     template <typename T1>
     __aicore__ inline T1 Min(T1 a, T1 b)
@@ -748,10 +748,10 @@ __aicore__ inline void UpSampleBicubic2dAAGradND<T>::ParseTilingData(UpsampleBic
     radio_matrix_size_h = tilingData->radio_matrix_size_h;
 
     slideStart_w = tilingData->slideStartList_w[blockIdx];
-    slideEnd_w = tilingData->slideEndList_w[blockIdx];
     tailSlideStart_w = tilingData->tailSlideStartList_w[blockIdx];
-    tailSlideEnd_w = tilingData->tailSlideEndList_w[blockIdx];
     tailRowStart_w = tilingData->tailRowStartList_w[blockIdx];
+    slideEnd_w = tilingData->slideEndList_w[blockIdx];
+    tailSlideEnd_w = tilingData->tailSlideEndList_w[blockIdx];
     tailRowEnd_w = tilingData->tailRowEndList_w[blockIdx];
 
     slideStart_h = tilingData->slideStartList_h[blockIdx];
@@ -760,10 +760,10 @@ __aicore__ inline void UpSampleBicubic2dAAGradND<T>::ParseTilingData(UpsampleBic
     tailSlideEnd_h = tilingData->tailSlideEndList_h[blockIdx];
     tailRowStart_h = tilingData->tailRowStartList_h[blockIdx];
     tailRowEnd_h = tilingData->tailRowEndList_h[blockIdx];
-    dataType = tilingData->dataType;
-
+    
     matmulTiling_w = &tilingData->matmulTiling_w;
     matmulTiling_h = &tilingData->matmulTiling_h;
+    dataType = tilingData->dataType;
 }
 
 }  // namespace UpSampleBicubic2dAAGrad
