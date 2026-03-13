@@ -980,6 +980,7 @@ def get_path_infos(pkg_ele: ET.Element,
         pkg_ele
     )
 
+
 def get_path_infos_by_eles(pkg_eles: List[ET.Element],
                            default_config: Dict[str, str],
                            loaded_block: LoadedBlockElement,
