@@ -23,9 +23,10 @@ __global__ __aicore__ void roi_pooling_with_arg_max(GM_ADDR x, GM_ADDR rois, GM_
                                                     GM_ADDR indices, GM_ADDR workspace, GM_ADDR tiling)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
-    // 本算子不使用 workspace，无需检查；若在此处因 workspace 为 nullptr 直接 return，
-    // 会导致合法输入下输出未被写入而全为 0。
-    (void)workspace;
+    GM_ADDR userWS = GetUserWorkspace(workspace);
+    if (userWS == nullptr) {
+        return;
+    }
 
     REGISTER_TILING_DEFAULT(RoiPoolingWithArgMaxRegBaseTilingData);
     GET_TILING_DATA(tilingDataIn, tiling);
