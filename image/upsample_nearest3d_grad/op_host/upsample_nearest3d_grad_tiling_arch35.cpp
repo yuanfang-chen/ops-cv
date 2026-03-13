@@ -53,13 +53,13 @@ struct BaseTilingData {
     float scaleH = 0.0;
     float scaleW = 0.0;
     int32_t isUint32 = 1;
-    int32_t schId = 0;
     int32_t ubSize = 0;
     int32_t coreNum = 0;
+    int32_t schId = 0;
     int32_t realCoreNum = 0;
     int32_t tailBlockNum = 0;
-    int32_t ubFactor = 0;
     int32_t dtypeSize = 0;
+    int32_t ubFactor = 0;
     int32_t cacheLineNum = 0;
     int32_t oneBlockNum = 0;
 };
@@ -78,8 +78,8 @@ private:
     ge::graphStatus CheckInputParams();
     ge::graphStatus CheckInputShapeAndAttr();
     void ComputeScales(float scaleD, float scaleH, float scaleW);
-    void CalTilingData();
     void ComputeDataCopy();
+    void CalTilingData();
     void FillTilingData();
     void PrintTilingData();
 

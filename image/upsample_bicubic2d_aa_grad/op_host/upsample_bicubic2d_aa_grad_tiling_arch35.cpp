@@ -121,8 +121,8 @@ void UpsampleBicubic2dAAGradRegbaseTiling::CalTilingData()
     int64_t maxNum = static_cast<int64_t>(baseTiling_.coreNum) * THREAD_NUM;
     bool isDataCopy = baseTiling_.outH == baseTiling_.inH && baseTiling_.outW == baseTiling_.inW && 
         baseTiling_.scaleH == 1.0f && baseTiling_.scaleW == 1.0f;
-    baseTiling_.realCoreNum = baseTiling_.coreNum;
     baseTiling_.cacheLineNum = CACHE_LINE / baseTiling_.dtypeSize;
+    baseTiling_.realCoreNum = baseTiling_.coreNum;
     if (isDataCopy) {
         OP_LOGI(context_, "enter datacopy");
         baseTiling_.schId = CONST_0; // 纯copy模板
@@ -215,8 +215,8 @@ ge::graphStatus UpsampleBicubic2dAAGradRegbaseTiling::CheckInputParams()
     OP_CHECK_IF(
         (inputShape.GetDimNum() != INPUT_DIMS) || (outShape.GetDimNum() != INPUT_DIMS),
         OP_LOGE(context_, "The dim of input0 or output0 should be equal to 4."), return ge::GRAPH_FAILED);
-    int64_t inputSize = inputShape.GetShapeSize();
     int64_t outputSize = outShape.GetShapeSize();
+    int64_t inputSize = inputShape.GetShapeSize();
     baseTiling_.dimN = inputShape.GetDim(CONST_0);
     baseTiling_.dimC = inputShape.GetDim(CONST_1);
     baseTiling_.inH = inputShape.GetDim(CONST_2);
@@ -224,7 +224,7 @@ ge::graphStatus UpsampleBicubic2dAAGradRegbaseTiling::CheckInputParams()
     baseTiling_.inW = inputShape.GetDim(CONST_3);
     baseTiling_.outW = outShape.GetDim(CONST_3);
     baseTiling_.outSize = outputSize;
-    OP_CHECK_IF(inputSize == 0 || outputSize == 0, OP_LOGE(context_, "not support empty input or output"),
+    OP_CHECK_IF(inputSize == 0 || outputSize == 0, OP_LOGE(context_, "do not support empty input or output"),
         ge::GRAPH_FAILED);
     int64_t int32Max = static_cast<int64_t>(std::numeric_limits<int32_t>::max());
     int32_t isInt32 = static_cast<int32_t>((inputSize <= int32Max) && (outputSize <= int32Max));
@@ -243,9 +243,9 @@ ge::graphStatus UpsampleBicubic2dAAGradRegbaseTiling::CheckInputShapeAndAttr()
         OP_LOGE(context_, "The N dimension and C dimension of the input and output need to be the same."),
         return ge::GRAPH_FAILED);
     auto *attrs = context_->GetAttrs();
-    OP_CHECK_IF(attrs == nullptr, OP_LOGE(context_, "attrs is nullptr."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(attrs == nullptr, OP_LOGE(context_, "attrs should not be nullptr."), return ge::GRAPH_FAILED);
     auto outputSize = attrs->GetAttrPointer<gert::ContinuousVector>(CONST_0);
-    OP_CHECK_IF(outputSize == nullptr, OP_LOGE(context_, "outputSize is nullptr."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(outputSize == nullptr, OP_LOGE(context_, "outputSize should not be nullptr."), return ge::GRAPH_FAILED);
     auto inputSize = attrs->GetAttrPointer<gert::ContinuousVector>(CONST_1);
     OP_CHECK_IF(inputSize == nullptr, OP_LOGE(context_, "inputSize is nullptr."), return ge::GRAPH_FAILED);
     const bool *alignCornersPtr = attrs->GetAttrPointer<bool>(CONST_2);
@@ -337,9 +337,9 @@ ge::graphStatus UpsampleBicubic2dAAGradRegbaseTiling::Init()
 
 ge::graphStatus UpsampleBicubic2dAAGradRegbaseTiling::DoTiling()
 {
-    OP_CHECK_IF(CheckInputParams() != ge::GRAPH_SUCCESS, OP_LOGE(context_, "CheckInputParams is failed"),
+    OP_CHECK_IF(CheckInputParams() != ge::GRAPH_SUCCESS, OP_LOGE(context_, "CheckInputParams failed!"),
         return ge::GRAPH_FAILED);
-    OP_CHECK_IF(CheckInputShapeAndAttr() != ge::GRAPH_SUCCESS, OP_LOGE(context_, "CheckInputShapes is failed"),
+    OP_CHECK_IF(CheckInputShapeAndAttr() != ge::GRAPH_SUCCESS, OP_LOGE(context_, "CheckInputShapes failed!"),
         return ge::GRAPH_FAILED);
     CalTilingData();
     FillTilingData();

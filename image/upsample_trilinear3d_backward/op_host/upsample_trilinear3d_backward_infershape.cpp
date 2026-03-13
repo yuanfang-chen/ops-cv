@@ -28,7 +28,7 @@ static constexpr size_t INDEX_SCALES = 2;
 static constexpr size_t NOT_CHANGE_DIM = 2;
 
 static ge::graphStatus SetUpsample3dGradInferShape(const gert::InferShapeContext *context,
-    const gert::Shape *grad_output_shape, gert::Shape *y_shape, const gert::ContinuousVector *input_size)
+    const gert::Shape *grad_output_shape, gert::Shape *outy_shape, const gert::ContinuousVector *input_size)
 {
     auto attrs = context->GetAttrs();
     const gert::ContinuousVector *output_size = attrs->GetAttrPointer<gert::ContinuousVector>(INDEX_OUTPUT_SIZE);
@@ -75,15 +75,15 @@ static ge::graphStatus SetUpsample3dGradInferShape(const gert::InferShapeContext
         return ge::GRAPH_FAILED;
     }
 
-    *y_shape = *grad_output_shape;
+    *outy_shape = *grad_output_shape;
     for (size_t i = 0; i < SUPPORTED_DIM_NUM; i++) {
-        y_shape->SetDim(i, input_size_data[i]);
+        outy_shape->SetDim(i, input_size_data[i]);
     }
     return ge::GRAPH_SUCCESS;
 }
 
 static ge::graphStatus Upsample3dGradInferShapeImpl(
-    gert::InferShapeContext *context, const gert::Shape *grad_output_shape, gert::Shape *y_shape)
+    gert::InferShapeContext *context, const gert::Shape *grad_output_shape, gert::Shape *outy_shape)
 {
     auto attrs = context->GetAttrs();
     OP_CHECK_NULL_WITH_CONTEXT(context, attrs);
@@ -96,7 +96,7 @@ static ge::graphStatus Upsample3dGradInferShapeImpl(
         OP_LOGE(context->GetNodeName(), "attr::input_size dims must be 5, but get %zu", input_size->GetSize()),
         return ge::GRAPH_FAILED);
 
-    return SetUpsample3dGradInferShape(context, grad_output_shape, y_shape, input_size);
+    return SetUpsample3dGradInferShape(context, grad_output_shape, outy_shape, input_size);
 }
 
 static ge::graphStatus InferShape4Upsample3dGrad(gert::InferShapeContext *context)
@@ -104,8 +104,8 @@ static ge::graphStatus InferShape4Upsample3dGrad(gert::InferShapeContext *contex
     OP_LOGD(context, "begin to do InferShape4UpsampleTrilinear3dGrad");
     const gert::Shape *grad_output_shape = context->GetInputShape(IN_X);
     OP_CHECK_NULL_WITH_CONTEXT(context, grad_output_shape);
-    gert::Shape *y_shape = context->GetOutputShape(OUT_Y);
-    OP_CHECK_NULL_WITH_CONTEXT(context, y_shape);
+    gert::Shape *outy_shape = context->GetOutputShape(OUT_Y);
+    OP_CHECK_NULL_WITH_CONTEXT(context, outy_shape);
 
     auto grad_output_dim = grad_output_shape->GetDimNum();
     OP_CHECK_IF(
@@ -113,7 +113,7 @@ static ge::graphStatus InferShape4Upsample3dGrad(gert::InferShapeContext *contex
         OP_LOGE(context->GetNodeName(), "Expected dim of input x should be 5. but get %zu", grad_output_dim),
         return ge::GRAPH_FAILED);
 
-    return Upsample3dGradInferShapeImpl(context, grad_output_shape, y_shape);
+    return Upsample3dGradInferShapeImpl(context, grad_output_shape, outy_shape);
 }
 
 IMPL_OP_INFERSHAPE(UpsampleTrilinear3dGrad).InferShape(InferShape4Upsample3dGrad);
