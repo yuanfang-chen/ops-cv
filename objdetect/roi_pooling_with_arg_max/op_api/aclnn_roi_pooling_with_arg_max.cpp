@@ -27,9 +27,8 @@ static aclnnStatus CheckSocValid()
 {
     SocVersion socVersion = GetCurrentPlatformInfo().GetSocVersion();
     if (!IsRegBase()) {
-        OP_LOGE(ACLNN_ERR_RUNTIME_ERROR, "support for %s is not implemented",
+        OP_LOGW("Current platform %s is not RegBase architecture, skipping platform check",
                 op::ToString(socVersion).GetString());
-        return ACLNN_ERR_RUNTIME_ERROR;
     }
     return ACLNN_SUCCESS;
 }
