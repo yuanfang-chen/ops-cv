@@ -39,14 +39,14 @@ constexpr int8_t C_INDEX = 1;
 constexpr int8_t H_INDEX = 2;
 constexpr int8_t W_INDEX = 3;
 
+constexpr uint64_t DATE_TYPE_FLOAT16 = 1;
+constexpr uint64_t DATE_TYPE_FLOAT = 2;
+constexpr uint64_t DATE_TYPE_HALF = 3;
+
 constexpr uint32_t OUTPUT_SIZE_ATTR = 0;
 constexpr uint32_t ALIGN_CORNERS_ATTR = 1;
 constexpr uint32_t SCALE_H_ATTR = 2;
 constexpr uint32_t SCALE_W_ATTR = 3;
-
-constexpr uint64_t DATE_TYPE_FLOAT16 = 1;
-constexpr uint64_t DATE_TYPE_FLOAT = 2;
-constexpr uint64_t DATE_TYPE_HALF = 3;
 
 constexpr uint64_t WORK_SPACE_SIZE = 32 * 1024 * 1024;
 constexpr uint32_t BYTE_LEN_4 = 4;
@@ -559,11 +559,12 @@ uint32_t UpsampleBicubic2dTiling::GetNeedCoreNumH(uint32_t coreNumPlatform)
 void UpsampleBicubic2dTiling::FillTilingData()
 {
     tilingData.set_slideStartList_w(slideStartList_w);
-    tilingData.set_slideEndList_w(slideEndList_w);
     tilingData.set_tailSlideStartList_w(tailSlideStartList_w);
-    tilingData.set_tailSlideEndList_w(tailSlideEndList_w);
     tilingData.set_tailRowStartList_w(tailRowStartList_w);
+    tilingData.set_slideEndList_w(slideEndList_w);
+    tilingData.set_tailSlideEndList_w(tailSlideEndList_w);
     tilingData.set_tailRowEndList_w(tailRowEndList_w);
+    tilingData.set_dataType(GetDataTypeVal());
 
     tilingData.set_slideStartList_h(slideStartList_h);
     tilingData.set_slideEndList_h(slideEndList_h);
@@ -573,8 +574,6 @@ void UpsampleBicubic2dTiling::FillTilingData()
     tilingData.set_tailRowEndList_h(tailRowEndList_h);
 
     tilingData.set_align_corners(*align_corners);
-    tilingData.set_dataType(GetDataTypeVal());
-
     tilingData.SaveToBuffer(
         tilingContext->GetRawTilingData()->GetData(), tilingContext->GetRawTilingData()->GetCapacity());
     tilingContext->GetRawTilingData()->SetDataSize(tilingData.GetDataSize());

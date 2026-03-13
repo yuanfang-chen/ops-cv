@@ -53,25 +53,6 @@ public:
     __aicore__ inline void Process();
 
 private:
-    template <typename T1, typename T2>
-    __aicore__ inline T1 CeilA2B(T1 a, T2 b)
-    {
-        if (b == 0) {
-            return a;
-        }
-        return (a + b - 1) / b;
-    };
-    template <typename T1>
-    __aicore__ inline T1 weightCalculate(T1 x)
-    {
-        if (x < 0) {
-            x = -1 * x;
-        }
-        if (x < (float)1.0) {
-            return (float)1.0 - x;
-        }
-        return 0.0;
-    };
     template <typename T1>
     __aicore__ inline T1 Min(T1 a, T1 b)
     {
@@ -82,13 +63,32 @@ private:
     {
         return a > b ? a : b;
     };
-    __aicore__ inline bool FloatEqual(float a, float b)
+    template <typename T1, typename T2>
+    __aicore__ inline T1 CeilA2B(T1 a, T2 b)
+    {
+        if (b == 0) {
+            return a;
+        }
+        return (a + b - 1) / b;
+    };
+    template <typename T1>
+    __aicore__ inline T1 weightCalculate(T1 m)
+    {
+        if (m < 0) {
+            m = -1 * m;
+        }
+        if (m < (float)1.0) {
+            return (float)1.0 - m;
+        }
+        return 0.0;
+    };
+    __aicore__ inline bool FloatEqual(float m, float n)
     {
         float closeTo0 = static_cast<float>(1e-6);
-        if (a > b) {
-            return a - b < closeTo0;
+        if (m > n) {
+            return m - n < closeTo0;
         } else {
-            return b - a < closeTo0;
+            return n - m < closeTo0;
         }
     };
     __aicore__ inline void ParseTilingData(const UpsampleBilinearAATilingData *tilingData);
@@ -160,33 +160,33 @@ private:
     uint32_t radio_matrix_size_h;
     uint32_t radio_matrix_size_w;
 
+    int64_t slideNumW;
     int64_t eachCoreSlideNumW;
     int64_t tailStartSlideNumW;
-    int64_t slideNumW;
     int64_t groupCoreNumW;
     int64_t tailAvergingRowsW;
     int64_t remainderW;
 
+    int64_t slideNumH;
     int64_t eachCoreSlideNumH;
     int64_t tailStartSlideNumH;
-    int64_t slideNumH;
     int64_t groupCoreNumH;
     int64_t tailAvergingRowsH;
     int64_t remainderH;
 
     int64_t slideStart_w = 0;
     int64_t slideEnd_w = 0;
-    int64_t tailSlideStart_w = 0;
-    int64_t tailSlideEnd_w = 0;
     int64_t tailRowStart_w = 0;
     int64_t tailRowEnd_w = 0;
+    int64_t tailSlideStart_w = 0;
+    int64_t tailSlideEnd_w = 0;
 
     int64_t slideStart_h = 0;
     int64_t slideEnd_h = 0;
-    int64_t tailSlideStart_h = 0;
-    int64_t tailSlideEnd_h = 0;
     int64_t tailRowStart_h = 0;
     int64_t tailRowEnd_h = 0;
+    int64_t tailSlideStart_h = 0;
+    int64_t tailSlideEnd_h = 0;
 
     int64_t input_shapes[4] = {0, 0, 0, 0};
     int64_t output_shapes[4] = {0, 0, 0, 0};
@@ -534,8 +534,8 @@ template <typename T>
 __aicore__ inline void UpsampleBilinearAAND<T>::calculateWidthExtension(
     int64_t tensorCIndex, int64_t rowStart, int64_t rowEnd)
 {
-    int64_t singleCoreM = matmulTiling_w->singleCoreM;
     int64_t singleCoreN = matmulTiling_w->singleCoreN;
+    int64_t singleCoreM = matmulTiling_w->singleCoreM;
     // 尾块batch分批处理
     if (rowEnd != 0) {
         singleCoreM = rowEnd - rowStart;
@@ -546,7 +546,7 @@ __aicore__ inline void UpsampleBilinearAAND<T>::calculateWidthExtension(
     if (tensorCIndex + slide_size > output_shapes[3]) {
         matmulW.SetTail(singleCoreM, output_shapes[3] - tensorCIndex, singleCoreK);
     }
-    int64_t xIndex = xMin + rowStart * input_shapes[3];
+    int64_t xIndex = xMin + input_shapes[3] * rowStart;
     int64_t tensorCIndexWithOffset = tensorCIndex + rowStart * output_shapes[3];
 
     matmulW.SetTensorA(inTensorsGM[xIndex], false);
@@ -615,11 +615,11 @@ __aicore__ inline void UpsampleBilinearAAND<T>::ParseTilingData(const UpsampleBi
     invscale_h = tilingData->invscale_h;
     support_w = tilingData->support_w;
     support_h = tilingData->support_h;
-    max_interp_size_w = tilingData->max_interp_size_w;
     max_interp_size_h = tilingData->max_interp_size_h;
+    max_interp_size_w = tilingData->max_interp_size_w;
 
-    need_core_num_w = tilingData->need_core_num_w;
     need_core_num_h = tilingData->need_core_num_h;
+    need_core_num_w = tilingData->need_core_num_w;
 
     for (int8_t i = 0; i < 4; i++) {
         output_shapes[i] = tilingData->output_shapes[i];

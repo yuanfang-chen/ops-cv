@@ -56,48 +56,48 @@ public:
 
 private:
     template <typename T1>
-    __aicore__ inline T1 weightCalculate(T1 x, int64_t i, int64_t j, int64_t width)
+    __aicore__ inline T1 weightCalculate(T1 x, int64_t m, int64_t n, int64_t width)
     {
         float weight1 = 0;
         float weight2 = 0;
         float weight3 = 0;
         float weight4 = 0;
         float t = (float)1.0 - x;
-        switch (j) {
+        switch (n) {
             case 0:
                 weight1 = calWeights2(1 + x);
                 weight2 = calWeights1(x);
                 weight3 = calWeights1(t);
-                return getWeightIndex0(i, width, weight1, weight2, weight3);
+                return getWeightIndex0(m, width, weight1, weight2, weight3);
             case 1:
                 weight2 = calWeights1(x);
                 weight3 = calWeights1(t);
                 weight4 = calWeights2(1 + t);
-                return getWeightIndex1(i, width, weight2, weight3, weight4);
+                return getWeightIndex1(m, width, weight2, weight3, weight4);
             case 2:
                 weight3 = calWeights1(t);
                 weight4 = calWeights2(1 + t);
-                return getWeightIndex2(i, width, weight3, weight4);
+                return getWeightIndex2(m, width, weight3, weight4);
             case 3:
                 weight4 = calWeights2(1 + t);
-                return getWeightIndex3(i, width, weight4);
+                return getWeightIndex3(m, width, weight4);
             default:
                 return 0.0;
         }
     };
 
     template <typename T1>
-    __aicore__ inline T1 getWeightIndex0(int64_t i, int64_t width, T1 weight1, T1 weight2, T1 weight3)
+    __aicore__ inline T1 getWeightIndex0(int64_t x, int64_t width, T1 weight1, T1 weight2, T1 weight3)
     {
         if (width == MIN_SIZE) {
             return 1.0;
-        } else if (i < 0) {
+        } else if (x < 0) {
             return (weight1 + weight2 + weight3);
-        } else if (i == 0) {
+        } else if (x == 0) {
             return (weight1 + weight2);
-        } else if (out_of_range(i, width)) {
+        } else if (out_of_range(x, width)) {
             return weight1;
-        } else if (on_board(i, width)) {
+        } else if (on_board(x, width)) {
             return weight1;
         } else {
             return weight1;
@@ -105,17 +105,17 @@ private:
     }
 
     template <typename T1>
-    __aicore__ inline T1 getWeightIndex1(int64_t i, int64_t width, T1 weight2, T1 weight3, T1 weight4)
+    __aicore__ inline T1 getWeightIndex1(int64_t x, int64_t width, T1 weight2, T1 weight3, T1 weight4)
     {
         if (width == MIN_SIZE) {
             return 0.0;
-        } else if (i < 0) {
+        } else if (x < 0) {
             return weight4;
-        } else if (i == 0) {
+        } else if (x == 0) {
             return (width == TWO_SIZE) ? (weight3 + weight4) : weight3;
-        } else if (out_of_range(i, width)) {
+        } else if (out_of_range(x, width)) {
             return (weight2 + weight3 + weight4);
-        } else if (on_board(i, width)) {
+        } else if (on_board(x, width)) {
             return weight2;
         } else {
             return weight2;
@@ -123,15 +123,15 @@ private:
     }
 
     template <typename T1>
-    __aicore__ inline T1 getWeightIndex2(int64_t i, int64_t width, T1 weight3, T1 weight4)
+    __aicore__ inline T1 getWeightIndex2(int64_t x, int64_t width, T1 weight3, T1 weight4)
     {
-        if (width == MIN_SIZE || i < 0) {
+        if (width == MIN_SIZE || x < 0) {
             return 0.0;
-        } else if (i == 0) {
+        } else if (x == 0) {
             return (width == TWO_SIZE) ? static_cast<float>(0.0) : weight4;
-        } else if (out_of_range(i, width)) {
+        } else if (out_of_range(x, width)) {
             return 0.0;
-        } else if (on_board(i, width)) {
+        } else if (on_board(x, width)) {
             return (weight3 + weight4);
         } else {
             return weight3;
@@ -139,11 +139,11 @@ private:
     }
 
     template <typename T1>
-    __aicore__ inline T1 getWeightIndex3(int64_t i, int64_t width, T1 weight4)
+    __aicore__ inline T1 getWeightIndex3(int64_t x, int64_t width, T1 weight4)
     {
-        if (width == MIN_SIZE || i <= 0) {
+        if (width == MIN_SIZE || x <= 0) {
             return 0.0;
-        } else if (out_of_range(i, width) || on_board(i, width)) {
+        } else if (out_of_range(x, width) || on_board(x, width)) {
             return 0.0;
         } else {
             return weight4;
@@ -151,27 +151,27 @@ private:
     }
 
     template <typename T1>
-    __aicore__ inline T1 calWeights1(T1 x)
+    __aicore__ inline T1 calWeights1(T1 m)
     {
-        float res = ((T1)1.25 * x - (T1)2.25) * x * x + (T1)1.0;
+        float res = ((T1)1.25 * m - (T1)2.25) * m * m + (T1)1.0;
         return res;
     }
 
     template <typename T1>
-    __aicore__ inline T1 calWeights2(T1 x)
+    __aicore__ inline T1 calWeights2(T1 m)
     {
-        float res = (((T1)-0.75 * x + (T1)3.75) * x - (T1)6.0) * x + (T1)3.0;
+        float res = (((T1)-0.75 * m + (T1)3.75) * m - (T1)6.0) * m + (T1)3.0;
         return res;
     }
 
-    __aicore__ inline bool out_of_range(int64_t x, int64_t width)
+    __aicore__ inline bool out_of_range(int64_t m, int64_t width)
     {
-        return x >= (width - MIN_SIZE);
+        return m >= (width - MIN_SIZE);
     };
 
-    __aicore__ inline bool on_board(int64_t x, int64_t width)
+    __aicore__ inline bool on_board(int64_t m, int64_t width)
     {
-        if (x >= (width - TWO_SIZE) && x < (width - MIN_SIZE)) {
+        if (m >= (width - TWO_SIZE) && m < (width - MIN_SIZE)) {
             return true;
         } else {
             return false;
@@ -179,15 +179,15 @@ private:
     };
 
     template <typename T1>
-    __aicore__ inline T1 Min(T1 a, T1 b)
+    __aicore__ inline T1 Min(T1 x, T1 y)
     {
-        return a < b ? a : b;
+        return x < y ? x : y;
     };
 
     template <typename T1>
-    __aicore__ inline T1 Max(T1 a, T1 b)
+    __aicore__ inline T1 Max(T1 x, T1 y)
     {
-        return a > b ? a : b;
+        return x > y ? x : y;
     };
 
     __aicore__ inline bool FloatEqual(float a, float b)
@@ -630,8 +630,8 @@ template <typename T>
 __aicore__ inline void UpsampleBicubic2dND<T>::calculateHeightExtension(
     int64_t tensorCIndex, int64_t rowStart, int64_t rowEnd)
 {
-    int64_t singleCoreM = matmulTiling_h->singleCoreM;
     int64_t singleCoreN = matmulTiling_h->singleCoreN;
+    int64_t singleCoreM = matmulTiling_h->singleCoreM;
     if (tensorCIndex + slide_size > output_shapes[2]) {
         singleCoreM = output_shapes[2] - tensorCIndex;
     }
@@ -643,7 +643,7 @@ __aicore__ inline void UpsampleBicubic2dND<T>::calculateHeightExtension(
         matmulH.SetTail(output_shapes[2] - tensorCIndex, singleCoreN, singleCoreK);
     }
     if (rowEnd == 0) {
-        rowEnd = input_shapes[0] * input_shapes[1];
+        rowEnd = input_shapes[1] * input_shapes[0];
     }
 
     int64_t xIndex = xMin * output_shapes[3];

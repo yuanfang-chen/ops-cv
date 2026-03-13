@@ -51,10 +51,10 @@ static bool CheckNotNull(const aclTensor *gradOutput, const aclIntArray *inputSi
     return true;
 }
 
-static bool CheckDtypeValid(const aclTensor *gradOutput, const aclTensor *out)
+static bool CheckDtypeValid(const aclTensor *gradOut, const aclTensor *out)
 {
-    OP_CHECK_DTYPE_NOT_SUPPORT(gradOutput, DTYPE_SUPPORT_LIST, return false);
-    OP_CHECK_DTYPE_NOT_MATCH(gradOutput, out->GetDataType(), return false);
+    OP_CHECK_DTYPE_NOT_SUPPORT(gradOut, DTYPE_SUPPORT_LIST, return false);
+    OP_CHECK_DTYPE_NOT_MATCH(gradOut, out->GetDataType(), return false);
     return true;
 }
 

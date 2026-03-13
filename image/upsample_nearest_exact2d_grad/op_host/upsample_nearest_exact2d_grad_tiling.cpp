@@ -351,12 +351,12 @@ void UpsampleNearestExact2dGradTiling::getOutputShape()
 
 void UpsampleNearestExact2dGradTiling::getSlideSize()
 {
-    auto max_scale = realScale_h > realScale_w ? realScale_h : realScale_w;
-    if (max_scale <= BEST_PERFORMANCE_SCALE_4) {
+    auto maxScale = realScale_h > realScale_w ? realScale_h : realScale_w;
+    if (maxScale <= BEST_PERFORMANCE_SCALE_4) {
         slide_size = BEST_PERFORMANCE_SIZE_4;
-    } else if (max_scale <= BEST_PERFORMANCE_SCALE_3) {
+    } else if (maxScale <= BEST_PERFORMANCE_SCALE_3) {
         slide_size = BEST_PERFORMANCE_SIZE_3;
-    } else if (max_scale <= BEST_PERFORMANCE_SCALE_2) {
+    } else if (maxScale <= BEST_PERFORMANCE_SCALE_2) {
         slide_size = BEST_PERFORMANCE_SIZE_2;
     } else {
         slide_size = BEST_PERFORMANCE_SIZE_1;
@@ -504,14 +504,14 @@ void UpsampleNearestExact2dGradTiling::FillTilingData()
     tilingData.set_slideEndList_w(slideEndList_w);
     tilingData.set_tailSlideStartList_w(tailSlideStartList_w);
     tilingData.set_tailSlideEndList_w(tailSlideEndList_w);
-    tilingData.set_tailRowStartList_w(tailRowStartList_w);
-    tilingData.set_tailRowEndList_w(tailRowEndList_w);
     tilingData.set_slideStartList_h(slideStartList_h);
     tilingData.set_slideEndList_h(slideEndList_h);
-    tilingData.set_tailSlideStartList_h(tailSlideStartList_h);
-    tilingData.set_tailSlideEndList_h(tailSlideEndList_h);
+    tilingData.set_tailRowStartList_w(tailRowStartList_w);
+    tilingData.set_tailRowEndList_w(tailRowEndList_w);
     tilingData.set_tailRowStartList_h(tailRowStartList_h);
     tilingData.set_tailRowEndList_h(tailRowEndList_h);
+    tilingData.set_tailSlideStartList_h(tailSlideStartList_h);
+    tilingData.set_tailSlideEndList_h(tailSlideEndList_h);
     tilingData.set_tailBatchStartListH(tailBatchStartListH);
     tilingData.set_tailBatchEndListH(tailBatchEndListH);
 
