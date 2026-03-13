@@ -60,21 +60,26 @@ public:
 
 private:
     template <typename T1, typename T2>
-    __aicore__ inline T1 CeilA2B(T1 a, T2 b)
+    __aicore__ inline T1 CeilA2B(T1 m, T2 n)
     {
-        if (b == 0) {
-            return a;
+        if (n == 0) {
+            return m;
         }
-        return (a + b - 1) / b;
+        return (m + n - 1) / n;
     };
-    __aicore__ inline bool FloatEqual(float a, float b)
+    __aicore__ inline bool FloatEqual(float i, float j)
     {
         float closeTo0 = float(1e-6);
-        if (a > b) {
-            return a - b < closeTo0;
+        if (i > j) {
+            return i - j < closeTo0;
         } else {
-            return b - a < closeTo0;
+            return j - i < closeTo0;
         }
+    };
+    template <typename T1>
+    __aicore__ inline T1 Max(T1 a, T1 b)
+    {
+        return a > b ? a : b;
     };
     template <typename T1>
     __aicore__ inline int64_t CeilNum(T1 x)
@@ -89,11 +94,6 @@ private:
     __aicore__ inline T1 Min(T1 a, T1 b)
     {
         return a < b ? a : b;
-    };
-    template <typename T1>
-    __aicore__ inline T1 Max(T1 a, T1 b)
-    {
-        return a > b ? a : b;
     };
     __aicore__ inline void ParseTilingData(UpsampleNearest3dGradTilingData* tilingData);
     __aicore__ inline void GetSlideRange();
@@ -264,8 +264,8 @@ __aicore__ inline void UpsampleNearest3dGradND<T>::DirectionExpansion(int8_t dir
     }
 
     int64_t tailSlideStart = tailSlideStarts[direction];
-    int64_t tailSlideEnd = tailSlideEnds[direction];
     int64_t tailRowStart = tailRowStarts[direction];
+    int64_t tailSlideEnd = tailSlideEnds[direction];
     int64_t tailRowEnd = tailRowEnds[direction];
     // 处理尾块部分数据
     if (tailSlideStart < tailSlideEnd) {
@@ -474,7 +474,7 @@ __aicore__ inline void UpsampleNearest3dGradND<T>::CalculateDepthExtension(
     for (int64_t i = start, inOffset = start * inStep, outOffset = start * outStep; i < end;
          i++, inOffset += inStep, outOffset += outStep) {
         matmulD.SetTensorA(intermediateTensorGm[workSpaceRadioOffset], false);
-        if (!needResizeW && !needResizeH) {
+        if (!needResizeH && !needResizeW) {
             matmulD.SetTensorB(inTensorsGM[xIndex + inOffset], false);
         } else if (!needResizeH) {
             matmulD.SetTensorB(intermediateTensorGm[xIndex + inOffset], false);
@@ -496,8 +496,8 @@ __aicore__ inline void UpsampleNearest3dGradND<T>::ParseTilingData(UpsampleNeare
         gradInputShapes[i] = tilingData->gradInputShapes[i];
 
         eachCoreSlideNums[i] = tilingData->eachCoreSlideNums[i];
-        remainders[i] = tilingData->remainders[i];
         tailStartSlideNums[i] = tilingData->tailStartSlideNums[i];
+        remainders[i] = tilingData->remainders[i];
         groupCoreNums[i] = tilingData->groupCoreNums[i];
         inputRows[i] = tilingData->inputRows[i];
         tailAvergingRows[i] = tilingData->tailAvergingRows[i];

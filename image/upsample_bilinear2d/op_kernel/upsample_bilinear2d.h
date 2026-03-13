@@ -59,8 +59,8 @@ public:
 
 private:
     __aicore__ inline void ParseTilingData(UpsampleBilinear2dTilingData *tilingData);
-    __aicore__ inline void WDirectionExpansion();
-    __aicore__ inline void HDirectionExpansion();
+    __aicore__ inline void ExpansionW();
+    __aicore__ inline void ExpansionH();
     __aicore__ inline void calculateRadioTensorW(int64_t loopIndex, int64_t length);
     __aicore__ inline void calculateRadioTensorH(int64_t loopIndex, int64_t length);
     __aicore__ inline void calculateWidthExtension(int64_t tensorCIndex, int64_t rowStart, int64_t rowEnd);
@@ -198,10 +198,10 @@ __aicore__ inline void UpsampleBilinear2dND<T>::Process()
         return;
     }
     // 先横向扩展
-    WDirectionExpansion();
+    ExpansionW();
     SyncAll();
     // 再纵向扩展
-    HDirectionExpansion();
+    ExpansionH();
 }
 
 template <typename T>
@@ -221,7 +221,7 @@ __aicore__ inline int64_t UpsampleBilinear2dND<T>::getHeightTensorSize()
 }
 
 template <typename T>
-__aicore__ inline void UpsampleBilinear2dND<T>::WDirectionExpansion()
+__aicore__ inline void UpsampleBilinear2dND<T>::ExpansionW()
 {
     if (!FloatEqual(scale_w, 1.0)) {
         if (blockIdx < need_core_num_w) {
@@ -251,7 +251,7 @@ __aicore__ inline void UpsampleBilinear2dND<T>::WDirectionExpansion()
 }
 
 template <typename T>
-__aicore__ inline void UpsampleBilinear2dND<T>::HDirectionExpansion()
+__aicore__ inline void UpsampleBilinear2dND<T>::ExpansionH()
 {
     if (!FloatEqual(scale_h, 1.0) || FloatEqual(scale_w, 1.0)) {
         if (blockIdx < need_core_num_h) {
@@ -481,7 +481,7 @@ __aicore__ inline void UpsampleBilinear2dND<T>::calculateHeightExtension(
     int64_t tensorCIndexWithOffset = tensorCIndex * output_shapes[3];
 
     int64_t middleHWSize = input_shapes[2] * output_shapes[3];
-    int64_t outputHWSize = output_shapes[2] * output_shapes[3];
+    int64_t outHWSize = output_shapes[2] * output_shapes[3];
 
     matmulH.SetTensorA(intermediateTensorGm[workSpaceRadioOffset], false);
     for (int i = rowStart; i < rowEnd; i++) {
@@ -490,7 +490,7 @@ __aicore__ inline void UpsampleBilinear2dND<T>::calculateHeightExtension(
         } else {
             matmulH.SetTensorB(intermediateTensorGm[xIndex + i * middleHWSize], false);
         }
-        matmulH.IterateAll(outTensorsGM[tensorCIndexWithOffset + i * outputHWSize], false);
+        matmulH.IterateAll(outTensorsGM[tensorCIndexWithOffset + i * outHWSize], false);
         matmulH.End();
 
         event_t eventID3 = static_cast<event_t>(pipe.FetchEventID(HardEvent::MTE3_MTE2));

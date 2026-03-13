@@ -58,18 +58,13 @@ private:
     {
         return a < b ? a : b;
     };
-    template <typename T1>
-    __aicore__ inline T1 Max(T1 a, T1 b)
-    {
-        return a > b ? a : b;
-    };
     template <typename T1, typename T2>
-    __aicore__ inline T1 CeilA2B(T1 a, T2 b)
+    __aicore__ inline T1 CeilA2B(T1 x, T2 y)
     {
-        if (b == 0) {
-            return a;
+        if (y == 0) {
+            return x;
         }
-        return (a + b - 1) / b;
+        return (x + y - 1) / y;
     };
     template <typename T1>
     __aicore__ inline T1 weightCalculate(T1 m)
@@ -91,9 +86,14 @@ private:
             return n - m < closeTo0;
         }
     };
+    template <typename T1>
+    __aicore__ inline T1 Max(T1 a, T1 b)
+    {
+        return a > b ? a : b;
+    };
     __aicore__ inline void ParseTilingData(const UpsampleBilinearAATilingData *tilingData);
-    __aicore__ inline void WDirectionExpansion();
-    __aicore__ inline void HDirectionExpansion();
+    __aicore__ inline void WExpansion();
+    __aicore__ inline void HExpansion();
     __aicore__ inline void calculateIntermediateTensor(int64_t index, int64_t length, int8_t direction);
     __aicore__ inline void calculateRadioTensorW(int64_t index, int64_t length, float invscale);
     __aicore__ inline void calculateRadioTensorH(int64_t index, int64_t length, float invscale);
@@ -142,8 +142,8 @@ private:
     GM_ADDR inTensorsPtr = nullptr;
     GM_ADDR outTensorsPtr = nullptr;
 
-    int64_t blockIdx = 0;
     int64_t slide_size = 0;
+    int64_t blockIdx = 0;
     float scale_w;
     float scale_h;
     float invscale_w;
@@ -152,8 +152,8 @@ private:
     float support_h;
     int64_t max_interp_size_w = 16;
     int64_t max_interp_size_h;
-    int64_t need_core_num_w;
     int64_t need_core_num_h;
+    int64_t need_core_num_w;
     int64_t dataType;
 
     uint64_t intermediate_matrix_size;
@@ -246,12 +246,12 @@ __aicore__ inline void UpsampleBilinearAAND<T>::Process()
     }
 
     // 先横向扩展
-    WDirectionExpansion();
+    WExpansion();
 
     SyncAll();
 
     // 再纵向扩展
-    HDirectionExpansion();
+    HExpansion();
 }
 
 template <typename T>
@@ -271,7 +271,7 @@ __aicore__ inline int64_t UpsampleBilinearAAND<T>::getHeightTensorSize()
 }
 
 template <typename T>
-__aicore__ inline void UpsampleBilinearAAND<T>::WDirectionExpansion()
+__aicore__ inline void UpsampleBilinearAAND<T>::WExpansion()
 {
     if (!FloatEqual(scale_w, 1.0)) {
         if (blockIdx < need_core_num_w) {
@@ -309,7 +309,7 @@ __aicore__ inline void UpsampleBilinearAAND<T>::WDirectionExpansion()
 }
 
 template <typename T>
-__aicore__ inline void UpsampleBilinearAAND<T>::HDirectionExpansion()
+__aicore__ inline void UpsampleBilinearAAND<T>::HExpansion()
 {
     if (!FloatEqual(scale_h, 1.0) || FloatEqual(scale_w, 1.0)) {
         if (blockIdx < need_core_num_h) {
@@ -547,14 +547,14 @@ __aicore__ inline void UpsampleBilinearAAND<T>::calculateWidthExtension(
         matmulW.SetTail(singleCoreM, output_shapes[3] - tensorCIndex, singleCoreK);
     }
     int64_t xIndex = xMin + input_shapes[3] * rowStart;
-    int64_t tensorCIndexWithOffset = tensorCIndex + rowStart * output_shapes[3];
+    int64_t cIndexWithOffset = tensorCIndex + rowStart * output_shapes[3];
 
     matmulW.SetTensorA(inTensorsGM[xIndex], false);
     matmulW.SetTensorB(intermediateTensorGm[workSpaceRadioOffset], false);
     if (FloatEqual(scale_h, 1.0)) {
-        matmulW.IterateAll(outTensorsGM[tensorCIndexWithOffset], false);
+        matmulW.IterateAll(outTensorsGM[cIndexWithOffset], false);
     } else {
-        matmulW.IterateAll(intermediateTensorGm[tensorCIndexWithOffset], false);
+        matmulW.IterateAll(intermediateTensorGm[cIndexWithOffset], false);
     }
     matmulW.End();
 
@@ -622,10 +622,10 @@ __aicore__ inline void UpsampleBilinearAAND<T>::ParseTilingData(const UpsampleBi
     need_core_num_w = tilingData->need_core_num_w;
 
     for (int8_t i = 0; i < 4; i++) {
-        output_shapes[i] = tilingData->output_shapes[i];
+        input_shapes[i] = tilingData->input_shapes[i];
     }
     for (int8_t i = 0; i < 4; i++) {
-        input_shapes[i] = tilingData->input_shapes[i];
+        output_shapes[i] = tilingData->output_shapes[i];
     }
 
     intermediate_matrix_size = tilingData->intermediate_matrix_size / sizeof(T);

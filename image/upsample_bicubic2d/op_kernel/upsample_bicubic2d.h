@@ -610,14 +610,14 @@ __aicore__ inline void UpsampleBicubic2dND<T>::calculateWidthExtension(
         matmulW.SetTail(singleCoreM, output_shapes[3] - tensorCIndex, singleCoreK);
     }
     int64_t xIndex = xMin + rowStart * input_shapes[3];
-    int64_t tensorCIndexWithOffset = tensorCIndex + rowStart * output_shapes[3];
+    int64_t tensorCIdxOffset = tensorCIndex + rowStart * output_shapes[3];
 
     matmulW.SetTensorA(inTensorsGM[xIndex], false);
     matmulW.SetTensorB(intermediateTensorGm[workSpaceRatioOffset], false);
     if (floatEqual_h) {
-        matmulW.IterateAll(outTensorsGM[tensorCIndexWithOffset], false);
+        matmulW.IterateAll(outTensorsGM[tensorCIdxOffset], false);
     } else {
-        matmulW.IterateAll(intermediateTensorGm[tensorCIndexWithOffset], false);
+        matmulW.IterateAll(intermediateTensorGm[tensorCIdxOffset], false);
     }
     matmulW.End();
 
@@ -649,17 +649,17 @@ __aicore__ inline void UpsampleBicubic2dND<T>::calculateHeightExtension(
     int64_t xIndex = xMin * output_shapes[3];
     int64_t tensorCIndexWithOffset = tensorCIndex * output_shapes[3];
 
-    int64_t middleHWSize = input_shapes[2] * output_shapes[3];
-    int64_t outputHWSize = output_shapes[2] * output_shapes[3];
+    int64_t middleHW = input_shapes[2] * output_shapes[3];
+    int64_t outputHW = output_shapes[2] * output_shapes[3];
 
     matmulH.SetTensorA(intermediateTensorGm[workSpaceRatioOffset], false);
     for (int i = rowStart; i < rowEnd; i++) {
         if (floatEqual_w) {
-            matmulH.SetTensorB(inTensorsGM[xIndex + i * middleHWSize], false);
+            matmulH.SetTensorB(inTensorsGM[xIndex + i * middleHW], false);
         } else {
-            matmulH.SetTensorB(intermediateTensorGm[xIndex + i * middleHWSize], false);
+            matmulH.SetTensorB(intermediateTensorGm[xIndex + i * middleHW], false);
         }
-        matmulH.IterateAll(outTensorsGM[tensorCIndexWithOffset + i * outputHWSize], false);
+        matmulH.IterateAll(outTensorsGM[tensorCIndexWithOffset + i * outputHW], false);
         matmulH.End();
 
         event_t eventID3 = static_cast<event_t>(pipe.FetchEventID(HardEvent::MTE3_MTE2));
@@ -688,9 +688,9 @@ __aicore__ inline void UpsampleBicubic2dND<T>::ParseTilingData(const UpsampleBic
         input_shapes[i] = tilingData->input_shapes[i];
     }
 
-    intermediate_matrix_size = tilingData->intermediate_matrix_size / sizeof(T);
     ratio_matrix_size_w = (tilingData->ratio_matrix_size_w + ADDR_ALIGN_SIZE - 1) / ADDR_ALIGN_SIZE * ADDR_ALIGN_SIZE;
     ratio_matrix_size_h = (tilingData->ratio_matrix_size_h + ADDR_ALIGN_SIZE - 1) / ADDR_ALIGN_SIZE * ADDR_ALIGN_SIZE;
+    intermediate_matrix_size = tilingData->intermediate_matrix_size / sizeof(T);
 
     slideStart_w = tilingData->slideStartList_w[blockIdx];
     slideEnd_w = tilingData->slideEndList_w[blockIdx];
@@ -709,8 +709,8 @@ __aicore__ inline void UpsampleBicubic2dND<T>::ParseTilingData(const UpsampleBic
 
     dataType = tilingData->dataType;
 
-    matmulTiling_w = &tilingData->matmulTiling_w;
     matmulTiling_h = &tilingData->matmulTiling_h;
+    matmulTiling_w = &tilingData->matmulTiling_w;
 }
 }  // namespace UpsampleBicubic2d
 

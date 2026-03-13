@@ -647,15 +647,15 @@ __aicore__ inline void UpSampleBilinear2dGradND<T>::calculateWidthExtension(
         matmulW.SetTail(singleCoreM, output_shapes[3] - tensorCIndex, singleCoreK);
     }
     int64_t xIndex = offset + rowStart * input_shapes[3];
-    int64_t tensorCIndexWithOffset = tensorCIndex + rowStart * output_shapes[3];
+    int64_t tensorCIndexOffset = tensorCIndex + rowStart * output_shapes[3];
 
     matmulW.SetTensorA(inTensorsGM[xIndex], false);
     matmulW.SetTensorB(intermediateTensorGm[workSpaceRadioOffset], false);
 
     if (!needExpendH) {
-        matmulW.IterateAll(outTensorsGM[tensorCIndexWithOffset], false);
+        matmulW.IterateAll(outTensorsGM[tensorCIndexOffset], false);
     } else {
-        matmulW.IterateAll(intermediateTensorGm[tensorCIndexWithOffset], false);
+        matmulW.IterateAll(intermediateTensorGm[tensorCIndexOffset], false);
     }
 
     matmulW.End();
@@ -745,10 +745,10 @@ __aicore__ inline void UpSampleBilinear2dGradND<T>::ParseTilingData(UpsampleBili
     tailRowEnd_h = tilingData->tailRowEndList_h[blockIdx];
     tailBatchStart_h = tilingData->tailBatchStartList_h[blockIdx];
     tailBatchEnd_h = tilingData->tailBatchEndList_h[blockIdx];
-    dataType = tilingData->dataType;
-
+    
     matmulTiling_w = &tilingData->matmulTiling_w;
     matmulTiling_h = &tilingData->matmulTiling_h;
+    dataType = tilingData->dataType;
 }
 
 }  // namespace UpSampleBilinear2dGrad

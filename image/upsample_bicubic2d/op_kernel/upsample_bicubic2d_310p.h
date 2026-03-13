@@ -172,9 +172,9 @@ private:
     };
 
     template <typename T1>
-    __aicore__ inline T1 Min(T1 a, T1 b)
+    __aicore__ inline T1 Min(T1 m, T1 n)
     {
-        return a < b ? a : b;
+        return m < n ? m : n;
     };
 
     template <typename T1>
