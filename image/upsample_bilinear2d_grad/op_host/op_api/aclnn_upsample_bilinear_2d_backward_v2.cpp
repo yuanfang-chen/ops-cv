@@ -168,14 +168,14 @@ static bool CheckUplimit(const aclTensor* gradOut)
     if (IsRegBase()) {
         return true;
     }
-    int64_t gradOutN = gradOut->GetViewShape().GetDim(DIM_ZERO);
-    int64_t gradOutC = gradOut->GetViewShape().GetDim(DIM_ONE);
-    int64_t gradOutH = gradOut->GetViewShape().GetDim(DIM_TWO);
-    int64_t gradOutW = gradOut->GetViewShape().GetDim(DIM_THREE);
     int64_t outN = gradOut->GetViewShape().GetDim(DIM_ZERO);
     int64_t outC = gradOut->GetViewShape().GetDim(DIM_ONE);
     int64_t outH = gradOut->GetViewShape().GetDim(DIM_TWO);
     int64_t outW = gradOut->GetViewShape().GetDim(DIM_THREE);
+    int64_t gradOutN = gradOut->GetViewShape().GetDim(DIM_ZERO);
+    int64_t gradOutC = gradOut->GetViewShape().GetDim(DIM_ONE);
+    int64_t gradOutH = gradOut->GetViewShape().GetDim(DIM_TWO);
+    int64_t gradOutW = gradOut->GetViewShape().GetDim(DIM_THREE);
 
     OP_CHECK(gradOutN <= INT32_MAX && gradOutC <= INT32_MAX && gradOutH <= INT32_MAX && gradOutW <= INT32_MAX,
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,

@@ -42,8 +42,8 @@ static const std::initializer_list<op::DataType> ASCEND310P_DTYPE_SUPPORT_LIST =
 static bool CheckNotNull(const aclTensor *self, const aclIntArray *outputSize, const aclTensor *out)
 {
     OP_CHECK_NULL(self, return false);
-    OP_CHECK_NULL(outputSize, return false);
     OP_CHECK_NULL(out, return false);
+    OP_CHECK_NULL(outputSize, return false);
     return true;
 }
 
@@ -177,8 +177,8 @@ aclnnStatus aclnnUpsampleNearest3dGetWorkspaceSize(const aclTensor *self, const 
     CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
 
     // 固定写法，参数检查
-    auto ret = CheckParams(self, outputSize, out);
-    CHECK_RET(ret == ACLNN_SUCCESS, ret);
+    auto checkNearest3dRet = CheckParams(self, outputSize, out);
+    CHECK_RET(checkNearest3dRet == ACLNN_SUCCESS, checkNearest3dRet);
     // 空tensor支持
     if (self->IsEmpty()) {
         // 根据实际支持情况补充

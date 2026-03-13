@@ -41,8 +41,8 @@ static constexpr size_t EXPECT_SIZE = 1;
 static bool CheckNotNull(const aclTensor *self, const aclIntArray *outputSize, const aclTensor *out)
 {
     OP_CHECK_NULL(self, return false);
-    OP_CHECK_NULL(outputSize, return false);
     OP_CHECK_NULL(out, return false);
+    OP_CHECK_NULL(outputSize, return false);
     return true;
 }
 

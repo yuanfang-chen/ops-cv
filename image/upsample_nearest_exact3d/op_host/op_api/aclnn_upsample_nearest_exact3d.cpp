@@ -17,9 +17,9 @@
 #include "opdev/op_log.h"
 #include "opdev/tensor_view_utils.h"
 #include "opdev/make_op_executor.h"
+#include "aclnn_kernels/common/op_error_check.h"
 #include "aclnn_kernels/contiguous.h"
 #include "aclnn_kernels/transpose.h"
-#include "aclnn_kernels/common/op_error_check.h"
 #include "upsample_nearest_exact3d.h"
 #include "aclnn_upsample_nearest_exact3d.h"
 

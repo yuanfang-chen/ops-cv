@@ -21,11 +21,11 @@
 #include "opdev/shape_utils.h"
 #include "opdev/data_type_utils.h"
 #include "opdev/format_utils.h"
+#include "opdev/tensor_view_utils.h"
+#include "opdev/make_op_executor.h"
 #include "opdev/op_dfx.h"
 #include "opdev/op_executor.h"
 #include "opdev/op_log.h"
-#include "opdev/tensor_view_utils.h"
-#include "opdev/make_op_executor.h"
 #include "op_api/aclnn_check.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/platform.h"
@@ -320,11 +320,11 @@ aclnnStatus aclnnUpsampleNearest1dV2GetWorkspaceSize(const aclTensor *self, cons
                 vector<float> scalesList{};
                 scalesList.push_back(1.0f);
                 scalesList.push_back(scaleL);
-                const aclFloatArray *scales = uniqueExecutor->AllocFloatArray(scalesList.data(), scalesList.size());
-                CHECK_RET(scales != nullptr, ACLNN_ERR_INNER_NULLPTR);
+                const aclFloatArray *scaleArray = uniqueExecutor->AllocFloatArray(scalesList.data(), scalesList.size());
+                CHECK_RET(scaleArray != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
                 resizeNearestOut =
-                    l0op::ResizeNearestNeighborV2(selfContiguous, size, scales, false, false, outContiguous, uniqueExecutor.get());
+                    l0op::ResizeNearestNeighborV2(selfContiguous, size, scaleArray, false, false, outContiguous, uniqueExecutor.get());
             } else {
                 auto selfTransdata =
                     l0op::TransDataSpecial(selfContiguous, op::Format::FORMAT_NC1HWC0, 0, uniqueExecutor.get());

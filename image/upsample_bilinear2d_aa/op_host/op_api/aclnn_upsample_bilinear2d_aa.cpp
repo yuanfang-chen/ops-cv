@@ -17,11 +17,11 @@
 #include "opdev/common_types.h"
 #include "opdev/data_type_utils.h"
 #include "opdev/format_utils.h"
+#include "opdev/make_op_executor.h"
 #include "opdev/op_dfx.h"
 #include "opdev/op_executor.h"
 #include "opdev/op_log.h"
 #include "opdev/tensor_view_utils.h"
-#include "opdev/make_op_executor.h"
 #include "aclnn_upsample_bilinear2d_aa.h"
 #include "op_api/aclnn_check.h"
 

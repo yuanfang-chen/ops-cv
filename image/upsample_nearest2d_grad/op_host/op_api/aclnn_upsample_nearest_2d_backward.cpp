@@ -331,8 +331,8 @@ aclnnStatus aclnnUpsampleNearest2dBackwardGetWorkspaceSize(
     CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
 
     // 固定写法，参数检查
-    auto ret = CheckParams(gradOut, outputSize, inputSize, gradInput);
-    CHECK_RET(ret == ACLNN_SUCCESS, ret);
+    auto checkRet = CheckParams(gradOut, outputSize, inputSize, gradInput);
+    CHECK_RET(checkRet == ACLNN_SUCCESS, checkRet);
 
     // resize_nearest_neighbor_v2_grad算子的空tensor在kernel中支持
     if (gradOut->IsEmpty() || gradInput->IsEmpty()) {

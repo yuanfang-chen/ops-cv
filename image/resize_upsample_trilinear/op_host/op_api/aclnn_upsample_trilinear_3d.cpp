@@ -261,8 +261,8 @@ aclnnStatus aclnnUpsampleTrilinear3dGetWorkspaceSize(
     auto uniqueExecutor = CREATE_EXECUTOR();
     CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
 
-    auto ret = CheckParams(self, outputSize, out);
-    CHECK_RET(ret == ACLNN_SUCCESS, ret);
+    auto checkTrilinear3dRet = CheckParams(self, outputSize, out);
+    CHECK_RET(checkTrilinear3dRet == ACLNN_SUCCESS, checkTrilinear3dRet);
 
     if (self->IsEmpty()) {
         *workspaceSize = 0;
