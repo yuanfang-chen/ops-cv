@@ -157,16 +157,31 @@ int main() {
                     argmaxElem * sizeof(int32_t), ACL_MEMCPY_DEVICE_TO_HOST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy argmax from device to host failed. ERROR: %d\n", ret); return ret);
 
-  LOG_PRINT("y shape [%ld,%ld,%ld,%ld], size %ld, full:\n", yShape[0], yShape[1], yShape[2], yShape[3], yElem);
-  for (int64_t i = 0; i < yElem; i++) {
-    LOG_PRINT("%f%s", yResult[i], (i + 1) % yShape[3] == 0 ? "\n" : " ");
+  const int64_t N = yShape[0], C = yShape[1], PH = yShape[2], PW = yShape[3];
+  LOG_PRINT("=== y [%ld, %ld, %ld, %ld] (n_roi, channel, pooled_h, pooled_w) ===\n", N, C, PH, PW);
+  for (int64_t n = 0; n < N; n++) {
+    for (int64_t c = 0; c < C; c++) {
+      LOG_PRINT("  n=%ld c=%ld: ", n, c);
+      for (int64_t ph = 0; ph < PH; ph++) {
+        for (int64_t pw = 0; pw < PW; pw++) {
+          int64_t idx = ((n * C + c) * PH + ph) * PW + pw;
+          LOG_PRINT("%f%s", yResult[idx], pw + 1 < PW ? " " : (ph + 1 < PH ? " | " : "\n"));
+        }
+      }
+    }
   }
-  LOG_PRINT("argmax shape [%ld,%ld,%ld,%ld], size %ld, full:\n", argmaxShape[0], argmaxShape[1], argmaxShape[2],
-            argmaxShape[3], argmaxElem);
-  for (int64_t i = 0; i < argmaxElem; i++) {
-    LOG_PRINT("%d%s", argmaxResult[i], (i + 1) % argmaxShape[3] == 0 ? "\n" : " ");
+  LOG_PRINT("=== argmax [%ld, %ld, %ld, %ld] (same layout, offset in channel) ===\n", N, C, PH, PW);
+  for (int64_t n = 0; n < N; n++) {
+    for (int64_t c = 0; c < C; c++) {
+      LOG_PRINT("  n=%ld c=%ld: ", n, c);
+      for (int64_t ph = 0; ph < PH; ph++) {
+        for (int64_t pw = 0; pw < PW; pw++) {
+          int64_t idx = ((n * C + c) * PH + ph) * PW + pw;
+          LOG_PRINT("%d%s", argmaxResult[idx], pw + 1 < PW ? " " : (ph + 1 < PH ? " | " : "\n"));
+        }
+      }
+    }
   }
-  LOG_PRINT("\n");
 
   aclDestroyTensor(x);
   aclDestroyTensor(rois);
