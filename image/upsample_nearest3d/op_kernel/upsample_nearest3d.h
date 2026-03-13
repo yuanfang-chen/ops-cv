@@ -52,12 +52,12 @@ private:
         return a < b ? a : b;
     };
     template <typename T1, typename T2>
-    __aicore__ inline T1 CeilA2B(T1 a, T2 b)
+    __aicore__ inline T1 CeilA2B(T1 p, T2 q)
     {
-        if (b == 0) {
-            return a;
+        if (q == 0) {
+            return p;
         }
-        return (a + b - 1) / b;
+        return (p + q - 1) / q;
     };
     template <typename T1>
     __aicore__ inline T1 Max(T1 m, T1 n)

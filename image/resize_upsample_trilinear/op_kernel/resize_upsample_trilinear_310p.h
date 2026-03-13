@@ -46,12 +46,12 @@ private:
     };
 
     template <typename T1, typename T2>
-    __aicore__ inline T1 CeilA2B(T1 a, T2 b)
+    __aicore__ inline T1 CeilA2B(T1 u, T2 v)
     {
-        if (b == 0) {
-            return a;
+        if (v == 0) {
+            return u;
         }
-        return (a + b - 1) / b;
+        return (u + v - 1) / v;
     };
 
     template <typename T1>

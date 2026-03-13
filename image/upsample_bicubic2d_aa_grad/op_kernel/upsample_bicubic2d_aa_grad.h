@@ -81,12 +81,12 @@ private:
         return a < b ? a : b;
     };
     template <typename T1>
-    __aicore__ inline T1 getMax(T1 x, T1 y)
+    __aicore__ inline T1 getMax(T1 m, T1 n)
     {
-        if (x >= y) {
-            return x;
+        if (m >= n) {
+            return m;
         } else {
-            return y;
+            return n;
         }
     }
     template <typename T1>
@@ -755,10 +755,10 @@ __aicore__ inline void UpSampleBicubic2dAAGradND<T>::ParseTilingData(UpsampleBic
     tailRowEnd_w = tilingData->tailRowEndList_w[blockIdx];
 
     slideStart_h = tilingData->slideStartList_h[blockIdx];
-    slideEnd_h = tilingData->slideEndList_h[blockIdx];
     tailSlideStart_h = tilingData->tailSlideStartList_h[blockIdx];
-    tailSlideEnd_h = tilingData->tailSlideEndList_h[blockIdx];
     tailRowStart_h = tilingData->tailRowStartList_h[blockIdx];
+    slideEnd_h = tilingData->slideEndList_h[blockIdx];
+    tailSlideEnd_h = tilingData->tailSlideEndList_h[blockIdx];
     tailRowEnd_h = tilingData->tailRowEndList_h[blockIdx];
     
     matmulTiling_h = &tilingData->matmulTiling_h;
