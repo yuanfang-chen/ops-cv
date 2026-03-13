@@ -27,8 +27,13 @@ extern "C" __global__ __aicore__ void rasterizer(GM_ADDR v, GM_ADDR f, GM_ADDR d
     }
 
     if (TILING_KEY_IS(1)) {
-        NsRasterizer::Rasterizer<float> op;
-        op.Init(v, f, d, findices, barycentric, userWS, &tilingData);
+        {
+            NsRasterizer::Rasterizer<float> op;
+            op.Init(v, f, d, findices, barycentric, userWS, &tilingData);
+            op.Process();
+        }
+        BarycentricFromImgcoord::BarycentricFromImgcoordAIV<float> op;
+        op.Init(v, f, findices, barycentric, workspace, tiling);
         op.Process();
     }
 }
