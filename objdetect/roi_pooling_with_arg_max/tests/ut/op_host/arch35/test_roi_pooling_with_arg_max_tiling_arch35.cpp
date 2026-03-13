@@ -27,12 +27,12 @@ class TilingForRoiPoolingWithArgMax : public testing::Test
 protected:
   static void SetUpTestCase()
   {
-    std::cout << "TilingForRoiPoolingWithArgMax SetUp" << std::endl;
+    std::cout << "RoiPoolingWithArgMaxTiling SetUp" << std::endl;
   }
 
   static void TearDownTestCase()
   {
-    std::cout << "TilingForRoiPoolingWithArgMax TearDown" << std::endl;
+    std::cout << "RoiPoolingWithArgMaxTiling TearDown" << std::endl;
   }
 };
 
