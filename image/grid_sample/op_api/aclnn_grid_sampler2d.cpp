@@ -212,7 +212,6 @@ static bool Check310PFullLoadSuppport(const aclTensor *input, int64_t interpolat
         OP_LOGD("Support FullLoad Template.");
         return true;
     }
-
     return false;
 }
 
