@@ -21,6 +21,9 @@
 
 namespace optiling {
 
+struct RasterizerCompileInfo {
+};
+
 BEGIN_TILING_DATA_DEF(RasterizerTilingData)
   TILING_DATA_FIELD_DEF(uint32_t, numFaces);
   TILING_DATA_FIELD_DEF(uint32_t, numVertices);

@@ -1,126 +1,207 @@
-# Basic Matmul Operator
+# Rasterizer
 
-## Overview
+## 产品支持情况
 
-This operator implements basic matrix multiplication:
-```
-C = A @ B
-```
+|产品             |  是否支持  |
+|:-------------------------|:----------:|
+|  <term>Ascend 950PR/Ascend 950DT</term>   |     ×    |
+|  <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>   |     √    |
+|  <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>     |     √    |
+|  <term>Atlas 200I/500 A2 推理产品</term>    |     ×    |
+|  <term>Atlas 推理系列产品</term>    |     ×    |
+|  <term>Atlas 训练系列产品</term>    |     ×    |
+|  <term>Kirin X90 处理器系列产品</term> | × |
+|  <term>Kirin 9030 处理器系列产品</term> | × |
 
-Where:
-- A: Input matrix of shape (M, K)
-- B: Input matrix of shape (K, N)
-- C: Output matrix of shape (M, N)
 
-## Project Structure
+## 功能说明
 
-```
-experiment/catlass/basic_matmul_autogen/
-├── CMakeLists.txt              # CMake build configuration
-├── README.md                   # This file
-└── basic_matmul.asc            # Main operator implementation
-```
+- 接口功能：实现光栅化计算。根据给定的三维空间中的点和面，获取屏幕中每个像素点的最小深度及其对应的面片索引，并计算该面片的重心坐标透视矫正插值。
 
-## Build Instructions
+- 计算公式：
+  $findices$ 记录每个像素点最小深度对应的面索引， $barycentric$ 记录每个顶点相对于 $findices$ 中记录的面的重心坐标透视矫正插值。
+  计算过程中使用的 zbuffer 记录每个像素点 $(x, y)$ 的最小深度 $z_{\min}(x, y)$ 以及该深度对应的三角形面片索引 $\text{face\_idx}(x, y)$。
+  
+  计算过程如下：
+  对空间中的每个三角形面片 $f$：
+  
+  1. 将 $f$ 的三个顶点坐标 $v_0$, $v_1$, $v_2$ 转换为屏幕坐标 $v_{s0}$, $v_{s1}$, $v_{s2}$
+  2. 根据 $v_{s0}$, $v_{s1}$, $v_{s2}$ 计算包围 $f$ 的矩形范围
+  3. 对矩形内每个像素点 $v_i = (x_i, y_i)$，执行以下操作：
+     
+     a. 计算像素中心坐标 $v_c$
+     b. 计算 $v_c$ 相对于三角形 $f$ 的重心坐标 $(\alpha, \beta, \gamma)$
+     c. 根据  $(\alpha, \beta, \gamma)$ 判断 $v_c$ 是否在三角形内部。若 $v_c$ 不在三角形内部，则处理矩形内下个像素点，否则执行下述步骤
+     d. 使用 $(\alpha, \beta, \gamma)$ 和 $v_{s0}$, $v_{s1}$, $v_{s2}$ 得到当前像素的深度值 depth
+     e. 若启用了深度先验：
+     
+     - 使用深度先验图计算深度阈值 depth_thres
+     - 如果 depth < depth_thres，处理矩形内下个像素点，否则执行下述步骤
+     
+     f. zbuffer 更新：
+     
+     - 若 $depth < z_{\min}(x_i, y_i)$：
+     
+     $$
+     \quad z_{\min}(x_i, y_i) \gets \text{depth} \\
+     \quad \text{face\_idx}(x_i, y_i) \gets f
+     $$
+     
+     - 若 $depth = z_{\min}(x_i, y_i)$：
+     
+     $$
+     \quad \text{face\_idx}(x_i, y_i) \gets \min(\text{face\_idx}(x_i, y_i),\ f)
+     $$
+  
+  对大小为 $height * width$ 的屏幕上每个像素点 $v_i = (x_i, y_i)$：
+  
+  1. 取 zbuffer 中 $v_i$ 对应的面片索引 $f_{idx}$，$findices (x_i, y_i) \gets f_{idx}$
+  2. 将 $f$ 的三个顶点坐标 $v_0$, $v_1$, $v_2$ 转换为屏幕坐标 $v_{s0}$, $v_{s1}$, $v_{s2}$
+  3. 计算 $v_i$ 的中心点坐标$v_c$
+  4. 计算 $v_c$ 相对于三角形 $f$ 的重心坐标 $(\alpha, \beta, \gamma)$
+  5. 使用 $(\alpha, \beta, \gamma)$ 计算透视矫正插值 $(\tilde{\alpha}, \tilde{\beta}, \tilde{\gamma})$
+  6. $barycentric(x_i, y_i) \gets (\tilde{\alpha}, \tilde{\beta}, \tilde{\gamma})$
+  
+  以下是涉及的各种具体计算方法：
+  
+  - 顶点 $v = (x, y, z, w)$ 转换为屏幕坐标 $v_s = (x_s, y_s, z_s)$
+  
+  $$
+  x_s = (x / w * 0.5 + 0.5) * (width - 1) + 0.5\\
+  y_s = (0.5 + 0.5 * y / w) * (height - 1) + 0.5\\
+  z_s = z / w * 0.49999 + 0.5
+  $$
+  
+  - 点 $v$ 相对于三角形 $(v_0, v_1, v_2)$ 的重心坐标 $(\alpha, \beta, \gamma)$
+    
+    1. 分别计算计算三角形 $(v_0, v_1, v_2)$ 、$(v_0, v, v_2)$ 和 $(v_0, v_1, v)$ 的有向面积 $area$、$beta\_tri$ 和 $gamma\_tri$
+    2. 若 $area$ 为 0，则 $\alpha = \beta = \gamma = -1$， 否则
+    
+    $$
+    \beta = beta\_tri / area\\
+    \gamma = gamma\_tri / area\\
+    \alpha = 1 - \beta - \gamma
+    $$
+  - 由顶点 $v_0 = (x_0, y_0, z_0)$, $v_1 = (x_1, y_1, z_1)$ 和 $v_2 = (x_2, y_2, z_2)$ 组成的三角形的有向面积
+  
+  $$
+  area = (x_2 - x_0) * (y_1 - y_0) - (x_1 - x_0) * (y_2 - y_0)
+  $$
+  
+  - 结合重心坐标 $(\alpha, \beta, \gamma)$ 和三角形屏幕坐标 $v_0 = (x_0, y_0, z_0)$, $v_1 = (x_1, y_1, z_1)$ 和 $v_2 = (x_2, y_2, z_2)$ 计算像素点 $v = (x, y)$ 的深度 $depth$
+    
+    $$
+    depth = \alpha * z_0 + \beta * z_1 + \gamma * z_2
+    $$
+  - 结合深度图 $d$，遮挡截断 $occlusion\_truncation$ 计算点 $v = (x, y)$ 的深度阈值 $depth\_thres$
+  
+  $$
+  depth\_thres = d(x, y) * 0.49999 + 0.5 + occlustion\_truncation
+  $$
+  
+  - 根据重心坐标 $(\alpha, \beta, \gamma)$ 判断顶点是否在三角形内
+    如果 $\alpha >= 0$ 且 $\beta >= 0$ 且 $\gamma >= 0$ 则点在三角形内（包括在三角形边上），否则点不在三角形内。
+  - 结合重心坐标 $(\lambda_0, \lambda_1, \lambda_2)$ 以及三角形的三个顶点坐标 $v_0 = (x_0, y_0, z_0, w_0)$, $v_1 = (x_1, y_1, z_1, w_1)$ 和 $v_2 = (x_2, y_2, z_2, w_2)$ 计算透视矫正插值 $(\lambda_0^{corrected}, \lambda_1^{corrected}, \lambda_2^{corrected})$
+    
+    $$
+    \lambda_i^{corrected} = \frac{\lambda_i / w_i} { \sum (\lambda_j / w_j)}
+    $$
 
-### Prerequisites
+## 参数说明
 
-- CANN (Compute Architecture for Neural Networks) toolkit
-- CMake 3.18 or higher
-- C++17 compatible compiler
-- Ascend NPU hardware
+- **参数说明**：
+  
+  <table style="undefined;table-layout: fixed; width: 1005px"><colgroup>
+  <col style="width: 170px">
+  <col style="width: 170px">
+  <col style="width: 352px">
+  <col style="width: 213px">
+  <col style="width: 100px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出/属性</th>
+      <th>描述</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>v</td>
+      <td>输入</td>
+      <td>表示空间中顶点坐标的输入张量，对应公式描述中的`v`，size为2。</td>
+      <td>FLOAT32</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>f</td>
+      <td>输入</td>
+      <td>表示空间中面片的输入张量，对应公式描述中的`f`，size为2。</td>
+      <td>INT32</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>d</td>
+      <td>可选属性</td>
+      <td><ul><li>表示深度图的输入张量，用于计算深度阈值，此参数不生效。</li><li>默认值为空。</li></ul></td>
+      <td>FLOAT32</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>height</td>
+      <td>输入</td>
+      <td><ul><li>表示屏幕高度。</li><li>默认值为0。</li></ul></td>
+      <td>INT64</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>width</td>
+      <td>输入</td>
+      <td><ul><li>表示屏幕高度。</li><li>默认值为0。</li></ul></td>
+      <td>INT64</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>occlusionTruncation</td>
+      <td>输入</td>
+      <td><ul><li>遮挡截断，用于计算深度阈值，此参数不生效。</li><li>默认值为0.0。</li></ul></td>
+      <td>DOUBLE</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>useDepthPrior</td>
+      <td>输入</td>
+      <td><ul><li>表示是否应用深度先验，此参数不生效。</li><li>默认值为0。</li></ul></td>
+      <td>INT64</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>findices</td>
+      <td>输出</td>
+      <td><ul><li>表示屏幕中每个像素点最小深度对应的面片索引，对应公式描述中的`findices`，size为2。
+      <td>INT32</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>barycentric</td>
+      <td>输出</td>
+      <td>表示屏幕中每个像素点基于最小深度的面片，求解得到的重心坐标透视矫正插值的输出张量，对应公式描述中的`barycentric`，size为2。</td>
+      <td>FLOAT32</td>
+      <td>ND</td>
+    </tr>
+  </tbody></table>
 
-### Build Steps
 
-1. Set up the environment:
-```bash
-source /usr/local/Ascend/ascend-toolkit/latest/set_env.sh
-```
+## 约束说明
 
-2. Create build directory:
-```bash
-mkdir build
-cd build
-```
+- 仅支持useDepthPrior为0输入场景，参数d、occlusionTruncation、useDepthPrior在实际计算中不生效。
 
-3. Configure and build:
-```bash
-cmake .. -DCMAKE_BUILD_TYPE=Release
-make -j
-```
+- 确定性计算：
+  - aclnnRasterizer默认确定性实现。
 
-## Usage
+## 调用说明
 
-### Running the Operator
-
-```bash
-# Basic usage with default parameters (M=256, N=512, K=1024, Device ID=0)
-./basic_matmul
-
-# Custom matrix dimensions
-./basic_matmul 512 1024 2048
-
-# With device ID
-./basic_matmul 512 1024 2048 1
-```
-
-### Command Line Arguments
-
-- `arg1`: M dimension (number of rows in matrix A)
-- `arg2`: N dimension (number of columns in matrix B)
-- `arg3`: K dimension (number of columns in A / rows in B)
-- `arg4`: Device ID (optional, default: 0)
-
-## Implementation Details
-
-### Tile Configuration
-
-- L1 Tile Shape: (128, 128, 128) - (M, N, K)
-- L0 Tile Shape: (128, 128, 64) - (M, N, K)
-
-### Data Types
-
-- Input A/B: FP32 (single precision)
-- Compute: FP32 (single precision)
-- Output C: FP32 (single precision)
-
-### Block Scheduler
-
-The operator uses block swizzling for load balancing:
-- Swizzle offset: 3
-- Direction: 0 if M > N, 1 otherwise
-
-## Accuracy Comparison
-
-The operator includes built-in accuracy comparison with reference implementation. After execution, it will output:
-- `Compare success.` if results match within tolerance (1e-3)
-- `Compare failed. Error count: X` if there are mismatches
-
-## Performance Considerations
-
-1. **Tile Size**: The current tile configuration is optimized for typical matrix sizes. For very large or small matrices, consider adjusting L1/L0 tile shapes.
-
-2. **Memory Layout**: Row-major layout is used for all matrices. For better cache utilization, consider column-major layout depending on access patterns.
-
-3. **Batch Processing**: This implementation processes a single matrix multiplication. For batch operations, consider extending to batched matmul.
-
-## Troubleshooting
-
-### Common Issues
-
-1. **ACL Error**: Ensure CANN environment is properly sourced and device is available.
-
-2. **Memory Allocation Error**: Reduce matrix dimensions or check available device memory.
-
-3. **Accuracy Issues**: 
-   - Check if input data range is appropriate for FP32 precision
-   - Consider using higher precision if precision loss is significant
-
-## References
-
-- [Catlass Documentation](https://github.com/cann/catlass)
-- [CANN Developer Guide](https://www.hiascend.com/document)
-
-## License
-
-Copyright (c) 2025 Huawei Technologies Co., Ltd.
+| 调用方式   | 样例代码           | 说明                                         |
+| ---------------- | --------------------------- | --------------------------------------------------- |
+| aclnn接口  | [test_aclnn_rasterizer](examples/test_aclnn_rasterizer.cpp) | 通过[aclnnRasterizer](docs/aclnnRasterizer.md)接口方式调用Rasterizer算子。 |

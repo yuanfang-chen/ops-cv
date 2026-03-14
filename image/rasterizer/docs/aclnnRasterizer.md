@@ -20,51 +20,51 @@
 
 - 计算公式：
   $findices$ 记录每个像素点最小深度对应的面索引， $barycentric$ 记录每个顶点相对于 $findices$ 中记录的面的重心坐标透视矫正插值。
-  计算过程中使用的 zbuffer 记录每个像素点 $(x, y)$ 的最小深度 $z_{\min}(x, y)$ 以及该深度对应的三角形面片索引 $\text{face\_idx}(x, y)$。
+  计算过程中使用的zbuffer记录每个像素点$(x, y)$的最小深度$z_{\min}(x, y)$以及该深度对应的三角形面片索引$\text{face\_idx}(x, y)$。
   
   计算过程如下：
-  对空间中的每个三角形面片 $f$：
+  对空间中的每个三角形面片$f$：
   
-  1. 将 $f$ 的三个顶点坐标 $v_0$, $v_1$, $v_2$ 转换为屏幕坐标 $v_{s0}$, $v_{s1}$, $v_{s2}$
-  2. 根据 $v_{s0}$, $v_{s1}$, $v_{s2}$ 计算包围 $f$ 的矩形范围
-  3. 对矩形内每个像素点 $v_i = (x_i, y_i)$，执行以下操作：
+  1. 将$f$的三个顶点坐标$v_0$, $v_1$, $v_2$转换为屏幕坐标$v_{s0}$,$v_{s1}$,$v_{s2}$
+  2. 根据$v_{s0}$,$v_{s1}$,$v_{s2}$计算包围$f$的矩形范围
+  3. 对矩形内每个像素点$v_i = (x_i, y_i)$，执行以下操作：
      
-     a. 计算像素中心坐标 $v_c$
-     b. 计算 $v_c$ 相对于三角形 $f$ 的重心坐标 $(\alpha, \beta, \gamma)$
-     c. 根据  $(\alpha, \beta, \gamma)$ 判断 $v_c$ 是否在三角形内部。若 $v_c$ 不在三角形内部，则处理矩形内下个像素点，否则执行下述步骤
-     d. 使用 $(\alpha, \beta, \gamma)$ 和 $v_{s0}$, $v_{s1}$, $v_{s2}$ 得到当前像素的深度值 depth
+     a. 计算像素中心坐标$v_c$  
+     b. 计算$v_c$相对于三角形$f$的重心坐标$(\alpha, \beta, \gamma)$  
+     c. 根据$(\alpha, \beta, \gamma)$判断$v_c$是否在三角形内部。若$v_c$不在三角形内部，则处理矩形内下个像素点，否则执行下述步骤  
+     d. 使用$(\alpha, \beta, \gamma)$和$v_{s0}$,$v_{s1}$,$v_{s2}$得到当前像素的深度值depth  
      e. 若启用了深度先验：
      
-     - 使用深度先验图计算深度阈值 depth_thres
-     - 如果 depth < depth_thres，处理矩形内下个像素点，否则执行下述步骤
+     - 使用深度先验图计算深度阈值depth_thres
+     - 如果depth < depth_thres，处理矩形内下个像素点，否则执行下述步骤
      
-     f. zbuffer 更新：
+     f. zbuffer更新：
      
-     - 若 $depth < z_{\min}(x_i, y_i)$：
+     - 若$depth < z_{\min}(x_i, y_i)$：
      
      $$
      \quad z_{\min}(x_i, y_i) \gets \text{depth} \\
      \quad \text{face\_idx}(x_i, y_i) \gets f
      $$
      
-     - 若 $depth = z_{\min}(x_i, y_i)$：
+     - 若$depth = z_{\min}(x_i, y_i)$：
      
      $$
      \quad \text{face\_idx}(x_i, y_i) \gets \min(\text{face\_idx}(x_i, y_i),\ f)
      $$
   
-  对大小为 $height * width$ 的屏幕上每个像素点 $v_i = (x_i, y_i)$：
+  对大小为$height * width$的屏幕上每个像素点$v_i = (x_i, y_i)$：
   
-  1. 取 zbuffer 中 $v_i$ 对应的面片索引 $f_{idx}$，$findices (x_i, y_i) \gets f_{idx}$
-  2. 将 $f$ 的三个顶点坐标 $v_0$, $v_1$, $v_2$ 转换为屏幕坐标 $v_{s0}$, $v_{s1}$, $v_{s2}$
-  3. 计算 $v_i$ 的中心点坐标$v_c$
-  4. 计算 $v_c$ 相对于三角形 $f$ 的重心坐标 $(\alpha, \beta, \gamma)$
-  5. 使用 $(\alpha, \beta, \gamma)$ 计算透视矫正插值 $(\tilde{\alpha}, \tilde{\beta}, \tilde{\gamma})$
+  1. 取zbuffer中$v_i$对应的面片索引$f_{idx}$，$findices (x_i, y_i) \gets f_{idx}$
+  2. 将$f$的三个顶点坐标$v_0$,$v_1$,$v_2$转换为屏幕坐标$v_{s0}$,$v_{s1}$,$v_{s2}$
+  3. 计算$v_i$的中心点坐标$v_c$
+  4. 计算$v_c$相对于三角形$f$的重心坐标$(\alpha, \beta, \gamma)$
+  5. 使用$(\alpha, \beta, \gamma)$计算透视矫正插值$(\tilde{\alpha}, \tilde{\beta}, \tilde{\gamma})$
   6. $barycentric(x_i, y_i) \gets (\tilde{\alpha}, \tilde{\beta}, \tilde{\gamma})$
   
   以下是涉及的各种具体计算方法：
   
-  - 顶点 $v = (x, y, z, w)$ 转换为屏幕坐标 $v_s = (x_s, y_s, z_s)$
+  - 顶点$v = (x, y, z, w)$转换为屏幕坐标$v_s = (x_s, y_s, z_s)$
   
   $$
   x_s = (x / w * 0.5 + 0.5) * (width - 1) + 0.5\\
@@ -72,36 +72,36 @@
   z_s = z / w * 0.49999 + 0.5
   $$
   
-  - 点 $v$ 相对于三角形 $(v_0, v_1, v_2)$ 的重心坐标 $(\alpha, \beta, \gamma)$
+  - 点$v$相对于三角形 $(v_0, v_1, v_2)$的重心坐标$(\alpha, \beta, \gamma)$
     
-    1. 分别计算计算三角形 $(v_0, v_1, v_2)$ 、$(v_0, v, v_2)$ 和 $(v_0, v_1, v)$ 的有向面积 $area$、$beta\_tri$ 和 $gamma\_tri$
-    2. 若 $area$ 为 0，则 $\alpha = \beta = \gamma = -1$， 否则
+    1. 分别计算计算三角形$(v_0, v_1, v_2)$ 、$(v_0, v, v_2)$和$(v_0, v_1, v)$的有向面积$area$、$beta\_tri$和$gamma\_tri$
+    2. 若$area$为0，则$\alpha = \beta = \gamma = -1$， 否则
     
     $$
     \beta = beta\_tri / area\\
     \gamma = gamma\_tri / area\\
     \alpha = 1 - \beta - \gamma
     $$
-  - 由顶点 $v_0 = (x_0, y_0, z_0)$, $v_1 = (x_1, y_1, z_1)$ 和 $v_2 = (x_2, y_2, z_2)$ 组成的三角形的有向面积
+  - 由顶点$v_0 = (x_0, y_0, z_0)$, $v_1 = (x_1, y_1, z_1)$和$v_2 = (x_2, y_2, z_2)$组成的三角形的有向面积
   
   $$
   area = (x_2 - x_0) * (y_1 - y_0) - (x_1 - x_0) * (y_2 - y_0)
   $$
   
-  - 结合重心坐标 $(\alpha, \beta, \gamma)$ 和三角形屏幕坐标 $v_0 = (x_0, y_0, z_0)$, $v_1 = (x_1, y_1, z_1)$ 和 $v_2 = (x_2, y_2, z_2)$ 计算像素点 $v = (x, y)$ 的深度 $depth$
+  - 结合重心坐标$(\alpha, \beta, \gamma)$和三角形屏幕坐标$v_0 = (x_0, y_0, z_0)$, $v_1 = (x_1, y_1, z_1)$和$v_2 = (x_2, y_2, z_2)$计算像素点$v = (x, y)$ 的深度$depth$
     
     $$
     depth = \alpha * z_0 + \beta * z_1 + \gamma * z_2
     $$
-  - 结合深度图 $d$，遮挡截断 $occlusion\_truncation$ 计算点 $v = (x, y)$ 的深度阈值 $depth\_thres$
+  - 结合深度图$d$，遮挡截断$occlusion\_truncation$计算点$v = (x, y)$的深度阈值$depth\_thres$
   
   $$
   depth\_thres = d(x, y) * 0.49999 + 0.5 + occlustion\_truncation
   $$
   
-  - 根据重心坐标 $(\alpha, \beta, \gamma)$ 判断顶点是否在三角形内
-    如果 $\alpha >= 0$ 且 $\beta >= 0$ 且 $\gamma >= 0$ 则点在三角形内（包括在三角形边上），否则点不在三角形内。
-  - 结合重心坐标 $(\lambda_0, \lambda_1, \lambda_2)$ 以及三角形的三个顶点坐标 $v_0 = (x_0, y_0, z_0, w_0)$, $v_1 = (x_1, y_1, z_1, w_1)$ 和 $v_2 = (x_2, y_2, z_2, w_2)$ 计算透视矫正插值 $(\lambda_0^{corrected}, \lambda_1^{corrected}, \lambda_2^{corrected})$
+  - 根据重心坐标$(\alpha, \beta, \gamma)$判断顶点是否在三角形内
+    如果$\alpha >= 0$且$\beta >= 0$且$\gamma >= 0$则点在三角形内（包括在三角形边上），否则点不在三角形内。
+  - 结合重心坐标$(\lambda_0, \lambda_1, \lambda_2)$以及三角形的三个顶点坐标$v_0 = (x_0, y_0, z_0, w_0)$, $v_1 = (x_1, y_1, z_1, w_1)$和$v_2 = (x_2, y_2, z_2, w_2)$计算透视矫正插值$(\lambda_0^{corrected}, \lambda_1^{corrected}, \lambda_2^{corrected})$
     
     $$
     \lambda_i^{corrected} = \frac{\lambda_i / w_i} { \sum (\lambda_j / w_j)}
@@ -116,22 +116,22 @@ aclnnStatus aclnnRasterizerGetWorkspaceSize(
     const aclTensor *v,
     const aclTensor *f,
     const aclTensor *dOptional,
-    int64_t width,
-    int64_t height,
-    double occlusionTruncation,
-    int64_t useDepthPrior,
+    int64_t         width,
+    int64_t         height,
+    double          occlusionTruncation,
+    int64_t         useDepthPrior,
     const aclTensor *findicesOut,
     const aclTensor *barycentricOut,
-    uint64_t *workspaceSize,
-    aclOpExecutor **executor)
+    uint64_t        *workspaceSize,
+    aclOpExecutor   **executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnRasterizer(
-    void *workspace,
-    uint64_t workspaceSize,
+    void          *workspace,
+    uint64_t      workspaceSize,
     aclOpExecutor *executor,
-    aclrtStream stream)
+    aclrtStream   stream)
 ```
 
 ## aclnnRasterizerGetWorkspaceSize
@@ -164,7 +164,7 @@ aclnnStatus aclnnRasterizer(
       <td>v（aclTensor*）</td>
       <td>输入</td>
       <td>表示空间中顶点坐标的输入张量。</td>
-      <td><ul><li>不支持空Tensor。</li><li>shape 为 (numVertices, 4)，每个顶点坐标表示为 (x, y, z, w)。</li></ul></td>
+      <td><ul><li>不支持空Tensor。</li><li>shape为(numVertices, 4)，每个顶点坐标表示为(x, y, z, w)。</li></ul></td>
       <td>FLOAT32</td>
       <td>ND</td>
       <td>2</td>
@@ -174,7 +174,7 @@ aclnnStatus aclnnRasterizer(
       <td>f（aclTensor*）</td>
       <td>输入</td>
       <td>表示空间中的面的输入张量。</td>
-      <td><ul><li>不支持空Tensor。</li><li>shape 为 (numFaces, 3)，每个面是一个三角形，三角形每个顶点表示为顶点在 v 中的索引，因此 f 中元素取值应当是对 v 中元素的合法索引，即取值范围为 [0, numVertices-1]。若某个面的某个顶点索引超出范围，则该面不参与计算。</li></ul></td>
+      <td><ul><li>不支持空Tensor。</li><li>shape为(numFaces, 3)，每个面是一个三角形，三角形每个顶点表示为顶点在v中的索引，因此f中元素取值应当是对v中元素的合法索引，即取值范围为[0, numVertices-1]。若某个面的某个顶点索引超出范围，则该面不参与计算。</li></ul></td>
       <td>INT32</td>
       <td>ND</td>
       <td>2</td>
@@ -194,7 +194,7 @@ aclnnStatus aclnnRasterizer(
       <td>width（int64_t）</td>
       <td>输入</td>
       <td>屏幕宽度。</td>
-      <td>取值范围 [1, 4096]。</td>
+      <td>取值范围[1, 4096]。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -204,7 +204,7 @@ aclnnStatus aclnnRasterizer(
       <td>height（int64_t）</td>
       <td>输入</td>
       <td>屏幕高度。</td>
-      <td>取值范围 [1, 4096]。</td>
+      <td>取值范围[1, 4096]。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -234,7 +234,7 @@ aclnnStatus aclnnRasterizer(
       <td>findicesOut（aclTensor*）</td>
       <td>输出</td>
       <td>表示屏幕中每个像素点最小深度对应的面的索引。</td>
-      <td><ul><li>不支持空Tensor。</li><li>shape 为 (height, width)，其中 height 是屏幕高度，width 是屏幕宽度。</li></ul></td>
+      <td><ul><li>不支持空Tensor。</li><li>shape为(height, width)，其中height是屏幕高度，width是屏幕宽度。</li></ul></td>
       <td>INT32</td>
       <td>ND</td>
       <td>2</td>
@@ -244,7 +244,7 @@ aclnnStatus aclnnRasterizer(
       <td>barycentricOut（aclTensor*）</td>
       <td>输出</td>
       <td>表示屏幕中每个像素点相对于最小深度对应的面的重心坐标透视矫正插值的输出张量。</td>
-      <td><ul><li>不支持空Tensor。</li><li>shape 为 (height, width, 3)，其中 height 是屏幕高度，width 是屏幕宽度。</li></ul></td>
+      <td><ul><li>不支持空Tensor。</li><li>shape 为(height, width, 3)，其中height是屏幕高度，width是屏幕宽度。</li></ul></td>
       <td>FLOAT32</td>
       <td>ND</td>
       <td>3</td>
@@ -275,7 +275,7 @@ aclnnStatus aclnnRasterizer(
 - **返回值**：
   aclnnStatus：返回状态码，具体参见[aclnn返回码](https://gitcode.com/cann/ops-cv/blob/master/docs/zh/context/aclnn%E8%BF%94%E5%9B%9E%E7%A0%81.md)。
   
-  第一段接口完成入参校验，出现以下场景时报错
+  第一段接口完成入参校验，出现以下场景时报错：
 
 <table style="undefined;table-layout: fixed;width: 1170px"><colgroup>
   <col style="width: 268px">
@@ -293,20 +293,20 @@ aclnnStatus aclnnRasterizer(
     <tr>
       <td>ACLNN_ERR_PARAM_NULLPTR</td>
       <td>161001</td>
-      <td>传入的 v、f、findicesOut 或 barycentricOut 是空指针。</td>
+      <td>传入的 v、f、findicesOut或barycentricOut是空指针。</td>
     </tr>
     <tr>
       <td>ACLNN_ERR_PARAM_INVALID</td>
       <td>161002</td>
-      <td>v、f、findicesOut 或 barycentricOut 的数据类型不在支持范围之内。</td>
+      <td>v、f、findicesOut或barycentricOut的数据类型不在支持范围之内。</td>
     </tr>
     <tr>
       <td rowspan="11">ACLNN_ERR_INNER_TILING_ERROR</td>
       <td rowspan="11">561002</td>
-      <td>v、f、findicesOut 或 barycentricOut的 shape 不在支持范围之内。</td>
+      <td>v、f、findicesOut或barycentricOut的shape不在支持范围之内。</td>
     </tr>
     <tr>
-      <td>useDepthPrior 不为 0</td>
+      <td>useDepthPrior不为0</td>
     </tr>
   </tbody></table>
 

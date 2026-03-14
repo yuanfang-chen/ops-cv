@@ -12,6 +12,7 @@
  * \file rasterizer_infershape.cpp
  * \brief
  */
+
 #include "register/op_impl_registry.h"
 #include "log/log.h"
 
@@ -19,12 +20,18 @@ using namespace ge;
 
 namespace ops {
 
+static constexpr uint32_t IDX_0 = 0;
+static constexpr uint32_t IDX_1 = 1;
+static constexpr uint32_t IDX_2 = 2;
+
+static constexpr uint32_t DIM_NUM2 = 2;
+static constexpr uint32_t DIM_NUM3 = 3;
+
+static constexpr int64_t DIM_VAL3 = 3;
+
 static ge::graphStatus InferShapeRasterizer(gert::InferShapeContext* context)
 {
-    OP_LOGD(context->GetNodeName(), "Begin to do InferShapeRasterizer");
-
-    constexpr size_t IDX_0 = 0;
-    constexpr size_t IDX_1 = 1;
+    OP_LOGD(context->GetNodeName(), "Enter in InferShapeRasterizer");
 
     const gert::RuntimeAttrs *attrs = context->GetAttrs();
     const int64_t *width = attrs->GetAttrPointer<int64_t>(IDX_0);
@@ -37,17 +44,17 @@ static ge::graphStatus InferShapeRasterizer(gert::InferShapeContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, baryShape);
 
     // findices shape (height, width)
-    findicesShape->SetDimNum(2);
-    findicesShape->SetDim(0, *height);
-    findicesShape->SetDim(1, *width);
+    findicesShape->SetDimNum(DIM_NUM2);
+    findicesShape->SetDim(IDX_0, *height);
+    findicesShape->SetDim(IDX_1, *width);
 
     // barycentric shape (height, width, 3)
-    baryShape->SetDimNum(3);
-    baryShape->SetDim(0, *height);
-    baryShape->SetDim(1, *width);
-    baryShape->SetDim(2, 3);
+    baryShape->SetDimNum(DIM_NUM3);
+    baryShape->SetDim(IDX_0, *height);
+    baryShape->SetDim(IDX_1, *width);
+    baryShape->SetDim(IDX_2, DIM_VAL3);
 
-    OP_LOGD(context->GetNodeName(), "End to do InferShapeRasterizer");
+    OP_LOGD(context->GetNodeName(), "End of InferShapeRasterizer");
     return GRAPH_SUCCESS;
 }
 
