@@ -69,7 +69,7 @@ private:
         LocalTensor<float> src0, LocalTensor<float> src1, LocalTensor<float> coorUb, LocalTensor<uint8_t> maskUb);
     __aicore__ inline void Clip(LocalTensor<float> iXFpUb, LocalTensor<float> iYFpUb);
     __aicore__ inline void BorderClip(LocalTensor<float> iXFpUb, LocalTensor<float> iYFpUb);
-    __aicore__ inline void ReflectClip(LocalTensor<float> iXFpUb, LocalTensor<float> iYFpUb);
+    __aicore__ inline void ReflectClip(LocalTensor<float> iXFpUbTmp, LocalTensor<float> iYFpUbTmp);
     __aicore__ inline void ReflectCoordinatesGeneral(LocalTensor<float> iFpUb, LocalTensor<float> coorSubUb,
         LocalTensor<float> extraFpUb, LocalTensor<float> fmodFpUb, LocalTensor<uint8_t> maskUb,
         LocalTensor<float> tmpFpUb, LocalTensor<int32_t> tmpIntUb, const int64_t twiceLow, const int64_t twiceHigh);
@@ -543,7 +543,7 @@ __aicore__ inline void GridSampler2DSlideWindow310P<T>::BorderClip(LocalTensor<f
  */
 template <typename T>
 __aicore__ inline void GridSampler2DSlideWindow310P<T>::ReflectClip(
-    LocalTensor<float> iXFpUb, LocalTensor<float> iYFpUb)
+    LocalTensor<float> iXFpUbTmp, LocalTensor<float> iYFpUbTmp)
 {
     LocalTensor<float> extraFpUb = extraBuf_.Get<float>(CAL_H_W_BLOCK);
     LocalTensor<float> fmodFpUb = modBuf_.Get<float>(CAL_H_W_BLOCK);
@@ -560,33 +560,33 @@ __aicore__ inline void GridSampler2DSlideWindow310P<T>::ReflectClip(
         twiceLowY = REFLECT_RATIO * inputH_ - 1;
         twiceLowX = REFLECT_RATIO * inputW_ - 1;
     }
-    ReflectCoordinatesGeneral(iYFpUb, iYFpUb, extraFpUb, fmodFpUb, maskUb, tmpFpUb, tmpIntUb, twiceLow, twiceLowY);
+    ReflectCoordinatesGeneral(iYFpUbTmp, iYFpUbTmp, extraFpUb, fmodFpUb, maskUb, tmpFpUb, tmpIntUb, twiceLow, twiceLowY);
     PipeBarrier<PIPE_V>();
-    ReflectCoordinatesGeneral(iXFpUb, iXFpUb, extraFpUb, fmodFpUb, maskUb, tmpFpUb, tmpIntUb, twiceLow, twiceLowX);
+    ReflectCoordinatesGeneral(iXFpUbTmp, iXFpUbTmp, extraFpUb, fmodFpUb, maskUb, tmpFpUb, tmpIntUb, twiceLow, twiceLowX);
     PipeBarrier<PIPE_V>();
 
     LocalTensor<T> tmpUb = inputXYFPBuf_.Get<T>();
-    Muls(tmpUb, iXFpUb, (float)(0.0), CAL_H_W_BLOCK);
+    Muls(tmpUb, iXFpUbTmp, (float)(0.0), CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
     Compare(maskUb, tmpUb, tmpUb, CMPMODE::EQ, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    CoordinatesSelectScalar(iXFpUb, iXFpUb, maskUb, 0.0f, CAL_H_W_BLOCK);
+    CoordinatesSelectScalar(iXFpUbTmp, iXFpUbTmp, maskUb, 0.0f, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Muls(tmpUb, iYFpUb, (float)(0.0), CAL_H_W_BLOCK);
+    Muls(tmpUb, iYFpUbTmp, (float)(0.0), CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
     Compare(maskUb, tmpUb, tmpUb, CMPMODE::EQ, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    CoordinatesSelectScalar(iYFpUb, iYFpUb, maskUb, 0.0f, CAL_H_W_BLOCK);
+    CoordinatesSelectScalar(iYFpUbTmp, iYFpUbTmp, maskUb, 0.0f, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
-    Mins(iXFpUb, iXFpUb, (float)(inputW_ - 1), CAL_H_W_BLOCK);
+    Mins(iXFpUbTmp, iXFpUbTmp, (float)(inputW_ - 1), CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Maxs(iXFpUb, iXFpUb, (float)0, CAL_H_W_BLOCK);
+    Maxs(iXFpUbTmp, iXFpUbTmp, (float)0, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
-    Mins(iYFpUb, iYFpUb, (float)(inputH_ - 1), CAL_H_W_BLOCK);
+    Mins(iYFpUbTmp, iYFpUbTmp, (float)(inputH_ - 1), CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Maxs(iYFpUb, iYFpUb, (float)0, CAL_H_W_BLOCK);
+    Maxs(iYFpUbTmp, iYFpUbTmp, (float)0, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 }
 
@@ -683,12 +683,12 @@ template <typename T>
 __aicore__ inline void GridSampler2DSlideWindow310P<T>::MTE2ForNCHW(int32_t nIdx, int16_t cIdx, int32_t calCElems,
     int32_t channelAlign, int32_t loopOffset, int16_t loopElems, LocalTensor<int32_t> coorUb, LocalTensor<float> xLocal)
 {
-    for (int16_t i = 0; i < loopElems; i++) {
-        int64_t coordVal = coorUb.GetValue(loopOffset + i);
+    for (int16_t hwIdx = 0; hwIdx < loopElems; hwIdx++) {
+        int64_t coordVal = coorUb.GetValue(loopOffset + hwIdx);
         int64_t baseLocation =
             (int64_t)nIdx * inputC_ * inputH_ * inputW_ + coordVal + cIdx * CHANNEL_BLOCK * inputH_ * inputW_;
         for (int16_t cIter = 0; cIter < channelAlign; cIter++) {
-            int32_t xLocalOffset = i * channelAlign + cIter;
+            int32_t xLocalOffset = hwIdx * channelAlign + cIter;
             if (cIter >= calCElems) {
                 xLocal.SetValue(xLocalOffset, 0.0f);
                 continue;
@@ -1240,9 +1240,9 @@ __aicore__ inline void GridSampler2DSlideWindow310P<T>::PerLoopCompute(
     Adds(inputXYUb, gridLocal, (float)1.0, CAL_H_W_BLOCK * 2);
 
     uint32_t mask = CAL_H_W_BLOCK * 2;
-    uint64_t rsvdCnt = 0;
     uint8_t xPattern = 1;
     uint8_t yPattern = 2;
+    uint64_t rsvdCnt = 0;
 
     uint8_t src0RepeatStride = 8;
     uint8_t src1RepeatStride = 8;
