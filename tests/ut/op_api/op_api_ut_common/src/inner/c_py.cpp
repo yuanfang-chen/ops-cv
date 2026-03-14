@@ -292,7 +292,7 @@ PyObject* PyHolder::ImportModule(const string &moduleName) const
 
     PyObject *pyModule = Ut_PyImport_ImportModule(moduleName.c_str());
     if (pyModule == nullptr) {
-        // python exception occur
+        // python exception occurred
         cout << "Import module [" << moduleName << "] failed." << endl;
         Ut_PyErr_Print();
         return nullptr;
