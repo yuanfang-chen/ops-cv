@@ -120,7 +120,7 @@ void FillTilingData(gert::TilingContext* context, const gert::StorageShape* vSha
     size_t *workSpaceSize = context->GetWorkspaceSizes(1);
     workSpaceSize[0] = static_cast<size_t>(*height) * static_cast<size_t>(*width)
                         * (sizeof(int32_t) + sizeof(float)) * aivCoreNum
-                        + DIM_VAL3 * MAX_PROC_ELENUM * sizeof(uint32_t)
+                        + DIM_VAL3 * MAX_PROC_ELENUM * sizeof(uint32_t) * aivCoreNum
                         + BUFFER_NUM * RSV * sizeof(uint32_t) + WORK_SPACE_SIZE;
 
     context->SetTilingKey(1);
