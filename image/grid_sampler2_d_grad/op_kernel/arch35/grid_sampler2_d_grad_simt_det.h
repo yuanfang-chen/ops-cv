@@ -9,7 +9,7 @@
  */
 
 /*!
-* \file grid_sampler3_d_grad_simt_det.h
+* \file grid_sampler2_d_grad_simt_det.h
 * \brief
 */
 #ifndef GRID_SAMPLER2D_GRAD_SIMT_DET_H_
