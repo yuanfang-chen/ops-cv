@@ -105,24 +105,24 @@ private:
     TBuf<QuePosition::VECCALC> outTmpBuf_;
     TBuf<QuePosition::VECCALC> infNanMaskBuf_;
 
-    TBuf<QuePosition::VECCALC> gridFp16Buf_;
     TBuf<QuePosition::VECCALC> yFp16Buf_;
+    TBuf<QuePosition::VECCALC> gridFp16Buf_;
 
     GlobalTensor<T> gmX_;
     GlobalTensor<T> gmGrid_;
     GlobalTensor<float> gmWorkspace_;
     GlobalTensor<T> gmY_;
 
-    const int64_t TRANSE_REP_STRIDE = 128;
     const int64_t B32_MASK = 64;
-    const int64_t CHANNEL_BLOCK = 64;
+    const int64_t TRANSE_REP_STRIDE = 128;
     const int32_t TRANSE_MUL_WEGHT_LOOPS = 2;
+    const int64_t CHANNEL_BLOCK = 64;
 
-    const int64_t X_UB_SIZE_4_GENERAL = 32768;    // 32KB
     const int64_t X_UB_SIZE_4_FP16 = 16384;       // 16KB
+    const int64_t X_UB_SIZE_4_GENERAL = 32768;    // 32KB
     const int64_t GRID_UB_SIZE_4_GENERAL = 4096;  //  4KB
-    const int64_t GRID_UB_SIZE_4_FP16 = 2048;     //  2KB
     const int64_t Y_UB_SIZE_4_GENERAL = 2048;     //  2KB
+    const int64_t GRID_UB_SIZE_4_FP16 = 2048;     //  2KB
     const int64_t CAL_H_W_BLOCK = 512;
     const int64_t MASK_UB_SIZE = CAL_H_W_BLOCK / 8;
 
@@ -130,12 +130,12 @@ private:
 
     // tiling params
     int64_t coreNum_ = 0;
+    int64_t outputH_ = 0;
+    int64_t outputW_ = 0;
     int64_t inputN_ = 0;
     int64_t inputC_ = 0;
     int64_t inputH_ = 0;
     int64_t inputW_ = 0;
-    int64_t outputH_ = 0;
-    int64_t outputW_ = 0;
     int64_t interpolationMode_ = 0;
     int64_t paddingMode_ = 0;
     int64_t alignCorners_ = 0;
@@ -537,12 +537,12 @@ __aicore__ inline void GridSamplerBicubic2D<T>::ReflectCoordinates(
 
 template <typename T>
 __aicore__ inline void GridSamplerBicubic2D<T>::ReflectCoordinatesGeneral(LocalTensor<float> iFpUb,
-    LocalTensor<float> coorSubUb, LocalTensor<float> extraFpUb, LocalTensor<float> fmodFpUb,
+    LocalTensor<float> coorSubTmpUb, LocalTensor<float> extraFpUb, LocalTensor<float> fmodFpUb,
     LocalTensor<uint8_t> maskUb, LocalTensor<float> tmpFpUb, LocalTensor<int32_t> tmpIntUb, const int64_t twiceLow,
     const int64_t twiceHigh)
 {
     if (twiceLow == twiceHigh) {
-        Duplicate(coorSubUb, (float)0.0, CAL_H_W_BLOCK);
+        Duplicate(coorSubTmpUb, (float)0.0, CAL_H_W_BLOCK);
         return;
     }
 
@@ -551,13 +551,13 @@ __aicore__ inline void GridSamplerBicubic2D<T>::ReflectCoordinatesGeneral(LocalT
     float spanS = static_cast<float>(twiceHigh - twiceLow) / 2;
 
     // new relative position
-    Adds(coorSubUb, iFpUb, negMinS, CAL_H_W_BLOCK);
+    Adds(coorSubTmpUb, iFpUb, negMinS, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Abs(coorSubUb, coorSubUb, CAL_H_W_BLOCK);
+    Abs(coorSubTmpUb, coorSubTmpUb, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
     // extra
-    Muls(extraFpUb, coorSubUb, static_cast<float>(1.0f / spanS), CAL_H_W_BLOCK);
+    Muls(extraFpUb, coorSubTmpUb, static_cast<float>(1.0f / spanS), CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
     Cast(tmpIntUb, extraFpUb, RoundMode::CAST_FLOOR, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
@@ -565,15 +565,15 @@ __aicore__ inline void GridSamplerBicubic2D<T>::ReflectCoordinatesGeneral(LocalT
     PipeBarrier<PIPE_V>();
     Muls(extraFpUb, extraFpUb, spanS, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Sub(extraFpUb, coorSubUb, extraFpUb, CAL_H_W_BLOCK);
+    Sub(extraFpUb, coorSubTmpUb, extraFpUb, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
     // flip
-    Muls(coorSubUb, coorSubUb, static_cast<float>(1.0f / spanS), CAL_H_W_BLOCK);
+    Muls(coorSubTmpUb, coorSubTmpUb, static_cast<float>(1.0f / spanS), CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Cast(tmpIntUb, coorSubUb, RoundMode::CAST_FLOOR, CAL_H_W_BLOCK);
+    Cast(tmpIntUb, coorSubTmpUb, RoundMode::CAST_FLOOR, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Cast(coorSubUb, tmpIntUb, RoundMode::CAST_NONE, CAL_H_W_BLOCK);
+    Cast(coorSubTmpUb, tmpIntUb, RoundMode::CAST_NONE, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
     // coordinate
@@ -595,7 +595,7 @@ __aicore__ inline void GridSamplerBicubic2D<T>::ReflectCoordinatesGeneral(LocalT
     Adds(out2, out2, minS, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
-    Muls(mods, coorSubUb, static_cast<float>(1 / 2.0), CAL_H_W_BLOCK);
+    Muls(mods, coorSubTmpUb, static_cast<float>(1 / 2.0), CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
     Cast(tmpIntUb, mods, RoundMode::CAST_FLOOR, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
@@ -603,13 +603,13 @@ __aicore__ inline void GridSamplerBicubic2D<T>::ReflectCoordinatesGeneral(LocalT
     PipeBarrier<PIPE_V>();
     Muls(mods, mods, 2.0f, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Sub(mods, coorSubUb, mods, CAL_H_W_BLOCK);
+    Sub(mods, coorSubTmpUb, mods, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
     CompareScalar(maskUb, mods, static_cast<float>(0.0), CMPMODE::EQ, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
-    CoordinatesSelectTensor(out1, out2, coorSubUb, maskUb);
+    CoordinatesSelectTensor(out1, out2, coorSubTmpUb, maskUb);
 }
 
 template <typename T>
@@ -650,22 +650,22 @@ __aicore__ inline void GridSamplerBicubic2D<T>::MTE2ForNHWC(int32_t nIdx, int32_
     params.dstStride = 0;
     DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
     for (int32_t i = 0; i < timeStep; i++) {
-        int64_t coordVal_0 = coorUb.GetValue(loopOffset + i * 8) * inputC_;
-        int64_t coordVal_1 = coorUb.GetValue(loopOffset + i * 8 + 1) * inputC_;
-        int64_t coordVal_2 = coorUb.GetValue(loopOffset + i * 8 + 2) * inputC_;
-        int64_t coordVal_3 = coorUb.GetValue(loopOffset + i * 8 + 3) * inputC_;
-        int64_t coordVal_4 = coorUb.GetValue(loopOffset + i * 8 + 4) * inputC_;
-        int64_t coordVal_5 = coorUb.GetValue(loopOffset + i * 8 + 5) * inputC_;
-        int64_t coordVal_6 = coorUb.GetValue(loopOffset + i * 8 + 6) * inputC_;
-        int64_t coordVal_7 = coorUb.GetValue(loopOffset + i * 8 + 7) * inputC_;
-        int64_t location_0 = base + coordVal_0;
-        int64_t location_2 = base + coordVal_2;
-        int64_t location_1 = base + coordVal_1;
-        int64_t location_3 = base + coordVal_3;
-        int64_t location_4 = base + coordVal_4;
-        int64_t location_5 = base + coordVal_5;
-        int64_t location_6 = base + coordVal_6;
-        int64_t location_7 = base + coordVal_7;
+        int64_t curCoordVal_0 = coorUb.GetValue(loopOffset + i * 8) * inputC_;
+        int64_t curCoordVal_1 = coorUb.GetValue(loopOffset + i * 8 + 1) * inputC_;
+        int64_t curCoordVal_2 = coorUb.GetValue(loopOffset + i * 8 + 2) * inputC_;
+        int64_t curCoordVal_3 = coorUb.GetValue(loopOffset + i * 8 + 3) * inputC_;
+        int64_t curCoordVal_4 = coorUb.GetValue(loopOffset + i * 8 + 4) * inputC_;
+        int64_t curCoordVal_5 = coorUb.GetValue(loopOffset + i * 8 + 5) * inputC_;
+        int64_t curCoordVal_6 = coorUb.GetValue(loopOffset + i * 8 + 6) * inputC_;
+        int64_t curCoordVal_7 = coorUb.GetValue(loopOffset + i * 8 + 7) * inputC_;
+        int64_t location_0 = base + curCoordVal_0;
+        int64_t location_2 = base + curCoordVal_2;
+        int64_t location_1 = base + curCoordVal_1;
+        int64_t location_3 = base + curCoordVal_3;
+        int64_t location_4 = base + curCoordVal_4;
+        int64_t location_5 = base + curCoordVal_5;
+        int64_t location_6 = base + curCoordVal_6;
+        int64_t location_7 = base + curCoordVal_7;
 
         DataCopyPad(xLocal[(i * 8) * channelAlign], gmX_[location_0], params, padParams);
         DataCopyPad(xLocal[(i * 8 + 1) * channelAlign], gmX_[location_1], params, padParams);
@@ -1436,12 +1436,12 @@ __aicore__ inline void GridSamplerBicubic2D<T>::Process()
     int32_t calHWElems = 0;
     int32_t preLoopNum = blockIDX * preCoreLoop_;
 
-    int64_t loopSize = preCoreLoop_;
+    int64_t loopSizeValue = preCoreLoop_;
     if (blockIDX == needCoreNum_ - 1) {
-        loopSize = lastCoreLoop_;
+        loopSizeValue = lastCoreLoop_;
     }
 
-    for (int32_t loopIdx = 0; loopIdx < loopSize; loopIdx++) {
+    for (int32_t loopIdx = 0; loopIdx < loopSizeValue; loopIdx++) {
         int32_t nIdx = (preLoopNum + loopIdx) / preNUbLoop_;
         hwIdx = (preLoopNum + loopIdx) % preNUbLoop_;
         calHWElems = CAL_H_W_BLOCK;
