@@ -135,15 +135,15 @@ private:
     int64_t inputC_ = 0;
     int64_t outputH_ = 0;
     int64_t outputW_ = 0;
-    int64_t interpolationMode_ = 0;
     int64_t paddingMode_ = 0;
-    int64_t alignCorners_ = 0;
+    int64_t interpolationMode_ = 0;
     int64_t channelLast_ = 0;
+    int64_t alignCorners_ = 0;
     int64_t needCoreNum_ = 0;
 
     int64_t gridHW_ = 0;
-    int64_t lastLoopHW_ = 0;
     int64_t preNUbLoop_ = 0;
+    int64_t lastLoopHW_ = 0;
     int64_t totalUbLoop_ = 0;
     int64_t preCoreLoop_ = 0;
     int64_t lastCoreLoop_ = 0;
@@ -267,9 +267,9 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::ClipCoordinates(LocalTen
 {
     LocalTensor<int32_t> tmpIntUb = intTmpBuf_.Get<int32_t>(CAL_H_W_BLOCK);
     LocalTensor<int32_t> inputYIntTmpUb = tmpIntUb;
-    LocalTensor<int32_t> inputXIntTmpUb = coorUb;
+    LocalTensor<int32_t> inputXIntTmpUbLocal = coorUb;
     PipeBarrier<PIPE_V>();
-    Adds(inputXIntTmpUb, iXIntUb, 0, CAL_H_W_BLOCK);
+    Adds(inputXIntTmpUbLocal, iXIntUb, 0, CAL_H_W_BLOCK);
     Adds(inputYIntTmpUb, iYIntUb, 0, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
@@ -293,7 +293,7 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::ClipCoordinates(LocalTen
     PipeBarrier<PIPE_V>();
 
     // 重计算坐标，使坐标不超过边界
-    CoordinatesFrameRange(inputXIntTmpUb, (int32_t)(inputW_ - 1));
+    CoordinatesFrameRange(inputXIntTmpUbLocal, (int32_t)(inputW_ - 1));
     CoordinatesFrameRange(inputYIntTmpUb, (int32_t)(inputH_ - 1));
 
     PipeBarrier<PIPE_V>();
@@ -477,11 +477,11 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::CoordinatesSelectTensor(
  * @return {*}
  */
 template <typename T>
-__aicore__ inline void GridSampler2DFP16SlideWindow<T>::BorderClip(LocalTensor<float> iXFpUb, LocalTensor<float> iYFpUb)
+__aicore__ inline void GridSampler2DFP16SlideWindow<T>::BorderClip(LocalTensor<float> iXFpUbLocal, LocalTensor<float> iYFpUb)
 {
-    Mins(iXFpUb, iXFpUb, (float)(inputW_ - 1), CAL_H_W_BLOCK);
+    Mins(iXFpUbLocal, iXFpUbLocal, (float)(inputW_ - 1), CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Maxs(iXFpUb, iXFpUb, (float)0, CAL_H_W_BLOCK);
+    Maxs(iXFpUbLocal, iXFpUbLocal, (float)0, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
     Mins(iYFpUb, iYFpUb, (float)(inputH_ - 1), CAL_H_W_BLOCK);
@@ -493,13 +493,13 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::BorderClip(LocalTensor<f
     LocalTensor<uint8_t> maskUb = weightMaskBuf_.Get<uint8_t>(MASK_UB_SIZE);
     LocalTensor<float> curTmpUb = inputXYFPBuf_.Get<float>();
     // +INF/-INF/NAN 场景下，+INF/-INF * 0 = NAN，消INF
-    Muls(curTmpUb, iXFpUb, (float)(0.0), CAL_H_W_BLOCK);
+    Muls(curTmpUb, iXFpUbLocal, (float)(0.0), CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
     // NAN eq NAN = FALSE，maskUb是NAN的mask
     Compare(maskUb, curTmpUb, curTmpUb, CMPMODE::EQ, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
     // 对上一步mask的位置置0，即+INF/-INF/NAN 全置0
-    CoordinatesSelectScalarFp16(iXFpUb, iXFpUb, maskUb, 0.0f, CAL_H_W_BLOCK);
+    CoordinatesSelectScalarFp16(iXFpUbLocal, iXFpUbLocal, maskUb, 0.0f, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
     // Y同理
     Muls(curTmpUb, iYFpUb, (float)(0.0), CAL_H_W_BLOCK);
@@ -579,7 +579,7 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::ReflectCoordinatesGenera
 
     float minS = static_cast<float>(twiceLow) / 2;
     float negMinS = static_cast<float>(-1.0) * minS;
-    float spanS = static_cast<float>(twiceHigh - twiceLow) / 2;
+    float spanSValue = static_cast<float>(twiceHigh - twiceLow) / 2;
 
     // new relative position
     Adds(coorSubUb, iFpUb, negMinS, CAL_H_W_BLOCK);
@@ -588,19 +588,19 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::ReflectCoordinatesGenera
     PipeBarrier<PIPE_V>();
 
     // extra
-    Muls(extraFpUb, coorSubUb, static_cast<float>(1.0f / spanS), CAL_H_W_BLOCK);
+    Muls(extraFpUb, coorSubUb, static_cast<float>(1.0f / spanSValue), CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
     Cast(curTmpIntUb, extraFpUb, RoundMode::CAST_FLOOR, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
     Cast(extraFpUb, curTmpIntUb, RoundMode::CAST_NONE, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Muls(extraFpUb, extraFpUb, spanS, CAL_H_W_BLOCK);
+    Muls(extraFpUb, extraFpUb, spanSValue, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
     Sub(extraFpUb, coorSubUb, extraFpUb, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
     // flip
-    Muls(coorSubUb, coorSubUb, static_cast<float>(1.0f / spanS), CAL_H_W_BLOCK);
+    Muls(coorSubUb, coorSubUb, static_cast<float>(1.0f / spanSValue), CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
     Cast(curTmpIntUb, coorSubUb, RoundMode::CAST_FLOOR, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
@@ -616,28 +616,28 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::ReflectCoordinatesGenera
     */
     LocalTensor<float> out1 = tmpFpUb;
     LocalTensor<float> out2 = extraFpUb;
-    LocalTensor<float> mods = fmodFpUb;
+    LocalTensor<float> modsLocal = fmodFpUb;
 
     Adds(out1, extraFpUb, minS, CAL_H_W_BLOCK);
     Muls(out2, extraFpUb, -1.0f, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Adds(out2, out2, spanS, CAL_H_W_BLOCK);
+    Adds(out2, out2, spanSValue, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
     Adds(out2, out2, minS, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
-    Muls(mods, coorSubUb, static_cast<float>(1 / 2.0), CAL_H_W_BLOCK);
+    Muls(modsLocal, coorSubUb, static_cast<float>(1 / 2.0), CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Cast(curTmpIntUb, mods, RoundMode::CAST_FLOOR, CAL_H_W_BLOCK);
+    Cast(curTmpIntUb, modsLocal, RoundMode::CAST_FLOOR, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Cast(mods, curTmpIntUb, RoundMode::CAST_NONE, CAL_H_W_BLOCK);
+    Cast(modsLocal, curTmpIntUb, RoundMode::CAST_NONE, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Muls(mods, mods, 2.0f, CAL_H_W_BLOCK);
+    Muls(modsLocal, modsLocal, 2.0f, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Sub(mods, coorSubUb, mods, CAL_H_W_BLOCK);
+    Sub(modsLocal, coorSubUb, modsLocal, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
-    CompareScalar(maskUb, mods, static_cast<float>(0.0), CMPMODE::EQ, CAL_H_W_BLOCK);
+    CompareScalar(maskUb, modsLocal, static_cast<float>(0.0), CMPMODE::EQ, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
     CoordinatesSelectTensor(out1, out2, coorSubUb, maskUb);
@@ -696,7 +696,7 @@ template <typename T>
 __aicore__ inline void GridSampler2DFP16SlideWindow<T>::MTE2ForNHWC(int32_t nIdx, int32_t cIdx, int32_t calCElems,
     int32_t channelAlign, int32_t loopOffset, int32_t loopElems, LocalTensor<int32_t> coorUb, LocalTensor<T> xLocal)
 {
-    int64_t base = (int64_t)nIdx * inputH_ * inputW_ * inputC_ + cIdx * CHANNEL_BLOCK;
+    int64_t baseValue = (int64_t)nIdx * inputH_ * inputW_ * inputC_ + cIdx * CHANNEL_BLOCK;
     auto timeStep = loopElems / 8;
     auto timeStepRes = loopElems - loopElems / 8 * 8;
 
@@ -717,14 +717,14 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::MTE2ForNHWC(int32_t nIdx
         int64_t coordVal_5_val = coorUb.GetValue(loopOffset + i * 8 + 5) * inputC_;
         int64_t coordVal_6_val = coorUb.GetValue(loopOffset + i * 8 + 6) * inputC_;
         int64_t coordVal_7_val = coorUb.GetValue(loopOffset + i * 8 + 7) * inputC_;
-        int64_t location_0 = base + coordVal_0_val;
-        int64_t location_1 = base + coordVal_1_val;
-        int64_t location_2 = base + coordVal_2_val;
-        int64_t location_3 = base + coordVal_3_val;
-        int64_t location_4 = base + coordVal_4_val;
-        int64_t location_5 = base + coordVal_5_val;
-        int64_t location_6 = base + coordVal_6_val;
-        int64_t location_7 = base + coordVal_7_val;
+        int64_t location_0 = baseValue + coordVal_0_val;
+        int64_t location_1 = baseValue + coordVal_1_val;
+        int64_t location_2 = baseValue + coordVal_2_val;
+        int64_t location_3 = baseValue + coordVal_3_val;
+        int64_t location_4 = baseValue + coordVal_4_val;
+        int64_t location_5 = baseValue + coordVal_5_val;
+        int64_t location_6 = baseValue + coordVal_6_val;
+        int64_t location_7 = baseValue + coordVal_7_val;
 
         DataCopyPad(xLocal[(i * 8) * channelAlign], gmX_[location_0], params, padParams);
         DataCopyPad(xLocal[(i * 8 + 1) * channelAlign], gmX_[location_1], params, padParams);
@@ -737,7 +737,7 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::MTE2ForNHWC(int32_t nIdx
     }
     for (auto i = loopElems / 8 * 8; i < loopElems; i++) {
         int64_t coordVal_0 = coorUb.GetValue(loopOffset + i) * inputC_;
-        int64_t location_0 = base + coordVal_0;
+        int64_t location_0 = baseValue + coordVal_0;
         DataCopyPad(xLocal[i * channelAlign], gmX_[location_0], params, padParams);
     }
 }
@@ -864,7 +864,7 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::PointBilinear(int32_t nI
 
     LocalTensor<uint8_t> maskUb = maskBuf_.Get<uint8_t>(MASK_UB_SIZE);
     auto weightMaskUbTmp = weightMaskUb.ReinterpretCast<uint64_t>();
-    auto maskUbTmp = maskUb.ReinterpretCast<uint64_t>();
+    auto maskUbTmpLocal = maskUb.ReinterpretCast<uint64_t>();
 
     int32_t trans_loop = Ceil(calHWElems, TRANSE_REP_STRIDE);
     int32_t loop_elems = TRANSE_REP_STRIDE;
@@ -882,11 +882,11 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::PointBilinear(int32_t nI
         event_t eventSV = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::S_V));
         SetFlag<HardEvent::S_V>(eventSV);
         WaitFlag<HardEvent::S_V>(eventSV);
-        maskUbTmp.SetValue(0, weightMaskUbTmp.GetValue(maskOffset));
-        maskUbTmp.SetValue(1, weightMaskUbTmp.GetValue(maskOffset + 1));
-        maskUbTmp.SetValue(2, weightMaskUbTmp.GetValue(maskOffset));
-        maskUbTmp.SetValue(3, weightMaskUbTmp.GetValue(maskOffset + 1));
-        auto weightMaskUbTmpfp32 = maskUbTmp.ReinterpretCast<float>();
+        maskUbTmpLocal.SetValue(0, weightMaskUbTmp.GetValue(maskOffset));
+        maskUbTmpLocal.SetValue(1, weightMaskUbTmp.GetValue(maskOffset + 1));
+        maskUbTmpLocal.SetValue(2, weightMaskUbTmp.GetValue(maskOffset));
+        maskUbTmpLocal.SetValue(3, weightMaskUbTmp.GetValue(maskOffset + 1));
+        auto weightMaskUbTmpfp32 = maskUbTmpLocal.ReinterpretCast<float>();
         LocalTensor<T> xLocal = xBuf_.AllocTensor<T>();
         // channel先按64大小循环
         for (int32_t cIdx = 0; cIdx < channelLoop_; cIdx++) {
@@ -931,7 +931,7 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::PointBilinear(int32_t nI
                     ubOffset = i * TRANSE_REP_STRIDE;
                     // 把非法值再select出来
                     Select(outValueUb[ubOffset],
-                        maskUbTmp,
+                        maskUbTmpLocal,
                         outValueUb[ubOffset],
                         0.0f,
                         SELMODE::VSEL_TENSOR_SCALAR_MODE,
@@ -1153,28 +1153,28 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::PerLoopCompute(int32_t n
     uint8_t src0RepeatStride = 8;
     uint8_t src1RepeatStride = 8;
     PipeBarrier<PIPE_V>();
-    LocalTensor<float> inputXFpLocal = gridFp32Local;
+    LocalTensor<float> inputXFpLocalTensor = gridFp32Local;
     LocalTensor<float> inputYFpLocal = gridFp32Local[CAL_H_W_BLOCK];
-    // 分别取x和y(inputXFpLocal, inputXYUb, xPattern, true, mask,
-    GatherMask(inputXFpLocal, inputXYUb, xPattern, true, mask, {1, 1, src0RepeatStride, src1RepeatStride}, rsvdCnt);
+    // 分别取x和y(inputXFpLocalTensor, inputXYUb, xPattern, true, mask,
+    GatherMask(inputXFpLocalTensor, inputXYUb, xPattern, true, mask, {1, 1, src0RepeatStride, src1RepeatStride}, rsvdCnt);
     GatherMask(inputYFpLocal, inputXYUb, yPattern, true, mask, {1, 1, src0RepeatStride, src1RepeatStride}, rsvdCnt);
     PipeBarrier<PIPE_V>();
 
     // 不同alignCorners_的unnormlize处理
     if (alignCorners_ == 1) {
-        Muls(inputXFpLocal, inputXFpLocal, (float)((float)0.5 * (inputW_ - (float)1.0)), CAL_H_W_BLOCK);
+        Muls(inputXFpLocalTensor, inputXFpLocalTensor, (float)((float)0.5 * (inputW_ - (float)1.0)), CAL_H_W_BLOCK);
         Muls(inputYFpLocal, inputYFpLocal, (float)((float)0.5 * (inputH_ - (float)1.0)), CAL_H_W_BLOCK);
     } else {
-        Muls(inputXFpLocal, inputXFpLocal, (float)((float)0.5 * inputW_), CAL_H_W_BLOCK);
+        Muls(inputXFpLocalTensor, inputXFpLocalTensor, (float)((float)0.5 * inputW_), CAL_H_W_BLOCK);
         Muls(inputYFpLocal, inputYFpLocal, (float)((float)0.5 * inputH_), CAL_H_W_BLOCK);
         PipeBarrier<PIPE_V>();
-        Adds(inputXFpLocal, inputXFpLocal, (float)(-0.5), CAL_H_W_BLOCK);
+        Adds(inputXFpLocalTensor, inputXFpLocalTensor, (float)(-0.5), CAL_H_W_BLOCK);
         Adds(inputYFpLocal, inputYFpLocal, (float)(-0.5), CAL_H_W_BLOCK);
     }
     PipeBarrier<PIPE_V>();
 
     // 处理越界坐标
-    Clip(inputXFpLocal, inputYFpLocal);
+    Clip(inputXFpLocalTensor, inputYFpLocal);
 
     LocalTensor<int32_t> inputXWIntLocal = inputXIntBuf_.Get<int32_t>(CAL_H_W_BLOCK);
     LocalTensor<int32_t> inputYWIntLocal = inputYIntBuf_.Get<int32_t>(CAL_H_W_BLOCK);
@@ -1186,7 +1186,7 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::PerLoopCompute(int32_t n
     LocalTensor<float> inputXEFpLocal = inputXFpBuf_.GetWithOffset<float>(CAL_H_W_BLOCK, CAL_H_W_BLOCK * 4);
     LocalTensor<float> inputYEFpLocal = inputYFpBuf_.GetWithOffset<float>(CAL_H_W_BLOCK, CAL_H_W_BLOCK * 4);
 
-    Cast(inputXWIntLocal, inputXFpLocal, RoundMode::CAST_FLOOR, CAL_H_W_BLOCK);
+    Cast(inputXWIntLocal, inputXFpLocalTensor, RoundMode::CAST_FLOOR, CAL_H_W_BLOCK);
     Cast(inputYWIntLocal, inputYFpLocal, RoundMode::CAST_FLOOR, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
     Cast(inputXWFpLocalTmp, inputXWIntLocal, RoundMode::CAST_NONE, CAL_H_W_BLOCK);
@@ -1210,10 +1210,10 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::PerLoopCompute(int32_t n
     LocalTensor<float> weightTmp1Local = weightTmpBuf_.GetWithOffset<float>(CAL_H_W_BLOCK, CAL_H_W_BLOCK * 4);
     LocalTensor<float> weightTmp3Local = weightTmpBuf_.GetWithOffset<float>(CAL_H_W_BLOCK, CAL_H_W_BLOCK * 3 * 4);
     // 计算4个点的权重
-    ComputeWeightSub(nwWeightLocal, weightTmpLocal, inputXEFpLocal, inputXFpLocal, inputYEFpLocal, inputYFpLocal);
-    ComputeWeightSub(neWeightLocal, weightTmp1Local, inputXFpLocal, inputXWFpLocalTmp, inputYEFpLocal, inputYFpLocal);
-    ComputeWeightSub(swWeightLocal, weightTmp2Local, inputXEFpLocal, inputXFpLocal, inputYFpLocal, inputYWFpLocal);
-    ComputeWeightSub(seWeightLocal, weightTmp3Local, inputXFpLocal, inputXWFpLocalTmp, inputYFpLocal, inputYWFpLocal);
+    ComputeWeightSub(nwWeightLocal, weightTmpLocal, inputXEFpLocal, inputXFpLocalTensor, inputYEFpLocal, inputYFpLocal);
+    ComputeWeightSub(neWeightLocal, weightTmp1Local, inputXFpLocalTensor, inputXWFpLocalTmp, inputYEFpLocal, inputYFpLocal);
+    ComputeWeightSub(swWeightLocal, weightTmp2Local, inputXEFpLocal, inputXFpLocalTensor, inputYFpLocal, inputYWFpLocal);
+    ComputeWeightSub(seWeightLocal, weightTmp3Local, inputXFpLocalTensor, inputXWFpLocalTmp, inputYFpLocal, inputYWFpLocal);
     PipeBarrier<PIPE_V>();
     Mul(nwWeightLocal, nwWeightLocal, weightTmpLocal, CAL_H_W_BLOCK);
     Mul(neWeightLocal, neWeightLocal, weightTmp1Local, CAL_H_W_BLOCK);

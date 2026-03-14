@@ -584,15 +584,15 @@ __aicore__ inline void GridSamplerBicubic2D<T>::ReflectCoordinatesGeneral(LocalT
      S4: select val from out1 and out2 by mask tensor, out: Select(out1, out2, mask)
     */
     LocalTensor<float> out1 = tmpFpUb;
-    LocalTensor<float> out2 = extraFpUb;
+    LocalTensor<float> out2Tmp = extraFpUb;
     LocalTensor<float> mods = fmodFpUb;
 
     Adds(out1, extraFpUb, minS, CAL_H_W_BLOCK);
-    Muls(out2, extraFpUb, -1.0f, CAL_H_W_BLOCK);
+    Muls(out2Tmp, extraFpUb, -1.0f, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Adds(out2, out2, spanS, CAL_H_W_BLOCK);
+    Adds(out2Tmp, out2Tmp, spanS, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Adds(out2, out2, minS, CAL_H_W_BLOCK);
+    Adds(out2Tmp, out2Tmp, minS, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
     Muls(mods, coorSubTmpUb, static_cast<float>(1 / 2.0), CAL_H_W_BLOCK);
@@ -609,7 +609,7 @@ __aicore__ inline void GridSamplerBicubic2D<T>::ReflectCoordinatesGeneral(LocalT
     CompareScalar(maskUb, mods, static_cast<float>(0.0), CMPMODE::EQ, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
-    CoordinatesSelectTensor(out1, out2, coorSubTmpUb, maskUb);
+    CoordinatesSelectTensor(out1, out2Tmp, coorSubTmpUb, maskUb);
 }
 
 template <typename T>
@@ -1433,7 +1433,7 @@ __aicore__ inline void GridSamplerBicubic2D<T>::Process()
 
     int32_t nIdx = 0;
     int32_t hwIdx = 0;
-    int32_t calHWElems = 0;
+    int32_t calHWElemsVal = 0;
     int32_t preLoopNum = blockIDX * preCoreLoop_;
 
     int64_t loopSizeValue = preCoreLoop_;
@@ -1444,11 +1444,11 @@ __aicore__ inline void GridSamplerBicubic2D<T>::Process()
     for (int32_t loopIdx = 0; loopIdx < loopSizeValue; loopIdx++) {
         int32_t nIdx = (preLoopNum + loopIdx) / preNUbLoop_;
         hwIdx = (preLoopNum + loopIdx) % preNUbLoop_;
-        calHWElems = CAL_H_W_BLOCK;
+        calHWElemsVal = CAL_H_W_BLOCK;
         if (hwIdx == preNUbLoop_ - 1) {
-            calHWElems = lastLoopHW_;
+            calHWElemsVal = lastLoopHW_;
         }
-        PerLoopCompute(nIdx, hwIdx, calHWElems);
+        PerLoopCompute(nIdx, hwIdx, calHWElemsVal);
     }
 }
 

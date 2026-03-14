@@ -240,15 +240,15 @@ private:
     int64_t outputH_ = 0;
     int64_t outputW_ = 0;
     int64_t interpolationMode_ = 0;
-    int64_t paddingMode_ = 0;
     int64_t alignCorners_ = 0;
     int64_t channelLast_ = 0;
     int64_t needCoreNum_ = 0;
-
-    int64_t gridHW_ = 0;
+    int64_t paddingMode_ = 0;
+    
+    int64_t totalUbLoop_ = 0;
     int64_t lastLoopHW_ = 0;
     int64_t preNUbLoop_ = 0;
-    int64_t totalUbLoop_ = 0;
+    int64_t gridHW_ = 0;
     int64_t preCoreLoop_ = 0;
     int64_t lastCoreLoop_ = 0;
     int64_t channelLoop_ = 0;
@@ -665,7 +665,7 @@ __aicore__ inline void GridSampler2DSlideWindow<T>::ReflectCoordinatesGeneralSel
 
     LocalTensor<float> out1 = tmpFpUb;
     LocalTensor<float> out2 = extraFpUb;
-    LocalTensor<float> mods = fmodFpUb;
+    LocalTensor<float> modsFp = fmodFpUb;
 
     Adds(out1, extraFpUb, minS, CAL_H_W_BLOCK);
     Muls(out2, extraFpUb, -1.0f, CAL_H_W_BLOCK);
@@ -675,18 +675,18 @@ __aicore__ inline void GridSampler2DSlideWindow<T>::ReflectCoordinatesGeneralSel
     Adds(out2, out2, minS, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
-    Muls(mods, coorSubUb, static_cast<float>(1 / 2.0), CAL_H_W_BLOCK);
+    Muls(modsFp, coorSubUb, static_cast<float>(1 / 2.0), CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Cast(tmpIntUb, mods, RoundMode::CAST_FLOOR, CAL_H_W_BLOCK);
+    Cast(tmpIntUb, modsFp, RoundMode::CAST_FLOOR, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Cast(mods, tmpIntUb, RoundMode::CAST_NONE, CAL_H_W_BLOCK);
+    Cast(modsFp, tmpIntUb, RoundMode::CAST_NONE, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Muls(mods, mods, 2.0f, CAL_H_W_BLOCK);
+    Muls(modsFp, modsFp, 2.0f, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Sub(mods, coorSubUb, mods, CAL_H_W_BLOCK);
+    Sub(modsFp, coorSubUb, modsFp, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
-    CompareScalar(maskUb, mods, static_cast<float>(0.0), CMPMODE::EQ, CAL_H_W_BLOCK);
+    CompareScalar(maskUb, modsFp, static_cast<float>(0.0), CMPMODE::EQ, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
     CoordinatesSelectTensor(out1, out2, coorSubUb, maskUb);
@@ -696,16 +696,16 @@ template <typename T>
 __aicore__ inline void GridSampler2DSlideWindow<T>::ReflectCoordinatesGeneral(LocalTensor<float> iFpUb,
     LocalTensor<float> coorSubUb, LocalTensor<float> extraFpUb, LocalTensor<float> fmodFpUb,
     LocalTensor<uint8_t> maskUb, LocalTensor<float> tmpFpUb, LocalTensor<int32_t> tmpIntUb, const int64_t twiceLow,
-    const int64_t twiceHigh)
+    const int64_t twiceHighValue)
 {
-    if (twiceLow == twiceHigh) {
+    if (twiceLow == twiceHighValue) {
         Duplicate(coorSubUb, (float)0.0, CAL_H_W_BLOCK);
         return;
     }
 
     float minS = static_cast<float>(twiceLow) / 2;
     float negMinS = static_cast<float>(-1.0) * minS;
-    float spanSlideS = static_cast<float>(twiceHigh - twiceLow) / 2;
+    float spanSlideS = static_cast<float>(twiceHighValue - twiceLow) / 2;
 
     // new relative position
     Adds(coorSubUb, iFpUb, negMinS, CAL_H_W_BLOCK);

@@ -154,17 +154,17 @@ private:
     int64_t inputW_ = 0;
     int64_t outputH_ = 0;
     int64_t outputW_ = 0;
-    int64_t interpolationMode_ = 0;
     int64_t paddingMode_ = 0;
     int64_t alignCorners_ = 0;
     int64_t channelLast_ = 0;
     int64_t needCoreNum_ = 0;
+    int64_t interpolationMode_ = 0;
 
     int64_t gridHW_ = 0;
     int64_t lastLoopHW_ = 0;
     int64_t preNUbLoop_ = 0;
-    int64_t totalUbLoop_ = 0;
     int64_t preCoreLoop_ = 0;
+    int64_t totalUbLoop_ = 0;
     int64_t lastCoreLoop_ = 0;
     int64_t channelLoop_ = 0;
     int64_t perLoopChannel_ = 0;

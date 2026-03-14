@@ -115,6 +115,7 @@ private:
     int64_t blockIDX = 0;
 
     // tiling params
+    int64_t interpolationMode_ = 0;
     int64_t coreNum_ = 0;
     int64_t inputN_ = 0;
     int64_t inputC_ = 0;
@@ -122,15 +123,14 @@ private:
     int64_t inputW_ = 0;
     int64_t outputH_ = 0;
     int64_t outputW_ = 0;
-    int64_t interpolationMode_ = 0;
     int64_t paddingMode_ = 0;
-    int64_t alignCorners_ = 0;
     int64_t channelLast_ = 0;
     int64_t needCoreNum_ = 0;
+    int64_t alignCorners_ = 0;
 
     int64_t gridHW_ = 0;
-    int64_t lastLoopHW_ = 0;
     int64_t preNUbLoop_ = 0;
+    int64_t lastLoopHW_ = 0;
     int64_t totalUbLoop_ = 0;
     int64_t preCoreLoop_ = 0;
     int64_t lastCoreLoop_ = 0;
@@ -434,16 +434,16 @@ template <typename T>
 __aicore__ inline void GridSampler2DNearest<T>::ReflectCoordinatesGeneral(LocalTensor<float> iFpUb,
     LocalTensor<float> coorSubUb, LocalTensor<float> extraFpUb, LocalTensor<float> fmodFpUb,
     LocalTensor<uint8_t> maskUb, LocalTensor<float> tmpFpUb, LocalTensor<int32_t> tmpIntUb, const int64_t twiceLow,
-    const int64_t twiceHigh)
+    const int64_t twiceHighVal)
 {
-    if (twiceLow == twiceHigh) {
+    if (twiceLow == twiceHighVal) {
         Duplicate(coorSubUb, (float)0.0, CAL_H_W_BLOCK);
         return;
     }
 
     float minS = static_cast<float>(twiceLow) / 2;
     float negMinS = static_cast<float>(-1.0) * minS;
-    float spanSFp = static_cast<float>(twiceHigh - twiceLow) / 2;
+    float spanSFp = static_cast<float>(twiceHighVal - twiceLow) / 2;
 
     // new relative position
     Adds(coorSubUb, iFpUb, negMinS, CAL_H_W_BLOCK);
@@ -479,32 +479,32 @@ __aicore__ inline void GridSampler2DNearest<T>::ReflectCoordinatesGeneral(LocalT
      S4: select val from out1 and out2 by mask tensor, out: Select(out1, out2, mask)
     */
     LocalTensor<float> out1 = tmpFpUb;
-    LocalTensor<float> out2 = extraFpUb;
-    LocalTensor<float> mods = fmodFpUb;
+    LocalTensor<float> out2LocalTensor = extraFpUb;
+    LocalTensor<float> modsLocalTensor = fmodFpUb;
 
     Adds(out1, extraFpUb, minS, CAL_H_W_BLOCK);
-    Muls(out2, extraFpUb, -1.0f, CAL_H_W_BLOCK);
+    Muls(out2LocalTensor, extraFpUb, -1.0f, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Adds(out2, out2, spanSFp, CAL_H_W_BLOCK);
+    Adds(out2LocalTensor, out2LocalTensor, spanSFp, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Adds(out2, out2, minS, CAL_H_W_BLOCK);
-    PipeBarrier<PIPE_V>();
-
-    Muls(mods, coorSubUb, static_cast<float>(1 / 2.0), CAL_H_W_BLOCK);
-    PipeBarrier<PIPE_V>();
-    Cast(tmpIntUb, mods, RoundMode::CAST_FLOOR, CAL_H_W_BLOCK);
-    PipeBarrier<PIPE_V>();
-    Cast(mods, tmpIntUb, RoundMode::CAST_NONE, CAL_H_W_BLOCK);
-    PipeBarrier<PIPE_V>();
-    Muls(mods, mods, 2.0f, CAL_H_W_BLOCK);
-    PipeBarrier<PIPE_V>();
-    Sub(mods, coorSubUb, mods, CAL_H_W_BLOCK);
+    Adds(out2LocalTensor, out2LocalTensor, minS, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
-    CompareScalar(maskUb, mods, static_cast<float>(0.0), CMPMODE::EQ, CAL_H_W_BLOCK);
+    Muls(modsLocalTensor, coorSubUb, static_cast<float>(1 / 2.0), CAL_H_W_BLOCK);
+    PipeBarrier<PIPE_V>();
+    Cast(tmpIntUb, modsLocalTensor, RoundMode::CAST_FLOOR, CAL_H_W_BLOCK);
+    PipeBarrier<PIPE_V>();
+    Cast(modsLocalTensor, tmpIntUb, RoundMode::CAST_NONE, CAL_H_W_BLOCK);
+    PipeBarrier<PIPE_V>();
+    Muls(modsLocalTensor, modsLocalTensor, 2.0f, CAL_H_W_BLOCK);
+    PipeBarrier<PIPE_V>();
+    Sub(modsLocalTensor, coorSubUb, modsLocalTensor, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
-    CoordinatesSelectTensor(out1, out2, coorSubUb, maskUb);
+    CompareScalar(maskUb, modsLocalTensor, static_cast<float>(0.0), CMPMODE::EQ, CAL_H_W_BLOCK);
+    PipeBarrier<PIPE_V>();
+
+    CoordinatesSelectTensor(out1, out2LocalTensor, coorSubUb, maskUb);
 }
 
 template <typename T>

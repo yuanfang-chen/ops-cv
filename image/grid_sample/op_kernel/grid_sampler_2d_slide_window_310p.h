@@ -594,16 +594,16 @@ template <typename T>
 __aicore__ inline void GridSampler2DSlideWindow310P<T>::ReflectCoordinatesGeneral(LocalTensor<float> iFpUb,
     LocalTensor<float> coorSubUb, LocalTensor<float> extraFpUb, LocalTensor<float> fmodFpUb,
     LocalTensor<uint8_t> maskUb, LocalTensor<float> tmpFpUb, LocalTensor<int32_t> tmpIntUb, const int64_t twiceLow,
-    const int64_t twiceHigh)
+    const int64_t twiceHighTmpValue)
 {
-    if (twiceLow == twiceHigh) {
+    if (twiceLow == twiceHighTmpValue) {
         Duplicate(coorSubUb, (float)0.0, CAL_H_W_BLOCK);
         return;
     }
 
     float minS = static_cast<float>(twiceLow) / 2;
     float negMinS = static_cast<float>(-1.0) * minS;
-    float spanWindowS = static_cast<float>(twiceHigh - twiceLow) / 2;
+    float spanWindowS = static_cast<float>(twiceHighTmpValue - twiceLow) / 2;
 
     // new relative position
     Adds(coorSubUb, iFpUb, negMinS, CAL_H_W_BLOCK);
@@ -639,32 +639,32 @@ __aicore__ inline void GridSampler2DSlideWindow310P<T>::ReflectCoordinatesGenera
      S4: select val from out1 and out2 by mask tensor, out: Select(out1, out2, mask)
     */
     LocalTensor<float> out1 = tmpFpUb;
-    LocalTensor<float> out2 = extraFpUb;
-    LocalTensor<float> mods = fmodFpUb;
+    LocalTensor<float> out2BufTensor = extraFpUb;
+    LocalTensor<float> modsBufTensor = fmodFpUb;
 
     Adds(out1, extraFpUb, minS, CAL_H_W_BLOCK);
-    Muls(out2, extraFpUb, -1.0f, CAL_H_W_BLOCK);
+    Muls(out2BufTensor, extraFpUb, -1.0f, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Adds(out2, out2, spanWindowS, CAL_H_W_BLOCK);
+    Adds(out2BufTensor, out2BufTensor, spanWindowS, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Adds(out2, out2, minS, CAL_H_W_BLOCK);
-    PipeBarrier<PIPE_V>();
-
-    Muls(mods, coorSubUb, static_cast<float>(1 / 2.0), CAL_H_W_BLOCK);
-    PipeBarrier<PIPE_V>();
-    Cast(tmpIntUb, mods, RoundMode::CAST_FLOOR, CAL_H_W_BLOCK);
-    PipeBarrier<PIPE_V>();
-    Cast(mods, tmpIntUb, RoundMode::CAST_NONE, CAL_H_W_BLOCK);
-    PipeBarrier<PIPE_V>();
-    Muls(mods, mods, 2.0f, CAL_H_W_BLOCK);
-    PipeBarrier<PIPE_V>();
-    Sub(mods, coorSubUb, mods, CAL_H_W_BLOCK);
+    Adds(out2BufTensor, out2BufTensor, minS, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
-    CompareScalar(maskUb, mods, static_cast<float>(0.0), CMPMODE::EQ, CAL_H_W_BLOCK);
+    Muls(modsBufTensor, coorSubUb, static_cast<float>(1 / 2.0), CAL_H_W_BLOCK);
+    PipeBarrier<PIPE_V>();
+    Cast(tmpIntUb, modsBufTensor, RoundMode::CAST_FLOOR, CAL_H_W_BLOCK);
+    PipeBarrier<PIPE_V>();
+    Cast(modsBufTensor, tmpIntUb, RoundMode::CAST_NONE, CAL_H_W_BLOCK);
+    PipeBarrier<PIPE_V>();
+    Muls(modsBufTensor, modsBufTensor, 2.0f, CAL_H_W_BLOCK);
+    PipeBarrier<PIPE_V>();
+    Sub(modsBufTensor, coorSubUb, modsBufTensor, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
-    CoordinatesSelectTensor(out1, out2, coorSubUb, maskUb);
+    CompareScalar(maskUb, modsBufTensor, static_cast<float>(0.0), CMPMODE::EQ, CAL_H_W_BLOCK);
+    PipeBarrier<PIPE_V>();
+
+    CoordinatesSelectTensor(out1, out2BufTensor, coorSubUb, maskUb);
 }
 
 /**
