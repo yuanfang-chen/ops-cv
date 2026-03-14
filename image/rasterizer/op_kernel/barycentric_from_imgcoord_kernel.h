@@ -44,12 +44,12 @@ class BarycentricFromImgcoordAIV {
 public:
     __aicore__ inline BarycentricFromImgcoordAIV(){};
     __aicore__ inline void Init(GM_ADDR v, GM_ADDR f,
-        GM_ADDR findices, GM_ADDR barycentric, GM_ADDR workspace, GM_ADDR tilingGm);
+        GM_ADDR findices, GM_ADDR barycentric, GM_ADDR workspace, RasterizerTilingData *tilingData);
     __aicore__ inline void Process();
 
     __aicore__ inline void InitParam();
     __aicore__ inline void InitUbuf();
-    __aicore__ inline void ParseTilingData(GM_ADDR tilingGm);
+    __aicore__ inline void ParseTilingData(RasterizerTilingData *tilingData);
 
     __aicore__ inline void GenMaskDataInGM();
 
@@ -124,8 +124,8 @@ private:
 
     uint32_t numFaces = 0;
     uint32_t numVertices = 0;
-    uint32_t height = 4096;
-    uint32_t width = 4096;
+    int32_t height = 4096;
+    int32_t width = 4096;
 
     float heightF32 = 4096.0f;
     float widthF32 = 4096.0f;
@@ -140,9 +140,10 @@ private:
 
 
 template <typename T>
-__aicore__ inline void BarycentricFromImgcoordAIV<T>::Init(GM_ADDR v, GM_ADDR f, GM_ADDR findices, GM_ADDR barycentric, GM_ADDR workspace, GM_ADDR tilingGm)
+__aicore__ inline void BarycentricFromImgcoordAIV<T>::Init(GM_ADDR v, GM_ADDR f, GM_ADDR findices, GM_ADDR barycentric,
+    GM_ADDR workspace, RasterizerTilingData *tilingData)
 {
-    ParseTilingData(tilingGm);
+    ParseTilingData(tilingData);
     InitParam();
 
     this->invGM.SetGlobalBuffer((__gm__ T *)v);
@@ -167,11 +168,6 @@ __aicore__ inline void BarycentricFromImgcoordAIV<T>::InitParam()
     this->vecIdx = GetBlockIdx();
     this->vecCoreNum = GetBlockNum() * GetSubBlockNum(); // 20 * 2
     this->totalPixNum = this->height * this->width;
-
-    // printf("vecCoreNum = %u\n", this->vecCoreNum);
-    // printf("GetBlockNum = %u\n", GetBlockNum());
-    // printf("GetSubBlockNum = %u\n", GetSubBlockNum());
-    // printf("vecIdx = %u\n", vecIdx);
 
     uint32_t basePixNum = this->totalPixNum / this->vecCoreNum;
     uint32_t basePixTail = this->totalPixNum % this->vecCoreNum;
@@ -254,21 +250,14 @@ __aicore__ inline void BarycentricFromImgcoordAIV<T>::InitUbuf()
 
 
 template <typename T>
-__aicore__ inline void BarycentricFromImgcoordAIV<T>::ParseTilingData(GM_ADDR tilingGm)
+__aicore__ inline void BarycentricFromImgcoordAIV<T>::ParseTilingData(RasterizerTilingData *tilingData)
 {
-    uint32_t locId = 0;
-    auto tilingBuf = reinterpret_cast<__gm__ uint8_t *>(tilingGm);
-    this->numFaces = (*(__gm__ uint32_t *)((__gm__ uint8_t *)tilingBuf + locId * sizeof(uint32_t)));
-    locId++;
-    this->numVertices = (*(__gm__ uint32_t *)((__gm__ uint8_t *)tilingBuf + locId * sizeof(uint32_t)));
-    locId++;
-    this->height = (*(__gm__ uint32_t *)((__gm__ uint8_t *)tilingBuf + locId * sizeof(uint32_t)));
-    locId++;
-    this->width = (*(__gm__ uint32_t *)((__gm__ uint8_t *)tilingBuf + locId * sizeof(uint32_t)));
-    locId++;
-    this->heightF32 = (*(__gm__ float *)((__gm__ uint8_t *)tilingBuf + locId * sizeof(uint32_t)));
-    locId++;
-    this->widthF32 = (*(__gm__ float *)((__gm__ uint8_t *)tilingBuf + locId * sizeof(uint32_t)));
+    this->numFaces = tilingData->numFaces;
+    this->numVertices = tilingData->numVertices;
+    this->height = tilingData->height;
+    this->width = tilingData->width;
+    this->heightF32 = static_cast<float>(this->height);
+    this->widthF32 = static_cast<float>(this->width);
 }
 
 
@@ -441,7 +430,8 @@ __aicore__ inline void BarycentricFromImgcoordAIV<T>::GenFindicesAndPreVertData(
         int32_t findicesValue = this->zBufIdxGM.GetValue(zbufIdxOffset);
         PipeBarrier<PIPE_ALL>();
 
-        if(findicesValue != std::numeric_limits<int32_t>::max() - 1) {
+        // default value of findices space is MAXINT
+        if(findicesValue != std::numeric_limits<int32_t>::max()) {
             findicesLocal.SetValue(pixId, findicesValue);
             // valid index: (idx + 1) -1
             int32_t faceIdx = findicesValue - 1;
