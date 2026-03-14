@@ -25,8 +25,8 @@ struct UpsampleNearest3dGradRegBaseTilingData {
     int64_t outD;
     int64_t outH;
     int64_t outW;
-    int32_t ubFactor;
     int32_t tailBlockNum;
+    int32_t ubFactor;
     float scaleD;
     float scaleH;
     float scaleW;

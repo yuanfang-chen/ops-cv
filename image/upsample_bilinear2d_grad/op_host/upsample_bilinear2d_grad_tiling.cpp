@@ -546,6 +546,7 @@ void UpsampleBilinear2dGradTiling::FillTilingData()
     tilingData.set_tailSlideEndList_w(tailSlideEndList_w);
     tilingData.set_tailRowStartList_w(tailRowStartList_w);
     tilingData.set_tailRowEndList_w(tailRowEndList_w);
+    tilingData.set_dataType(GetDataTypeVal());
     tilingData.set_slideStartList_h(slideStartList_h);
     tilingData.set_slideEndList_h(slideEndList_h);
     tilingData.set_tailSlideStartList_h(tailSlideStartList_h);
@@ -554,7 +555,6 @@ void UpsampleBilinear2dGradTiling::FillTilingData()
     tilingData.set_tailRowEndList_h(tailRowEndList_h);
     tilingData.set_tailBatchStartList_h(tailBatchStartList_h);
     tilingData.set_tailBatchEndList_h(tailBatchEndList_h);
-    tilingData.set_dataType(GetDataTypeVal());
 
     tilingData.SaveToBuffer(
         tilingContext->GetRawTilingData()->GetData(), tilingContext->GetRawTilingData()->GetCapacity());
