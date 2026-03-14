@@ -136,31 +136,31 @@ private:
     int64_t inputC_ = 0;
     int64_t inputH_ = 0;
     int64_t inputW_ = 0;
-    int64_t interpolationMode_ = 0;
     int64_t paddingMode_ = 0;
+    int64_t interpolationMode_ = 0;
     int64_t alignCorners_ = 0;
     int64_t channelLast_ = 0;
     int64_t needCoreNum_ = 0;
 
+    int64_t totalUbLoop_ = 0;
     int64_t gridHW_ = 0;
     int64_t lastLoopHW_ = 0;
     int64_t preNUbLoop_ = 0;
-    int64_t totalUbLoop_ = 0;
     int64_t preCoreLoop_ = 0;
     int64_t lastCoreLoop_ = 0;
-    int64_t channelLoop_ = 0;
     int64_t perLoopChannel_ = 0;
+    int64_t channelLoop_ = 0;
     int64_t lastLoopChannel_ = 0;
 
     // const define
-    constexpr static int64_t REFLECT_RATIO = 2;
     constexpr static int64_t PADDING_MODE_ZEROS = 0;
+    constexpr static int64_t REFLECT_RATIO = 2;
     constexpr static int64_t PADDING_MODE_BORDER = 1;
-    constexpr static int64_t PADDING_MODE_REFLECTION = 2;
     constexpr static int64_t LAYOUT_NHWC = 1;
+    constexpr static int64_t PADDING_MODE_REFLECTION = 2;
 
-    constexpr static uint64_t B32_VECTOR_MASK = 64;
     constexpr static uint64_t B32_BLOCK_STRIDE = 1;
+    constexpr static uint64_t B32_VECTOR_MASK = 64;
     constexpr static uint64_t B32_REPEAT_STRIDE = 8;
     constexpr static int64_t B32_ALIGN_FACTOR = 8;
     constexpr static int64_t B16_ALIGN_FACTOR = 16;

@@ -128,21 +128,21 @@ private:
     int64_t needCoreNum_ = 0;
     int64_t alignCorners_ = 0;
 
-    int64_t gridHW_ = 0;
     int64_t preNUbLoop_ = 0;
     int64_t lastLoopHW_ = 0;
     int64_t totalUbLoop_ = 0;
     int64_t preCoreLoop_ = 0;
-    int64_t lastCoreLoop_ = 0;
     int64_t channelLoop_ = 0;
+    int64_t lastCoreLoop_ = 0;
     int64_t perLoopChannel_ = 0;
     int64_t lastLoopChannel_ = 0;
+    int64_t gridHW_ = 0;
 
     // const define
-    constexpr static int64_t REFLECT_RATIO = 2;
-    constexpr static int64_t PADDING_MODE_ZEROS = 0;
     constexpr static int64_t PADDING_MODE_BORDER = 1;
+    constexpr static int64_t PADDING_MODE_ZEROS = 0;
     constexpr static int64_t PADDING_MODE_REFLECTION = 2;
+    constexpr static int64_t REFLECT_RATIO = 2;
     constexpr static int64_t LAYOUT_NHWC = 1;
 
     constexpr static uint64_t B32_VECTOR_MASK = 64;
@@ -233,13 +233,13 @@ __aicore__ inline void GridSampler2DNearest<T>::ClipCoordinates(LocalTensor<floa
     Cast(iYFpUb, iYIntUb, RoundMode::CAST_NONE, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
     LocalTensor<uint8_t> maskUb = maskBuf_.Get<uint8_t>(MASK_UB_SIZE * 3);
-    LocalTensor<uint8_t> maskXUb = wMaskUb;
+    LocalTensor<uint8_t> maskXUbLocal = wMaskUb;
     LocalTensor<uint8_t> maskYUb = maskUb;
     LocalTensor<uint8_t> maskTmpXUb = maskUb[MASK_UB_SIZE];
     LocalTensor<uint8_t> maskTmpYUb = maskUb[MASK_UB_SIZE * 2];  // 2: iY temp mask
-    CoordinatesGetMaskWithRange(iXFpUb, iYFpUb, maskXUb, maskYUb, maskTmpXUb, maskTmpYUb);
+    CoordinatesGetMaskWithRange(iXFpUb, iYFpUb, maskXUbLocal, maskYUb, maskTmpXUb, maskTmpYUb);
     int32_t maskNum = (MASK_UB_SIZE + 1) / 2;  // 除2数据量按照uint16类型折半
-    auto maskXUbTmp = maskXUb.ReinterpretCast<uint16_t>();
+    auto maskXUbTmp = maskXUbLocal.ReinterpretCast<uint16_t>();
     auto maskYUbTmp = maskYUb.ReinterpretCast<uint16_t>();
     And(maskXUbTmp, maskYUbTmp, maskXUbTmp, maskNum);
     wMaskUb = maskXUbTmp.ReinterpretCast<uint8_t>();
@@ -582,11 +582,11 @@ template <typename T>
 __aicore__ inline void GridSampler2DNearest<T>::OutTransposeFp16(
     int32_t channelAlign, LocalTensor<T> xLocal, LocalTensor<T> outValueUb)
 {
-    LocalTensor<T> dstList[16];
     LocalTensor<T> srcList[16];
+    LocalTensor<T> dstList[16];
 
-    event_t eventVS = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_S));
     event_t eventSV = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::S_V));
+    event_t eventVS = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_S));
 
     TransDataTo5HDParams transDataParams;
     transDataParams.dstHighHalf = false;
@@ -596,12 +596,12 @@ __aicore__ inline void GridSampler2DNearest<T>::OutTransposeFp16(
         transDataParams.dstRepStride = 1;
         transDataParams.srcRepStride = 16;
 
-        for (int32_t i = 0; i < 16; i++) {
-            srcList[i] = xLocal[i * 16];
+        for (int32_t iValue = 0; iValue < 16; iValue++) {
+            srcList[iValue] = xLocal[iValue * 16];
         }
 
-        for (int32_t i = 0; i < 16; i++) {
-            dstList[i] = outValueUb[i * TRANSE_REP_STRIDE];
+        for (int32_t iValue = 0; iValue < 16; iValue++) {
+            dstList[iValue] = outValueUb[iValue * TRANSE_REP_STRIDE];
         }
 
         SetFlag<HardEvent::S_V>(eventSV);
@@ -818,15 +818,15 @@ __aicore__ inline void GridSampler2DNearest<T>::PointNearest(int32_t nIdx, int32
     }
 
     LocalTensor<uint8_t> maskUb = maskBuf_.Get<uint8_t>(MASK_UB_SIZE);
-    auto weightMaskUbTmp = weightMaskUb.ReinterpretCast<uint64_t>();
     auto maskUbTmp = maskUb.ReinterpretCast<uint64_t>();
+    auto weightMaskUbTmp = weightMaskUb.ReinterpretCast<uint64_t>();
 
     int32_t trans_loop = (calHWElems + TRANSE_REP_STRIDE - 1) / TRANSE_REP_STRIDE;
-    int32_t loop_elems = TRANSE_REP_STRIDE;
     int32_t loop_offset = 0;
+    int32_t loop_elems = TRANSE_REP_STRIDE;
     int64_t outBaseOffset = nIdx * gridHW_ * inputC_ + hwIdx * CAL_H_W_BLOCK;
-    int32_t ubOffset = 0;
     int32_t maskOffset = 0;
+    int32_t ubOffset = 0;
     for (int32_t transLoopIdx = 0; transLoopIdx < trans_loop; transLoopIdx++) {
         if (transLoopIdx == trans_loop - 1) {
             loop_elems = calHWElems - TRANSE_REP_STRIDE * (trans_loop - 1);
@@ -974,15 +974,15 @@ __aicore__ inline void GridSampler2DNearest<T>::PerLoopCompute(int32_t nIdx, int
 {
     int64_t gridGmOffset = nIdx * gridHW_ * 2 + hwIdx * CAL_H_W_BLOCK * 2;
     LocalTensor<float> gridFp32Local = gridFp32Buf_.Get<float>();
-    DataCopyExtParams paramsGrid;
-    paramsGrid.blockCount = 1;
-    paramsGrid.blockLen = calHWElems * 2 * sizeof(T);
-    paramsGrid.srcStride = 0;
-    paramsGrid.dstStride = 0;
+    DataCopyExtParams paramsGridObj;
+    paramsGridObj.blockCount = 1;
+    paramsGridObj.blockLen = calHWElems * 2 * sizeof(T);
+    paramsGridObj.srcStride = 0;
+    paramsGridObj.dstStride = 0;
     DataCopyPadExtParams<T> padParamsGrid{false, 0, 0, 0};
     if constexpr (IsSameType<T, half>::value || IsSameType<T, bfloat16_t>::value) {  // T: fp16
         LocalTensor<T> gridFp16Local = gridFp16Buf_.Get<T>();
-        DataCopyPad(gridFp16Local, gmGrid_[gridGmOffset], paramsGrid, padParamsGrid);
+        DataCopyPad(gridFp16Local, gmGrid_[gridGmOffset], paramsGridObj, padParamsGrid);
         event_t eventIdMte2ToV = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
         SetFlag<HardEvent::MTE2_V>(eventIdMte2ToV);
         WaitFlag<HardEvent::MTE2_V>(eventIdMte2ToV);
@@ -990,7 +990,7 @@ __aicore__ inline void GridSampler2DNearest<T>::PerLoopCompute(int32_t nIdx, int
         Cast(gridFp32Local, gridFp16Local, RoundMode::CAST_NONE, CAL_H_W_BLOCK * 2);
         PipeBarrier<PIPE_V>();
     } else {  // T: fp32
-        DataCopyPad(gridFp32Local, gmGrid_[gridGmOffset], paramsGrid, padParamsGrid);
+        DataCopyPad(gridFp32Local, gmGrid_[gridGmOffset], paramsGridObj, padParamsGrid);
         event_t eventIdMte2ToV = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
         SetFlag<HardEvent::MTE2_V>(eventIdMte2ToV);
         WaitFlag<HardEvent::MTE2_V>(eventIdMte2ToV);
@@ -1004,14 +1004,14 @@ __aicore__ inline void GridSampler2DNearest<T>::PerLoopCompute(int32_t nIdx, int
     uint8_t xPattern = 1;
     uint8_t yPattern = 2;
 
-    uint8_t src0RepeatStride = 8;
     uint8_t src1RepeatStride = 8;
+    uint8_t src0RepeatStrideVal = 8;
     PipeBarrier<PIPE_V>();
     LocalTensor<float> inputXFpLocal = gridFp32Local;
     LocalTensor<float> inputYFpLocal = gridFp32Local[CAL_H_W_BLOCK];
     // 分别取x和y(inputXFpLocal, inputXYUb, xPattern, true, mask,
-    GatherMask(inputXFpLocal, inputXYUb, xPattern, true, mask, {1, 1, src0RepeatStride, src1RepeatStride}, rsvdCnt);
-    GatherMask(inputYFpLocal, inputXYUb, yPattern, true, mask, {1, 1, src0RepeatStride, src1RepeatStride}, rsvdCnt);
+    GatherMask(inputXFpLocal, inputXYUb, xPattern, true, mask, {1, 1, src0RepeatStrideVal, src1RepeatStride}, rsvdCnt);
+    GatherMask(inputYFpLocal, inputXYUb, yPattern, true, mask, {1, 1, src0RepeatStrideVal, src1RepeatStride}, rsvdCnt);
     PipeBarrier<PIPE_V>();
 
     if (alignCorners_ == 1) {

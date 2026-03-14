@@ -141,26 +141,26 @@ private:
     int64_t alignCorners_ = 0;
     int64_t needCoreNum_ = 0;
 
+    int64_t preCoreLoop_ = 0;
     int64_t gridHW_ = 0;
     int64_t preNUbLoop_ = 0;
     int64_t lastLoopHW_ = 0;
     int64_t totalUbLoop_ = 0;
-    int64_t preCoreLoop_ = 0;
     int64_t lastCoreLoop_ = 0;
     int64_t channelLoop_ = 0;
-    int64_t perLoopChannel_ = 0;
     int64_t lastLoopChannel_ = 0;
+    int64_t perLoopChannel_ = 0;
 
     // const define
-    constexpr static int64_t REFLECT_RATIO = 2;
+    constexpr static int64_t LAYOUT_NHWC = 1;
     constexpr static int64_t PADDING_MODE_ZEROS = 0;
     constexpr static int64_t PADDING_MODE_BORDER = 1;
     constexpr static int64_t PADDING_MODE_REFLECTION = 2;
-    constexpr static int64_t LAYOUT_NHWC = 1;
+    constexpr static int64_t REFLECT_RATIO = 2;
 
     constexpr static uint64_t B32_VECTOR_MASK = 64;
-    constexpr static uint64_t B32_BLOCK_STRIDE = 1;
     constexpr static uint64_t B32_REPEAT_STRIDE = 8;
+    constexpr static uint64_t B32_BLOCK_STRIDE = 1;
     constexpr static int64_t B32_ALIGN_FACTOR = 8;
     constexpr static int64_t B16_ALIGN_FACTOR = 16;
 
@@ -337,13 +337,13 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::ClipCoordinatesXInLocal(
     PipeBarrier<PIPE_V>();
     LocalTensor<uint8_t> maskUb = maskBuf_.Get<uint8_t>(MASK_UB_SIZE * 3);
     LocalTensor<uint8_t> maskXUb = wMaskUb;
-    LocalTensor<uint8_t> maskYUb = maskUb;
+    LocalTensor<uint8_t> maskYUbLocal = maskUb;
     LocalTensor<uint8_t> maskTmpXUb = maskUb[MASK_UB_SIZE];
     LocalTensor<uint8_t> maskTmpYUb = maskUb[MASK_UB_SIZE * 2];  // 2: iY temp mask
-    CoordinatesGetMaskWithRange(iXFpUb, iYFpUb, maskXUb, maskYUb, maskTmpXUb, maskTmpYUb);
+    CoordinatesGetMaskWithRange(iXFpUb, iYFpUb, maskXUb, maskYUbLocal, maskTmpXUb, maskTmpYUb);
     int32_t maskNum = (MASK_UB_SIZE + 1) / 2;  // 除2数据量按照uint16类型折半
     // 合法的y的mask
-    auto maskYUbTmp = maskYUb.ReinterpretCast<uint16_t>();
+    auto maskYUbTmp = maskYUbLocal.ReinterpretCast<uint16_t>();
     // 合法的x的mask
     auto maskXUbTmp = maskXUb.ReinterpretCast<uint16_t>();
     // maskXUbTmp：合法的点的mask
@@ -700,11 +700,11 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::MTE2ForNHWC(int32_t nIdx
     auto timeStep = loopElems / 8;
     auto timeStepRes = loopElems - loopElems / 8 * 8;
 
-    DataCopyExtParams params;
-    params.blockCount = 1;
-    params.blockLen = calCElems * sizeof(T);
-    params.srcStride = 0;
-    params.dstStride = 0;
+    DataCopyExtParams curParams;
+    curParams.blockCount = 1;
+    curParams.blockLen = calCElems * sizeof(T);
+    curParams.srcStride = 0;
+    curParams.dstStride = 0;
     DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
 
     // 这边为了不打断流水，提高性能
@@ -726,19 +726,19 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::MTE2ForNHWC(int32_t nIdx
         int64_t location_6 = baseValue + coordVal_6_val;
         int64_t location_7 = baseValue + coordVal_7_val;
 
-        DataCopyPad(xLocal[(i * 8) * channelAlign], gmX_[location_0], params, padParams);
-        DataCopyPad(xLocal[(i * 8 + 1) * channelAlign], gmX_[location_1], params, padParams);
-        DataCopyPad(xLocal[(i * 8 + 2) * channelAlign], gmX_[location_2], params, padParams);
-        DataCopyPad(xLocal[(i * 8 + 3) * channelAlign], gmX_[location_3], params, padParams);
-        DataCopyPad(xLocal[(i * 8 + 4) * channelAlign], gmX_[location_4], params, padParams);
-        DataCopyPad(xLocal[(i * 8 + 5) * channelAlign], gmX_[location_5], params, padParams);
-        DataCopyPad(xLocal[(i * 8 + 6) * channelAlign], gmX_[location_6], params, padParams);
-        DataCopyPad(xLocal[(i * 8 + 7) * channelAlign], gmX_[location_7], params, padParams);
+        DataCopyPad(xLocal[(i * 8) * channelAlign], gmX_[location_0], curParams, padParams);
+        DataCopyPad(xLocal[(i * 8 + 1) * channelAlign], gmX_[location_1], curParams, padParams);
+        DataCopyPad(xLocal[(i * 8 + 2) * channelAlign], gmX_[location_2], curParams, padParams);
+        DataCopyPad(xLocal[(i * 8 + 3) * channelAlign], gmX_[location_3], curParams, padParams);
+        DataCopyPad(xLocal[(i * 8 + 4) * channelAlign], gmX_[location_4], curParams, padParams);
+        DataCopyPad(xLocal[(i * 8 + 5) * channelAlign], gmX_[location_5], curParams, padParams);
+        DataCopyPad(xLocal[(i * 8 + 6) * channelAlign], gmX_[location_6], curParams, padParams);
+        DataCopyPad(xLocal[(i * 8 + 7) * channelAlign], gmX_[location_7], curParams, padParams);
     }
     for (auto i = loopElems / 8 * 8; i < loopElems; i++) {
         int64_t coordVal_0 = coorUb.GetValue(loopOffset + i) * inputC_;
         int64_t location_0 = baseValue + coordVal_0;
-        DataCopyPad(xLocal[i * channelAlign], gmX_[location_0], params, padParams);
+        DataCopyPad(xLocal[i * channelAlign], gmX_[location_0], curParams, padParams);
     }
 }
 
@@ -760,12 +760,12 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::OutTranspose(
         transDataParams.dstRepStride = 1;
         transDataParams.srcRepStride = 16;
 
-        for (int32_t i = 0; i < 16; i++) {
-            srcList[i] = xLocal[i * 16];
+        for (int32_t iVal = 0; iVal < 16; iVal++) {
+            srcList[iVal] = xLocal[iVal * 16];
         }
 
-        for (int32_t i = 0; i < 16; i++) {
-            dstList[i] = outValueUb[i * TRANSE_REP_STRIDE];
+        for (int32_t iVal = 0; iVal < 16; iVal++) {
+            dstList[iVal] = outValueUb[iVal * TRANSE_REP_STRIDE];
         }
 
         SetFlag<HardEvent::S_V>(eventSV);
@@ -868,7 +868,7 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::PointBilinear(int32_t nI
 
     int32_t trans_loop = Ceil(calHWElems, TRANSE_REP_STRIDE);
     int32_t loop_elems = TRANSE_REP_STRIDE;
-    int32_t loop_offset = 0;
+    int32_t cur_loop_offset = 0;
     int64_t outBaseOffset = (int64_t)nIdx * gridHW_ * inputC_ + hwIdx * CAL_H_W_BLOCK;
     int32_t ubOffset = 0;
     int32_t maskOffset = 0;
@@ -877,7 +877,7 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::PointBilinear(int32_t nI
         if (loop_idx == trans_loop - 1) {
             loop_elems = calHWElems - TRANSE_REP_STRIDE * (trans_loop - 1);
         }
-        loop_offset = loop_idx * TRANSE_REP_STRIDE;
+        cur_loop_offset = loop_idx * TRANSE_REP_STRIDE;
         maskOffset = loop_idx * 2;
         event_t eventSV = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::S_V));
         SetFlag<HardEvent::S_V>(eventSV);
@@ -896,9 +896,9 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::PointBilinear(int32_t nI
             }
             int32_t channelAlign = Ceil(calCElems, 16) * 16;
             if (channelLast_ == LAYOUT_NHWC) {
-                MTE2ForNHWC(nIdx, cIdx, calCElems, channelAlign, loop_offset, loop_elems, coordinatesUb, xLocal);
+                MTE2ForNHWC(nIdx, cIdx, calCElems, channelAlign, cur_loop_offset, loop_elems, coordinatesUb, xLocal);
             } else {
-                MTE2ForNCHW(nIdx, cIdx, calCElems, channelAlign, loop_offset, loop_elems, coordinatesUb, xLocal);
+                MTE2ForNCHW(nIdx, cIdx, calCElems, channelAlign, cur_loop_offset, loop_elems, coordinatesUb, xLocal);
             }
             event_t eventMte2V = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
             SetFlag<HardEvent::MTE2_V>(eventMte2V);
@@ -944,7 +944,7 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::PointBilinear(int32_t nI
                 calCElems,
                 channelAlign,
                 hwIdx,
-                loop_offset,
+                cur_loop_offset,
                 loop_elems,
                 outBaseOffset,
                 weightUb,

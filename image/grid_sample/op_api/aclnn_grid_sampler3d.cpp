@@ -67,10 +67,8 @@ static bool CheckNotNull(const aclTensor *input, const aclTensor *grid, const ac
 
 static bool CheckDavidSuppport(const aclTensor *input, int64_t interpolationMode)
 {
-    if (input->GetDataType() != op::DataType::DT_FLOAT && input->GetDataType() != op::DataType::DT_FLOAT16 &&
-        input->GetDataType() != op::DataType::DT_BF16) {
-        OP_LOGD("Only support float16, float32 or bfloat16 on AICore, but got data type is %s",
-            op::ToString(input->GetDataType()).GetString());
+    if (input->GetDataType() != op::DataType::DT_FLOAT && input->GetDataType() != op::DataType::DT_FLOAT16 && input->GetDataType() != op::DataType::DT_BF16) {
+        OP_LOGD("Only support float16, float32 or bfloat16 on AICore, but got data type is %s", op::ToString(input->GetDataType()).GetString());
         return false;
     }
     bool isRegBaseArchFlag = IsRegBase();
