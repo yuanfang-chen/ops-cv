@@ -83,6 +83,9 @@ private:
     TBuf<QuePosition::VECCALC> inputYIntBuf_;
     TBuf<QuePosition::VECCALC> inputXFpBuf_;
     TBuf<QuePosition::VECCALC> inputYFpBuf_;
+    TBuf<QuePosition::VECCALC> inputMaxXYFpBuf_;
+    TBuf<QuePosition::VECCALC> inputMaxXYIntBuf_;
+    TBuf<QuePosition::VECCALC> dupBuf_;
     TBuf<QuePosition::VECCALC> weightBuf_;
     TBuf<QuePosition::VECCALC> weightTmpBuf_;
     TBuf<QuePosition::VECCALC> weightTmp1Buf_;
@@ -97,9 +100,6 @@ private:
     TBuf<QuePosition::VECCALC> modBuf_;
     TBuf<QuePosition::VECCALC> extraBuf_;
     TBuf<QuePosition::VECCALC> outTmpBuf_;
-    TBuf<QuePosition::VECCALC> inputMaxXYFpBuf_;
-    TBuf<QuePosition::VECCALC> inputMaxXYIntBuf_;
-    TBuf<QuePosition::VECCALC> dupBuf_;
 
     TBuf<QuePosition::VECCALC> inputGridFp32Buf_;
     TBuf<QuePosition::VECCALC> outValueFp16Buf_;
@@ -114,12 +114,12 @@ private:
     const int64_t CHANNEL_BLOCK = 64;
     const int32_t TRANSE_MUL_WEGHT_LOOPS = 2;
 
-    const int64_t X_UB_SIZE = 65536;            // 64k
-    const int64_t X_UB_SIZE_4_GENERAL = 32768;  // 32k
-    const int64_t X_UB_SIZE_4_FP16 = 16384;     // 16k
+    const int64_t X_UB_SIZE = 65536;
+    const int64_t X_UB_SIZE_4_GENERAL = 32768;
     const int64_t GRID_UB_SIZE_4_GENERAL = 4096;
-    const int64_t GRID_UB_SIZE_4_FP16 = 2048;
     const int64_t Y_UB_SIZE_4_GENERAL = 2048;
+    const int64_t X_UB_SIZE_4_FP16 = 16384;
+    const int64_t GRID_UB_SIZE_4_FP16 = 2048;
     const int64_t OUT_VAL_NUM = 4096;
     const int64_t X_UB_OFFSET = 512;
     const int64_t CAL_H_W_BLOCK = 512;
@@ -528,29 +528,29 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::ReflectClip(
     LocalTensor<int32_t> tmpIntUb = intTmpBuf_.Get<int32_t>(CAL_H_W_BLOCK);
 
     // coorUb = Y * inputW_ + X
-    int64_t twiceLow = (alignCorners_ == 1) ? 0 : -1;
-    int64_t twiceLowY = REFLECT_RATIO * (inputH_ - 1);
-    int64_t twiceLowX = REFLECT_RATIO * (inputW_ - 1);
+    int64_t twiceLowVal = (alignCorners_ == 1) ? 0 : -1;
+    int64_t twiceLowYVal = REFLECT_RATIO * (inputH_ - 1);
+    int64_t twiceLowXVal = REFLECT_RATIO * (inputW_ - 1);
     if (alignCorners_ == 0) {
-        twiceLow = -1;
-        twiceLowY = REFLECT_RATIO * inputH_ - 1;
-        twiceLowX = REFLECT_RATIO * inputW_ - 1;
+        twiceLowVal = -1;
+        twiceLowYVal = REFLECT_RATIO * inputH_ - 1;
+        twiceLowXVal = REFLECT_RATIO * inputW_ - 1;
     }
-    ReflectCoordinatesGeneral(iYFpUb, iYFpUb, extraFpUb, fmodFpUb, maskUb, tmpFpUb, tmpIntUb, twiceLow, twiceLowY);
+    ReflectCoordinatesGeneral(iYFpUb, iYFpUb, extraFpUb, fmodFpUb, maskUb, tmpFpUb, tmpIntUb, twiceLowVal, twiceLowYVal);
     PipeBarrier<PIPE_V>();
-    ReflectCoordinatesGeneral(iXFpUb, iXFpUb, extraFpUb, fmodFpUb, maskUb, tmpFpUb, tmpIntUb, twiceLow, twiceLowX);
+    ReflectCoordinatesGeneral(iXFpUb, iXFpUb, extraFpUb, fmodFpUb, maskUb, tmpFpUb, tmpIntUb, twiceLowVal, twiceLowXVal);
     PipeBarrier<PIPE_V>();
 
-    LocalTensor<float> tmpUb = inputXYFPBuf_.Get<float>();
-    Muls(tmpUb, iXFpUb, (float)(0.0), CAL_H_W_BLOCK);
+    LocalTensor<float> tmpUbVal = inputXYFPBuf_.Get<float>();
+    Muls(tmpUbVal, iXFpUb, (float)(0.0), CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Compare(maskUb, tmpUb, tmpUb, CMPMODE::EQ, CAL_H_W_BLOCK);
+    Compare(maskUb, tmpUbVal, tmpUbVal, CMPMODE::EQ, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
     CoordinatesSelectScalar(iXFpUb, iXFpUb, maskUb, 0.0f, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Muls(tmpUb, iYFpUb, (float)(0.0), CAL_H_W_BLOCK);
+    Muls(tmpUbVal, iYFpUb, (float)(0.0), CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Compare(maskUb, tmpUb, tmpUb, CMPMODE::EQ, CAL_H_W_BLOCK);
+    Compare(maskUb, tmpUbVal, tmpUbVal, CMPMODE::EQ, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
     CoordinatesSelectScalar(iYFpUb, iYFpUb, maskUb, 0.0f, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
@@ -802,20 +802,19 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::MTE3ForNCHW(int32_t nIdx
 {
     // 512 * inputC_ * blockIDX 每个核的地址
     // loopOffset 偏移的是几个128
-    int64_t gmYBaseOffset = CAL_H_W_BLOCK * inputC_ * blockIDX + loopOffset + cIdx * CHANNEL_BLOCK * CAL_H_W_BLOCK;
-    event_t eventIdVToMte3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
+    int64_t gmYBaseOffsetVal = CAL_H_W_BLOCK * inputC_ * blockIDX + loopOffset + cIdx * CHANNEL_BLOCK * CAL_H_W_BLOCK;
+    event_t eventIdVToMte3Val = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
 
     if (calCElems == 1) {
-        // 乘以权重
         Mul(outValueUb, outValueUb, weightUb[loopOffset], TRANSE_REP_STRIDE);
-        SetFlag<HardEvent::V_MTE3>(eventIdVToMte3);
-        WaitFlag<HardEvent::V_MTE3>(eventIdVToMte3);
+        SetFlag<HardEvent::V_MTE3>(eventIdVToMte3Val);
+        WaitFlag<HardEvent::V_MTE3>(eventIdVToMte3Val);
         if (isAutomicAdd) {
             SetAtomicAdd<float>();
-            DataCopyPad(gmWorkspace_[gmYBaseOffset], outValueUb, {1, (uint16_t)(loopElems * sizeof(float)), 0, 0});
+            DataCopyPad(gmWorkspace_[gmYBaseOffsetVal], outValueUb, {1, (uint16_t)(loopElems * sizeof(float)), 0, 0});
             SetAtomicNone();
         } else {
-            DataCopyPad(gmWorkspace_[gmYBaseOffset], outValueUb, {1, (uint16_t)(loopElems * sizeof(float)), 0, 0});
+            DataCopyPad(gmWorkspace_[gmYBaseOffsetVal], outValueUb, {1, (uint16_t)(loopElems * sizeof(float)), 0, 0});
         }
     } else {
         for (int32_t i = 0; i < TRANSE_MUL_WEGHT_LOOPS; i++) {
@@ -829,28 +828,28 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::MTE3ForNCHW(int32_t nIdx
                 {1, 1, 1, 16, 16, 0});
         }
 
-        SetFlag<HardEvent::V_MTE3>(eventIdVToMte3);
-        WaitFlag<HardEvent::V_MTE3>(eventIdVToMte3);
+        SetFlag<HardEvent::V_MTE3>(eventIdVToMte3Val);
+        WaitFlag<HardEvent::V_MTE3>(eventIdVToMte3Val);
 
         if (isAutomicAdd) {
             SetAtomicAdd<float>();
             for (int32_t i = 0; i < calCElems; i++) {
-                int64_t gmYOffset = gmYBaseOffset + i * CAL_H_W_BLOCK;
-                event_t eventS_MTE3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::S_MTE3));
-                SetFlag<HardEvent::S_MTE3>(eventS_MTE3);
-                WaitFlag<HardEvent::S_MTE3>(eventS_MTE3);
-                DataCopyPad(gmWorkspace_[gmYOffset],
+                int64_t gmYOffsetVal = gmYBaseOffsetVal + i * CAL_H_W_BLOCK;
+                event_t eventS_MTE3Val = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::S_MTE3));
+                SetFlag<HardEvent::S_MTE3>(eventS_MTE3Val);
+                WaitFlag<HardEvent::S_MTE3>(eventS_MTE3Val);
+                DataCopyPad(gmWorkspace_[gmYOffsetVal],
                     outValueUb[i * TRANSE_REP_STRIDE],
                     {1, (uint16_t)(loopElems * sizeof(float)), 0, 0});
             }
             SetAtomicNone();
         } else {
             for (int32_t i = 0; i < calCElems; i++) {
-                int64_t gmYOffset = gmYBaseOffset + i * CAL_H_W_BLOCK;
-                event_t eventS_MTE3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::S_MTE3));
-                SetFlag<HardEvent::S_MTE3>(eventS_MTE3);
-                WaitFlag<HardEvent::S_MTE3>(eventS_MTE3);
-                DataCopyPad(gmWorkspace_[gmYOffset],
+                int64_t gmYOffsetVal = gmYBaseOffsetVal + i * CAL_H_W_BLOCK;
+                event_t eventS_MTE3Val = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::S_MTE3));
+                SetFlag<HardEvent::S_MTE3>(eventS_MTE3Val);
+                WaitFlag<HardEvent::S_MTE3>(eventS_MTE3Val);
+                DataCopyPad(gmWorkspace_[gmYOffsetVal],
                     outValueUb[i * TRANSE_REP_STRIDE],
                     {1, (uint16_t)(loopElems * sizeof(float)), 0, 0});
             }
@@ -956,9 +955,9 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::PointBilinear(int32_t nI
                 weightUb,
                 outValueUb,
                 isAutomicAdd);
-            event_t eventMte3V = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_V));
-            SetFlag<HardEvent::MTE3_V>(eventMte3V);
-            WaitFlag<HardEvent::MTE3_V>(eventMte3V);
+            event_t eventIdMte3V = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_V));
+            SetFlag<HardEvent::MTE3_V>(eventIdMte3V);
+            WaitFlag<HardEvent::MTE3_V>(eventIdMte3V);
         }
     }
 }
@@ -1074,58 +1073,57 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::CopyOut(int32_t nIdx, in
 {
     LocalTensor<float> outLocal = xBuf_.AllocTensor<float>();
     LocalTensor<T> outLocalFP16 = outValueFp16Buf_.AllocTensor<T>();
-    // 每次处理16*512个数据
-    int64_t loopTime = Ceil(inputC_, 16);
-    int64_t lastC = inputC_ - 16 * (loopTime - 1);
-    int64_t dataCount = CAL_H_W_BLOCK * 16;
-    int64_t basegmWorkSpaceAddr = blockIDX * CAL_H_W_BLOCK * inputC_;
+    int64_t loopTimeVal = Ceil(inputC_, 16);
+    int64_t lastCVal = inputC_ - 16 * (loopTimeVal - 1);
+    int64_t dataCountVal = CAL_H_W_BLOCK * 16;
+    int64_t basegmWorkSpaceAddrVal = blockIDX * CAL_H_W_BLOCK * inputC_;
 
-    event_t eventIdMTE2_V = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
-    event_t eventIdV_MTE3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
-    event_t eventIdV_MTE2 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
-    event_t eventIdMTE3_V = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_V));
-    for (size_t i = 0; i < loopTime - 1; i++) {
-        DataCopy(outLocal, gmWorkspace_[basegmWorkSpaceAddr + dataCount * i], dataCount);
+    event_t eventIdMTE2_V_Val = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
+    event_t eventIdV_MTE3_Val = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
+    event_t eventIdV_MTE2_Val = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
+    event_t eventIdMTE3_V_Val = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_V));
+    for (size_t i = 0; i < loopTimeVal - 1; i++) {
+        DataCopy(outLocal, gmWorkspace_[basegmWorkSpaceAddrVal + dataCountVal * i], dataCountVal);
 
-        SetFlag<HardEvent::MTE2_V>(eventIdMTE2_V);
-        WaitFlag<HardEvent::MTE2_V>(eventIdMTE2_V);
-        Cast(outLocalFP16, outLocal, RoundMode::CAST_RINT, dataCount);
+        SetFlag<HardEvent::MTE2_V>(eventIdMTE2_V_Val);
+        WaitFlag<HardEvent::MTE2_V>(eventIdMTE2_V_Val);
+        Cast(outLocalFP16, outLocal, RoundMode::CAST_RINT, dataCountVal);
 
-        SetFlag<HardEvent::V_MTE3>(eventIdV_MTE3);
-        WaitFlag<HardEvent::V_MTE3>(eventIdV_MTE3);
+        SetFlag<HardEvent::V_MTE3>(eventIdV_MTE3_Val);
+        WaitFlag<HardEvent::V_MTE3>(eventIdV_MTE3_Val);
         DataCopyExtParams params;
         params.blockCount = 16;
         params.blockLen = calHWElems * sizeof(T);
         params.srcStride = CAL_H_W_BLOCK / 16 - Ceil(calHWElems, 16);
         params.dstStride = (outputH_ * outputW_ - calHWElems) * sizeof(T);
-        int64_t gmYOffset = (int64_t)nIdx * outputH_ * outputW_ * inputC_ + (int64_t)hwIdx * CAL_H_W_BLOCK +
+        int64_t gmYOffsetVal = (int64_t)nIdx * outputH_ * outputW_ * inputC_ + (int64_t)hwIdx * CAL_H_W_BLOCK +
                             i * 16 * outputH_ * outputW_;
-        DataCopyPad(gmY_[gmYOffset], outLocalFP16, params);
+        DataCopyPad(gmY_[gmYOffsetVal], outLocalFP16, params);
 
-        SetFlag<HardEvent::V_MTE2>(eventIdV_MTE2);
-        WaitFlag<HardEvent::V_MTE2>(eventIdV_MTE2);
+        SetFlag<HardEvent::V_MTE2>(eventIdV_MTE2_Val);
+        WaitFlag<HardEvent::V_MTE2>(eventIdV_MTE2_Val);
 
-        SetFlag<HardEvent::MTE3_V>(eventIdMTE3_V);
-        WaitFlag<HardEvent::MTE3_V>(eventIdMTE3_V);
+        SetFlag<HardEvent::MTE3_V>(eventIdMTE3_V_Val);
+        WaitFlag<HardEvent::MTE3_V>(eventIdMTE3_V_Val);
     }
 
-    dataCount = CAL_H_W_BLOCK * lastC;
-    DataCopy(outLocal, gmWorkspace_[basegmWorkSpaceAddr + CAL_H_W_BLOCK * 16 * (loopTime - 1)], dataCount);
+    dataCountVal = CAL_H_W_BLOCK * lastCVal;
+    DataCopy(outLocal, gmWorkspace_[basegmWorkSpaceAddrVal + CAL_H_W_BLOCK * 16 * (loopTimeVal - 1)], dataCountVal);
 
-    SetFlag<HardEvent::MTE2_V>(eventIdMTE2_V);
-    WaitFlag<HardEvent::MTE2_V>(eventIdMTE2_V);
-    Cast(outLocalFP16, outLocal, RoundMode::CAST_RINT, dataCount);
+    SetFlag<HardEvent::MTE2_V>(eventIdMTE2_V_Val);
+    WaitFlag<HardEvent::MTE2_V>(eventIdMTE2_V_Val);
+    Cast(outLocalFP16, outLocal, RoundMode::CAST_RINT, dataCountVal);
 
-    SetFlag<HardEvent::V_MTE3>(eventIdV_MTE3);
-    WaitFlag<HardEvent::V_MTE3>(eventIdV_MTE3);
+    SetFlag<HardEvent::V_MTE3>(eventIdV_MTE3_Val);
+    WaitFlag<HardEvent::V_MTE3>(eventIdV_MTE3_Val);
     DataCopyExtParams params;
-    params.blockCount = lastC;
+    params.blockCount = lastCVal;
     params.blockLen = calHWElems * sizeof(T);
     params.srcStride = CAL_H_W_BLOCK / 16 - Ceil(calHWElems, 16);
     params.dstStride = (outputH_ * outputW_ - calHWElems) * sizeof(T);
-    int64_t gmYOffset = (int64_t)nIdx * outputH_ * outputW_ * inputC_ + (int64_t)hwIdx * CAL_H_W_BLOCK +
-                        (loopTime - 1) * 16 * outputH_ * outputW_;
-    DataCopyPad(gmY_[gmYOffset], outLocalFP16, params);
+    int64_t gmYOffsetVal = (int64_t)nIdx * outputH_ * outputW_ * inputC_ + (int64_t)hwIdx * CAL_H_W_BLOCK +
+                        (loopTimeVal - 1) * 16 * outputH_ * outputW_;
+    DataCopyPad(gmY_[gmYOffsetVal], outLocalFP16, params);
 }
 
 template <typename T>
@@ -1184,13 +1182,13 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::PerLoopCompute(int32_t n
     Clip(inputXFpLocal, inputYFpLocal);
 
     LocalTensor<int32_t> inputXWIntLocal = inputXIntBuf_.Get<int32_t>(CAL_H_W_BLOCK);
-    LocalTensor<int32_t> inputXEIntLocal = inputXIntBuf_.GetWithOffset<int32_t>(CAL_H_W_BLOCK, CAL_H_W_BLOCK * 4);
     LocalTensor<int32_t> inputYWIntLocal = inputYIntBuf_.Get<int32_t>(CAL_H_W_BLOCK);
+    LocalTensor<int32_t> inputXEIntLocal = inputXIntBuf_.GetWithOffset<int32_t>(CAL_H_W_BLOCK, CAL_H_W_BLOCK * 4);
     LocalTensor<int32_t> inputYEIntLocal = inputYIntBuf_.GetWithOffset<int32_t>(CAL_H_W_BLOCK, CAL_H_W_BLOCK * 4);
 
     LocalTensor<float> inputXWFpLocal = inputXFpBuf_.Get<float>(CAL_H_W_BLOCK);
-    LocalTensor<float> inputXEFpLocal = inputXFpBuf_.GetWithOffset<float>(CAL_H_W_BLOCK, CAL_H_W_BLOCK * 4);
     LocalTensor<float> inputYWFpLocal = inputYFpBuf_.Get<float>(CAL_H_W_BLOCK);
+    LocalTensor<float> inputXEFpLocal = inputXFpBuf_.GetWithOffset<float>(CAL_H_W_BLOCK, CAL_H_W_BLOCK * 4);
     LocalTensor<float> inputYEFpLocal = inputYFpBuf_.GetWithOffset<float>(CAL_H_W_BLOCK, CAL_H_W_BLOCK * 4);
 
     Cast(inputXWIntLocal, inputXFpLocal, RoundMode::CAST_FLOOR, CAL_H_W_BLOCK);
@@ -1208,13 +1206,13 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::PerLoopCompute(int32_t n
     PipeBarrier<PIPE_V>();
 
     LocalTensor<float> nwWeightLocal = weightBuf_.Get<float>(CAL_H_W_BLOCK);
-    LocalTensor<float> neWeightLocal = weightBuf_.GetWithOffset<float>(CAL_H_W_BLOCK, CAL_H_W_BLOCK * 4);
     LocalTensor<float> swWeightLocal = weightBuf_.GetWithOffset<float>(CAL_H_W_BLOCK, CAL_H_W_BLOCK * 2 * 4);
+    LocalTensor<float> neWeightLocal = weightBuf_.GetWithOffset<float>(CAL_H_W_BLOCK, CAL_H_W_BLOCK * 4);
     LocalTensor<float> seWeightLocal = weightBuf_.GetWithOffset<float>(CAL_H_W_BLOCK, CAL_H_W_BLOCK * 3 * 4);
 
     LocalTensor<float> weightTmpLocal = weightTmpBuf_.Get<float>(CAL_H_W_BLOCK);
-    LocalTensor<float> weightTmp1Local = weightTmpBuf_.GetWithOffset<float>(CAL_H_W_BLOCK, CAL_H_W_BLOCK * 4);
     LocalTensor<float> weightTmp2Local = weightTmpBuf_.GetWithOffset<float>(CAL_H_W_BLOCK, CAL_H_W_BLOCK * 2 * 4);
+    LocalTensor<float> weightTmp1Local = weightTmpBuf_.GetWithOffset<float>(CAL_H_W_BLOCK, CAL_H_W_BLOCK * 4);
     LocalTensor<float> weightTmp3Local = weightTmpBuf_.GetWithOffset<float>(CAL_H_W_BLOCK, CAL_H_W_BLOCK * 3 * 4);
     // 计算4个点的权重
     ComputeWeightSub(nwWeightLocal, weightTmpLocal, inputXEFpLocal, inputXFpLocal, inputYEFpLocal, inputYFpLocal);
@@ -1229,8 +1227,8 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::PerLoopCompute(int32_t n
     PipeBarrier<PIPE_V>();
 
     LocalTensor<int32_t> coordinatesLocal = coorBuf_.Get<int32_t>(CAL_H_W_BLOCK);
-    LocalTensor<float> outValueLocal = outValueBuf_.Get<float>();
     LocalTensor<uint8_t> weightMaskUb = weightMaskBuf_.Get<uint8_t>(MASK_UB_SIZE);
+    LocalTensor<float> outValueLocal = outValueBuf_.Get<float>();
 
     LocalTensor<float> inputMaxXYFpUb = inputMaxXYFpBuf_.Get<float>();
     LocalTensor<int32_t> inputMaxXYIntUb = inputMaxXYIntBuf_.Get<int32_t>();
@@ -1393,17 +1391,17 @@ __aicore__ inline void GridSampler2DFP16SlideWindow<T>::Process()
 
     int32_t nIdx = 0;
     int32_t hwIdx = 0;
-    int32_t preLoopNum = blockIDX * preCoreLoop_;
+    int32_t preLoopNumVal = blockIDX * preCoreLoop_;
     int32_t calHWElems = 0;
 
-    int64_t loopSize = preCoreLoop_;
+    int64_t loopSizeVal = preCoreLoop_;
     if (blockIDX == needCoreNum_ - 1) {
-        loopSize = lastCoreLoop_;
+        loopSizeVal = lastCoreLoop_;
     }
 
-    for (int32_t loopIdx = 0; loopIdx < loopSize; loopIdx++) {
-        nIdx = (preLoopNum + loopIdx) / preNUbLoop_;
-        hwIdx = (preLoopNum + loopIdx) % preNUbLoop_;
+    for (int32_t loopIdx = 0; loopIdx < loopSizeVal; loopIdx++) {
+        nIdx = (preLoopNumVal + loopIdx) / preNUbLoop_;
+        hwIdx = (preLoopNumVal + loopIdx) % preNUbLoop_;
         calHWElems = CAL_H_W_BLOCK;
         if (hwIdx == preNUbLoop_ - 1) {
             calHWElems = lastLoopHW_;

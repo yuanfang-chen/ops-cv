@@ -222,11 +222,11 @@ __aicore__ inline void GridSampler2DNearest<T>::ClipCoordinates(LocalTensor<floa
     LocalTensor<uint8_t> wMaskUb)
 {
     LocalTensor<int32_t> tmpIntUb = intTmpBuf_.Get<int32_t>(CAL_H_W_BLOCK);
-    LocalTensor<int32_t> inputXIntTmpUb = coorUb;
-    LocalTensor<int32_t> inputYIntTmpUb = tmpIntUb;
+    LocalTensor<int32_t> xIntTmpUb = coorUb;
+    LocalTensor<int32_t> yIntTmpUb = tmpIntUb;
     PipeBarrier<PIPE_V>();
-    Adds(inputXIntTmpUb, iXIntUb, 0, CAL_H_W_BLOCK);
-    Adds(inputYIntTmpUb, iYIntUb, 0, CAL_H_W_BLOCK);
+    Adds(xIntTmpUb, iXIntUb, 0, CAL_H_W_BLOCK);
+    Adds(yIntTmpUb, iYIntUb, 0, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 
     Cast(iXFpUb, iXIntUb, RoundMode::CAST_NONE, CAL_H_W_BLOCK);
@@ -245,14 +245,14 @@ __aicore__ inline void GridSampler2DNearest<T>::ClipCoordinates(LocalTensor<floa
     wMaskUb = maskXUbTmp.ReinterpretCast<uint8_t>();
     PipeBarrier<PIPE_V>();
 
-    CoordinatesFrameRange(inputXIntTmpUb, (int32_t)(inputW_ - 1));
-    CoordinatesFrameRange(inputYIntTmpUb, (int32_t)(inputH_ - 1));
+    CoordinatesFrameRange(xIntTmpUb, (int32_t)(inputW_ - 1));
+    CoordinatesFrameRange(yIntTmpUb, (int32_t)(inputH_ - 1));
 
     PipeBarrier<PIPE_V>();
 
-    Muls(inputYIntTmpUb, inputYIntTmpUb, (int32_t)inputW_, CAL_H_W_BLOCK);
+    Muls(yIntTmpUb, yIntTmpUb, (int32_t)inputW_, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
-    Add(coorUb, coorUb, inputYIntTmpUb, CAL_H_W_BLOCK);
+    Add(coorUb, coorUb, yIntTmpUb, CAL_H_W_BLOCK);
     PipeBarrier<PIPE_V>();
 }
 
@@ -707,9 +707,9 @@ __aicore__ inline void GridSampler2DNearest<T>::MTE3ForNCHWFp32(int32_t nIdx, in
             DataCopyPad(gmY_[gmYBaseOffset], outValueUb, {1, (uint16_t)(loopElems * sizeof(float)), 0, 0});
         }
     } else {
-        for (int32_t i = 0; i < TRANSE_MUL_WEGHT_LOOPS; i++) {
-            int32_t outOffset = i * B32_MASK;
-            int32_t weightOffset = loopOffset + i * B32_MASK;
+        for (int32_t loopIdx = 0; loopIdx < TRANSE_MUL_WEGHT_LOOPS; loopIdx++) {
+            int32_t outOffset = loopIdx * B32_MASK;
+            int32_t weightOffset = loopOffset + loopIdx * B32_MASK;
             Mul(outValueUb[outOffset],
                 outValueUb[outOffset],
                 weightUb[weightOffset],
@@ -723,24 +723,24 @@ __aicore__ inline void GridSampler2DNearest<T>::MTE3ForNCHWFp32(int32_t nIdx, in
 
         if (isAutomicAdd) {
             SetAtomicAdd<float>();
-            for (int32_t i = 0; i < calCElems; i++) {
-                int64_t gmYOffset = gmYBaseOffset + i * gridHW_;
+            for (int32_t cIdx = 0; cIdx < calCElems; cIdx++) {
+                int64_t gmYOffset = gmYBaseOffset + cIdx * gridHW_;
                 event_t eventS_MTE3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::S_MTE3));
                 SetFlag<HardEvent::S_MTE3>(eventS_MTE3);
                 WaitFlag<HardEvent::S_MTE3>(eventS_MTE3);
                 DataCopyPad(gmY_[gmYOffset],
-                    outValueUb[i * TRANSE_REP_STRIDE],
+                    outValueUb[cIdx * TRANSE_REP_STRIDE],
                     {1, (uint16_t)(loopElems * sizeof(float)), 0, 0});
             }
             SetAtomicNone();
         } else {
-            for (int32_t i = 0; i < calCElems; i++) {
-                int64_t gmYOffset = gmYBaseOffset + i * gridHW_;
+            for (int32_t cIdx = 0; cIdx < calCElems; cIdx++) {
+                int64_t gmYOffset = gmYBaseOffset + cIdx * gridHW_;
                 event_t eventS_MTE3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::S_MTE3));
                 SetFlag<HardEvent::S_MTE3>(eventS_MTE3);
                 WaitFlag<HardEvent::S_MTE3>(eventS_MTE3);
                 DataCopyPad(gmY_[gmYOffset],
-                    outValueUb[i * TRANSE_REP_STRIDE],
+                    outValueUb[cIdx * TRANSE_REP_STRIDE],
                     {1, (uint16_t)(loopElems * sizeof(float)), 0, 0});
             }
         }
@@ -827,12 +827,12 @@ __aicore__ inline void GridSampler2DNearest<T>::PointNearest(int32_t nIdx, int32
     int64_t outBaseOffset = nIdx * gridHW_ * inputC_ + hwIdx * CAL_H_W_BLOCK;
     int32_t ubOffset = 0;
     int32_t maskOffset = 0;
-    for (int32_t loop_idx = 0; loop_idx < trans_loop; loop_idx++) {
-        if (loop_idx == trans_loop - 1) {
+    for (int32_t transLoopIdx = 0; transLoopIdx < trans_loop; transLoopIdx++) {
+        if (transLoopIdx == trans_loop - 1) {
             loop_elems = calHWElems - TRANSE_REP_STRIDE * (trans_loop - 1);
         }
-        loop_offset = loop_idx * TRANSE_REP_STRIDE;
-        maskOffset = loop_idx * 2;
+        loop_offset = transLoopIdx * TRANSE_REP_STRIDE;
+        maskOffset = transLoopIdx * 2;
         event_t eventSV = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::S_V));
         SetFlag<HardEvent::S_V>(eventSV);
         WaitFlag<HardEvent::S_V>(eventSV);
@@ -868,8 +868,8 @@ __aicore__ inline void GridSampler2DNearest<T>::PointNearest(int32_t nIdx, int32
             }
             PipeBarrier<PIPE_V>();
 
-            for (size_t i = 0; i < calCElems; i++) {
-                ubOffset = i * TRANSE_REP_STRIDE;
+            for (size_t elemIdx = 0; elemIdx < calCElems; elemIdx++) {
+                ubOffset = elemIdx * TRANSE_REP_STRIDE;
                 Select(outValueUb[ubOffset],
                     maskUbTmp,
                     outValueUb[ubOffset],
