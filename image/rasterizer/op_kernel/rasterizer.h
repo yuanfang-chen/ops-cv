@@ -69,7 +69,7 @@ private:
     // input
     GlobalTensor<T> vGM;
     GlobalTensor<int32_t> fGM;
-    GlobalTensor<T> dGM;
+
     // zbuffer
     GlobalTensor<int32_t> fIdxGM;
     GlobalTensor<T> depthGM;
@@ -140,7 +140,6 @@ __aicore__ inline void Rasterizer<T>::Init(GM_ADDR v, GM_ADDR f, GM_ADDR d, GM_A
     this->useDepthPrior = tilingData->useDepthPrior;
 
     vGM.SetGlobalBuffer(reinterpret_cast<__gm__ T*>(v));
-    dGM.SetGlobalBuffer(reinterpret_cast<__gm__ T*>(d));
 
     const int64_t blockNum = GetBlockNum();
     const int64_t blockIdx = GetBlockIdx();
@@ -178,7 +177,7 @@ __aicore__ inline void Rasterizer<T>::Init(GM_ADDR v, GM_ADDR f, GM_ADDR d, GM_A
     const int64_t findicesSize = height * width;
 
     fIdxGM.SetGlobalBuffer(reinterpret_cast<__gm__ int32_t *>(workSpace) + findicesSize * blockIdx);
-    depthGM.SetGlobalBuffer(reinterpret_cast<__gm__ T *>(workSpace) + findicesSize * blockNum + findicesSize * blockIdx);
+    depthGM.SetGlobalBuffer(reinterpret_cast<__gm__ T *>(workSpace) + findicesSize * blockNum + RESERVE_SIZE + findicesSize * blockIdx);
 
     InitBuf();
     InitGM();
