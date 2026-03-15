@@ -17,9 +17,9 @@
 #include <cmath>
 #include "tiling/platform/platform_ascendc.h"
 #include "op_common/op_host/util/platform_util.h"
-#include "tiling_base/tiling_base.h"
-#include "tiling_base/tiling_util.h"
-#include "tiling_base/tiling_templates_registry.h"
+#include "op_host/tiling_base.h"
+#include "op_host/tiling_util.h"
+#include "op_host/tiling_templates_registry.h"
 #include "upsample_bicubic2d_aa_tiling.h"
 #include "image/upsample_bicubic2d_aa/op_kernel/arch35/upsample_bicubic2d_aa_tiling_data.h"
 #include "image/upsample_bicubic2d_aa/op_kernel/arch35/upsample_bicubic2d_aa_tiling_key.h"
@@ -319,7 +319,7 @@ ge::graphStatus UpsampleBicubic2dAARegbaseTiling::DoTiling()
     PrintTilingData();
     uint64_t schId = static_cast<uint64_t>(baseTiling_.schId);
     uint64_t isInt32 = static_cast<uint64_t>(baseTiling_.isInt32);
-    const uint64_t tilingKey = GET_TPL_TILING_KEY((uint64_t)schId, (uint64_t)isInt32);
+    const uint64_t tilingKey = GET_TPL_TILING_KEY(schId, isInt32);
     OP_LOGI(context_, "tilingKey %lu, schId %lu, isInt32 %lu, realCoreNum %d", tilingKey, schId, isInt32,
         baseTiling_.realCoreNum);
     context_->SetTilingKey(tilingKey);

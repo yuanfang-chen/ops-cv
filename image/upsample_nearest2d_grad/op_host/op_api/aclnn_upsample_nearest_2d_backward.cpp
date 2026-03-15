@@ -24,7 +24,7 @@
 #include "opdev/tensor_view_utils.h"
 #include "opdev/make_op_executor.h"
 #include "opdev/platform.h"
-#include "common/aclnn_check.h"
+#include "op_api/aclnn_check.h"
 
 #include "image/resize_nearest_neighbor_v2_grad/op_api/resize_nearest_neighbor_v2_grad.h"
 #include "image/upsample_nearest_exact2d_grad/op_host/op_api/upsample_nearest_exact2d_grad.h"
@@ -371,7 +371,7 @@ aclnnStatus aclnnUpsampleNearest2dBackwardGetWorkspaceSize(
         Nearest2dGradData nearest2dGradData = {gradOutContiguous, gradInput, outputSize, inputSize, scalesH, scalesW};
         resizeNearestGradOutCast = GoUpsampleNearestGrad(nearest2dGradData, uniqueExecutor.get());
         CHECK_RET(resizeNearestGradOutCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
-    } else if (scalesH > 0 || scalesW > 0) {
+    } else if (GetCurrentPlatformInfo().GetCurNpuArch() == NpuArch::DAV_2201 && (scalesH > 0 || scalesW > 0)) {
         Nearest2dGradData nearest2dGradData = {gradOutContiguous, gradInput, outputSize, inputSize, scalesH, scalesW};
         resizeNearestGradOutCast = GoUpsampleNearestGradTranspose(nearest2dGradData, uniqueExecutor.get());
         CHECK_RET(resizeNearestGradOutCast != nullptr, ACLNN_ERR_INNER_NULLPTR);

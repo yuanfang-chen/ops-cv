@@ -26,6 +26,16 @@
 <tbody>
   <tr>
     <td>image</td>
+    <td><a href="../../image/aipp/README.md">aipp</a></td>
+    <td>&check;</td>
+    <td>&check;</td>
+    <td>&cross;</td>
+    <td>&check;</td>
+    <td>AI Core</td>
+    <td>AIPP（Artificial Intelligence Pre-Processing）人工智能预处理，用于在AI Core上完成数据预处理，包括改变图像尺寸、色域转换（转换图像格式）、减均值/乘系数（改变图像像素），数据预处理之后再进行真正的模型推理。</td>
+  </tr>
+  <tr>
+    <td>image</td>
     <td><a href="../../image/crop_and_resize/README.md">crop_and_resize</a></td>
     <td>&check;</td>
     <td>&check;</td>
@@ -356,7 +366,7 @@
   </tr>
   <tr>
     <td>objdetect</td>
-    <td><a href="../../objdetect/mrgba_custom/doc/aclnnMrgbaCustom.md">mrgba_custom</a></td>
+    <td><a href="../../objdetect/mrgba_custom/README.md">mrgba_custom</a></td>
     <td>&check;</td>
     <td>&check;</td>
     <td>&cross;</td>
@@ -366,7 +376,7 @@
   </tr>
   <tr>
     <td>objdetect</td>
-    <td><a href="../../objdetect/blend_images_custom/doc/aclnnBlendImagesCustom.md">blend_images_custom</a></td>
+    <td><a href="../../objdetect/blend_images_custom/README.md">blend_images_custom</a></td>
     <td>&check;</td>
     <td>&check;</td>
     <td>&cross;</td>
@@ -376,7 +386,7 @@
   </tr>
   <tr>
     <td>objdetect</td>
-    <td><a href="../../objdetect/background_replace/doc/aclnnBackgroundReplace.md">background_replace</a></td>
+    <td><a href="../../objdetect/background_replace/README.md">background_replace</a></td>
     <td>&check;</td>
     <td>&check;</td>
     <td>&cross;</td>
@@ -457,6 +467,16 @@
   </tr>
   <tr>
     <td>objdetect</td>
+    <td><a href="../../objdetect/roi_pooling_grad_with_arg_max/README.md">roi_pooling_grad_with_arg_max</a></td>
+    <td>&check;</td>
+    <td>&check;</td>
+    <td>&cross;</td>
+    <td>&cross;</td>
+    <td>AI Core</td>
+    <td>遍历每个ROI的池化结果，将feature map坐标上的反向梯度贡献累加，即完成整张图上的反向计算。</td>
+  </tr>
+  <tr>
+    <td>objdetect</td>
     <td><a href="../../objdetect/stack_group_points/README.md">stack_group_points</a></td>
     <td>&check;</td>
     <td>&check;</td>
@@ -467,7 +487,7 @@
   </tr>
   <tr>
     <td>objdetect</td>
-    <td><a href="../../objdetect/background_replace/README.md">background_repalce</a></td>
+    <td><a href="../../objdetect/background_replace/README.md">background_replace</a></td>
     <td>&check;</td>
     <td>&check;</td>
     <td>&check;</td>

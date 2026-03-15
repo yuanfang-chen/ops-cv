@@ -21,7 +21,7 @@
 #include "aclnn_kernels/common/op_error_check.h"
 #include "upsample_nearest_exact3d_grad.h"
 #include "aclnn_upsample_nearest_exact3d_backward.h"
-#include "common/aclnn_check.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -145,7 +145,7 @@ static bool CheckInputElement(
     return true;
 }
 
-static bool CheckUplimit(const aclTensor* gradOut, const aclTensor* gradInput)
+static bool CheckUplimit(const aclTensor* gradOut)
 {
     if (IsRegBase()) {
         return true;
@@ -194,7 +194,7 @@ static aclnnStatus CheckParams(
         ACLNN_ERR_PARAM_INVALID);
 
     // 5. 校验上边界
-    CHECK_RET(CheckUplimit(gradOut, gradInput), ACLNN_ERR_PARAM_INVALID);
+    CHECK_RET(CheckUplimit(gradOut), ACLNN_ERR_PARAM_INVALID);
 
     return ACLNN_SUCCESS;
 }
