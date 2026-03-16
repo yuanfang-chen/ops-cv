@@ -74,17 +74,27 @@ ge::graphStatus AippTiling::ParseNumAndValidateRange(
 uint64_t AippTiling::GetTilingKey() const
 {
     uint64_t tilingKey = 0;
-    if (tilingData.imageFormat == IMAGE_FORMART_MAP.at(IMAGE_FORMAT_RGB888_U8) &&
-        !static_cast<bool>(tilingData.cscParam.cscSwitch)) {
+    if ((tilingData.imageFormat == IMAGE_FORMART_MAP.at(IMAGE_FORMAT_RGB888_U8) ||
+        tilingData.imageFormat == IMAGE_FORMART_MAP.at(IMAGE_FORMAT_XRGB8888_U8)) &&
+        !(bool)tilingData.cscParam.cscSwitch) {
         tilingKey = FORMAT_RGB_INDICE_UINT32;
     }
     if (tilingData.imageFormat == IMAGE_FORMART_MAP.at(IMAGE_FORMAT_YUV420SP_U8) &&
-        static_cast<bool>(tilingData.cscParam.cscSwitch)) {
+        (bool)tilingData.cscParam.cscSwitch && !isGray) {
         tilingKey = FORMAT_YUV_INDICE_UINT32;
     }
-    if (tilingData.imageFormat == IMAGE_FORMART_MAP.at(IMAGE_FORMAT_RGB888_U8) && 
-        static_cast<bool>(tilingData.cscParam.cscSwitch)) {
+    if ((tilingData.imageFormat == IMAGE_FORMART_MAP.at(IMAGE_FORMAT_RGB888_U8) ||
+        tilingData.imageFormat == IMAGE_FORMART_MAP.at(IMAGE_FORMAT_XRGB8888_U8)) &&
+        (bool)tilingData.cscParam.cscSwitch && !isGray) {
         tilingKey = FORMAT_RGB_SWITCH_OPEN_UINT32;
+    }
+    if (tilingData.imageFormat == IMAGE_FORMART_MAP.at(IMAGE_FORMAT_RGB888_U8) &&
+        (bool)tilingData.cscParam.cscSwitch && isGray) {
+        tilingKey = FORMAT_RGB_SWITCH_OPEN_UINT32_TO_GRAY;
+    }
+    if (tilingData.imageFormat == IMAGE_FORMART_MAP.at(IMAGE_FORMAT_YUV420SP_U8) &&
+        (bool)tilingData.cscParam.cscSwitch && isGray) {
+        tilingKey = FORMAT_YUV_INDICE_UINT32_TO_GRAY;
     }
     if (tilingKey == 0) {
         OP_LOGE(context_->GetNodeName(), "tilingKey is:0, please check aipp.cfg's inputformat and csc_switch");
@@ -152,6 +162,7 @@ ge::graphStatus AippTiling::CheckInputFormat()
         OP_LOGE(context_->GetNodeName(), "aipp output format only support NCHW and NHWC."), return ge::GRAPH_FAILED);
 
     auto inputShapePtr = context_->GetInputShape(INPUT_IMAGES_IDX);
+    
     OP_CHECK_NULL_WITH_CONTEXT(context_, inputShapePtr);
     auto inputStorageShape = inputShapePtr->GetStorageShape();
     tilingData.batchNum = inputStorageShape.GetDim(IMAGE_BATCH_DIM);
@@ -180,8 +191,9 @@ ge::graphStatus AippTiling::SetImagesValue()
     if (aippCfg.find(AIPP_INPUT_FORMAT) != aippCfg.end()) {
         OP_CHECK_IF(
             aippCfg.at(AIPP_INPUT_FORMAT) != IMAGE_FORMAT_RGB888_U8 &&
-                aippCfg.at(AIPP_INPUT_FORMAT) != IMAGE_FORMAT_YUV420SP_U8,
-            OP_LOGE(context_->GetNodeName(), "aipp input_format only support RGB888_U8 or YUV420SP_U8."),
+                aippCfg.at(AIPP_INPUT_FORMAT) != IMAGE_FORMAT_YUV420SP_U8 &&
+                aippCfg.at(AIPP_INPUT_FORMAT) != IMAGE_FORMAT_XRGB8888_U8,
+            OP_LOGE(context_->GetNodeName(), "aipp input_format only support RGB888_U8 or XRGB8888_U8 or YUV420SP_U8."),
             return ge::GRAPH_FAILED);
         OP_CHECK_IF(
             IMAGE_FORMART_MAP.find(aippCfg.at(AIPP_INPUT_FORMAT)) == IMAGE_FORMART_MAP.end(),
@@ -228,10 +240,15 @@ ge::graphStatus AippTiling::CheckInputImage()
         OP_CHECK_IF(tilingData.inputSizeW % EVEN_NUMBER_BASE != 0 || tilingData.inputSizeH % EVEN_NUMBER_BASE != 0,
             OP_LOGE(context_->GetNodeName(), \
             "When input_format is YUV420SP_U8, src_image_size_h/w must be even number"), return ge::GRAPH_FAILED);
-    } else {
-        errorCheckLog << static_cast<int>(IMAGE_FORMAT_RGB888_U8_SIZE_LIMIT);
+    } else if (tilingData.imageFormat == IMAGE_FORMART_MAP.at(IMAGE_FORMAT_RGB888_U8)) {
+        errorCheckLog << (int)IMAGE_FORMAT_RGB888_U8_SIZE_LIMIT;
         OP_CHECK_IF((inputImageSize <
              tilingData.batchNum * tilingData.inputSizeW * tilingData.inputSizeH * IMAGE_FORMAT_RGB888_U8_SIZE_LIMIT),
+            OP_LOGE(context_->GetNodeName(), "%s", errorCheckLog.str().c_str()), return ge::GRAPH_FAILED);
+    } else {
+        errorCheckLog << (int)IMAGE_FORMAT_XRGB8888_U8_SIZE_LIMIT;
+        OP_CHECK_IF((inputImageSize <
+             tilingData.batchNum * tilingData.inputSizeW * tilingData.inputSizeH * IMAGE_FORMAT_XRGB8888_U8_SIZE_LIMIT),
             OP_LOGE(context_->GetNodeName(), "%s", errorCheckLog.str().c_str()), return ge::GRAPH_FAILED);
     }
     return ge::GRAPH_SUCCESS;
@@ -246,8 +263,8 @@ ge::graphStatus AippTiling::CheckInputDtype()
 
     auto outputImges = context_->GetOutputDesc(OUTPUT_FEATURES_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context_, outputImges);
-    OP_CHECK_IF(outputImges->GetDataType() != ge::DT_FLOAT16,
-        OP_LOGE(context_->GetNodeName(), "outputImges only support float16."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(outputImges->GetDataType() != ge::DT_FLOAT16 && outputImges->GetDataType() != ge::DT_UINT8,
+        OP_LOGE(context_->GetNodeName(), "outputImges only support float16 or uint8."), return ge::GRAPH_FAILED);
 
     return ge::GRAPH_SUCCESS;
 }
@@ -340,8 +357,55 @@ ge::graphStatus AippTiling::GetWorkspaceSize()
 
 ge::graphStatus AippTiling::DoOpTiling()
 {
+    IsGrayForCSC();
+    SwapChannelForCSC();
     PrintTilingData();
     return ge::GRAPH_SUCCESS;
+}
+
+void AippTiling::SwapChannelForCSC()
+{
+    if ((tilingData.imageFormat == IMAGE_FORMART_MAP.at(IMAGE_FORMAT_RGB888_U8) ||
+        tilingData.imageFormat == IMAGE_FORMART_MAP.at(IMAGE_FORMAT_XRGB8888_U8)) &&
+        tilingData.cscParam.rbuvSwapSwitch == 1) {
+        swap(tilingData.cscParam.cscMatrix00, tilingData.cscParam.cscMatrix02);
+        swap(tilingData.cscParam.cscMatrix10, tilingData.cscParam.cscMatrix12);
+        swap(tilingData.cscParam.cscMatrix20, tilingData.cscParam.cscMatrix22);
+    }
+    if (tilingData.imageFormat == IMAGE_FORMART_MAP.at(IMAGE_FORMAT_YUV420SP_U8) &&
+    tilingData.cscParam.rbuvSwapSwitch == 1) {
+        swap(tilingData.cscParam.cscMatrix01, tilingData.cscParam.cscMatrix02);
+        swap(tilingData.cscParam.cscMatrix11, tilingData.cscParam.cscMatrix12);
+        swap(tilingData.cscParam.cscMatrix21, tilingData.cscParam.cscMatrix22);
+    }
+}
+
+void AippTiling::IsGrayForCSC()
+{
+    bool anyMatrix1NotZero = (tilingData.cscParam.cscMatrix10 != 0) || 
+                             (tilingData.cscParam.cscMatrix11 != 0) || 
+                             (tilingData.cscParam.cscMatrix12 != 0);
+    bool anyMatrix2NotZero = (tilingData.cscParam.cscMatrix20 != 0) || 
+                             (tilingData.cscParam.cscMatrix21 != 0) || 
+                             (tilingData.cscParam.cscMatrix22 != 0);
+    if (anyMatrix1NotZero || anyMatrix2NotZero) {
+        return;
+    }
+    if (tilingData.imageFormat == IMAGE_FORMART_MAP.at(IMAGE_FORMAT_RGB888_U8)) {
+        if ((tilingData.cscParam.outBias0 == 0) &&
+            (tilingData.cscParam.outBias1 == 0) && 
+            (tilingData.cscParam.outBias2 == 0)) {
+            isGray = true;
+        }
+    }
+    if (tilingData.imageFormat == IMAGE_FORMART_MAP.at(IMAGE_FORMAT_YUV420SP_U8) &&
+        tilingData.cscParam.cscMatrix01 == 0 && tilingData.cscParam.cscMatrix02 == 0) {
+        if ((tilingData.cscParam.inBias0 == 0) && 
+            (tilingData.cscParam.inBias1 == 0) && 
+            (tilingData.cscParam.inBias2 == 0)) {
+            isGray = true;
+        }
+    }
 }
 
 ge::graphStatus AippTiling::SetCropValue()
@@ -413,7 +477,6 @@ ge::graphStatus AippTiling::SetCscValue()
 {
     if ((aippCfg.find(AIPP_CFG_CSC_SWITCH) != aippCfg.end()) && (aippCfg.at(AIPP_CFG_CSC_SWITCH) == "true")) {
         tilingData.cscParam.cscSwitch = 1;
-
         const std::map<string, int16_t*> CSC_MATRIX_MAP = {
             {AIPP_CFG_MATRIX_R0C0, &tilingData.cscParam.cscMatrix00},
             {AIPP_CFG_MATRIX_R0C1, &tilingData.cscParam.cscMatrix01},
@@ -425,7 +488,6 @@ ge::graphStatus AippTiling::SetCscValue()
             {AIPP_CFG_MATRIX_R2C1, &tilingData.cscParam.cscMatrix21},
             {AIPP_CFG_MATRIX_R2C2, &tilingData.cscParam.cscMatrix22},
         };
-
         const std::map<string, int16_t*> CSC_BIAS_MAP = {
             {AIPP_CFG_OUTPUT_BIAS_0, &tilingData.cscParam.outBias0},
             {AIPP_CFG_OUTPUT_BIAS_1, &tilingData.cscParam.outBias1},
@@ -434,7 +496,6 @@ ge::graphStatus AippTiling::SetCscValue()
             {AIPP_CFG_INPUT_BIAS_1, &tilingData.cscParam.inBias1},
             {AIPP_CFG_INPUT_BIAS_2, &tilingData.cscParam.inBias2},
         };
-
         OP_CHECK_IF(
             ParseNumAndValidateRange(CSC_MATRIX_MAP, MIN_MATRIX_BOUND, MAX_MATRIX_BOUND) != ge::GRAPH_SUCCESS,
             OP_LOGE(context_->GetNodeName(), "CSC_MATRIX_MAP parse and validate range failed."),
@@ -455,6 +516,26 @@ ge::graphStatus AippTiling::SetCscValue()
             tilingData.cscParam.outBias1 = tilingData.cscParam.inBias1;
             tilingData.cscParam.outBias2 = tilingData.cscParam.inBias2;
         }
+    }
+    OP_CHECK_IF(
+        SetSwapSwitch() != ge::GRAPH_SUCCESS,
+        OP_LOGE(context_->GetNodeName(), "Only XRGB888_U8 supports ax_swap_switch being true."),
+        return ge::GRAPH_FAILED);
+
+    return ge::GRAPH_SUCCESS;
+}
+
+ge::graphStatus AippTiling::SetSwapSwitch()
+{
+    if (aippCfg.find(AIPP_RBUV_SWAP_SWITCH) != aippCfg.end() && aippCfg.at(AIPP_RBUV_SWAP_SWITCH) == "true") {
+        tilingData.cscParam.rbuvSwapSwitch = 1;
+    }
+
+    if (aippCfg.find(AIPP_AX_SWAP_SWITCH) != aippCfg.end() && aippCfg.at(AIPP_AX_SWAP_SWITCH) == "true") {
+        if (tilingData.imageFormat != IMAGE_FORMART_MAP.at(IMAGE_FORMAT_XRGB8888_U8)) {
+            return ge::GRAPH_FAILED;
+        }
+        tilingData.cscParam.axSwapSwitch = 1;
     }
 
     return ge::GRAPH_SUCCESS;
@@ -511,9 +592,10 @@ void AippTiling::SetSySTilingData()
 void AippTiling::PrintTilingData()
 {
     stringstream ss;
-    ss << "imageFormat: " << static_cast<int>(tilingData.imageFormat)
-       << ", outputFormat: " << static_cast<int>(tilingData.outputFormat)
+    ss << "imageFormat: " << (int)tilingData.imageFormat << ", outputFormat: " << (int)tilingData.outputFormat
        << ", batchNum: " << tilingData.batchNum << ", channelNum: " << tilingData.channelNum
+       << ", rbuvSwapSwitch: " << tilingData.cscParam.rbuvSwapSwitch
+       << ", axSwapSwitch: " << tilingData.cscParam.axSwapSwitch
        << ", inputSizeW: " << tilingData.inputSizeW << ", inputSizeH: " << tilingData.inputSizeH
        << ", cropSwitch: " << tilingData.cropParam.cropSwitch
        << ", cropStartPosH: " << tilingData.cropParam.cropStartPosH

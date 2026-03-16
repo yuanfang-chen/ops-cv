@@ -24,9 +24,8 @@ namespace Aipp_Kernel {
 using namespace AscendC;
 constexpr uint32_t MAX_TGHREAD_NUM = 256;
 constexpr uint32_t CSC_MATRIX_SCALE = 512;
-constexpr uint8_t MAX_CHANNEL_NUM = 4;
-constexpr uint8_t RGB_CHANNEL_NUM = 3;
-constexpr uint8_t YUV_CHANNEL_NUM = 3;
+constexpr uint32_t MAX_UINT8 = 255;
+constexpr uint8_t CHANNEL_THREE = 3;
 constexpr uint8_t YUV_PER_DEAL_NUM = 4;
 constexpr uint8_t YUV_DEAL_NUM_0 = 0;
 constexpr uint8_t YUV_DEAL_NUM_1 = 1;
@@ -35,30 +34,10 @@ constexpr uint8_t YUV_DEAL_NUM_3 = 3;
 constexpr uint8_t CHANNEL_NUM_0 = 0;
 constexpr uint8_t CHANNEL_NUM_1 = 1;
 constexpr uint8_t CHANNEL_NUM_2 = 2;
-constexpr uint8_t DIGIT_TWO = 2;
+constexpr uint8_t DIGIT_2 = 2;
+constexpr uint8_t DIGIT_3 = 3;
 constexpr uint8_t NCHW_FORMAT_INDEX = 1;
 constexpr uint8_t NHWC_FORMAT_INDEX = 2;
-
-template <typename T>
-struct RgbPack {
-    T r = 0;
-    T g = 0;
-    T b = 0;
-};
-
-template <typename T>
-struct YuvPack {
-    T y = 0;
-    T u = 0;
-    T v = 0;
-};
-
-template <typename T>
-struct CoordPack {
-    T nIdx = 0;
-    T hIdx = 0;
-    T wIdx = 0;
-};
 
 template <typename T, typename DataType>
 class AippBase {
@@ -88,7 +67,7 @@ template <typename T>
 __aicore__ __attribute__((always_inline)) inline void DataConversion(
     T& dst, uint8_t src, const DtcParam& dtcParam, int32_t channelIndex)
 {
-    if constexpr (sizeof(T) == DIGIT_TWO) {
+    if constexpr (sizeof(T) == DIGIT_2) {
         if (channelIndex == 0) {
             dst = (static_cast<T>(src - dtcParam.dtcPixelMeanChn0) - static_cast<T>(dtcParam.dtcPixelMinChn0)) *
                   static_cast<T>(dtcParam.dtcPixelVarReciChn0);
@@ -99,12 +78,41 @@ __aicore__ __attribute__((always_inline)) inline void DataConversion(
             dst = (static_cast<T>(src - dtcParam.dtcPixelMeanChn2) - static_cast<T>(dtcParam.dtcPixelMinChn2)) *
                   static_cast<T>(dtcParam.dtcPixelVarReciChn2);
         } else if (channelIndex == 3) {
-            // 4th channel is reserved
-            dst = 0;
+            dst = (static_cast<T>(src - dtcParam.dtcPixelMeanChn3) - static_cast<T>(dtcParam.dtcPixelMinChn3)) *
+                  static_cast<T>(dtcParam.dtcPixelVarReciChn3);
         }
     } else {
         dst = src;
     }
+}
+
+template <typename DataType>
+__aicore__ __attribute__((always_inline)) inline void RgbComputeDstIdx(
+    RgbPack<DataType> &dstIdx, const CoordPack<DataType>& coord, const CropParam &cropParam, uint8_t outputFormat)
+{
+    if (outputFormat == NCHW_FORMAT_INDEX) {
+        dstIdx.r = coord.nIdx * cropParam.cropSizeH * cropParam.cropSizeW * CHANNEL_THREE +
+                   coord.hIdx * cropParam.cropSizeW  + coord.wIdx;
+        dstIdx.g = dstIdx.r + cropParam.cropSizeH * cropParam.cropSizeW;
+        dstIdx.b = dstIdx.g + cropParam.cropSizeH * cropParam.cropSizeW;
+    } else {
+        dstIdx.r = coord.nIdx * cropParam.cropSizeH * cropParam.cropSizeW * CHANNEL_THREE +
+                   coord.hIdx * cropParam.cropSizeW * CHANNEL_THREE + coord.wIdx * CHANNEL_THREE;
+        dstIdx.g = dstIdx.r + 1;
+        dstIdx.b = dstIdx.g + 1;
+    }
+}
+
+template <typename DataType>
+__aicore__ __attribute__((always_inline)) inline void RgbComputeSrcIdx(
+    RgbPack<DataType> &srcIdx, const CoordPack<DataType>& coord,
+    uint32_t inputSizeH, uint32_t inputSizeW, const CropParam &cropParam)
+{
+    srcIdx.r = coord.nIdx * inputSizeH * inputSizeW * CHANNEL_THREE +
+                    (cropParam.cropStartPosH + coord.hIdx) * inputSizeW * CHANNEL_THREE +
+                    (cropParam.cropStartPosW + coord.wIdx) * CHANNEL_THREE;
+    srcIdx.g = srcIdx.r + 1;
+    srcIdx.b = srcIdx.g + 1;
 }
 
 } // namespace Aipp_Kernel
