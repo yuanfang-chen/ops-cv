@@ -33,6 +33,7 @@
 #include "grid_sampler_3d_portrait.h"
 #endif
 
+
 using namespace GridSample;
 
 extern "C" __global__ __aicore__ void grid_sample(GM_ADDR x, GM_ADDR grid, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
