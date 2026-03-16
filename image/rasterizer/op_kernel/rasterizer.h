@@ -226,9 +226,7 @@ __aicore__ inline void Rasterizer<T>::InitBuf()
     this->pipe.InitBuffer(pixelDepthBuf, NUM_PIXEL * sizeof(T));
     this->pipe.InitBuffer(fIdxBuf, NUM_PIXEL * sizeof(int32_t));
     this->pipe.InitBuffer(depthBuf, NUM_PIXEL * sizeof(T));
-    this->pipe.InitBuffer(depthIntBuf, 2 * NUM_PIXEL * sizeof(int32_t));
 
-    depthIntLocal = depthIntBuf.Get<int32_t>();
     facesLocal = facesBuf.Get<int32_t>();
     verticesLocal = verticesBuf.Get<T>();
     coordinatesLocal = coordinatesBuf.Get<T>();
