@@ -467,10 +467,20 @@
   </tr>
   <tr>
     <td>objdetect</td>
-    <td><a href="../../objdetect/roi_pooling_grad_with_arg_max/README.md">roi_pooling_grad_with_arg_max</a></td>
+    <td><a href="../../objdetect/roi_pooling_with_arg_max/README.md">roi_pooling_with_arg_max</a></td>
+    <td>&check;</td>
     <td>&check;</td>
     <td>&check;</td>
     <td>&cross;</td>
+    <td>AI Core</td>
+    <td>对输入特征图按 ROI（感兴趣区域）进行池化，在每个 ROI 内按空间划分格子，对每个格子做最大池化，并输出池化结果及最大值在通道内的一维索引。</td>
+  </tr>
+  <tr>
+    <td>objdetect</td>
+    <td><a href="../../objdetect/roi_pooling_grad_with_arg_max/README.md">roi_pooling_grad_with_arg_max</a></td>
+    <td>&check;</td>
+    <td>&check;</td>
+    <td>&check;</td>
     <td>&cross;</td>
     <td>AI Core</td>
     <td>遍历每个ROI的池化结果，将feature map坐标上的反向梯度贡献累加，即完成整张图上的反向计算。</td>
