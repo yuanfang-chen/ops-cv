@@ -18,6 +18,8 @@
 
 #include "aipp_base.h"
 
+#define XRGB8888_U8_FORMAT (3)
+
 namespace Aipp_Kernel {
 using namespace AscendC;
 
@@ -37,7 +39,7 @@ template <typename T, typename DataType>
 __aicore__ inline void AippRgb<T, DataType>::Init(const AippTilingData& tilingData)
 {
     this->BaseInit(tilingData);
-    blockDimX_ = tilingData.channelNum;
+    blockDimX_ = tilingData.outputChannelNum;
     blockDimY_ = MAX_TGHREAD_NUM / blockDimX_;
 }
 
@@ -47,7 +49,8 @@ __simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeRgb(
     uint32_t blockIdx, uint32_t blockNum, uint64_t batchSize)
 {
     uint8_t outputFormat = tD.outputFormat;
-    uint32_t channelNum = tD.channelNum;
+    uint32_t inputChannelNum = tD.inputChannelNum;
+    uint32_t outputChannelNum = tD.outputChannelNum;
     uint32_t inputSizeH = tD.inputSizeH;
     uint32_t inputSizeW = tD.inputSizeW;
     uint32_t cropSizeH = tD.cropParam.cropSizeH;
@@ -66,15 +69,20 @@ __simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeRgb(
 
         DataType dstIdx = 0;
         if (outputFormat == NCHW_FORMAT_INDEX) {
-            dstIdx = nIdx * (cropSizeH * cropSizeW * channelNum) +
+            dstIdx = nIdx * (cropSizeH * cropSizeW * outputChannelNum) +
                           threadIdxX * (cropSizeH * cropSizeW) + hIdx * cropSizeW + wIdx;
         } else {
-            dstIdx = nIdx * (cropSizeH * cropSizeW * channelNum) +
-                          hIdx * (cropSizeW * channelNum) + wIdx * channelNum + threadIdxX;
+            dstIdx = nIdx * (cropSizeH * cropSizeW * outputChannelNum) +
+                          hIdx * (cropSizeW * outputChannelNum) + wIdx * outputChannelNum + threadIdxX;
         }
 
-        DataType srcIdx = nIdx * (inputSizeH * inputSizeW * channelNum) +
-                          (cropStartPosH + hIdx) * inputSizeW * channelNum + (cropStartPosW + wIdx) * channelNum + threadIdxX;
+        if (tD.imageFormat == XRGB8888_U8_FORMAT && tD.ax_swap_switch){
+            threadIdxX++;
+        }
+
+        DataType srcIdx = nIdx * (inputSizeH * inputSizeW * inputChannelNum) +
+                          (cropStartPosH + hIdx) * inputSizeW * inputChannelNum +
+                          (cropStartPosW + wIdx) * inputChannelNum + threadIdxX;
         DataConversion(outputGM[dstIdx], rgbGM[srcIdx], tD.dtcParam, threadIdxX);
     }
 }

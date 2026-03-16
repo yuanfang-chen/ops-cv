@@ -19,6 +19,9 @@
 struct CscParam {
     int16_t cscSwitch = 0;
 
+    int16_t rbuvSwapSwitch = 0;
+    int16_t axSwapSwitch = 0;
+
     int16_t cscMatrix00 = 0;
     int16_t cscMatrix01 = 0;
     int16_t cscMatrix02 = 0;
@@ -65,7 +68,8 @@ struct AippTilingData {
     uint8_t outputFormat = 0;
 
     uint32_t batchNum = 0;
-    uint32_t channelNum = 0;
+    uint32_t inputChannelNum = 0;
+    uint32_t outputChannelNum = 0;
     uint32_t inputSizeW = 0;
     uint32_t inputSizeH = 0;
 
