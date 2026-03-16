@@ -332,7 +332,7 @@ static const aclTensor *GoUpsampleBilinear2DAICORE(const aclTensor *selfRefConti
         return selfRefContiguous;
     }
 
-    printf("【0309 : 20.35 - batch 动态选择内存上限51MB + 均匀分核】无转置与cast计算\n");
+    printf("【0316 : 14:55 - batch 动态选择内存上限51MB + 均匀分核 + 1scale处理】无转置与cast计算\n");
     const aclTensor *upsampleBilinearout = l0op::UpsampleBilinear2dNcdhw(
         selfRefContiguous, castSize, alignCorners, scalesH, scalesW,
         outContiguous, executor);
