@@ -112,15 +112,15 @@ aclnnStatus aclnnRoiPoolingWithArgMax(
 
 - **参数说明：**
 
-  <table style="undefined;table-layout: fixed; width: 1550px"><colgroup>
+  <table style="undefined;table-layout: fixed; width: 1560px"><colgroup>
   <col style="width: 170px">
   <col style="width: 120px">
-  <col style="width: 311px">
+  <col style="width: 270px">
   <col style="width: 330px">
-  <col style="width: 223px">
+  <col style="width: 220px">
   <col style="width: 120px">
-  <col style="width: 150px">
-  <col style="width: 145px">
+  <col style="width: 190px">
+  <col style="width: 140px">
   </colgroup>
   <thead>
     <tr>
