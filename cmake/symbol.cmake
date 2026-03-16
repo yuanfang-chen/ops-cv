@@ -480,8 +480,6 @@ function(gen_onnx_plugin_symbol)
 endfunction()
 
 function(gen_norm_symbol)
-  gen_common_symbol()
-
   gen_ophost_symbol()
 
   gen_opgraph_symbol()
