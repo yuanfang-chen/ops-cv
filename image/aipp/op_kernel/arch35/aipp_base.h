@@ -99,8 +99,8 @@ __aicore__ __attribute__((always_inline)) inline void DataConversion(
             dst = (static_cast<T>(src - dtcParam.dtcPixelMeanChn2) - static_cast<T>(dtcParam.dtcPixelMinChn2)) *
                   static_cast<T>(dtcParam.dtcPixelVarReciChn2);
         } else if (channelIndex == 3) {
-            // 4th channel is reserved
-            dst = 0;
+            dst = (static_cast<T>(src - dtcParam.dtcPixelMeanChn3) - static_cast<T>(dtcParam.dtcPixelMinChn3)) *
+                  static_cast<T>(dtcParam.dtcPixelVarReciChn3);
         }
     } else {
         dst = src;
