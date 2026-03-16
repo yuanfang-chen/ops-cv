@@ -166,7 +166,7 @@ ge::graphStatus AippTiling::CheckInputFormat()
     OP_CHECK_NULL_WITH_CONTEXT(context_, inputShapePtr);
     auto inputStorageShape = inputShapePtr->GetStorageShape();
     tilingData.batchNum = inputStorageShape.GetDim(IMAGE_BATCH_DIM);
-    tilingData.channelNum = inputStorageShape.GetDim(NHWC_IMAGE_CHANNEL_DIM);
+    tilingData.outputChannelNum = inputStorageShape.GetDim(NHWC_IMAGE_CHANNEL_DIM);
     tilingData.inputSizeH = inputStorageShape.GetDim(NHWC_IMAGE_H_DIM);
     tilingData.inputSizeW = inputStorageShape.GetDim(NHWC_IMAGE_W_DIM);
     tilingData.outputFormat = (outputFormatLocal == ge::FORMAT_NCHW) ? NCHW_FORMAT_INDEX : NHWC_FORMAT_INDEX;
@@ -201,6 +201,8 @@ ge::graphStatus AippTiling::SetImagesValue()
             return ge::GRAPH_FAILED);
 
         tilingData.imageFormat = IMAGE_FORMART_MAP.at(aippCfg.at(AIPP_INPUT_FORMAT));
+        tilingData.inputChannelNum = tilingData.imageFormat == IMAGE_FORMART_MAP.at(IMAGE_FORMAT_XRGB8888_U8) ?
+            CONST_VALUE_FOUR : CONST_VALUE_THREE;
     } else {
         OP_LOGE(context_->GetNodeName(), "can not find input_format in aipp config.");
         return ge::GRAPH_FAILED;
@@ -575,7 +577,7 @@ ge::graphStatus AippTiling::SetDTCValue()
 
 void AippTiling::SetSySTilingData()
 {
-    int64_t totalNum = tilingData.batchNum * tilingData.channelNum * tilingData.inputSizeH * tilingData.inputSizeW;
+    int64_t totalNum = tilingData.batchNum * tilingData.inputChannelNum * tilingData.inputSizeH * tilingData.inputSizeW;
     int64_t numBlocks = CeilDiv(totalNum, MAX_THREAD_NUM);
     auto compileInfo = reinterpret_cast<const AippCompileInfo*>(context_->GetCompileInfo());
     int32_t coreNums = compileInfo->coreNum;
