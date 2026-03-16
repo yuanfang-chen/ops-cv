@@ -236,7 +236,7 @@ __aicore__ inline void Rasterizer<T>::InitBuf()
     verticesLocal = verticesBuf.Get<T>();
     coordinatesLocal = coordinatesBuf.Get<T>();
     baryCoLocal = baryCoBuf.Get<T>();
-    signedAreaTempLocal = signedAreaBuf.Get<T>(NUM_PIXEL * sizeof(T));
+    signedAreaTempLocal = signedAreaBuf.Get<T>();
     signedAreaBetaLocal = signedAreaBuf.GetWithOffset<T>(NUM_PIXEL * sizeof(T), NUM_PIXEL * sizeof(T));
     signedAreaGammaLocal = signedAreaBuf.GetWithOffset<T>(NUM_PIXEL * sizeof(T), NUM_PIXEL * sizeof(T) * 2);
     compareFstLocal = compareBuf.Get<uint8_t>(NUM_PIXEL / 8);
