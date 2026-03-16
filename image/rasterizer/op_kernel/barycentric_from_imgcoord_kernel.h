@@ -156,7 +156,7 @@ __aicore__ inline void BarycentricFromImgcoordAIV<T>::Init(GM_ADDR v, GM_ADDR f,
     wkspOffset += static_cast<uint64_t>(this->vecCoreNum * this->totalPixNum + rsv) * sizeof(int32_t);
     this->zBufDepthGM.SetGlobalBuffer((__gm__ float *)(workspace + wkspOffset));
     wkspOffset += static_cast<uint64_t>(this->vecCoreNum * this->totalPixNum + rsv) * sizeof(float);
-    this->maskGM.SetGlobalBuffer((__gm__ uint32_t *)(workspace + wkspOffset)); // 3 * 4096 * 4096 * 4 byte
+    this->maskGM.SetGlobalBuffer((__gm__ uint32_t *)(workspace + wkspOffset)); // 1920 * 3 * 4 byte
 
     InitUbuf();
 }
