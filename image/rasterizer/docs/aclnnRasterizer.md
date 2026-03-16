@@ -116,10 +116,10 @@ aclnnStatus aclnnRasterizerGetWorkspaceSize(
     const aclTensor *v,
     const aclTensor *f,
     const aclTensor *dOptional,
-    int64_t         width,
-    int64_t         height,
-    double          occlusionTruncation,
-    int64_t         useDepthPrior,
+    int64_t          width,
+    int64_t          height,
+    double           occlusionTruncation,
+    int64_t          useDepthPrior,
     const aclTensor *findicesOut,
     const aclTensor *barycentricOut,
     uint64_t        *workspaceSize,
@@ -129,9 +129,9 @@ aclnnStatus aclnnRasterizerGetWorkspaceSize(
 ```Cpp
 aclnnStatus aclnnRasterizer(
     void          *workspace,
-    uint64_t      workspaceSize,
+    uint64_t       workspaceSize,
     aclOpExecutor *executor,
-    aclrtStream   stream)
+    aclrtStream    stream)
 ```
 
 ## aclnnRasterizerGetWorkspaceSize
