@@ -21,7 +21,6 @@ namespace NsRasterizer {
 
 using namespace AscendC;
 
-constexpr int32_t BUFFER_NUM = 2;
 constexpr int32_t NUM_PIXEL = 2 * 1024;
 constexpr uint32_t NUM_F_PER_TURN = 8;
 constexpr uint32_t NUM_V_PER_F = 3;
@@ -441,25 +440,20 @@ __aicore__ inline void Rasterizer<T>::CalcTriangle(const uint32_t idx, int32_t p
     T x0 = verticesLocal.GetValue(idx * NUM_V_PER_F);
     T x1 = verticesLocal.GetValue(idx * NUM_V_PER_F + 1);
     T x2 = verticesLocal.GetValue(idx * NUM_V_PER_F + 2);
-    T xMin = Std::min(Std::min(x0, x1), x2);
-    T xMax = Std::max(Std::max(x0, x1), x2);
+    T xMin = Std::max(Std::min(Std::min(x0, x1), x2), static_cast<T>(0));
+    T xMax = Std::min(Std::max(Std::max(x0, x1), x2), static_cast<T>(width - 1));
     T y0 = verticesLocal.GetValue(idx * NUM_V_PER_F + NUM_V_PER_F * NUM_F_PER_TURN);
     T y1 = verticesLocal.GetValue(idx * NUM_V_PER_F + 1 + NUM_V_PER_F * NUM_F_PER_TURN);
     T y2 = verticesLocal.GetValue(idx * NUM_V_PER_F + 2 + NUM_V_PER_F * NUM_F_PER_TURN);
-    T yMin = Std::min(Std::min(y0, y1), y2);
-    T yMax = Std::max(Std::max(y0, y1), y2);
+    T yMin = Std::max(Std::min(Std::min(y0, y1), y2), static_cast<T>(0));
+    T yMax = Std::min(Std::max(Std::max(y0, y1), y2), static_cast<T>(height - 1));
     T z0 = verticesLocal.GetValue(idx * NUM_V_PER_F + NUM_V_PER_F * NUM_F_PER_TURN * 2);
     T z1 = verticesLocal.GetValue(idx * NUM_V_PER_F + 1 + NUM_V_PER_F * NUM_F_PER_TURN * 2);
     T z2 = verticesLocal.GetValue(idx * NUM_V_PER_F + 2 + NUM_V_PER_F * NUM_F_PER_TURN * 2);
 
-    xMin = Std::max(xMin, static_cast<T>(0));
-    xMax = Std::min(xMax, static_cast<T>(width - 1));
-    yMin = Std::max(yMin, static_cast<T>(0));
-    yMax = Std::min(yMax, static_cast<T>(height - 1));
-
     float area = (x2 - x0) * (y1 - y0) - (x1 - x0) * (y2 - y0);
 
-    if (area == 0) {
+    if (area == 0.0f) {
         return;
     }
 
