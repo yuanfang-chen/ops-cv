@@ -39,7 +39,7 @@ template <typename T, typename DataType>
 __aicore__ inline void AippRgb<T, DataType>::Init(const AippTilingData& tilingData)
 {
     this->BaseInit(tilingData);
-    blockDimX_ = tilingData.channelNum;
+    blockDimX_ = tilingData.outputChannelNum;
     blockDimY_ = MAX_TGHREAD_NUM / blockDimX_;
 }
 
@@ -49,7 +49,8 @@ __simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeRgb(
     uint32_t blockIdx, uint32_t blockNum, uint64_t batchSize)
 {
     uint8_t outputFormat = tD.outputFormat;
-    uint32_t channelNum = tD.channelNum;
+    uint32_t inputChannelNum = tD.inputChannelNum;
+    uint32_t outputChannelNum = tD.outputChannelNum;
     uint32_t inputSizeH = tD.inputSizeH;
     uint32_t inputSizeW = tD.inputSizeW;
     uint32_t cropSizeH = tD.cropParam.cropSizeH;

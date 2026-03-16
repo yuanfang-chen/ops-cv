@@ -69,7 +69,8 @@ struct AippTilingData {
     uint8_t outputFormat = 0;
 
     uint32_t batchNum = 0;
-    uint32_t channelNum = 0;
+    uint32_t inputChannelNum = 0;
+    uint32_t outputChannelNum = 0;
     uint32_t inputSizeW = 0;
     uint32_t inputSizeH = 0;
 
