@@ -277,38 +277,38 @@ aclnnStatus aclnnRasterizer(
   
   第一段接口完成入参校验，出现以下场景时报错：
 
-<table style="undefined;table-layout: fixed;width: 1170px"><colgroup>
-  <col style="width: 268px">
-  <col style="width: 140px">
-  <col style="width: 762px">
-  </colgroup>
-  <thead>
-    <tr>
-      <th>返回码</th>
-      <th>错误码</th>
-      <th>描述</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>ACLNN_ERR_PARAM_NULLPTR</td>
-      <td>161001</td>
-      <td>传入的 v、f、findicesOut或barycentricOut是空指针。</td>
-    </tr>
-    <tr>
-      <td>ACLNN_ERR_PARAM_INVALID</td>
-      <td>161002</td>
-      <td>v、f、findicesOut或barycentricOut的数据类型不在支持范围之内。</td>
-    </tr>
-    <tr>
-      <td rowspan="11">ACLNN_ERR_INNER_TILING_ERROR</td>
-      <td rowspan="11">561002</td>
-      <td>v、f、findicesOut或barycentricOut的shape不在支持范围之内。</td>
-    </tr>
-    <tr>
-      <td>useDepthPrior不为0</td>
-    </tr>
-  </tbody></table>
+  <table style="undefined;table-layout: fixed;width: 1170px"><colgroup>
+    <col style="width: 268px">
+    <col style="width: 140px">
+    <col style="width: 762px">
+    </colgroup>
+    <thead>
+      <tr>
+        <th>返回码</th>
+        <th>错误码</th>
+        <th>描述</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>ACLNN_ERR_PARAM_NULLPTR</td>
+        <td>161001</td>
+        <td>传入的 v、f、findicesOut或barycentricOut是空指针。</td>
+      </tr>
+      <tr>
+        <td>ACLNN_ERR_PARAM_INVALID</td>
+        <td>161002</td>
+        <td>v、f、findicesOut或barycentricOut的数据类型不在支持范围之内。</td>
+      </tr>
+      <tr>
+        <td rowspan="11">ACLNN_ERR_INNER_TILING_ERROR</td>
+        <td rowspan="11">561002</td>
+        <td>v、f、findicesOut或barycentricOut的shape不在支持范围之内。</td>
+      </tr>
+      <tr>
+        <td>useDepthPrior不为0</td>
+      </tr>
+    </tbody></table>
 
 ## aclnnRasterizer
 
@@ -539,6 +539,8 @@ int main()
     aclDestroyTensor(d);
     aclDestroyTensor(findices);
     aclDestroyTensor(barycentric);
+
+    // 7. 释放device资源，需要根据具体API的接口定义修改
     if (workspaceSize > 0) {
         aclrtFree(workspaceAddr);
     }

@@ -197,9 +197,6 @@
 
 - 仅支持useDepthPrior为0输入场景，参数d、occlusionTruncation、useDepthPrior在实际计算中不生效。
 
-- 确定性计算：
-  - aclnnRasterizer默认确定性实现。
-
 ## 调用说明
 
 | 调用方式   | 样例代码           | 说明                                         |
