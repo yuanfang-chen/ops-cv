@@ -115,9 +115,6 @@ private:
     // depth in zbuffer
     LocalTensor<T> depthLocal;
 
-    LocalTensor<int32_t> depthIntLocal;
-    TBuf<TPosition::VECCALC> depthIntBuf;
-
     int32_t height;
     int32_t width;
     float occlusionTruncation;
@@ -369,20 +366,6 @@ __aicore__ inline void Rasterizer<T>::CalcZBufferMask(int32_t currentFIdx)
     PipeBarrier<PIPE_V>();
     // mask depth less
     And(maskSecLocal, maskFstLocal, maskSecLocal, LOGIC_COUNT);
-    Compare(compareTrdLocal, depthIntLocal, depthIntLocal[NUM_PIXEL], CMPMODE::EQ, NUM_PIXEL);
-    Cast(depthIntLocal, pixelDepthLocal, RoundMode::CAST_TRUNC, NUM_PIXEL);
-    Cast(depthIntLocal[NUM_PIXEL], depthLocal, RoundMode::CAST_TRUNC, NUM_PIXEL);
-    PipeBarrier<PIPE_V>();
-    Cast(signedAreaTempLocal, fIdxLocal, RoundMode::CAST_NONE, NUM_PIXEL);
-    And(maskFstLocal, maskFstLocal, maskTrdLocal, LOGIC_COUNT);
-    PipeBarrier<PIPE_V>();
-    CompareScalar(compareTrdLocal, signedAreaTempLocal, static_cast<T>(currentFIdx + 1), CMPMODE::GT, NUM_PIXEL);
-    PipeBarrier<PIPE_V>();
-    // mask depth equal
-    And(maskFstLocal, maskFstLocal, maskTrdLocal, LOGIC_COUNT);
-    PipeBarrier<PIPE_V>();
-    // mask for findices in zbuffer
-    Or(maskFstLocal, maskFstLocal, maskSecLocal, LOGIC_COUNT);
 }
 
 template <typename T>
@@ -409,8 +392,6 @@ __aicore__ inline void Rasterizer<T>::UpdateZBuffer(int32_t currFIdx)
             SetFlag<HardEvent::V_S>(EVENT_ID0);
             WaitFlag<HardEvent::V_S>(EVENT_ID0);
         }
-        mask[0] = CalcMask(idx, maskFstLocal);
-        PipeBarrier<PIPE_ALL>();
         if (mask[0] != 0) {
             Duplicate(fIdxLocal[idx / COUNT * 64], currFIdx + 1, mask, repeatTime, 1, 8);
             SetFlag<HardEvent::V_S>(EVENT_ID0);
@@ -432,6 +413,8 @@ __aicore__ inline void Rasterizer<T>::CalcPixelDepth(T z0, T z1, T z2, int32_t c
     Add(pixelDepthLocal, pixelDepthLocal, signedAreaTempLocal, count);
     PipeBarrier<PIPE_V>();
     Muls(pixelDepthLocal, pixelDepthLocal, MAGN, count);
+    PipeBarrier<PIPE_V>();
+    Cast(pixelDepthLocal, pixelDepthLocal, RoundMode::CAST_TRUNC, count);
 }
 
 template <typename T>
