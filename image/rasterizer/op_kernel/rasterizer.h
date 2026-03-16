@@ -220,7 +220,7 @@ __aicore__ inline void Rasterizer<T>::InitGM()
 template <typename T>
 __aicore__ inline void Rasterizer<T>::InitBuf()
 {
-    this->pipe.InitBuffer(compareBuf, NUM_PIXEL / sizeof(uint8_t) / 8 * BARYCENTRIC_COORDINATE_DIM);
+    this->pipe.InitBuffer(compareBuf, NUM_PIXEL * sizeof(uint8_t) / 8 * BARYCENTRIC_COORDINATE_DIM);
     this->pipe.InitBuffer(verticesBuf, NUM_F_PER_TURN * NUM_V_PER_F * NUM_VAL_PER_V * sizeof(T));
     this->pipe.InitBuffer(facesBuf, NUM_FACES * NUM_V_PER_F * sizeof(int32_t));
     this->pipe.InitBuffer(coordinatesBuf, NUM_PIXEL * sizeof(T) * PIXEL_COORDINATE_DIM);
@@ -236,9 +236,9 @@ __aicore__ inline void Rasterizer<T>::InitBuf()
     verticesLocal = verticesBuf.Get<T>();
     coordinatesLocal = coordinatesBuf.Get<T>();
     baryCoLocal = baryCoBuf.Get<T>();
-    signedAreaTempLocal = signedAreaBuf.Get<T>(NUM_PIXEL * sizeof(T));
-    signedAreaBetaLocal = signedAreaBuf.GetWithOffset<T>(NUM_PIXEL * sizeof(T), NUM_PIXEL * sizeof(T));
-    signedAreaGammaLocal = signedAreaBuf.GetWithOffset<T>(NUM_PIXEL * sizeof(T), NUM_PIXEL * sizeof(T) * 2);
+    signedAreaTempLocal = signedAreaBuf.Get<T>();
+    signedAreaBetaLocal = signedAreaBuf.GetWithOffset<T>(NUM_PIXEL, NUM_PIXEL * sizeof(T));
+    signedAreaGammaLocal = signedAreaBuf.GetWithOffset<T>(NUM_PIXEL, NUM_PIXEL * sizeof(T) * 2);
     compareFstLocal = compareBuf.Get<uint8_t>(NUM_PIXEL / 8);
     compareSecLocal = compareBuf.GetWithOffset<uint8_t>(NUM_PIXEL / 8, NUM_PIXEL / 8);
     compareTrdLocal = compareBuf.GetWithOffset<uint8_t>(NUM_PIXEL / 8, NUM_PIXEL / 8 * 2);
