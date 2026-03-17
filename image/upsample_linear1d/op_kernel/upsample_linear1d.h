@@ -48,7 +48,6 @@ private:
     __aicore__ inline void WDirectionExpansion(int64_t startNum, int64_t endNum, bool isTail);
     __aicore__ inline void RowLoopFunc(int64_t index, int16_t length, int64_t rowOffset, int64_t mmLoopTimes, int64_t mmBlockTail, int64_t mmLoopTailTimes, int64_t mmLoopTailNum);
     __aicore__ inline void calculateWidthExtension();
-    __aicore__ inline void calculateWidthExtensionFloat(int64_t tensorCIndex, int64_t rowStart, int64_t rowEnd);
     __aicore__ inline void copyRadioTensorToGm(int8_t direction);
     __aicore__ inline void getSlideRange();
     __aicore__ inline void PreLoad(int64_t inOffset, int64_t outOffset, int64_t numCol, uint16_t numRow);
@@ -269,47 +268,26 @@ template <typename T>
 __aicore__ inline void UpsampleLinear1dND<T>::Process()
 {
     if (FloatEqual(scale_w, 1.0) || blockIdx >= need_core_num_w) {
-        if constexpr (!std::is_same<T, float>::value) {
-            if ASCEND_IS_AIV {
-                CrossCoreSetFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
-                CrossCoreWaitFlag<SYNC_MODE2, PIPE_FIX>(VEC_FLAG_ID_1);
-            }
-            if (isAicAvilable) {
-                if ASCEND_IS_AIC {
-                    CrossCoreWaitFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
-                    CrossCoreSetFlag<SYNC_MODE2, PIPE_FIX>(VEC_FLAG_ID_1);
-                }
+        if ASCEND_IS_AIV {
+            CrossCoreSetFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
+            CrossCoreWaitFlag<SYNC_MODE2, PIPE_FIX>(VEC_FLAG_ID_1);
+        }
+        if (isAicAvilable) {
+            if ASCEND_IS_AIC {
+                CrossCoreWaitFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
+                CrossCoreSetFlag<SYNC_MODE2, PIPE_FIX>(VEC_FLAG_ID_1);
             }
         }
         return ;
     }
-    if constexpr (std::is_same<T, float>::value) {
-        if (slideStart_w < slideEnd_w) {
-            for (int64_t index = slideStart_w; index < slideEnd_w; index += slide_size_w) {
-                int16_t length = Min(slide_size_w, slideEnd_w - index);
-                // 计算系数矩阵
-                calculateRadio(index, length, xMin, singleCoreK, scale_w, align_corners, input_shapes[2], slide_size_w);
-                calculateWidthExtensionFloat(index, 0, 0);
-            }
-        }
-
-        // 处理尾块部分数据
-        if (tailSlideStart_w < tailSlideEnd_w) {
-            for (int64_t index = tailSlideStart_w; index < tailSlideEnd_w; index += slide_size_w) {
-                int16_t length = Min(slide_size_w, tailSlideEnd_w - index);
-                calculateRadio(index, length, xMin, singleCoreK, scale_w, align_corners, input_shapes[2], slide_size_w);
-                calculateWidthExtensionFloat(index, tailRowStart_w, tailRowEnd_w);
-            }
-        }
-    } else {
-        if ASCEND_IS_AIV {
-            WDirectionExpansion(slideStart_w, slideEnd_w, false);
-            WDirectionExpansion(tailSlideStart_w, tailSlideEnd_w, true);
-        }
-        if (isAicAvilable) {
-            if ASCEND_IS_AIC {
-                doAicMM();
-            }
+    
+    if ASCEND_IS_AIV {
+        WDirectionExpansion(slideStart_w, slideEnd_w, false);
+        WDirectionExpansion(tailSlideStart_w, tailSlideEnd_w, true);
+    }
+    if (isAicAvilable) {
+        if ASCEND_IS_AIC {
+            doAicMM();
         }
     }
 }
@@ -330,37 +308,6 @@ __aicore__ inline void UpsampleLinear1dND<T>::WDirectionExpansion(int64_t startN
             RowLoopFunc(index, length, rowOffset, mmLoopTimes, mmBlockTail, mmLoopTailTimes, mmLoopTailNum);
         }
     }
-}
-
-template <typename T>
-__aicore__ inline void UpsampleLinear1dND<T>::calculateWidthExtensionFloat(
-    int64_t tensorCIndex, int64_t rowStart, int64_t rowEnd)
-{
-    if (singleCoreK <= 0) {
-        return ;
-    }
-    int64_t singleCoreM = matmulTiling_w->singleCoreM;
-    // 尾块batch分批处理
-    if (rowEnd != 0) {
-        singleCoreM = rowEnd - rowStart;
-    }
-    matmulW.SetOrgShape(singleCoreM, singleCoreN, input_shapes[2], singleCoreK, output_shapes[2]);
-    matmulW.SetSingleShape(singleCoreM, singleCoreN, singleCoreK);
-
-    if (tensorCIndex + slide_size_w > output_shapes[2]) {
-        matmulW.SetTail(singleCoreM, output_shapes[2] - tensorCIndex, singleCoreK);
-    }
-    int64_t xIndex = xMin + rowStart * input_shapes[2];
-    int64_t tensorCIndexWithOffset = tensorCIndex + rowStart * output_shapes[2];
-
-    matmulW.SetTensorA(inTensorsGM[xIndex], false);
-    matmulW.SetTensorB(intermediateTensorGm[workSpaceRadioOffset], false);
-    matmulW.IterateAll(outTensorsGM[tensorCIndexWithOffset], false);
-    matmulW.End();
-
-    event_t eventID3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_MTE2));
-    SetFlag<HardEvent::MTE3_MTE2>(eventID3);
-    WaitFlag<HardEvent::MTE3_MTE2>(eventID3);
 }
 
 template <typename T>
@@ -661,7 +608,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::ParseTilingData(const UpsampleLine
         outputWorkStartOffsetAic = totalPerCore * blockIdx + radio_matrix_size_w + mmInputNum;
         matmulTiling_w = tilingData->matmulTiling_w;
         matmulW.Init(&matmulTiling_w);
-        singleCoreN = matmulTiling_w->singleCoreN;
+        singleCoreN = matmulTiling_w.singleCoreN;
         isAicAvilable = blockIdx < need_core_num_aic;
         printf("inputWorkStartOffsetAic=%d \n", inputWorkStartOffsetAic);
         printf("outputWorkStartOffsetAic=%d \n", outputWorkStartOffsetAic);
