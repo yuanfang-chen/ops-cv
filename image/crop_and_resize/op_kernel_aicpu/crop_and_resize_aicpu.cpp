@@ -152,6 +152,7 @@ uint32_t CropAndResizeMsCpuKernel::GetInputAndCheck(CpuKernelContext& ctx)
 
 uint32_t CropAndResizeMsCpuKernel::Compute(CpuKernelContext& ctx)
 {
+    KERNEL_LOG_ERROR("op test aaaaaaaaaaaaaaa~");
     uint32_t res = GetInputAndCheck(ctx);
     KERNEL_CHECK_FALSE((res == KERNEL_STATUS_OK), res, "GetInputAndCheck failed.");
 

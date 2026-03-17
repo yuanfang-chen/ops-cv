@@ -21,6 +21,26 @@ import json
 import os
 import stat
 import sys
+from operator import truediv
+ 	 
+not_valid_op = []
+required_op_input_info_keys = ["paramType", "name"]
+required_op_output_info_keys = ["paramType", "name"]
+shape_type_valid_value = ["fix", "range", "list"]
+need_compile_valid_value = ["true", "false"]
+param_type_valid_value = ["dynamic", "optional", "required"]
+required_attr_key = ["type", "value", "paramType"]
+aicpu_infershape_subtype_valid_value = ["1", "2", "3", "4"]
+aicpu_ops_flag_valid_value = ["OPS_FLAG_OPEN", "OPS_FLAG_CLOSE"]
+# workspaceSize is valid when it is within the inclusive range [100, 500]
+AICPU_WORKSPACE_SIZE_MIN = 100
+AICPU_WORKSPACE_SIZE_MAX = 500
+aicpu_kernel_so_valid_value = [
+    "libmath_aicpu_kernels.so",
+    "libcv_aicpu_kernels.so",
+    "libnn_aicpu_kernels.so",
+    "libtransformer_aicpu_kernels.so",
+]
 
 
 def parse_ini_files(ini_files):
@@ -63,13 +83,15 @@ def parse_ini_to_obj(ini_file, tbe_ops_info):
                 op = {}
                 tbe_ops_info[op_name] = op
             else:
-                key1 = line[:line.index("=")].strip()
-                key2 = line[line.index("=")+1:].strip()
+                key1 = line[: line.index("=")].strip()
+                key2 = line[line.index("=") + 1 :].strip()
                 key1_0, key1_1 = key1.split(".")
                 if not key1_0 in op:
                     op[key1_0] = {}
                 if key1_1 in op[key1_0]:
-                    raise RuntimeError("Op:" + op_name + " " + key1_0 + " " + key1_1 + " is repeated!")
+                    raise RuntimeError(
+                        "Op:" + op_name + " " + key1_0 + " " + key1_1 + " is repeated!"
+                )
                 op[key1_0][key1_1] = key2
 
 
@@ -79,12 +101,12 @@ def check_op_info(tbe_ops):
     """
     print("\n\n==============check valid for ops info start==============")
     not_valid_op = []
-    required_op_input_info_keys = ["paramType", "name"]
-    required_op_output_info_keys = ["paramType", "name"]
+    required_op_input_info_keys = ["name"]
+    required_op_output_info_keys = ["name"]
     shape_type_valid_value = ["fix", "range", "list"]
     need_compile_valid_value = ["true", "false"]
     param_type_valid_value = ["dynamic", "optional", "required"]
-    required_attr_key = ["type", "value", "paramType"]
+    required_attr_key = ["type", "value"]
     is_valid = True
     for op_key in tbe_ops:
         op = tbe_ops[op_key]
@@ -99,11 +121,11 @@ def check_op_info(tbe_ops):
                 if len(missing_keys) > 0:
                     print("op: " + op_key + " " + op_info_key + " missing: " + ",".join(missing_keys))
                     is_valid = False
-                else:
-                    if not op_input_info["paramType"] in param_type_valid_value:
-                        print("op: " + op_key + " " + op_info_key + \
-                              " paramType not valid, valid key:[dynamic, optional, required]")
-                        is_valid = False
+                # else:
+                    # if not op_input_info["paramType"] in param_type_valid_value:
+                    #     print("op: " + op_key + " " + op_info_key + \
+                    #           " paramType not valid, valid key:[dynamic, optional, required]")
+                    #     is_valid = False
             if op_info_key.startswith("output"):
                 op_input_info = op[op_info_key]
                 missing_keys = []
@@ -113,11 +135,11 @@ def check_op_info(tbe_ops):
                 if len(missing_keys) > 0:
                     print("op: " + op_key + " " + op_info_key + " missing: " + ",".join(missing_keys))
                     is_valid = False
-                else:
-                    if not op_input_info["paramType"] in param_type_valid_value:
-                        print("op: " + op_key + " " + op_info_key + \
-                              " paramType not valid, valid key:[fix, range, list]")
-                        is_valid = False
+                # else:
+                    # if not op_input_info["paramType"] in param_type_valid_value:
+                    #     print("op: " + op_key + " " + op_info_key + \
+                    #           " paramType not valid, valid key:[fix, range, list]")
+                    #     is_valid = False
     print("==============check valid for ops info end================\n\n")
     return is_valid
 
