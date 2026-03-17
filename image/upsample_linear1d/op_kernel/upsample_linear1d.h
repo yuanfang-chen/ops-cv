@@ -288,9 +288,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::Process()
             for (int64_t index = slideStart_w; index < slideEnd_w; index += slide_size_w) {
                 int16_t length = Min(slide_size_w, slideEnd_w - index);
                 // 计算系数矩阵
-                calculateRadioTensorW(index, length, radioTensor, xMin, singleCoreK, scale_w, align_corners, input_shapes[2], slide_size_w, pipe);
-                radioQueue.EnQue(radioTensor);
-                copyRadioTensorToGm(0);
+                calculateRadio(index, length, xMin, singleCoreK, scale_w, align_corners, input_shapes[2], slide_size_w);
                 calculateWidthExtensionFloat(index, 0, 0);
             }
         }
@@ -299,10 +297,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::Process()
         if (tailSlideStart_w < tailSlideEnd_w) {
             for (int64_t index = tailSlideStart_w; index < tailSlideEnd_w; index += slide_size_w) {
                 int16_t length = Min(slide_size_w, tailSlideEnd_w - index);
-                LocalTensor<float> radioTensor = radioQueue.AllocTensor<float>();
-                calculateRadioTensorW(index, length, radioTensor, xMin, singleCoreK, scale_w, align_corners, input_shapes[2], slide_size_w, pipe);
-                radioQueue.EnQue(radioTensor);
-                copyRadioTensorToGm(0);
+                calculateRadio(index, length, xMin, singleCoreK, scale_w, align_corners, input_shapes[2], slide_size_w);
                 calculateWidthExtensionFloat(index, tailRowStart_w, tailRowEnd_w);
             }
         }
