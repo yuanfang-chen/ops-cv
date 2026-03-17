@@ -14,7 +14,7 @@
  * \brief
  */
 #include "kernel_operator.h"
-#include "vector_scheduler.h"
+#include "../../background_replace/op_kernel/vector_scheduler.h"
 
 using namespace AscendC;
 
