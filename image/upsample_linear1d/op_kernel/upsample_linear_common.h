@@ -108,7 +108,7 @@ __aicore__ inline void calculateSingleCoreK(
 
 __aicore__ inline void calculateRadioTensorW(
     int64_t loopIndex, int64_t length, LocalTensor<float> radioTensor,
-    int64_t& xMin, int64_t& singleCoreK, float scale_w, bool align_corners, 
+    int64_t xMin, int64_t singleCoreK, float scale_w, bool align_corners, 
     int64_t wIn, int64_t slide_size_w)
 {
     for (int64_t i = 0; i < length; i++) {
