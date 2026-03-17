@@ -359,7 +359,11 @@ ge::graphStatus AippTiling::GetWorkspaceSize()
 
 ge::graphStatus AippTiling::DoOpTiling()
 {
+<<<<<<< HEAD
     IsGaryForCSC();
+=======
+    IsGrayForCSC();
+>>>>>>> 370ba44a4b328d4d21d316d796879a48bdbb69d1
     SwapChannelForCSC();
     PrintTilingData();
     return ge::GRAPH_SUCCESS;
