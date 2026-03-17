@@ -415,7 +415,7 @@ static ge::graphStatus tiling4GridSampler3DGradTiling(gert::TilingContext* tilin
 
     if (inputDatatype == ge::DT_FLOAT) {
         tilingContext->SetTilingKey(1);
-        if (deterministic == 1) {
+        if (deterministic == 1 && compileInfo->isDavid) {
             tilingContext->SetTilingKey(4);
         }
     } else if (inputDatatype == ge::DT_FLOAT16) {
