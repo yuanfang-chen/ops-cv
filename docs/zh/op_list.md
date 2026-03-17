@@ -109,7 +109,7 @@
     <td><a href="../../image/rasterizer/README.md">rasterizer</a></td>
     <td>&check;</td>
     <td>&check;</td>
-    <td>&cross;</td>
+    <td>&check;</td>
     <td>&cross;</td>
     <td>AI Core</td>
     <td>光栅化计算。</td>

@@ -186,7 +186,7 @@ aclnnStatus aclnnRasterizer(
       <td>dOptional（aclTensor*）</td>
       <td>输入</td>
       <td>表示深度图的输入张量，用于计算深度阈值。</td>
-      <td><ul><li>支持空Tensor。</li><li>此参数不生效。</li></ul></td>
+      <td><ul><li>可选输入，支持空Tensor。</li><li>此参数不生效。</li></ul></td>
       <td>FLOAT32</td>
       <td>ND</td>
       <td>2</td>
