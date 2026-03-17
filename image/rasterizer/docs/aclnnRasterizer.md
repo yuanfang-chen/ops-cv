@@ -19,7 +19,7 @@
 - 接口功能：实现光栅化计算。根据给定的三维空间中的点和面，获取屏幕中每个像素点的最小深度及其对应的面片索引，并计算该面片的重心坐标透视矫正插值。
 
 - 计算公式：
-  $findices$ 记录每个像素点最小深度对应的面索引， $barycentric$ 记录每个顶点相对于 $findices$ 中记录的面的重心坐标透视矫正插值。
+  $findices$记录每个像素点最小深度对应的面索引，$barycentric$记录每个顶点相对于$findices$中记录的面的重心坐标透视矫正插值。
   计算过程中使用的zbuffer记录每个像素点$(x, y)$的最小深度$z_{\min}(x, y)$以及该深度对应的三角形面片索引$\text{face\_idx}(x, y)$。
   
   计算过程如下：
@@ -66,38 +66,40 @@
   
   - 顶点$v = (x, y, z, w)$转换为屏幕坐标$v_s = (x_s, y_s, z_s)$
   
-  $$
-  x_s = (x / w * 0.5 + 0.5) * (width - 1) + 0.5\\
-  y_s = (0.5 + 0.5 * y / w) * (height - 1) + 0.5\\
-  z_s = z / w * 0.49999 + 0.5
-  $$
+    $$
+    x_s = (x / w * 0.5 + 0.5) * (width - 1) + 0.5\\
+    y_s = (0.5 + 0.5 * y / w) * (height - 1) + 0.5\\
+    z_s = z / w * 0.49999 + 0.5
+    $$
   
   - 点$v$相对于三角形 $(v_0, v_1, v_2)$的重心坐标$(\alpha, \beta, \gamma)$
     
     1. 分别计算计算三角形$(v_0, v_1, v_2)$ 、$(v_0, v, v_2)$和$(v_0, v_1, v)$的有向面积$area$、$beta\_tri$和$gamma\_tri$
     2. 若$area$为0，则$\alpha = \beta = \gamma = -1$， 否则
     
-    $$
-    \beta = beta\_tri / area\\
-    \gamma = gamma\_tri / area\\
-    \alpha = 1 - \beta - \gamma
-    $$
+      $$
+      \beta = beta\_tri / area\\
+      \gamma = gamma\_tri / area\\
+      \alpha = 1 - \beta - \gamma
+      $$
+
   - 由顶点$v_0 = (x_0, y_0, z_0)$, $v_1 = (x_1, y_1, z_1)$和$v_2 = (x_2, y_2, z_2)$组成的三角形的有向面积
   
-  $$
-  area = (x_2 - x_0) * (y_1 - y_0) - (x_1 - x_0) * (y_2 - y_0)
-  $$
+    $$
+    area = (x_2 - x_0) * (y_1 - y_0) - (x_1 - x_0) * (y_2 - y_0)
+    $$
   
   - 结合重心坐标$(\alpha, \beta, \gamma)$和三角形屏幕坐标$v_0 = (x_0, y_0, z_0)$, $v_1 = (x_1, y_1, z_1)$和$v_2 = (x_2, y_2, z_2)$计算像素点$v = (x, y)$ 的深度$depth$
     
     $$
     depth = \alpha * z_0 + \beta * z_1 + \gamma * z_2
     $$
+
   - 结合深度图$d$，遮挡截断$occlusion\_truncation$计算点$v = (x, y)$的深度阈值$depth\_thres$
   
-  $$
-  depth\_thres = d(x, y) * 0.49999 + 0.5 + occlustion\_truncation
-  $$
+    $$
+    depth\_thres = d(x, y) * 0.49999 + 0.5 + occlustion\_truncation
+    $$
   
   - 根据重心坐标$(\alpha, \beta, \gamma)$判断顶点是否在三角形内
     如果$\alpha >= 0$且$\beta >= 0$且$\gamma >= 0$则点在三角形内（包括在三角形边上），否则点不在三角形内。
@@ -164,21 +166,21 @@ aclnnStatus aclnnRasterizer(
       <td>v（aclTensor*）</td>
       <td>输入</td>
       <td>表示空间中顶点坐标的输入张量。</td>
-      <td><ul><li>不支持空Tensor。</li><li>shape为(numVertices, 4)，每个顶点坐标表示为(x, y, z, w)。</li></ul></td>
+      <td><ul><li>不支持空Tensor。</li><li>shape为(numVertices, 4)，其中numVertices为顶点数量，值大于0。每个顶点坐标表示为(x, y, z, w)。</li></ul></td>
       <td>FLOAT32</td>
       <td>ND</td>
       <td>2</td>
-      <td>-</td>
+      <td>不支持</td>
     </tr>
     <tr>
       <td>f（aclTensor*）</td>
       <td>输入</td>
       <td>表示空间中的面的输入张量。</td>
-      <td><ul><li>不支持空Tensor。</li><li>shape为(numFaces, 3)，每个面是一个三角形，三角形每个顶点表示为顶点在v中的索引，因此f中元素取值应当是对v中元素的合法索引，即取值范围为[0, numVertices-1]。若某个面的某个顶点索引超出范围，则该面不参与计算。</li></ul></td>
+      <td><ul><li>不支持空Tensor。</li><li>shape为(numFaces, 3)，其中 numFaces为空间中面的数量。每个面是一个三角形，三角形每个顶点表示为顶点在v中的索引，因此f中元素取值应当是对v中元素的合法索引，即取值范围为[0, numVertices-1]。由调用者保证f中元素合法。</li></ul></td>
       <td>INT32</td>
       <td>ND</td>
       <td>2</td>
-      <td>-</td>
+      <td>不支持</td>
     </tr>
     <tr>
       <td>dOptional（aclTensor*）</td>
@@ -188,7 +190,7 @@ aclnnStatus aclnnRasterizer(
       <td>FLOAT32</td>
       <td>ND</td>
       <td>2</td>
-      <td>-</td>
+      <td>不支持</td>
     </tr>
     <tr>
       <td>width（int64_t）</td>
@@ -214,7 +216,7 @@ aclnnStatus aclnnRasterizer(
       <td>occlusionTruncation（double）</td>
       <td>输入</td>
       <td>遮挡截断，用于计算深度阈值。</td>
-      <td>此参数不生效</td>
+      <td>此参数不生效。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -224,7 +226,7 @@ aclnnStatus aclnnRasterizer(
       <td>useDepthPrior（int64_t）</td>
       <td>输入</td>
       <td>表示是否应用深度先验。</td>
-      <td>此参数不生效。</td>
+      <td><ul><li>值为0或1。1表示应用深度先验，0表示不应用深度先验。</li><li>当前算子不支持应用深度先验，因此值固定为0。</li></ul></td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -238,17 +240,17 @@ aclnnStatus aclnnRasterizer(
       <td>INT32</td>
       <td>ND</td>
       <td>2</td>
-      <td>-</td>
+      <td>不支持</td>
     </tr>
   <tr>
       <td>barycentricOut（aclTensor*）</td>
       <td>输出</td>
       <td>表示屏幕中每个像素点相对于最小深度对应的面的重心坐标透视矫正插值的输出张量。</td>
-      <td><ul><li>不支持空Tensor。</li><li>shape 为(height, width, 3)，其中height是屏幕高度，width是屏幕宽度。</li></ul></td>
+      <td><ul><li>不支持空Tensor。</li><li>shape为(height, width, 3)，其中height是屏幕高度，width是屏幕宽度。</li></ul></td>
       <td>FLOAT32</td>
       <td>ND</td>
       <td>3</td>
-      <td>-</td>
+      <td>不支持</td>
     </tr>
     <tr>
       <td>workspaceSize（uint64_t*）</td>
@@ -273,6 +275,7 @@ aclnnStatus aclnnRasterizer(
   </tbody>
   </table>
 - **返回值**：
+
   aclnnStatus：返回状态码，具体参见[aclnn返回码](https://gitcode.com/cann/ops-cv/blob/master/docs/zh/context/aclnn%E8%BF%94%E5%9B%9E%E7%A0%81.md)。
   
   第一段接口完成入参校验，出现以下场景时报错：
@@ -293,7 +296,7 @@ aclnnStatus aclnnRasterizer(
       <tr>
         <td>ACLNN_ERR_PARAM_NULLPTR</td>
         <td>161001</td>
-        <td>传入的 v、f、findicesOut或barycentricOut是空指针。</td>
+        <td>传入的v、f、findicesOut或barycentricOut是空指针。</td>
       </tr>
       <tr>
         <td>ACLNN_ERR_PARAM_INVALID</td>
@@ -306,7 +309,7 @@ aclnnStatus aclnnRasterizer(
         <td>v、f、findicesOut或barycentricOut的shape不在支持范围之内。</td>
       </tr>
       <tr>
-        <td>useDepthPrior不为0</td>
+        <td>useDepthPrior不为0。</td>
       </tr>
     </tbody></table>
 
@@ -440,13 +443,13 @@ int main()
     int32_t deviceId = 0;
     aclrtStream stream;
     auto ret = Init(deviceId, &stream);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n, ret"), return ret);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
 
     std::vector<int64_t> vShape = {3, 4};
     std::vector<int64_t> fShape = {1, 3};
     std::vector<int64_t> dShape = {10, 10};
     std::vector<int64_t> findicesShape = {10, 10};
-    std::vector<int64_t> baryShape = {100, 100, 3};
+    std::vector<int64_t> baryShape = {10, 10, 3};
     int64_t height = 10;
     int64_t width = 10;
     float occlusionTruncation = 0.0f;
@@ -462,7 +465,7 @@ int main()
     void *fDeviceAddr = nullptr;
     void *dDeviceAddr = nullptr;
     void *findicesDeviceAddr = nullptr;
-    void *barycentricDeviceAddr = nullptr;
+    void *baryDeviceAddr = nullptr;
 
     aclTensor *v = nullptr;
     aclTensor *f = nullptr;
@@ -473,13 +476,13 @@ int main()
     ret = CreateAclTensor(vData, vShape, &vDeviceAddr, aclDataType::ACL_FLOAT, &v);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    ret = CreateAclTensor(fData, fShape, &fDeviceAddr, aclDataType::ACL_FLOAT, &f);
+    ret = CreateAclTensor(fData, fShape, &fDeviceAddr, aclDataType::ACL_INT32, &f);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     ret = CreateAclTensor(dData, dShape, &dDeviceAddr, aclDataType::ACL_FLOAT, &d);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
-    ret = CreateAclTensor(findicesData, findicesShape, &findicesDeviceAddr, aclDataType::ACL_FLOAT, &findices);
+    ret = CreateAclTensor(findicesData, findicesShape, &findicesDeviceAddr, aclDataType::ACL_INT32, &findices);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     ret = CreateAclTensor(baryData, baryShape, &baryDeviceAddr, aclDataType::ACL_FLOAT, &barycentric);
@@ -512,8 +515,8 @@ int main()
     std::vector<int32_t> findicesOutData(findicesSize, 0);
     ret = aclrtMemcpy(findicesOutData.data(),
         findicesSize * sizeof(findicesOutData[0]),
-        outDeviceAddr,
-        size * sizeof(findicesOutData[0]),
+        findicesDeviceAddr,
+        findicesSize * sizeof(findicesOutData[0]),
         ACL_MEMCPY_DEVICE_TO_HOST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
 
@@ -521,8 +524,8 @@ int main()
     std::vector<float> baryOutData(barycentricSize, 0);
     ret = aclrtMemcpy(baryOutData.data(),
         barycentricSize * sizeof(baryOutData[0]),
-        outDeviceAddr,
-        size * sizeof(baryOutData[0]),
+        baryDeviceAddr,
+        barycentricSize * sizeof(baryOutData[0]),
         ACL_MEMCPY_DEVICE_TO_HOST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
 
@@ -533,7 +536,7 @@ int main()
         LOG_PRINT("barycentric[%ld] is: %d\n", i, baryOutData[i]);
     }
 
-    // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改
+    // 6. 释放aclTensor，需要根据具体API的接口定义修改
     aclDestroyTensor(v);
     aclDestroyTensor(f);
     aclDestroyTensor(d);

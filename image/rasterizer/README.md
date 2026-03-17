@@ -16,16 +16,16 @@
 
 ## 功能说明
 
-- 接口功能：实现光栅化计算。根据给定的三维空间中的点和面，获取屏幕中每个像素点的最小深度及其对应的面片索引，并计算该面片的重心坐标透视矫正插值。
+- 算子功能：实现光栅化计算。根据给定的三维空间中的点和面，获取屏幕中每个像素点的最小深度及其对应的面片索引，并计算该面片的重心坐标透视矫正插值。
 
 - 计算公式：
   $findices$记录每个像素点最小深度对应的面索引，$barycentric$记录每个顶点相对于$findices$中记录的面的重心坐标透视矫正插值。
   计算过程中使用的zbuffer记录每个像素点$(x, y)$的最小深度$z_{\min}(x, y)$以及该深度对应的三角形面片索引$\text{face\_idx}(x, y)$。
   
   计算过程如下：
-  对空间中的每个三角形面片 $f$：
+  对空间中的每个三角形面片$f$：
   
-  1. 将$f$的三个顶点坐标$v_0$, $v_1$, $v_2$转换为屏幕坐标$v_{s0}$,$v_{s1}$,$v_{s2}$
+  1. 将$f$的三个顶点坐标$v_0$,$v_1$,$v_2$转换为屏幕坐标$v_{s0}$,$v_{s1}$,$v_{s2}$
   2. 根据$v_{s0}$,$v_{s1}$,$v_{s2}$计算包围$f$的矩形范围
   3. 对矩形内每个像素点$v_i = (x_i, y_i)$，执行以下操作：
      
@@ -42,16 +42,16 @@
      
      - 若$depth < z_{\min}(x_i, y_i)$：
      
-     $$
-     \quad z_{\min}(x_i, y_i) \gets \text{depth} \\
-     \quad \text{face\_idx}(x_i, y_i) \gets f
-     $$
+      $$
+      \quad z_{\min}(x_i, y_i) \gets \text{depth} \\
+      \quad \text{face\_idx}(x_i, y_i) \gets f
+      $$
      
      - 若$depth = z_{\min}(x_i, y_i)$：
      
-     $$
-     \quad \text{face\_idx}(x_i, y_i) \gets \min(\text{face\_idx}(x_i, y_i),\ f)
-     $$
+      $$
+      \quad \text{face\_idx}(x_i, y_i) \gets \min(\text{face\_idx}(x_i, y_i),\ f)
+      $$
   
   按上述步骤对空间中所有的三角形面片进行处理后，对大小为$height * width$的屏幕上每个像素点$v_i = (x_i, y_i)$：
   
@@ -66,38 +66,40 @@
   
   - 顶点$v = (x, y, z, w)$转换为屏幕坐标$v_s = (x_s, y_s, z_s)$
   
-  $$
-  x_s = (x / w * 0.5 + 0.5) * (width - 1) + 0.5\\
-  y_s = (0.5 + 0.5 * y / w) * (height - 1) + 0.5\\
-  z_s = z / w * 0.49999 + 0.5
-  $$
+    $$
+    x_s = (x / w * 0.5 + 0.5) * (width - 1) + 0.5\\
+    y_s = (0.5 + 0.5 * y / w) * (height - 1) + 0.5\\
+    z_s = z / w * 0.49999 + 0.5
+    $$
   
   - 点$v$相对于三角形$(v_0, v_1, v_2)$的重心坐标$(\alpha, \beta, \gamma)$
     
     1. 分别计算计算三角形$(v_0, v_1, v_2)$ 、$(v_0, v, v_2)$和$(v_0, v_1, v)$的有向面积$area$、$beta\_tri$和$gamma\_tri$
     2. 若$area$为0，则$\alpha = \beta = \gamma = -1$， 否则
     
-    $$
-    \beta = beta\_tri / area\\
-    \gamma = gamma\_tri / area\\
-    \alpha = 1 - \beta - \gamma
-    $$
+      $$
+      \beta = beta\_tri / area\\
+      \gamma = gamma\_tri / area\\
+      \alpha = 1 - \beta - \gamma
+      $$
+
   - 由顶点$v_0 = (x_0, y_0, z_0)$,$v_1 = (x_1, y_1, z_1)$和$v_2 = (x_2, y_2, z_2)$组成的三角形的有向面积
   
-  $$
-  area = (x_2 - x_0) * (y_1 - y_0) - (x_1 - x_0) * (y_2 - y_0)
-  $$
+    $$
+    area = (x_2 - x_0) * (y_1 - y_0) - (x_1 - x_0) * (y_2 - y_0)
+    $$
   
   - 结合重心坐标$(\alpha, \beta, \gamma)$和三角形屏幕坐标$v_0 = (x_0, y_0, z_0)$, $v_1 = (x_1, y_1, z_1)$和$v_2 = (x_2, y_2, z_2)$计算像素点$v = (x, y)$的深度$depth$
     
     $$
     depth = \alpha * z_0 + \beta * z_1 + \gamma * z_2
     $$
+
   - 结合深度图$d$，遮挡截断$occlusion\_truncation$计算点$v = (x, y)$的深度阈值$depth\_thres$
   
-  $$
-  depth\_thres = d(x, y) * 0.49999 + 0.5 + occlustion\_truncation
-  $$
+    $$
+    depth\_thres = d(x, y) * 0.49999 + 0.5 + occlustion\_truncation
+    $$
   
   - 根据重心坐标$(\alpha, \beta, \gamma)$判断顶点是否在三角形内
     如果$\alpha >= 0$且$\beta >= 0$且$\gamma >= 0$则点在三角形内（包括在三角形边上），否则点不在三角形内。
@@ -179,7 +181,7 @@
     <tr>
       <td>findices</td>
       <td>输出</td>
-      <td><ul><li>表示屏幕中每个像素点最小深度对应的面片索引，对应公式描述中的`findices`，size为2。
+      <td>表示屏幕中每个像素点最小深度对应的面片索引，对应公式描述中的`findices`，size为2。</td>
       <td>INT32</td>
       <td>ND</td>
     </tr>
