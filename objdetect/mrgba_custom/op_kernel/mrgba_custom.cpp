@@ -14,8 +14,11 @@
  * \brief
  */
 #include "kernel_operator.h"
-#include "vector_scheduler.h"
-
+#ifdef __CCE_KT_TEST__
+#include "../../blend_images_custom/op_kernel/vector_scheduler.h"
+#else
+#include "../blend_images_custom/op_kernel/vector_scheduler.h"
+#endif
 using namespace AscendC;
 
 constexpr int32_t BUFFER_NUM = 1;
