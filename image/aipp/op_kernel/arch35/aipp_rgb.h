@@ -76,7 +76,7 @@ __simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeRgb(
                           hIdx * (cropSizeW * outputChannelNum) + wIdx * outputChannelNum + threadIdxX;
         }
 
-        if (tD.imageFormat == XRGB8888_U8_FORMAT && tD.ax_swap_switch){
+        if (tD.imageFormat == XRGB8888_U8_FORMAT && tD.cscParam.axSwapSwitch){
             threadIdxX++;
         }
 
