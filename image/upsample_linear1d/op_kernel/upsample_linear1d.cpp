@@ -20,22 +20,16 @@ using namespace UpsampleLinear1d;
 extern "C" __global__ __aicore__ void upsample_linear1d(
     GM_ADDR input, GM_ADDR size, GM_ADDR output, GM_ADDR workspace, GM_ADDR tiling)
 {
-    // KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIC_1_1);
+    TPipe pipe;
+    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIC_1_2);
     GET_TILING_DATA(tilingData, tiling);
-
-    // foreach(vector) not need workspace
     GM_ADDR userWS = GetUserWorkspace(workspace);
     if (userWS == nullptr) {
         return;
     }
 
-    const UpsampleLinear1dTilingData *__restrict tiling_data = &tilingData;
-    const TCubeTiling *__restrict matmulTilingWTiling = &(tiling_data->matmulTiling_w);
-
     if (TILING_KEY_IS(1)) {
-        UpsampleLinear1dND<DTYPE_X> op;
-        REGIST_MATMUL_OBJ(
-            &op.pipe, GetSysWorkSpacePtr(), op.matmulW, matmulTilingWTiling);
+        UpsampleLinear1dND<DTYPE_X> op(&pipe);
         op.Init(input, output, userWS, &tilingData);
         op.Process();
     }
