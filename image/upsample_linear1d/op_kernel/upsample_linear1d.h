@@ -257,10 +257,10 @@ __aicore__ inline void UpsampleLinear1dND<T>::calculateRadio(
     calculateSingleCoreK(loopIndex, length, xMin, singleCoreK, scale_w, align_corners, wIn);
     LocalTensor<float> radioTensor = radioQueue.AllocTensor<float>();
     Duplicate(radioTensor, (float)0.0, radioTensor.GetSize());
-    event_t eventIDVToS = static_cast<event_t>(pipe.FetchEventID(HardEvent::V_S));
+    event_t eventIDVToS = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_S));
     SetFlag<HardEvent::V_S>(eventIDVToS);
     WaitFlag<HardEvent::V_S>(eventIDVToS);
-    calculateRadioTensorW(loopIndex, length, radioTensor, xMin, singleCoreK, scale_w, align_corners, wIn, slide_size_w, pipe);
+    calculateRadioTensorW(loopIndex, length, radioTensor, xMin, singleCoreK, scale_w, align_corners, wIn, slide_size_w);
     radioQueue.EnQue(radioTensor);
     copyRadioTensorToGm(0);
 }
