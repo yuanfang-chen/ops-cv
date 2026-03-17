@@ -163,10 +163,11 @@ ge::graphStatus AippTiling::CheckInputFormat()
         OP_LOGE(context_->GetNodeName(), "aipp output format only support NCHW and NHWC."), return ge::GRAPH_FAILED);
 
     auto inputShapePtr = context_->GetInputShape(INPUT_IMAGES_IDX);
+    
     OP_CHECK_NULL_WITH_CONTEXT(context_, inputShapePtr);
     auto inputStorageShape = inputShapePtr->GetStorageShape();
     tilingData.batchNum = inputStorageShape.GetDim(IMAGE_BATCH_DIM);
-    tilingData.outputChannelNum = inputStorageShape.GetDim(NHWC_IMAGE_CHANNEL_DIM);
+    tilingData.channelNum = inputStorageShape.GetDim(NHWC_IMAGE_CHANNEL_DIM);
     tilingData.inputSizeH = inputStorageShape.GetDim(NHWC_IMAGE_H_DIM);
     tilingData.inputSizeW = inputStorageShape.GetDim(NHWC_IMAGE_W_DIM);
     tilingData.outputFormat = (outputFormatLocal == ge::FORMAT_NCHW) ? NCHW_FORMAT_INDEX : NHWC_FORMAT_INDEX;
@@ -201,8 +202,6 @@ ge::graphStatus AippTiling::SetImagesValue()
             return ge::GRAPH_FAILED);
 
         tilingData.imageFormat = IMAGE_FORMART_MAP.at(aippCfg.at(AIPP_INPUT_FORMAT));
-        tilingData.inputChannelNum = tilingData.imageFormat == IMAGE_FORMART_MAP.at(IMAGE_FORMAT_XRGB8888_U8) ?
-            CONST_VALUE_FOUR : CONST_VALUE_THREE;
     } else {
         OP_LOGE(context_->GetNodeName(), "can not find input_format in aipp config.");
         return ge::GRAPH_FAILED;
@@ -578,7 +577,7 @@ ge::graphStatus AippTiling::SetDTCValue()
 
 void AippTiling::SetSySTilingData()
 {
-    int64_t totalNum = tilingData.batchNum * tilingData.inputChannelNum * tilingData.inputSizeH * tilingData.inputSizeW;
+    int64_t totalNum = tilingData.batchNum * tilingData.channelNum * tilingData.inputSizeH * tilingData.inputSizeW;
     int64_t numBlocks = CeilDiv(totalNum, MAX_THREAD_NUM);
     auto compileInfo = reinterpret_cast<const AippCompileInfo*>(context_->GetCompileInfo());
     int32_t coreNums = compileInfo->coreNum;
@@ -595,8 +594,7 @@ void AippTiling::PrintTilingData()
 {
     stringstream ss;
     ss << "imageFormat: " << (int)tilingData.imageFormat << ", outputFormat: " << (int)tilingData.outputFormat
-       << ", batchNum: " << tilingData.batchNum << ", inputChannelNum: " << tilingData.inputChannelNum
-       << ", outputChannelNum: " << tilingData.outputChannelNum
+       << ", batchNum: " << tilingData.batchNum << ", channelNum: " << tilingData.channelNum
        << ", rbuvSwapSwitch: " << tilingData.cscParam.rbuvSwapSwitch
        << ", axSwapSwitch: " << tilingData.cscParam.axSwapSwitch
        << ", inputSizeW: " << tilingData.inputSizeW << ", inputSizeH: " << tilingData.inputSizeH
