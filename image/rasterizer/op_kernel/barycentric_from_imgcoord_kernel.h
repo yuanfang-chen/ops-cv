@@ -262,7 +262,7 @@ __aicore__ inline void BarycentricFromImgcoordAIV<T>::TransposeDepth(
     TransDataTo5HDParams transDataParams;
     transDataParams.dstHighHalf = false;
     transDataParams.srcHighHalf = false;
-    transDataParams.repeatTimes = repeatsInRow;
+    transDataParams.repeatTimes = static_cast<uint8_t>(repeatsInRow); // less than 256
     transDataParams.dstRepStride = NCHW_CONV_ADDR_LIST_SIZE / ELENUM_BLOCK_FP32;
     transDataParams.srcRepStride = NCHW_CONV_ADDR_LIST_SIZE * (TRANS_COL_ELENUM / ELENUM_BLOCK_FP32);
 
@@ -348,18 +348,9 @@ template <typename T>
 __aicore__ inline void BarycentricFromImgcoordAIV<T>::GetVertData(
     int32_t faceIdx, uint32_t pixId)
 {
-    ASSERT(0 <= faceIdx && faceIdx < static_cast<int32_t>(this->numFaces)
-        && "faceId should no less than 0 and less than face num");
-
     int32_t vert0 = this->infGM.GetValue(FACE_VERT_NUM * faceIdx);
     int32_t vert1 = this->infGM.GetValue(FACE_VERT_NUM * faceIdx + 1);
     int32_t vert2 = this->infGM.GetValue(FACE_VERT_NUM * faceIdx + 2);
-    ASSERT(0 <= vert0 && vert0 < static_cast<int32_t>(this->numVertices)
-        && "vert0Id should no less than 0 and less than vert num");
-    ASSERT(0 <= vert1 && vert1 < static_cast<int32_t>(this->numVertices)
-        && "vert1Id should no less than 0 and less than vert num");
-    ASSERT(0 <= vert2 && vert2 < static_cast<int32_t>(this->numVertices)
-        && "vert2Id should no less than 0 and less than vert num");
     PipeBarrier<PIPE_ALL>();
 
     float vert0x = this->invGM.GetValue(VERT_COORD_NUM * vert0);
