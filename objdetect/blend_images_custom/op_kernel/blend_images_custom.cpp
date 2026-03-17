@@ -14,7 +14,7 @@
  */
 #include "kernel_tiling/kernel_tiling.h"
 #include "kernel_operator.h"
-#include "../../background_replace/op_kernel/vector_scheduler.h"
+#include "../../vector_scheduler_common/vector_scheduler.h"
 using namespace AscendC;
 
 constexpr int32_t BUFFER_NUM = 1;
