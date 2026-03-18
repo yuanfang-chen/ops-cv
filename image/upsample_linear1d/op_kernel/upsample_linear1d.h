@@ -337,16 +337,12 @@ __aicore__ inline void UpsampleLinear1dND<T>::part1(uint64_t inputWorkStartOffse
     // aiv_1_tail_offset = aiv_0_calc_num * 2 + looptail_0;
     // aiv_1_remainder_tail_offset = aiv_0_calc_num * 2 + loopTailTail_0;
     if((loopTail > 0 && subIdx == 1 && loopTimes > 0) || (loopTimes == 0 && subIdx == 0)) {
-        int64_t tailPreOutTOffset = inputWorkStartOffset + aiv_0_tail_offset;
-        if (subIdx == 1) {
-            tailPreOutTOffset = tailPreOutTOffset + looptail_0;
-        }
         int64_t rowStart = Min(rowOffset + m_i * matmulBlockPerTime + loopTimes * mPerTime, inputH);
         int64_t rowEnd = Min(rowStart + loopTail, inputH);
         int64_t preInOffset = rowStart * input_shapes[2] + xMin;
-        tailPreOutTOffset = tailPreOutTOffset + rowNum * singleCoreK;
+        preOutOffset = preOutOffset + rowNum * singleCoreK;
         rowNum = rowEnd - rowStart;
-        PreLoad(preInOffset, tailPreOutTOffset, singleCoreK, rowNum);
+        PreLoad(preInOffset, preOutOffset, singleCoreK, rowNum);
     }
 }
 
@@ -621,10 +617,6 @@ __aicore__ inline void UpsampleLinear1dND<T>::ParseTilingData(const UpsampleLine
 
     if ASCEND_IS_AIV {
         aiv_0_calc_num = loopTimes * mPerTime;
-        aiv_0_tail_offset = aiv_0_calc_num * 2;
-        aiv_1_tail_offset = aiv_0_calc_num * 2 + looptail_0;
-        aiv_1_remainder_tail_offset = aiv_0_calc_num * 2 + loopTailTail_0;
-
         inputWorkStartOffset_0 = totalPerCore * aicIdx + radio_matrix_size_w;
         outputWorkStartOffset_0 = totalPerCore * aicIdx + radio_matrix_size_w + mmInputNum;
         workSpaceRadioOffset = totalPerCore * aicIdx;
