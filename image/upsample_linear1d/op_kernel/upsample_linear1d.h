@@ -564,11 +564,11 @@ __aicore__ inline void UpsampleLinear1dND<T>::ParseTilingData(const UpsampleLine
     matmulBlockTail = tilingData->matmulBlockTail;
 
     mPerTime = tilingData->mPerTime;
-    loopTimes = tilingData->loopTimes;
+    loopTimes = tilingData->loopTimes0;
     looptail_0 = tilingData->loopTail0;
     looptail_1 = tilingData->loopTail1;
     loopTail = subIdx == 0 ? looptail_0 : looptail_1;
-    loopTailTimes = tilingData->loopTailTimes;
+    loopTailTimes = tilingData->loopTailTimes0;
     loopTailTail_0 = tilingData->loopTailTail0;
     loopTailTail_1 = tilingData->loopTailTail1;
     loopTailTail = subIdx == 0 ? loopTailTail_0 : loopTailTail_1;
