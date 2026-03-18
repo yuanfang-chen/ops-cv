@@ -166,21 +166,21 @@ aclnnStatus aclnnRasterizer(
       <td>v（aclTensor*）</td>
       <td>输入</td>
       <td>表示空间中顶点坐标的输入张量。</td>
-      <td><ul><li>不支持空Tensor。</li><li>shape为(numVertices, 4)，其中numVertices为顶点数量，值大于0。每个顶点坐标表示为(x, y, z, w)。</li></ul></td>
+      <td><ul><li>不支持空Tensor。</li><li>shape为(numVertices, 4)，其中numVertices表示顶点数量，为非零正整数。每个顶点坐标表示为(x, y, z, w)。</li></ul></td>
       <td>FLOAT32</td>
       <td>ND</td>
       <td>2</td>
-      <td>不支持</td>
+      <td>×</td>
     </tr>
     <tr>
       <td>f（aclTensor*）</td>
       <td>输入</td>
       <td>表示空间中的面的输入张量。</td>
-      <td><ul><li>不支持空Tensor。</li><li>shape为(numFaces, 3)，其中 numFaces为空间中面的数量。每个面是一个三角形，三角形每个顶点表示为顶点在v中的索引，因此f中元素取值应当是对v中元素的合法索引，即取值范围为[0, numVertices-1]。由调用者保证f中元素合法。</li></ul></td>
+      <td><ul><li>不支持空Tensor。</li><li>shape为(numFaces, 3)，其中 numFaces表示空间中面的数量，为非零正整数。每个面是一个三角形，三角形每个顶点表示为顶点在v中的索引，因此f中元素取值应当是对v中元素的合法索引，即取值范围为[0, numVertices-1]。由调用者保证f中元素合法。</li></ul></td>
       <td>INT32</td>
       <td>ND</td>
       <td>2</td>
-      <td>不支持</td>
+      <td>×</td>
     </tr>
     <tr>
       <td>dOptional（aclTensor*）</td>
@@ -190,7 +190,7 @@ aclnnStatus aclnnRasterizer(
       <td>FLOAT32</td>
       <td>ND</td>
       <td>2</td>
-      <td>不支持</td>
+      <td>×</td>
     </tr>
     <tr>
       <td>width（int64_t）</td>
@@ -240,7 +240,7 @@ aclnnStatus aclnnRasterizer(
       <td>INT32</td>
       <td>ND</td>
       <td>2</td>
-      <td>不支持</td>
+      <td>×</td>
     </tr>
   <tr>
       <td>barycentricOut（aclTensor*）</td>
@@ -250,7 +250,7 @@ aclnnStatus aclnnRasterizer(
       <td>FLOAT32</td>
       <td>ND</td>
       <td>3</td>
-      <td>不支持</td>
+      <td>×</td>
     </tr>
     <tr>
       <td>workspaceSize（uint64_t*）</td>
@@ -309,7 +309,7 @@ aclnnStatus aclnnRasterizer(
         <td>v、f、findicesOut或barycentricOut的shape不在支持范围之内。</td>
       </tr>
       <tr>
-        <td>useDepthPrior不为0。</td>
+        <td>useDepthPrior不为0，height、width取值不在支持范围之内。</td>
       </tr>
     </tbody></table>
 
