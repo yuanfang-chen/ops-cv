@@ -210,8 +210,8 @@ static void CheckFormat(const aclTensor* gradOutput, const aclTensor* out)
     // 检查format，若是NZ格式，则添加警告
     if (gradOutput->GetStorageFormat() == Format::FORMAT_FRACTAL_NZ || 
         out->GetStorageFormat() == Format::FORMAT_FRACTAL_NZ) {
-        OP_LOGW("Format of self gets [%s], this format may lead to precision failure.", 
-        op::ToString(self->GetStorageFormat()).GetString());
+        OP_LOGW("Format of gradOutput gets [%s], Format of out gets [%s], these formats may lead to precision failure.", 
+        op::ToString(gradOutput->GetStorageFormat()).GetString(), op::ToString(out->GetStorageFormat()).GetString());
     }
 }
 

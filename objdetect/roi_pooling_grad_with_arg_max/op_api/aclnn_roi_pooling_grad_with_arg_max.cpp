@@ -79,12 +79,12 @@ static bool CheckFormat(const aclTensor *gradOutput, const aclTensor *rois,
     // ND格式判断
     bool supportFormat = false;
     if (IsRegBase()) {
-        supportFormat = gradOut->GetStorageFormat() == op::Format::FORMAT_ND && 
+        supportFormat = gradOutput->GetStorageFormat() == op::Format::FORMAT_ND && 
                         rois->GetStorageFormat() == op::Format::FORMAT_ND && 
                         argmax->GetStorageFormat() == op::Format::FORMAT_ND && 
                         gradInputRef->GetStorageFormat() == op::Format::FORMAT_ND;
         OP_CHECK(supportFormat,
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "gradOut、rois、argmax、gradInputRef format only support ND"),
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "gradOutput、rois、argmax、gradInputRef format only support ND"),
             return false);
     }
 
