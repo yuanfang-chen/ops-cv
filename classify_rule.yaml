@@ -52,7 +52,7 @@ objdetect@ops-cv:
         release:
             style:     
                 - ops/ops-cv/image/col2im/
-                - ops/image/three_interpolate_backward/
+                - ops/ops-cv/image/three_interpolate_backward/
                 - ops/ops-cv/objdetect/
             opensource_style: null
             kernel_style: null
@@ -60,8 +60,8 @@ objdetect@ops-cv:
             test_code: 
                 - ops/ops-cv/image/col2im/examples/
                 - ops/ops-cv/image/col2im/tests/
-                - ops/image/three_interpolate_backward/examples/
-                - ops/image/three_interpolate_backward/tests/
+                - ops/ops-cv/image/three_interpolate_backward/examples/
+                - ops/ops-cv/image/three_interpolate_backward/tests/
                 - ops/ops-cv/objdetect/stack_group_points/examples/
                 - ops/ops-cv/objdetect/stack_group_points/tests/
                 - ops/ops-cv/objdetect/iou_v2/examples/
