@@ -27,62 +27,62 @@ namespace IouV2
     public:
         __aicore__ inline void Compute(uint32_t bBoxLoop)
         {
-            LocalTensor<float> boxLocal = inQue.AllocTensor<float>();
-            LocalTensor<float> tmpBuffer1 = tmpTensor1.Get<float>();
-            LocalTensor<float> tmpBuffer2 = tmpTensor2.Get<float>();
+            LocalTensor<float> boxLocal = this->inQue.template AllocTensor<float>();
+            LocalTensor<float> tmpBuffer1 = this->tmpTensor1.template Get<float>();
+            LocalTensor<float> tmpBuffer2 = this->tmpTensor2.template Get<float>();
             event_t eventMTE2ToV = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
             SetFlag<HardEvent::MTE2_V>(eventMTE2ToV);
             WaitFlag<HardEvent::MTE2_V>(eventMTE2ToV);
 
-            Duplicate(boxLocal, (float)0.0, octaMulLen);
-            uint8_t bBoxRepStride = loopTileLen / 8; // 8个数组成一个block
+            Duplicate(boxLocal, (float)0.0, this->octaMulLen);
+            uint8_t bBoxRepStride = this->loopTileLen / 8; // 8个数组成一个block
             BinaryRepeatParams bBoxAddRepParams{1, 1, 1, bBoxRepStride, bBoxRepStride, 0};
-            Add(boxLocal, boxLocal, tmpBuffer2, loopTileLen, tileLen, bBoxAddRepParams);
-            Add(boxLocal[mulLen], boxLocal[mulLen], tmpBuffer2[loopTileLen], loopTileLen, tileLen, bBoxAddRepParams);
-            Add(boxLocal[doubleMulLen], boxLocal[doubleMulLen], tmpBuffer2[doubleLoopTileLen], loopTileLen, tileLen, bBoxAddRepParams);
-            Add(boxLocal[tripMulLen], boxLocal[tripMulLen], tmpBuffer2[tripLoopTileLen], loopTileLen, tileLen, bBoxAddRepParams);
+            Add(boxLocal, boxLocal, tmpBuffer2, this->loopTileLen, this->tileLen, bBoxAddRepParams);
+            Add(boxLocal[this->mulLen], boxLocal[this->mulLen], tmpBuffer2[this->loopTileLen], this->loopTileLen, this->tileLen, bBoxAddRepParams);
+            Add(boxLocal[this->doubleMulLen], boxLocal[this->doubleMulLen], tmpBuffer2[this->doubleLoopTileLen], this->loopTileLen, this->tileLen, bBoxAddRepParams);
+            Add(boxLocal[this->tripMulLen], boxLocal[this->tripMulLen], tmpBuffer2[this->tripLoopTileLen], this->loopTileLen, this->tileLen, bBoxAddRepParams);
 
-            uint16_t gtBoxRepTimes = loopTileLen / 8; // 8个数组成一个block
-            uint8_t brcbRepTimes = tileLen / 2;
-            BrcbRepeatParams gtBoxBrcbRepParams{gtBoxRepTimes, static_cast<uint16_t>(loopTileLen)};
+            uint16_t gtBoxRepTimes = this->loopTileLen / 8; // 8个数组成一个block
+            uint8_t brcbRepTimes = this->tileLen / 2;
+            BrcbRepeatParams gtBoxBrcbRepParams{gtBoxRepTimes, static_cast<uint16_t>(this->loopTileLen)};
             for (uint16_t repTime = 0; repTime < gtBoxRepTimes; ++repTime)
             {
-                Brcb(boxLocal[quadMulLen + repTime * 8], tmpBuffer2[quadLoopTileLen], brcbRepTimes, gtBoxBrcbRepParams); // 8个数组成一个block
+                Brcb(boxLocal[this->quadMulLen + repTime * 8], tmpBuffer2[this->quadLoopTileLen], brcbRepTimes, gtBoxBrcbRepParams); // 8个数组成一个block
             }
 
-            Sub(tmpBuffer1, tmpBuffer1[doubleTotalLen], tmpBuffer1, doubleTotalLen);
-            Adds(tmpBuffer1, tmpBuffer1, eps, doubleTotalLen);
-            Mul(tmpBuffer1[doubleTotalLen], tmpBuffer1, tmpBuffer1[totalLen], loopTileLen);
-            Mul(tmpBuffer1[totalLen1], tmpBuffer1[loopTileLen], tmpBuffer1[totalLen2], tileLen);
+            Sub(tmpBuffer1, tmpBuffer1[this->doubleTotalLen], tmpBuffer1, this->doubleTotalLen);
+            Adds(tmpBuffer1, tmpBuffer1, this->eps, this->doubleTotalLen);
+            Mul(tmpBuffer1[this->doubleTotalLen], tmpBuffer1, tmpBuffer1[this->totalLen], this->loopTileLen);
+            Mul(tmpBuffer1[this->totalLen1], tmpBuffer1[this->loopTileLen], tmpBuffer1[this->totalLen2], this->tileLen);
 
-            Max(boxLocal, boxLocal, boxLocal[quadMulLen], mulLen);
-            Max(boxLocal[mulLen], boxLocal[mulLen], boxLocal[pentaMulLen], mulLen);
-            Min(boxLocal[doubleMulLen], boxLocal[doubleMulLen], boxLocal[hexaMulLen], mulLen);
-            Min(boxLocal[tripMulLen], boxLocal[tripMulLen], boxLocal[septaMulLen], mulLen);
-            Adds(boxLocal[doubleMulLen], boxLocal[doubleMulLen], eps, doubleMulLen);
+            Max(boxLocal, boxLocal, boxLocal[this->quadMulLen], this->mulLen);
+            Max(boxLocal[this->mulLen], boxLocal[this->mulLen], boxLocal[this->pentaMulLen], this->mulLen);
+            Min(boxLocal[this->doubleMulLen], boxLocal[this->doubleMulLen], boxLocal[this->hexaMulLen], this->mulLen);
+            Min(boxLocal[this->tripMulLen], boxLocal[this->tripMulLen], boxLocal[this->septaMulLen], this->mulLen);
+            Adds(boxLocal[this->doubleMulLen], boxLocal[this->doubleMulLen], this->eps, this->doubleMulLen);
             PipeBarrier<PIPE_V>();
-            SubRelu(boxLocal, boxLocal[doubleMulLen], boxLocal, doubleMulLen);
+            SubRelu(boxLocal, boxLocal[this->doubleMulLen], boxLocal, this->doubleMulLen);
 
-            uint8_t dstRepStride = loopTileLen / 8; // 8个数组成一个block
-            uint8_t bBoxRepTimes = tileLen / 8;     // 8个数组成一个block
-            Adds(boxLocal[quadMulLen], tmpBuffer1[doubleTotalLen], (float)0.0, loopTileLen, tileLen, {1, 1, dstRepStride, 0});
+            uint8_t dstRepStride = this->loopTileLen / 8; // 8个数组成一个block
+            uint8_t bBoxRepTimes = this->tileLen / 8;     // 8个数组成一个block
+            Adds(boxLocal[this->quadMulLen], tmpBuffer1[this->doubleTotalLen], (float)0.0, this->loopTileLen, this->tileLen, {1, 1, dstRepStride, 0});
             for (uint16_t repTime = 0; repTime < gtBoxRepTimes; ++repTime)
             {
-                Brcb(boxLocal[pentaMulLen + repTime * 8], tmpBuffer1[totalLen1], bBoxRepTimes, gtBoxBrcbRepParams); // 8个数组成一个block
+                Brcb(boxLocal[this->pentaMulLen + repTime * 8], tmpBuffer1[this->totalLen1], bBoxRepTimes, gtBoxBrcbRepParams); // 8个数组成一个block
             }
             PipeBarrier<PIPE_V>();
-            Add(boxLocal[hexaMulLen], boxLocal[quadMulLen], boxLocal[pentaMulLen], mulLen);
+            Add(boxLocal[this->hexaMulLen], boxLocal[this->quadMulLen], boxLocal[this->pentaMulLen], this->mulLen);
             PipeBarrier<PIPE_V>();
-            Mul(boxLocal[septaMulLen], boxLocal, boxLocal[mulLen], mulLen);
+            Mul(boxLocal[this->septaMulLen], boxLocal, boxLocal[this->mulLen], this->mulLen);
             PipeBarrier<PIPE_V>();
-            Sub(boxLocal, boxLocal[hexaMulLen], boxLocal[septaMulLen], mulLen);
+            Sub(boxLocal, boxLocal[this->hexaMulLen], boxLocal[this->septaMulLen], this->mulLen);
 
-            LocalTensor<float> outLocal = outQue.AllocTensor<float>();
+            LocalTensor<float> outLocal = this->outQue.template AllocTensor<float>();
             PipeBarrier<PIPE_V>();
-            Div(outLocal, boxLocal[septaMulLen], boxLocal, mulLen);
+            Div(outLocal, boxLocal[this->septaMulLen], boxLocal, this->mulLen);
 
-            outQue.EnQue<float>(outLocal);
-            inQue.FreeTensor(boxLocal);
+            this->outQue.template EnQue<float>(outLocal);
+            this->inQue.FreeTensor(boxLocal);
         }
     };
 
