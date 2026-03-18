@@ -185,20 +185,20 @@ __aicore__ inline void UpsampleLinear1dND<T>::PreLoad(
     Cast(inputLocalFp32, inputLocal, RoundMode::CAST_NONE, calCount);
     PipeBarrier<PIPE_V>();
     
-    // event_t event_mte2_mte3_1 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_MTE3));
-    // SetFlag<HardEvent::MTE2_MTE3>(event_mte2_mte3_1);
-    // WaitFlag<HardEvent::MTE2_MTE3>(event_mte2_mte3_1);
+    event_t event_mte2_mte3_1 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_MTE3));
+    SetFlag<HardEvent::MTE2_MTE3>(event_mte2_mte3_1);
+    WaitFlag<HardEvent::MTE2_MTE3>(event_mte2_mte3_1);
 
-    // event_t event_v_mte3_0 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
-    // SetFlag<HardEvent::V_MTE3>(event_v_mte3_0);
-    // WaitFlag<HardEvent::V_MTE3>(event_v_mte3_0);
+    event_t event_v_mte3_0 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
+    SetFlag<HardEvent::V_MTE3>(event_v_mte3_0);
+    WaitFlag<HardEvent::V_MTE3>(event_v_mte3_0);
 
     DataCopyExtParams copyOutParams{static_cast<uint16_t>(numRow), static_cast<uint32_t>(numCol * sizeof(float)), static_cast<uint32_t>(((numColAlign - numCol) * sizeof(float)) / 32), 0, 0};
     DataCopyPad(intermediateTensorGm[outOffset], inputLocalFp32, copyOutParams);
     
-    // event_t event_mte3_mte2_1 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_MTE2));
-    // SetFlag<HardEvent::MTE3_MTE2>(event_mte3_mte2_1);
-    // WaitFlag<HardEvent::MTE3_MTE2>(event_mte3_mte2_1);
+    event_t event_mte3_mte2_1 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_MTE2));
+    SetFlag<HardEvent::MTE3_MTE2>(event_mte3_mte2_1);
+    WaitFlag<HardEvent::MTE3_MTE2>(event_mte3_mte2_1);
 }
 
 template <typename T>
@@ -209,9 +209,9 @@ __aicore__ inline void UpsampleLinear1dND<T>::AfterMatMul(
         return ;
     }
     uint32_t calCount = numRow * slide_size_w;
-    // event_t event_v_mte2_1 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
-    // SetFlag<HardEvent::V_MTE2>(event_v_mte2_1);
-    // WaitFlag<HardEvent::V_MTE2>(event_v_mte2_1);
+    event_t event_v_mte2_1 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
+    SetFlag<HardEvent::V_MTE2>(event_v_mte2_1);
+    WaitFlag<HardEvent::V_MTE2>(event_v_mte2_1);
 
     LocalTensor<float> outputLocalFp32 = outputBuf.Get<float>();
     LocalTensor<T> outputLocal = outputLocalFp32.ReinterpretCast<T>();
@@ -225,13 +225,13 @@ __aicore__ inline void UpsampleLinear1dND<T>::AfterMatMul(
         Cast(outputLocal, outputLocalFp32, RoundMode::CAST_RINT, calCount);
     } 
     PipeBarrier<PIPE_V>();
-    // event_t event_mte2_mte3_3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_MTE3));
-    // SetFlag<HardEvent::MTE2_MTE3>(event_mte2_mte3_3);
-    // WaitFlag<HardEvent::MTE2_MTE3>(event_mte2_mte3_3);
+    event_t event_mte2_mte3_3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_MTE3));
+    SetFlag<HardEvent::MTE2_MTE3>(event_mte2_mte3_3);
+    WaitFlag<HardEvent::MTE2_MTE3>(event_mte2_mte3_3);
 
-    // event_t event_v_mte3_1 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
-    // SetFlag<HardEvent::V_MTE3>(event_v_mte3_1);
-    // WaitFlag<HardEvent::V_MTE3>(event_v_mte3_1);
+    event_t event_v_mte3_1 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
+    SetFlag<HardEvent::V_MTE3>(event_v_mte3_1);
+    WaitFlag<HardEvent::V_MTE3>(event_v_mte3_1);
 
     DataCopyExtParams copyOutParams{
         static_cast<uint16_t>(numRow),
@@ -241,9 +241,9 @@ __aicore__ inline void UpsampleLinear1dND<T>::AfterMatMul(
         0
     };
     DataCopyPad(outTensorsGM[outOffset], outputLocal, copyOutParams);
-    // event_t event_mte3_mte2_3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_MTE2));
-    // SetFlag<HardEvent::MTE3_MTE2>(event_mte3_mte2_3);
-    // WaitFlag<HardEvent::MTE3_MTE2>(event_mte3_mte2_3);
+    event_t event_mte3_mte2_3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_MTE2));
+    SetFlag<HardEvent::MTE3_MTE2>(event_mte3_mte2_3);
+    WaitFlag<HardEvent::MTE3_MTE2>(event_mte3_mte2_3);
 }
 template <typename T>
 __aicore__ inline void UpsampleLinear1dND<T>::calculateRadio(
@@ -272,7 +272,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::Process()
             CrossCoreSetFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
             CrossCoreWaitFlag<SYNC_MODE2, PIPE_FIX>(VEC_FLAG_ID_1);
         }
-        if (isAicAvilable) {
+        if (!isAicAvilable) {
             if ASCEND_IS_AIC {
                 CrossCoreWaitFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
                 CrossCoreSetFlag<SYNC_MODE2, PIPE_FIX>(VEC_FLAG_ID_1);
@@ -560,7 +560,6 @@ __aicore__ inline void UpsampleLinear1dND<T>::ParseTilingData(const UpsampleLine
 
     mmInputNum = tilingData->mmInputNum;
     aiv_0_calc_num = loopTimes * mPerTime;
-    workSpaceRadioOffset = totalPerCore * aicIdx;
     inputH = tilingData->inputH;
 
     printf("slide_size_w=%d \n", slide_size_w);
@@ -594,18 +593,21 @@ __aicore__ inline void UpsampleLinear1dND<T>::ParseTilingData(const UpsampleLine
     printf("totalPerCore=%d \n", totalPerCore);
     printf("mmInputNum=%d \n", mmInputNum);
     printf("inputH=%d \n", inputH);
-    printf("workSpaceRadioOffset=%d \n", workSpaceRadioOffset);
     printf("aiv_0_calc_num=%d \n", aiv_0_calc_num);
 
     if ASCEND_IS_AIV {
         inputWorkStartOffset_0 = totalPerCore * aicIdx + radio_matrix_size_w;
         outputWorkStartOffset_0 = totalPerCore * aicIdx + radio_matrix_size_w + mmInputNum;
+        workSpaceRadioOffset = totalPerCore * aicIdx;
+        isAicAvilable = false;
         printf("inputWorkStartOffset_0=%d \n", inputWorkStartOffset_0);
         printf("outputWorkStartOffset_0=%d \n", outputWorkStartOffset_0);
+        printf("workSpaceRadioOffset=%d \n", workSpaceRadioOffset);
     }
     if ASCEND_IS_AIC {
         inputWorkStartOffsetAic = totalPerCore * blockIdx + radio_matrix_size_w;
         outputWorkStartOffsetAic = totalPerCore * blockIdx + radio_matrix_size_w + mmInputNum;
+        workSpaceRadioOffset = totalPerCore * blockIdx;
         matmulTiling_w = tilingData->matmulTiling_w;
         matmulW.Init(&matmulTiling_w);
         singleCoreN = matmulTiling_w.singleCoreN;
@@ -613,6 +615,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::ParseTilingData(const UpsampleLine
         printf("inputWorkStartOffsetAic=%d \n", inputWorkStartOffsetAic);
         printf("outputWorkStartOffsetAic=%d \n", outputWorkStartOffsetAic);
         printf("singleCoreN=%d \n", singleCoreN);
+        printf("workSpaceRadioOffset=%d \n", workSpaceRadioOffset);
     }
 }
 
