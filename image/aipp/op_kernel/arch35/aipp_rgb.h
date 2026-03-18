@@ -68,11 +68,11 @@ __simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeRgb(
 
         DataType dstIdx = 0;
         if (outputFormat == NCHW_FORMAT_INDEX) {
-            dstIdx = nIdx * (cropSizeH * cropSizeW * RGB_CHANNEL_NUM) +
+            dstIdx = nIdx * (cropSizeH * cropSizeW * CHANNEL_THREE) +
                           threadIdxX * (cropSizeH * cropSizeW) + hIdx * cropSizeW + wIdx;
         } else {
-            dstIdx = nIdx * (cropSizeH * cropSizeW * RGB_CHANNEL_NUM) +
-                          hIdx * (cropSizeW * RGB_CHANNEL_NUM) + wIdx * RGB_CHANNEL_NUM + threadIdxX;
+            dstIdx = nIdx * (cropSizeH * cropSizeW * CHANNEL_THREE) +
+                          hIdx * (cropSizeW * CHANNEL_THREE) + wIdx * CHANNEL_THREE + threadIdxX;
         }
 
         if (tD.imageFormat == XRGB8888_U8_FORMAT && tD.cscParam.axSwapSwitch){
