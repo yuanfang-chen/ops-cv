@@ -44,13 +44,15 @@ TILING_DATA_FIELD_DEF(int64_t, tailAvergingRowsW);
 TILING_DATA_FIELD_DEF(int64_t, remainderW);
 
 TILING_DATA_FIELD_DEF(uint64_t, mPerTime);
-TILING_DATA_FIELD_DEF(uint64_t, loopTimes);
+TILING_DATA_FIELD_DEF(uint64_t, loopTimes0);
+TILING_DATA_FIELD_DEF(uint64_t, loopTimes1);
 TILING_DATA_FIELD_DEF(uint64_t, loopTail0);
 TILING_DATA_FIELD_DEF(uint64_t, loopTail1);
 TILING_DATA_FIELD_DEF(uint64_t, inputUbSize);
 TILING_DATA_FIELD_DEF(uint64_t, outputUbSize);
 
-TILING_DATA_FIELD_DEF(uint64_t, loopTailTimes);
+TILING_DATA_FIELD_DEF(uint64_t, loopTailTimes0);
+TILING_DATA_FIELD_DEF(uint64_t, loopTailTimes1);
 TILING_DATA_FIELD_DEF(uint64_t, loopTailTail0);
 TILING_DATA_FIELD_DEF(uint64_t, loopTailTail1);
 

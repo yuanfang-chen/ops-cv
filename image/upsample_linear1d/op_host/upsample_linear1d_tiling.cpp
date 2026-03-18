@@ -316,6 +316,7 @@ void UpsampleLinear1dTiling::getWorkspaceBlock(
     // matmul循环次数
     uint64_t matmulLoopTimes = 1;
     uint64_t matmulBlockTail = 0;
+    // input_h = matmulLoopTimes * matmulBlockPerTime + matmulBlockTail
     // 一次可以算完
     if (matmulBlockPerTime > input_h) {
         matmulLoopTimes = 1;
@@ -325,17 +326,22 @@ void UpsampleLinear1dTiling::getWorkspaceBlock(
         matmulLoopTimes = matmulBlockPerTime == 0 ? 0 : input_h / matmulBlockPerTime;
         matmulBlockTail = input_h - matmulLoopTimes * matmulBlockPerTime;
     }
+    // matmulBlockPerTime = (loopTimes_0 + loopTimes_1) * mPerTime + loopTail_0 + loopTail_1
     if (matmulBlockPerTime >= mPerTime) {
         // 每个aiv核单次需要处理多少数据
-        loopTimes = mPerTime == 0 ? 0 : matmulBlockPerTime / (mPerTime * 2);
+        int64_t mm_0 = matmulBlockPerTime / 2;
+        int64_t mm_1 = matmulBlockPerTime - mm_0;
+        loopTimes_0 = mPerTime == 0 ? 0 : mm_0 / mPerTime;
+        loopTimes_1 = mPerTime == 0 ? 0 : mm_1 / mPerTime;
         // 尾块只在0核有, 避免出现分不均匀
-        uint64_t loopTailNum = matmulBlockPerTime - 2 * loopTimes * mPerTime;
-        loopTail_0 = loopTailNum/2;
-        loopTail_1 = loopTailNum - loopTail_0;
+        uint64_t loopTailNum = matmulBlockPerTime - (loopTimes_0 + loopTimes_1) * mPerTime;
+        loopTail_0 = mm_0 - loopTimes_0 * mPerTime;
+        loopTail_1 = mm_1 - loopTimes_1 * mPerTime;
     } else {
         // 如果 matmulBlockPerTime == mPerTime, 那么只需要0核一次就处理完了
         matmulBlockPerTime = mPerTime;
-        loopTimes = 1;
+        loopTimes_0 = 1;
+        loopTimes_1 = 0;
         loopTail_0 = 0;
         loopTail_1 = 0;
     }
@@ -345,11 +351,14 @@ void UpsampleLinear1dTiling::getWorkspaceBlock(
     // 搬入搬出尾块大小
     uint64_t loopTailTail_0 = 0;
     uint64_t loopTailTail_1 = 0;
+    // matmulBlockTail = (loopTailTimes_0 + loopTailTimes_1) * mPerTime + loopTailTail_0 + loopTailTail_1
     if (matmulBlockTail > mPerTime) {
-        loopTailTimes = mPerTime == 0 ? 0 : matmulBlockTail / (mPerTime * 2);
-        uint64_t loopTailTailNum = matmulBlockTail - 2 * loopTailTimes * mPerTime;
-        loopTailTail_0 = loopTailTailNum / 2;
-        loopTailTail_1 = loopTailTailNum - loopTailTail_0;
+        int64_t mm_tail_0 = matmulBlockTail / 2;
+        int64_t mm_tail_1 = matmulBlockTail - mm_tail_0;
+        loopTailTimes_0 = mPerTime == 0 ? 0 : mm_tail_0 / mPerTime;
+        loopTailTimes_1 = mPerTime == 0 ? 0 : mm_tail_1 / mPerTime;
+        loopTailTail_0 = mm_tail_0 - loopTailTimes_0 * mPerTime;
+        loopTailTail_1 = mm_tail_1 - loopTailTimes_1 * mPerTime;
     } else if (matmulBlockTail > 0) {
         // 如果 matmulBlockTail == loopTailTail, 那么只需要0核一次就处理完了
         loopTailTimes = 0;
@@ -358,10 +367,12 @@ void UpsampleLinear1dTiling::getWorkspaceBlock(
         loopTailTail_1 = loopTailTailNum - loopTailTail_0;
     }
 
-    tilingData.set_loopTimes(loopTimes);
+    tilingData.set_loopTimes0(loopTimes_0);
+    tilingData.set_loopTimes1(loopTimes_1);
     tilingData.set_loopTail0(loopTail_0);
     tilingData.set_loopTail1(loopTail_1);
-    tilingData.set_loopTailTimes(loopTailTimes);
+    tilingData.set_loopTailTimes0(loopTailTimes_0);
+    tilingData.set_loopTailTimes1(loopTailTimes_1);
     tilingData.set_loopTailTail0(loopTailTail_0);
     tilingData.set_loopTailTail1(loopTailTail_1);
     tilingData.set_matmulLoopTimes(matmulLoopTimes);
@@ -392,6 +403,8 @@ bool UpsampleLinear1dTiling::getWorkLoopInfo(
     getWorkspaceBlock(input_h, mPerTime, slide_size, matmulBlockPerTime);
     uint64_t remainderMatmulLoopTimes = 1;
     uint64_t remainderMatmulBlockTail = 0;
+
+    // tailAvergingRowsW = remainderMatmulLoopTimes * matmulBlockPerTime + remainderMatmulBlockTail
     if (matmulBlockPerTime > tailAvergingRowsW) {
         remainderMatmulLoopTimes = 0;
         remainderMatmulBlockTail = tailAvergingRowsW;
@@ -401,6 +414,7 @@ bool UpsampleLinear1dTiling::getWorkLoopInfo(
     }
     uint64_t remainderLoopTailTimes = 1;
     uint64_t remainderLoopTailTail = 0;
+    // remainderMatmulBlockTail = remainderLoopTailTimes * mPerTime + remainderLoopTailTail
     if (remainderMatmulBlockTail > mPerTime) {
         remainderLoopTailTimes = remainderMatmulBlockTail / mPerTime;
         remainderLoopTailTail = remainderMatmulBlockTail - remainderLoopTailTimes * mPerTime;
