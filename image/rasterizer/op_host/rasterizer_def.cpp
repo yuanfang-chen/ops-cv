@@ -28,6 +28,7 @@ public:
             .UnknownShapeFormat({ge::FORMAT_ND})
             .AutoContiguous();
 
+
         this->Input("f")
             .ParamType(REQUIRED)
             .DataType({ge::DT_INT32})
