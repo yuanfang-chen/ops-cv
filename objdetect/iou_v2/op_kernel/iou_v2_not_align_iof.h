@@ -29,25 +29,7 @@ namespace IouV2
         {
             LocalTensor<float> boxLocal = this->inQue.template AllocTensor<float>();
             LocalTensor<float> tmpBuffer2 = this->tmpTensor2.template Get<float>();
-            event_t eventMTE2ToV = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
-            SetFlag<HardEvent::MTE2_V>(eventMTE2ToV);
-            WaitFlag<HardEvent::MTE2_V>(eventMTE2ToV);
-
-            Duplicate(boxLocal, (float)0.0, this->octaMulLen);
-            uint8_t bBoxRepStride = this->loopTileLen / 8; // 8个数组成一个block
-            BinaryRepeatParams bBoxAddRepParams{1, 1, 1, bBoxRepStride, bBoxRepStride, 0};
-            Add(boxLocal, boxLocal, tmpBuffer2, this->loopTileLen, this->tileLen, bBoxAddRepParams);
-            Add(boxLocal[this->mulLen], boxLocal[this->mulLen], tmpBuffer2[this->loopTileLen], this->loopTileLen, this->tileLen, bBoxAddRepParams);
-            Add(boxLocal[this->doubleMulLen], boxLocal[this->doubleMulLen], tmpBuffer2[this->doubleLoopTileLen], this->loopTileLen, this->tileLen, bBoxAddRepParams);
-            Add(boxLocal[this->tripMulLen], boxLocal[this->tripMulLen], tmpBuffer2[this->tripLoopTileLen], this->loopTileLen, this->tileLen, bBoxAddRepParams);
-
-            uint16_t gtBoxRepTimes = this->loopTileLen / 8; // 8个数组成一个block
-            uint8_t brcbRepTimes = this->tileLen / 2;
-            BrcbRepeatParams gtBoxBrcbRepParams{gtBoxRepTimes, static_cast<uint16_t>(this->loopTileLen)};
-            for (uint16_t repTime = 0; repTime < gtBoxRepTimes; ++repTime)
-            {
-                Brcb(boxLocal[this->quadMulLen + repTime * 8], tmpBuffer2[this->quadLoopTileLen], brcbRepTimes, gtBoxBrcbRepParams); // 8个数组成一个block
-            }
+            this->NotAlignComputePrepareBox(boxLocal, tmpBuffer2);
             PipeBarrier<PIPE_V>();
             Max(boxLocal, boxLocal, boxLocal[this->quadMulLen], this->mulLen);
             Max(boxLocal[this->mulLen], boxLocal[this->mulLen], boxLocal[this->pentaMulLen], this->mulLen);
