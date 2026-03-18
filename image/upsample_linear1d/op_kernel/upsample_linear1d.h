@@ -257,10 +257,10 @@ __aicore__ inline void UpsampleLinear1dND<T>::calculateRadio(
     int64_t loopIndex, int64_t length, int64_t& xMin, int64_t& singleCoreK, 
     float scale_w, bool align_corners, int64_t wIn, int64_t slide_size_w)
 {
+    calculateSingleCoreK(loopIndex, length, xMin, singleCoreK, scale_w, align_corners, wIn);
     if(subIdx == 1) {
         return ;
     }
-    calculateSingleCoreK(loopIndex, length, xMin, singleCoreK, scale_w, align_corners, wIn);
     LocalTensor<float> radioTensor = radioQueue.AllocTensor<float>();
     Duplicate(radioTensor, (float)0.0, radioTensor.GetSize());
     event_t eventIDVToS = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_S));
@@ -325,19 +325,16 @@ __aicore__ inline void UpsampleLinear1dND<T>::part1(uint64_t inputWorkStartOffse
 {
     int64_t preOutOffset = inputWorkStartOffset;
     int64_t rowNum = 0;
-    bool isOk = matmulBlockPerTime == mPerTime && loopTimes == 1 && (subIdx != 0);
-    if (!isOk) {
-        for (int64_t ii = 0; ii < loopTimes; ii ++) {
-            int64_t rowStart = Min(rowOffset + m_i * matmulBlockPerTime + ii * mPerTime, inputH);
-            int64_t rowEnd = Min(rowStart + mPerTime, inputH);
-            int64_t preInOffset = rowStart * input_shapes[2] + xMin;
-            preOutOffset = preOutOffset + rowNum * singleCoreK;
-            rowNum = rowEnd - rowStart;
-            PreLoad(preInOffset, preOutOffset, singleCoreK, rowNum);
-        }
+    for (int64_t ii = 0; ii < loopTimes; ii ++) {
+        int64_t rowStart = Min(rowOffset + m_i * matmulBlockPerTime + ii * mPerTime, inputH);
+        int64_t rowEnd = Min(rowStart + mPerTime, inputH);
+        int64_t preInOffset = rowStart * input_shapes[2] + xMin;
+        preOutOffset = preOutOffset + rowNum * singleCoreK;
+        rowNum = rowEnd - rowStart;
+        PreLoad(preInOffset, preOutOffset, singleCoreK, rowNum);
     }
 
-    if((loopTail > 0 && subIdx == 1 && loopTimes > 0) || (loopTimes == 0 && subIdx == 0)) {
+    if(loopTail > 0) {
         int64_t rowStart = Min(rowOffset + m_i * matmulBlockPerTime + loopTimes * mPerTime, inputH);
         int64_t rowEnd = Min(rowStart + loopTail, inputH);
         int64_t preInOffset = rowStart * input_shapes[2] + xMin;
@@ -354,18 +351,15 @@ __aicore__ inline void UpsampleLinear1dND<T>::part3(
 {
     int64_t afterInOffset = outputWorkStartOffset;
     int64_t rowNum = 0;
-    bool isOk = matmulBlockTail == mPerTime && loopTailTimes == 1 && (subIdx != 0);
-    if (!isOk) {
-        for (int64_t ii = 0; ii < loopTimes; ii ++) {
-            int64_t rowStart = Min(rowOffset + m_i * matmulBlockPerTime + ii * mPerTime, inputH);
-            int64_t rowEnd = Min(rowStart + mPerTime, inputH);
-            int64_t afterOutOffset = rowStart * output_shapes[2] + index;
-            afterInOffset = afterInOffset + rowNum * slide_size_w;
-            rowNum = rowEnd - rowStart;
-            AfterMatMul(afterInOffset, afterOutOffset, length, rowNum);
-        }
+    for (int64_t ii = 0; ii < loopTimes; ii ++) {
+        int64_t rowStart = Min(rowOffset + m_i * matmulBlockPerTime + ii * mPerTime, inputH);
+        int64_t rowEnd = Min(rowStart + mPerTime, inputH);
+        int64_t afterOutOffset = rowStart * output_shapes[2] + index;
+        afterInOffset = afterInOffset + rowNum * slide_size_w;
+        rowNum = rowEnd - rowStart;
+        AfterMatMul(afterInOffset, afterOutOffset, length, rowNum);
     }
-    if((loopTail > 0 && subIdx == 1 && loopTimes > 0) || (loopTimes == 0 && subIdx == 0)) {
+    if(loopTail > 0) {
         int64_t rowStart = Min(rowOffset + m_i * matmulBlockPerTime + loopTimes * mPerTime, inputH);
         int64_t rowEnd = Min(rowStart + loopTail, inputH);
         int64_t afterOutOffset = rowStart * output_shapes[2] + index;
@@ -382,18 +376,15 @@ __aicore__ inline void UpsampleLinear1dND<T>::tailPart1(
 {
     int64_t rowNum = 0;
     int64_t preOutOffset = inputWorkStartOffset;
-    bool isOk = matmulBlockTail == mPerTime && loopTailTimes == 1 && (subIdx != 0);
-    if (!isOk) {
-        for (int64_t ii = 0; ii < mmLoopTailTimes; ii ++) {
-            int64_t rowStart = Min(rowOffset + mmLoopTimes * matmulBlockPerTime + ii * mPerTime, inputH);
-            int64_t rowEnd = Min(rowStart + mPerTime, inputH);
-            int64_t preInOffset = rowStart * input_shapes[2] + xMin;
-            preOutOffset = preOutOffset + rowNum * singleCoreK;
-            rowNum = rowEnd - rowStart;
-            PreLoad(preInOffset, preOutOffset, singleCoreK, rowNum);
-        }
+    for (int64_t ii = 0; ii < mmLoopTailTimes; ii ++) {
+        int64_t rowStart = Min(rowOffset + mmLoopTimes * matmulBlockPerTime + ii * mPerTime, inputH);
+        int64_t rowEnd = Min(rowStart + mPerTime, inputH);
+        int64_t preInOffset = rowStart * input_shapes[2] + xMin;
+        preOutOffset = preOutOffset + rowNum * singleCoreK;
+        rowNum = rowEnd - rowStart;
+        PreLoad(preInOffset, preOutOffset, singleCoreK, rowNum);
     }
-    if((mmLoopTailNum > 0 && subIdx == 1 && mmLoopTailTimes > 0) || (mmLoopTailTimes == 0 && subIdx == 0)) {
+    if(mmLoopTailNum > 0) {
         int64_t rowStart = Min(rowOffset + mmLoopTimes * matmulBlockPerTime + mmLoopTailTimes * mPerTime, inputH);
         int64_t rowEnd = Min(rowStart + mmLoopTailNum, inputH);
         int64_t preInOffset = rowStart * input_shapes[2] + xMin;
@@ -412,18 +403,15 @@ __aicore__ inline void UpsampleLinear1dND<T>::tailPart3(
 {
     int64_t afterInOffset = outputWorkStartOffset;
     int64_t rowNum = 0;
-    bool isOk = matmulBlockTail == mPerTime && loopTailTimes == 1 && (subIdx != 0);
-    if (!isOk) {
-        for (int64_t ii = 0; ii < mmLoopTailTimes; ii ++) {
-            int64_t rowStart = Min(rowOffset + mmLoopTimes * matmulBlockPerTime + ii * mPerTime, inputH);
-            int64_t rowEnd = Min(rowStart + mPerTime, inputH);
-            int64_t afterOutOffset = rowStart * output_shapes[2] + index;
-            afterInOffset = afterInOffset + rowNum * slide_size_w;
-            rowNum = rowEnd - rowStart;
-            AfterMatMul(afterInOffset, afterOutOffset, length, rowNum);
-        }
+    for (int64_t ii = 0; ii < mmLoopTailTimes; ii ++) {
+        int64_t rowStart = Min(rowOffset + mmLoopTimes * matmulBlockPerTime + ii * mPerTime, inputH);
+        int64_t rowEnd = Min(rowStart + mPerTime, inputH);
+        int64_t afterOutOffset = rowStart * output_shapes[2] + index;
+        afterInOffset = afterInOffset + rowNum * slide_size_w;
+        rowNum = rowEnd - rowStart;
+        AfterMatMul(afterInOffset, afterOutOffset, length, rowNum);
     }
-    if((mmLoopTailNum > 0 && subIdx == 1 && mmLoopTailTimes > 0) || (mmLoopTailTimes == 0 && subIdx == 0)) {
+    if(mmLoopTailNum > 0) {
         int64_t rowStart = Min(rowOffset + mmLoopTimes * matmulBlockPerTime + mmLoopTailTimes * mPerTime, inputH);
         int64_t rowEnd = Min(rowStart + mmLoopTailNum, inputH);
         int64_t afterOutOffset = rowStart * output_shapes[2] + index;
@@ -441,9 +429,9 @@ __aicore__ inline void UpsampleLinear1dND<T>::RowLoopFunc(
 {
     int64_t inputWorkStartOffset = inputWorkStartOffset_0;
     int64_t outputWorkStartOffset = outputWorkStartOffset_0;
-    if(subIdx == 1 && !isTail) {
-        inputWorkStartOffset = inputWorkStartOffset + aiv_0_calc_num * singleCoreK;
-        outputWorkStartOffset = outputWorkStartOffset + aiv_0_calc_num * slide_size_w;
+    if(subIdx == 1) {
+        inputWorkStartOffset = inputWorkStartOffset + rowOffset * singleCoreK;
+        outputWorkStartOffset = outputWorkStartOffset + rowOffset * slide_size_w;
     }
     for (int64_t m_i = 0; m_i < mmLoopTimes; m_i ++) {
         part1(inputWorkStartOffset, rowOffset, m_i);
@@ -455,9 +443,9 @@ __aicore__ inline void UpsampleLinear1dND<T>::RowLoopFunc(
     if (mmBlockTail > 0) {
         int64_t inputWorkStartOffset = inputWorkStartOffset_0;
         int64_t outputWorkStartOffset = outputWorkStartOffset_0;
-        if(subIdx == 1 && !isTail) {
-            inputWorkStartOffset = inputWorkStartOffset + aiv_0_tail_calc_num * singleCoreK;
-            outputWorkStartOffset = outputWorkStartOffset + aiv_0_tail_calc_num * slide_size_w;
+        if(subIdx == 1) {
+            inputWorkStartOffset = inputWorkStartOffset + rowOffset * singleCoreK;
+            outputWorkStartOffset = outputWorkStartOffset + rowOffset * slide_size_w;
         }
         tailPart1(inputWorkStartOffset, rowOffset, mmLoopTimes, mmLoopTailTimes, mmLoopTailNum);
         CrossCoreSetFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
