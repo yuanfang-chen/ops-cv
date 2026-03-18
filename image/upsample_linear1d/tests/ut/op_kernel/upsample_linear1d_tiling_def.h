@@ -43,12 +43,14 @@ struct UpsampleLinear1dTilingData {
 
     uint64_t mPerTime;
     uint64_t loopTimes;
-    uint64_t loopTail;
+    uint64_t loopTail0;
+    uint64_t loopTail1;
     uint64_t inputUbSize;
     uint64_t outputUbSize;
 
     uint64_t loopTailTimes;
-    uint64_t loopTailTail;
+    uint64_t loopTailTail0;
+    uint64_t loopTailTail1;
 
     uint64_t matmulLoopTimes;
     uint64_t matmulBlockTail;
@@ -102,14 +104,16 @@ struct UpsampleLinear1dTilingData {
     (tilingData).matmulTiling_w = tilingDataPointer->matmulTiling_w;                     \
     (tilingData).mPerTime = tilingDataPointer->mPerTime;                                 \
     (tilingData).loopTimes = tilingDataPointer->loopTimes;                               \
-    (tilingData).loopTail = tilingDataPointer->loopTail;                                 \
+    (tilingData).loopTail0 = tilingDataPointer->loopTail0;                                 \
+    (tilingData).loopTail1 = tilingDataPointer->loopTail1;                                 \
     (tilingData).inputUbSize = tilingDataPointer->inputUbSize;                           \
     (tilingData).outputUbSize = tilingDataPointer->outputUbSize;                         \
     (tilingData).matmulLoopTimes = tilingDataPointer->matmulLoopTimes;                         \
     (tilingData).matmulBlockTail = tilingDataPointer->matmulBlockTail;                                 \
     (tilingData).matmulBlockPerTime = tilingDataPointer->matmulBlockPerTime;                               \
     (tilingData).loopTailTimes = tilingDataPointer->loopTailTimes;                                 \
-    (tilingData).loopTailTail = tilingDataPointer->loopTailTail;                               \
+    (tilingData).loopTailTail0 = tilingDataPointer->loopTailTail0;                               \
+    (tilingData).loopTailTail1 = tilingDataPointer->loopTailTail1;                               \
     (tilingData).singleCoreK = tilingDataPointer->singleCoreK;                               \
     (tilingData).remainderMatmulLoopTimes = tilingDataPointer->remainderMatmulLoopTimes;                               \
     (tilingData).remainderMatmulBlockTail = tilingDataPointer->remainderMatmulBlockTail;                                 \

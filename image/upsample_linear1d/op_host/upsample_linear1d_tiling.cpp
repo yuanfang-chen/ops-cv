@@ -311,7 +311,8 @@ void UpsampleLinear1dTiling::getWorkspaceBlock(
     // 搬入搬出循环次数
     uint64_t loopTimes = 1;
     // 搬入搬出尾块大小
-    uint64_t loopTail = 0;
+    uint64_t loopTail_0 = 0;
+    uint64_t loopTail_1 = 0;
     // matmul循环次数
     uint64_t matmulLoopTimes = 1;
     uint64_t matmulBlockTail = 0;
@@ -328,31 +329,41 @@ void UpsampleLinear1dTiling::getWorkspaceBlock(
         // 每个aiv核单次需要处理多少数据
         loopTimes = mPerTime == 0 ? 0 : matmulBlockPerTime / (mPerTime * 2);
         // 尾块只在0核有, 避免出现分不均匀
-        loopTail = matmulBlockPerTime - 2 * loopTimes * mPerTime;
+        uint64_t loopTailNum = matmulBlockPerTime - 2 * loopTimes * mPerTime;
+        loopTail_0 = loopTailNum/2;
+        loopTail_1 = loopTailNum - loopTail_0;
     } else {
         // 如果 matmulBlockPerTime == mPerTime, 那么只需要0核一次就处理完了
         matmulBlockPerTime = mPerTime;
         loopTimes = 1;
-        loopTail = 0;
+        loopTail_0 = 0;
+        loopTail_1 = 0;
     }
     
     // 尾块搬入搬出循环次数
     uint64_t loopTailTimes = 1;
     // 搬入搬出尾块大小
-    uint64_t loopTailTail = 0;
+    uint64_t loopTailTail_0 = 0;
+    uint64_t loopTailTail_1 = 0;
     if (matmulBlockTail > mPerTime) {
         loopTailTimes = mPerTime == 0 ? 0 : matmulBlockTail / (mPerTime * 2);
-        loopTailTail = matmulBlockTail - 2 * loopTailTimes * mPerTime;
+        uint64_t loopTailTailNum = matmulBlockTail - 2 * loopTailTimes * mPerTime;
+        loopTailTail_0 = loopTailTailNum / 2;
+        loopTailTail_1 = loopTailTailNum - loopTailTail_0;
     } else if (matmulBlockTail > 0) {
         // 如果 matmulBlockTail == loopTailTail, 那么只需要0核一次就处理完了
         loopTailTimes = 0;
-        loopTailTail = matmulBlockTail;
+        uint64_t loopTailTailNum = matmulBlockTail;
+        loopTailTail_0 = loopTailTailNum / 2;
+        loopTailTail_1 = loopTailTailNum - loopTailTail_0;
     }
 
     tilingData.set_loopTimes(loopTimes);
-    tilingData.set_loopTail(loopTail);
+    tilingData.set_loopTail0(loopTail_0);
+    tilingData.set_loopTail1(loopTail_1);
     tilingData.set_loopTailTimes(loopTailTimes);
-    tilingData.set_loopTailTail(loopTailTail);
+    tilingData.set_loopTailTail0(loopTailTail_0);
+    tilingData.set_loopTailTail1(loopTailTail_1);
     tilingData.set_matmulLoopTimes(matmulLoopTimes);
     tilingData.set_matmulBlockTail(matmulBlockTail);
     tilingData.set_matmulBlockPerTime(matmulBlockPerTime);
