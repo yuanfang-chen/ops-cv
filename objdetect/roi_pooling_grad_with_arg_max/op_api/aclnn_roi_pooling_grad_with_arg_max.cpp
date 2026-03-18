@@ -77,7 +77,6 @@ static bool CheckFormat(const aclTensor *gradOutput, const aclTensor *rois,
     const aclTensor *argmax, const aclTensor *gradInputRef)
 {
     // ND格式判断
-    auto srcOriginFormat = gradOut->GetStorageFormat();
     bool supportFormat = false;
     if (IsRegBase()) {
         supportFormat = gradOut->GetStorageFormat() == op::Format::FORMAT_ND && 
@@ -193,13 +192,13 @@ static aclnnStatus CheckParams(const aclTensor *gradOutput, const aclTensor *roi
     // 2. 检查输入的数据类型是否在API支持的数据类型范围之内，需要根据api定义校验
     CHECK_RET(CheckDtype(gradOutput, rois, argmax, gradInputRef), ACLNN_ERR_PARAM_INVALID);
 
-    // 2. 检查输入的数据类型是否在API支持的数据类型范围之内，需要根据api定义校验
+    // 3. 检查输入的数据格式是否在API支持的数据格式范围之内，需要根据api定义校验
     CHECK_RET(CheckFormat(gradOutput, rois, argmax, gradInputRef), ACLNN_ERR_PARAM_INVALID);
 
-    // 3. 检查shape
+    // 4. 检查shape
     CHECK_RET(CheckShape(gradOutput, rois, argmax, gradInputRef, pooledH, pooledW), ACLNN_ERR_PARAM_INVALID);
 
-    // 4. 检查数组是否满足要求
+    // 5. 检查数组是否满足要求
     CHECK_RET(CheckAttr(spatialScale, pooledH, pooledW), ACLNN_ERR_PARAM_INVALID);
 
     return ACLNN_SUCCESS;
