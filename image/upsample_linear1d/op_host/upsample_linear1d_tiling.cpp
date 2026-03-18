@@ -361,7 +361,7 @@ void UpsampleLinear1dTiling::getWorkspaceBlock(
         loopTailTimes_1 = mPerTime == 0 ? 0 : mm_tail_1 / mPerTime;
         loopTailTail_0 = mm_tail_0 - loopTailTimes_0 * mPerTime;
         loopTailTail_1 = mm_tail_1 - loopTailTimes_1 * mPerTime;
-    } else if (matmulBlockTail > 0) {
+    } else {
         // 如果 matmulBlockTail == loopTailTail, 那么只需要0核一次就处理完了
         loopTailTimes_0 = 0;
         loopTailTimes_1 = 0;
@@ -420,7 +420,7 @@ bool UpsampleLinear1dTiling::getWorkLoopInfo(
     if (remainderMatmulBlockTail > mPerTime) {
         remainderLoopTailTimes = remainderMatmulBlockTail / mPerTime;
         remainderLoopTailTail = remainderMatmulBlockTail - remainderLoopTailTimes * mPerTime;
-    } else if (remainderMatmulBlockTail > 0) {
+    } else {
         remainderLoopTailTimes = 0;
         remainderLoopTailTail = remainderMatmulBlockTail;
     }
