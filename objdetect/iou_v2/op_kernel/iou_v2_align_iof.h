@@ -23,102 +23,41 @@ namespace IouV2
     using namespace AscendC;
 
     template <typename inType>
-    class KernelIofV2Align
+    class KernelIofV2Align : public KernelIouV2AlignBase<inType, KernelIofV2Align>
     {
     public:
-        __aicore__ inline KernelIofV2Align() {}
-
         __aicore__ inline void Init(GM_ADDR bboxes, GM_ADDR gtboxes, GM_ADDR overlap,
                                     const IouV2TilingData *tilingData)
         {
-            ASSERT(GetBlockNum() != 0 && "Block dim can not be zero!");
-            this->eps = tilingData->eps;
-            this->totalLength = tilingData->gtBoxLength;
-            this->tileLen = tilingData->tileLength;
-            this->doubleTileLen = 2 * tileLen;         // 2倍tileLen
-            this->tripTileLen = 3 * tileLen;           // 3倍tileLen
-            this->quadTileLen = 4 * tileLen;           // 4倍tileLen
-            this->octaTileLen = 8 * tileLen;           // 8倍tileLen
-            this->doubleTotalLength = 2 * totalLength; // 2倍totalLength
-            this->tripTotalLength = 3 * totalLength;   // 3倍totalLength
-
-            uint32_t blockId = GetBlockIdx();
-            // blockOffsetLen是核间偏移量
-            uint32_t blockOffsetLen = blockId > tilingData->frontCoreNum ? tileLen * (tilingData->frontCoreNum + tilingData->loopNum * blockId) : tileLen * (tilingData->loopNum + 1) * blockId;
-            this->loopNum = blockId < tilingData->frontCoreNum ? (tilingData->loopNum + 1) : tilingData->loopNum;
-
-            uint64_t bufferSize = tileLen * 4; // 输入shape为(4, n)
-            box1Gm.SetGlobalBuffer((__gm__ inType *)bboxes + blockOffsetLen, bufferSize);
-            box2Gm.SetGlobalBuffer((__gm__ inType *)gtboxes + blockOffsetLen, bufferSize);
-            outGm.SetGlobalBuffer((__gm__ inType *)overlap + blockOffsetLen, tileLen);
-
-            // 核内每次循环的大小，数据类型经过cast之后都是float
-            pipe.InitBuffer(box1Que, 1, quadTileLen * 4); // float大小为4
-            pipe.InitBuffer(box2Que, 1, quadTileLen * 4); // float大小为4
-            pipe.InitBuffer(outQue, 1, tileLen * 4);      // float大小为4
-            pipe.InitBuffer(tmpTensor, quadTileLen * 4);  // float大小为4
-
-            if constexpr (!std::is_same<inType, float>::value)
-            {
-                pipe.InitBuffer(fp16Tensor, octaTileLen * 2); // sizeof(inType) = 2
-            }
+            uint64_t tileLen = tilingData->tileLength;
+            KernelIouV2AlignBase<inType, KernelIofV2Align>::Init(bboxes, gtboxes, overlap, tilingData, (4 * tileLen) * 4);
         }
 
-        __aicore__ inline void Process()
-        {
-            for (int32_t bBoxLoop = 0; bBoxLoop < this->loopNum; ++bBoxLoop)
-            {
-                AlignCopyIn<inType>(box1Que, box2Que, box1Gm, box2Gm, totalLength, tileLen, quadTileLen, fp16Tensor, bBoxLoop);
-                Compute();
-                AlignCopyOut<inType>(outQue, outGm, fp16Tensor, tileLen, bBoxLoop);
-            }
-        }
-
-    private:
         __aicore__ inline void Compute()
         {
-            LocalTensor<float> box1Local = box1Que.DeQue<float>();
-            LocalTensor<float> box2Local = box2Que.DeQue<float>();
-            LocalTensor<float> tmpBuffer = tmpTensor.Get<float>();
-            Sub(tmpBuffer, box2Local[doubleTileLen], box2Local, doubleTileLen);
-            Adds(tmpBuffer, tmpBuffer, eps, doubleTileLen);
+            LocalTensor<float> box1Local = this->box1Que.template DeQue<float>();
+            LocalTensor<float> box2Local = this->box2Que.template DeQue<float>();
+            LocalTensor<float> tmpBuffer = this->tmpTensor.template Get<float>();
+            Sub(tmpBuffer, box2Local[this->doubleTileLen], box2Local, this->doubleTileLen);
+            Adds(tmpBuffer, tmpBuffer, this->eps, this->doubleTileLen);
 
-            LocalTensor<float> outLocal = outQue.AllocTensor<float>();
-            Mul(outLocal, tmpBuffer, tmpBuffer[tileLen], tileLen);
+            LocalTensor<float> outLocal = this->outQue.template AllocTensor<float>();
+            Mul(outLocal, tmpBuffer, tmpBuffer[this->tileLen], this->tileLen);
 
-            Max(tmpBuffer, box1Local, box2Local, doubleTileLen);
-            Min(tmpBuffer[doubleTileLen], box1Local[doubleTileLen], box2Local[doubleTileLen], doubleTileLen);
-            Adds(tmpBuffer[doubleTileLen], tmpBuffer[doubleTileLen], eps, doubleTileLen);
-            SubRelu(tmpBuffer, tmpBuffer[doubleTileLen], tmpBuffer, doubleTileLen);
+            Max(tmpBuffer, box1Local, box2Local, this->doubleTileLen);
+            Min(tmpBuffer[this->doubleTileLen], box1Local[this->doubleTileLen], box2Local[this->doubleTileLen], this->doubleTileLen);
+            Adds(tmpBuffer[this->doubleTileLen], tmpBuffer[this->doubleTileLen], this->eps, this->doubleTileLen);
+            SubRelu(tmpBuffer, tmpBuffer[this->doubleTileLen], tmpBuffer, this->doubleTileLen);
 
-            Mul(tmpBuffer, tmpBuffer, tmpBuffer[tileLen], tileLen);
-            Div(outLocal, tmpBuffer, outLocal, tileLen);
+            Mul(tmpBuffer, tmpBuffer, tmpBuffer[this->tileLen], this->tileLen);
+            Div(outLocal, tmpBuffer, outLocal, this->tileLen);
 
-            outQue.EnQue<float>(outLocal);
-            box1Que.FreeTensor(box1Local);
-            box2Que.FreeTensor(box2Local);
+            this->outQue.template EnQue<float>(outLocal);
+            this->box1Que.FreeTensor(box1Local);
+            this->box2Que.FreeTensor(box2Local);
         }
 
     private:
-        TPipe pipe;
-        TQue<QuePosition::VECIN, 1> box1Que;
-        TQue<QuePosition::VECIN, 1> box2Que;
-        TQue<QuePosition::VECOUT, 1> outQue;
-        TBuf<TPosition::VECCALC> tmpTensor;
-        TBuf<TPosition::VECCALC> fp16Tensor;
-        GlobalTensor<inType> box1Gm;
-        GlobalTensor<inType> box2Gm;
-        GlobalTensor<inType> outGm;
-        uint64_t loopNum;
-        uint64_t tileLen;
-        uint64_t doubleTileLen;
-        uint64_t tripTileLen;
-        uint64_t quadTileLen;
-        uint64_t octaTileLen;
-        uint64_t totalLength;
-        uint64_t doubleTotalLength;
-        uint64_t tripTotalLength;
-        float eps;
     };
 
 } // namespace IouV2

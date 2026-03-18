@@ -99,6 +99,82 @@ namespace IouV2
         outQue.FreeTensor(outLocal);
     }
 
+    // -------- Align 系列：公共基类 Init / Process / 成员 --------
+    template <typename inType, template <typename> class AlignDerived>
+    class KernelIouV2AlignBase
+    {
+    public:
+        __aicore__ inline KernelIouV2AlignBase() {}
+
+        __aicore__ inline void Init(GM_ADDR bboxes, GM_ADDR gtboxes, GM_ADDR overlap,
+                                    const IouV2TilingData *tilingData,
+                                    uint64_t tmpTensorBytes)
+        {
+            ASSERT(GetBlockNum() != 0 && "Block dim can not be zero!");
+            this->eps = tilingData->eps;
+            this->totalLength = tilingData->gtBoxLength;
+            this->tileLen = tilingData->tileLength;
+            this->doubleTileLen = 2 * tileLen;         // 2倍tileLen
+            this->tripTileLen = 3 * tileLen;           // 3倍tileLen
+            this->quadTileLen = 4 * tileLen;           // 4倍tileLen
+            this->octaTileLen = 8 * tileLen;           // 8倍tileLen
+            this->doubleTotalLength = 2 * totalLength; // 2倍totalLength
+            this->tripTotalLength = 3 * totalLength;   // 3倍totalLength
+
+            uint32_t blockId = GetBlockIdx();
+            // blockOffsetLen是核间偏移量
+            uint32_t blockOffsetLen = blockId > tilingData->frontCoreNum ? tileLen * (tilingData->frontCoreNum + tilingData->loopNum * blockId) : tileLen * (tilingData->loopNum + 1) * blockId;
+            this->loopNum = blockId < tilingData->frontCoreNum ? (tilingData->loopNum + 1) : tilingData->loopNum;
+
+            uint64_t bufferSize = tileLen * 4; // 输入shape为(4, n)
+            box1Gm.SetGlobalBuffer((__gm__ inType *)bboxes + blockOffsetLen, bufferSize);
+            box2Gm.SetGlobalBuffer((__gm__ inType *)gtboxes + blockOffsetLen, bufferSize);
+            outGm.SetGlobalBuffer((__gm__ inType *)overlap + blockOffsetLen, tileLen);
+
+            // 核内每次循环的大小，数据类型经过cast之后都是float
+            pipe.InitBuffer(box1Que, 1, quadTileLen * 4); // float大小为4
+            pipe.InitBuffer(box2Que, 1, quadTileLen * 4); // float大小为4
+            pipe.InitBuffer(outQue, 1, tileLen * 4);      // float大小为4
+            pipe.InitBuffer(tmpTensor, tmpTensorBytes);
+
+            if constexpr (!std::is_same<inType, float>::value)
+            {
+                pipe.InitBuffer(fp16Tensor, octaTileLen * 2); // sizeof(inType) = 2
+            }
+        }
+
+        __aicore__ inline void Process()
+        {
+            for (int32_t bBoxLoop = 0; bBoxLoop < this->loopNum; ++bBoxLoop)
+            {
+                AlignCopyIn<inType>(box1Que, box2Que, box1Gm, box2Gm, totalLength, tileLen, quadTileLen, fp16Tensor, bBoxLoop);
+                static_cast<AlignDerived<inType> *>(this)->Compute();
+                AlignCopyOut<inType>(outQue, outGm, fp16Tensor, tileLen, bBoxLoop);
+            }
+        }
+
+    protected:
+        TPipe pipe;
+        TQue<QuePosition::VECIN, 1> box1Que;
+        TQue<QuePosition::VECIN, 1> box2Que;
+        TQue<QuePosition::VECOUT, 1> outQue;
+        TBuf<TPosition::VECCALC> tmpTensor;
+        TBuf<TPosition::VECCALC> fp16Tensor;
+        GlobalTensor<inType> box1Gm;
+        GlobalTensor<inType> box2Gm;
+        GlobalTensor<inType> outGm;
+        uint64_t loopNum;
+        uint64_t tileLen;
+        uint64_t doubleTileLen;
+        uint64_t tripTileLen;
+        uint64_t quadTileLen;
+        uint64_t octaTileLen;
+        uint64_t totalLength;
+        uint64_t doubleTotalLength;
+        uint64_t tripTotalLength;
+        float eps;
+    };
+
     // -------- NotAlign 系列：公共基类 Init / CopyIn / CopyOut / CommonCopyOut --------
     template <typename inType, template <typename> class Derived>
     class KernelIouV2NotAlignBase
@@ -211,6 +287,62 @@ namespace IouV2
             DataCopy(tmpBuffer2[quadLoopTileLen], tmpBuffer1[loopTileLen], {4, blockLen, srcStride, 0});
         }
 
+        __aicore__ inline void NotAlignComputePrepareBox(LocalTensor<float> &boxLocal,
+                                                         LocalTensor<float> &tmpBuffer2) const
+        {
+            event_t eventMTE2ToV = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
+            SetFlag<HardEvent::MTE2_V>(eventMTE2ToV);
+            WaitFlag<HardEvent::MTE2_V>(eventMTE2ToV);
+            Duplicate(boxLocal, (float)0.0, octaMulLen);
+            uint8_t bBoxRepStride = loopTileLen / 8; // 8个数组成一个block
+            BinaryRepeatParams bBoxAddRepParams{1, 1, 1, bBoxRepStride, bBoxRepStride, 0};
+            Add(boxLocal, boxLocal, tmpBuffer2, loopTileLen, tileLen, bBoxAddRepParams);
+            Add(boxLocal[mulLen], boxLocal[mulLen], tmpBuffer2[loopTileLen], loopTileLen, tileLen, bBoxAddRepParams);
+            Add(boxLocal[doubleMulLen], boxLocal[doubleMulLen], tmpBuffer2[doubleLoopTileLen], loopTileLen, tileLen, bBoxAddRepParams);
+            Add(boxLocal[tripMulLen], boxLocal[tripMulLen], tmpBuffer2[tripLoopTileLen], loopTileLen, tileLen, bBoxAddRepParams);
+            uint16_t gtBoxRepTimes = loopTileLen / 8; // 8个数组成一个block
+            uint8_t brcbRepTimes = tileLen / 2;
+            BrcbRepeatParams gtBoxBrcbRepParams{gtBoxRepTimes, static_cast<uint16_t>(loopTileLen)};
+            for (uint16_t repTime = 0; repTime < gtBoxRepTimes; ++repTime)
+            {
+                Brcb(boxLocal[quadMulLen + repTime * 8], tmpBuffer2[quadLoopTileLen], brcbRepTimes, gtBoxBrcbRepParams); // 8个数组成一个block
+            }
+        }
+
+        template <typename T>
+        __aicore__ inline void CommonCopyOutBoundaryStep(LocalTensor<T> &tmpLocal, uint64_t i, uint64_t num1,
+                                                        uint64_t bBoxNotAlign, uint64_t tmpGmOffsetVal,
+                                                        uint64_t &tmpGmOffset, uint64_t &tmpUbOffset,
+                                                        uint64_t &addNum, uint64_t &headNum) const
+        {
+            event_t eventMTE3ToS = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_S));
+            SetFlag<HardEvent::MTE3_S>(eventMTE3ToS);
+            WaitFlag<HardEvent::MTE3_S>(eventMTE3ToS);
+            if (addNum == 0)
+            {
+                headNum = loopTileLen - (tileLen - i) * bBoxNotAlign;
+                if (headNum != bBoxNotAlign)
+                {
+                    for (uint64_t index = 0; index < headNum; ++index)
+                    {
+                        T tensorValue = tmpLocal.GetValue(tmpUbOffset + bBoxNotAlign - headNum + index);
+                        tmpLocal.SetValue(tmpUbOffset + index, tensorValue);
+                    }
+                }
+                addNum += headNum;
+            }
+            for (uint64_t index = 0; index < bBoxNotAlign; ++index)
+            {
+                T tensorValue = tmpLocal.GetValue(loopTileLen * i + index);
+                tmpLocal.SetValue(tmpUbOffset + addNum + index, tensorValue);
+            }
+            addNum += bBoxNotAlign;
+            if (i == num1 - 1)
+            {
+                DataCopy(outGm[tmpGmOffsetVal + bBoxLength - headNum], tmpLocal[tmpUbOffset], loopTileLen);
+            }
+        }
+
         template <typename T>
         __aicore__ inline void CommonCopyOut(LocalTensor<T> &tmpLocal, uint32_t gtBoxLoop, uint32_t bBoxLoop)
         {
@@ -219,7 +351,6 @@ namespace IouV2
             {
                 num1 = gtBoxLength - blockOffsetLen - gtBoxLoop * tileLen;
             }
-            uint64_t offset;
             uint64_t gmLenEachLoop = bBoxLength * tileLen;
             uint64_t bBoxNotAlign = bBoxLength - bBoxLoop * loopTileLen;
             uint64_t tmpGmOffset{0};
@@ -228,36 +359,14 @@ namespace IouV2
             uint64_t headNum{0};
             for (uint64_t i = 0; i < num1; ++i)
             {
-                offset = gtBoxLoop * gmLenEachLoop + bBoxLoop * loopTileLen + i * bBoxLength;
+                uint64_t offset = gtBoxLoop * gmLenEachLoop + bBoxLoop * loopTileLen + i * bBoxLength;
                 PipeBarrier<PIPE_MTE3>();
-                if (bBoxLoop == (loopTileNum - 1) && bBoxNotAlign > 0 && (offset + loopTileLen) > gmLenEachLoop * (gtBoxLoop + 1))
+                bool isBoundary = (bBoxLoop == (loopTileNum - 1) && bBoxNotAlign > 0 &&
+                                  (offset + loopTileLen) > gmLenEachLoop * (gtBoxLoop + 1));
+                if (isBoundary)
                 {
-                    event_t eventMTE3ToS = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_S));
-                    SetFlag<HardEvent::MTE3_S>(eventMTE3ToS);
-                    WaitFlag<HardEvent::MTE3_S>(eventMTE3ToS);
-                    if (addNum == 0)
-                    {
-                        headNum = loopTileLen - (tileLen - i) * bBoxNotAlign;
-                        if (headNum != bBoxNotAlign)
-                        {
-                            for (uint64_t index = 0; index < headNum; ++index)
-                            {
-                                T tensorValue = tmpLocal.GetValue(tmpUbOffset + bBoxNotAlign - headNum + index);
-                                tmpLocal.SetValue(tmpUbOffset + index, tensorValue);
-                            }
-                        }
-                        addNum += headNum;
-                    }
-                    for (uint64_t index = 0; index < bBoxNotAlign; ++index)
-                    {
-                        T tensorValue = tmpLocal.GetValue(loopTileLen * i + index);
-                        tmpLocal.SetValue(tmpUbOffset + addNum + index, tensorValue);
-                    }
-                    addNum += bBoxNotAlign;
-                    if (i == num1 - 1)
-                    {
-                        DataCopy(outGm[tmpGmOffset + bBoxLength - headNum], tmpLocal[tmpUbOffset], loopTileLen);
-                    }
+                    CommonCopyOutBoundaryStep(tmpLocal, i, num1, bBoxNotAlign, tmpGmOffset,
+                                             tmpGmOffset, tmpUbOffset, addNum, headNum);
                 }
                 else
                 {
