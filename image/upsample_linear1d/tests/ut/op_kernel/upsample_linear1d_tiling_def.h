@@ -42,13 +42,15 @@ struct UpsampleLinear1dTilingData {
     int64_t remainderW;
 
     uint64_t mPerTime;
-    uint64_t loopTimes;
+    uint64_t loopTimes0;
+    uint64_t loopTimes1;
     uint64_t loopTail0;
     uint64_t loopTail1;
     uint64_t inputUbSize;
     uint64_t outputUbSize;
 
-    uint64_t loopTailTimes;
+    uint64_t loopTailTimes0;
+    uint64_t loopTailTimes1;
     uint64_t loopTailTail0;
     uint64_t loopTailTail1;
 
@@ -103,7 +105,8 @@ struct UpsampleLinear1dTilingData {
     (tilingData).remainderW = tilingDataPointer->remainderW;                             \
     (tilingData).matmulTiling_w = tilingDataPointer->matmulTiling_w;                     \
     (tilingData).mPerTime = tilingDataPointer->mPerTime;                                 \
-    (tilingData).loopTimes = tilingDataPointer->loopTimes;                               \
+    (tilingData).loopTimes0 = tilingDataPointer->loopTimes0;                               \
+    (tilingData).loopTimes1 = tilingDataPointer->loopTimes1;                               \
     (tilingData).loopTail0 = tilingDataPointer->loopTail0;                                 \
     (tilingData).loopTail1 = tilingDataPointer->loopTail1;                                 \
     (tilingData).inputUbSize = tilingDataPointer->inputUbSize;                           \
@@ -111,7 +114,8 @@ struct UpsampleLinear1dTilingData {
     (tilingData).matmulLoopTimes = tilingDataPointer->matmulLoopTimes;                         \
     (tilingData).matmulBlockTail = tilingDataPointer->matmulBlockTail;                                 \
     (tilingData).matmulBlockPerTime = tilingDataPointer->matmulBlockPerTime;                               \
-    (tilingData).loopTailTimes = tilingDataPointer->loopTailTimes;                                 \
+    (tilingData).loopTailTimes0 = tilingDataPointer->loopTailTimes0;                                 \
+    (tilingData).loopTailTimes1 = tilingDataPointer->loopTailTimes1;                                 \
     (tilingData).loopTailTail0 = tilingDataPointer->loopTailTail0;                               \
     (tilingData).loopTailTail1 = tilingDataPointer->loopTailTail1;                               \
     (tilingData).singleCoreK = tilingDataPointer->singleCoreK;                               \
