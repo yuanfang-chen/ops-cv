@@ -16,6 +16,7 @@
 #ifndef AIPP_OP_KERNEL_ARCH35_STRUCT_H
 #define AIPP_OP_KERNEL_ARCH35_STRUCT_H
 
+namespace Aipp_Kernel {
 struct CscParam {
     int16_t cscSwitch = 0;
 
@@ -77,4 +78,25 @@ struct AippTilingData {
     DtcParam dtcParam;
 };
 
+template <typename T>
+struct RgbPack {
+    T r = 0;
+    T g = 0;
+    T b = 0;
+};
+
+template <typename T>
+struct YuvPack {
+    T y = 0;
+    T u = 0;
+    T v = 0;
+};
+
+template <typename T>
+struct CoordPack {
+    T nIdx = 0;
+    T hIdx = 0;
+    T wIdx = 0;
+};
+} // namespace Aipp_Kernel
 #endif // AIPP_OP_KERNEL_ARCH35_STRUCT_H
