@@ -16,6 +16,7 @@
 #define _IOU_V2_ALIGN_IOU_H
 
 #include "kernel_operator.h"
+#include "iou_v2_common.h"
 
 namespace IouV2
 {
@@ -67,49 +68,13 @@ namespace IouV2
         {
             for (int32_t bBoxLoop = 0; bBoxLoop < this->loopNum; ++bBoxLoop)
             {
-                CopyIn(bBoxLoop);
+                AlignCopyIn<inType>(box1Que, box2Que, box1Gm, box2Gm, totalLength, tileLen, quadTileLen, fp16Tensor, bBoxLoop);
                 Compute();
-                CopyOut(bBoxLoop);
+                AlignCopyOut<inType>(outQue, outGm, fp16Tensor, tileLen, bBoxLoop);
             }
         }
 
     private:
-        __aicore__ inline void CopyIn(uint32_t bBoxLoop)
-        {
-            LocalTensor<float> box1Local = box1Que.AllocTensor<float>();
-            LocalTensor<float> box2Local = box2Que.AllocTensor<float>();
-            if constexpr (!std::is_same<inType, float>::value)
-            {
-                LocalTensor<inType> fp16Buf = fp16Tensor.Get<inType>();
-                event_t eventVToMTE2 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
-                SetFlag<HardEvent::V_MTE2>(eventVToMTE2);
-                WaitFlag<HardEvent::V_MTE2>(eventVToMTE2);
-                event_t eventMTE3ToMTE2 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_MTE2));
-                SetFlag<HardEvent::MTE3_MTE2>(eventMTE3ToMTE2);
-                WaitFlag<HardEvent::MTE3_MTE2>(eventMTE3ToMTE2);
-                for (uint8_t posId = 0; posId < POS_NUM; ++posId)
-                { // 第一维输入为4
-                    DataCopy(fp16Buf[tileLen * posId], box1Gm[bBoxLoop * tileLen + posId * totalLength], tileLen);
-                    DataCopy(fp16Buf[tileLen * (posId + 4)], box2Gm[bBoxLoop * tileLen + posId * totalLength], tileLen); // 第一维输入为4
-                }
-                event_t eventMTE2ToV = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
-                SetFlag<HardEvent::MTE2_V>(eventMTE2ToV);
-                WaitFlag<HardEvent::MTE2_V>(eventMTE2ToV);
-                Cast(box1Local, fp16Buf, RoundMode::CAST_NONE, quadTileLen);
-                Cast(box2Local, fp16Buf[quadTileLen], RoundMode::CAST_NONE, quadTileLen);
-            }
-            else
-            {
-                for (uint8_t posId = 0; posId < POS_NUM; ++posId)
-                { // 第一维输入为4
-                    DataCopy(box1Local[tileLen * posId].ReinterpretCast<inType>(), box1Gm[bBoxLoop * tileLen + posId * totalLength], tileLen);
-                    DataCopy(box2Local[tileLen * posId].ReinterpretCast<inType>(), box2Gm[bBoxLoop * tileLen + posId * totalLength], tileLen); // 第一维输入为4
-                }
-            }
-            box1Que.EnQue(box1Local);
-            box2Que.EnQue(box2Local);
-        }
-
         __aicore__ inline void Compute()
         {
             LocalTensor<float> box1Local = box1Que.DeQue<float>();
@@ -136,29 +101,6 @@ namespace IouV2
             outQue.EnQue<float>(outLocal);
             box1Que.FreeTensor(box1Local);
             box2Que.FreeTensor(box2Local);
-        }
-
-        __aicore__ inline void CopyOut(uint32_t bBoxLoop)
-        {
-            LocalTensor<float> outLocal = outQue.DeQue<float>();
-            if constexpr (!std::is_same<inType, float>::value)
-            {
-                LocalTensor<inType> fp16Buf = fp16Tensor.Get<inType>();
-#if __CCE_AICORE__ == 200 // 310p
-                Cast(fp16Buf, outLocal, RoundMode::CAST_NONE, tileLen);
-#else
-                Cast(fp16Buf, outLocal, RoundMode::CAST_RINT, tileLen);
-#endif
-                event_t eventVToMTE3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
-                SetFlag<HardEvent::V_MTE3>(eventVToMTE3);
-                WaitFlag<HardEvent::V_MTE3>(eventVToMTE3);
-                DataCopy(outGm[bBoxLoop * tileLen], fp16Buf, tileLen);
-            }
-            else
-            {
-                DataCopy(outGm[bBoxLoop * tileLen], outLocal.ReinterpretCast<inType>(), tileLen);
-            }
-            outQue.FreeTensor(outLocal);
         }
 
     private:
