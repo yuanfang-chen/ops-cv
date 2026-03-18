@@ -59,43 +59,34 @@ __simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeRgb2Yuv(
     __gm__ uint8_t* rgbGM, __gm__ T* yuvGM, const AippTilingData tD,
     uint32_t blockIdx, uint32_t blockNum, uint64_t batchSize)
 {
+    CropParam cropParam;
+    cropParam.cropStartPosH = tD.cropParam.cropStartPosH;
+    cropParam.cropStartPosW = tD.cropParam.cropStartPosW;
+    cropParam.cropSizeH = tD.cropParam.cropSizeH;
+    cropParam.cropSizeW = tD.cropParam.cropSizeW;
     uint8_t outputFormat = tD.outputFormat;
     uint32_t inputSizeH = tD.inputSizeH;
     uint32_t inputSizeW = tD.inputSizeW;
-    uint32_t cropSizeH = tD.cropParam.cropSizeH;
-    uint32_t cropSizeW = tD.cropParam.cropSizeW;
-    uint32_t cropStartPosH = tD.cropParam.cropStartPosH;
-    uint32_t cropStartPosW = tD.cropParam.cropStartPosW;
 
     for (DataType idx = Simt::GetThreadIdx() + blockIdx * Simt::GetThreadNum(); idx < batchSize;
          idx += blockNum * Simt::GetThreadNum()) {
-        DataType nIdx = idx / (cropSizeH * cropSizeW);
-        DataType newIdx = idx - nIdx * cropSizeH * cropSizeW;
-        DataType hIdx = newIdx / cropSizeW;
-        DataType wIdx = newIdx - hIdx * cropSizeW;
+        CoordPack<DataType> coord;
+        coord.nIdx = idx / (cropParam.cropSizeH * cropParam.cropSizeW);
+        DataType newIdx = idx - coord.nIdx * cropParam.cropSizeH * cropParam.cropSizeW;
+        coord.hIdx = newIdx / cropParam.cropSizeW;
+        coord.wIdx = newIdx - coord.hIdx * cropParam.cropSizeW;
 
-        YuvPack<DataType> dstYuvIdx;
-        if (outputFormat == NCHW_FORMAT_INDEX) {
-            dstYuvIdx.y = nIdx * cropSizeH * cropSizeW * YUV_CHANNEL_NUM + hIdx * cropSizeW  + wIdx;
-            dstYuvIdx.u = dstYuvIdx.y + cropSizeH * cropSizeW;
-            dstYuvIdx.v = dstYuvIdx.u + cropSizeH * cropSizeW;
-        } else {
-            dstYuvIdx.y = nIdx * cropSizeH * cropSizeW * YUV_CHANNEL_NUM + hIdx * cropSizeW * YUV_CHANNEL_NUM + wIdx * YUV_CHANNEL_NUM;
-            dstYuvIdx.u = dstYuvIdx.y + 1;
-            dstYuvIdx.v = dstYuvIdx.u + 1;
-        }
+        RgbPack<DataType> dstYuvIdx;
+        RgbComputeDstIdx(dstYuvIdx, coord, cropParam, outputFormat);
 
         RgbPack<DataType> srcRgbIdx;
-        srcRgbIdx.r = nIdx * inputSizeH * inputSizeW * RGB_CHANNEL_NUM + (cropStartPosH + hIdx) * inputSizeW * RGB_CHANNEL_NUM +
-                      (cropStartPosW + wIdx) * RGB_CHANNEL_NUM;
-        srcRgbIdx.g = srcRgbIdx.r + 1;
-        srcRgbIdx.b = srcRgbIdx.g + 1;
+        RgbComputeSrcIdx(srcRgbIdx, coord, inputSizeH, inputSizeW, cropParam);
 
         YuvPack<uint8_t> dstYuv;
         Rgb2Yuv(dstYuv, rgbGM[srcRgbIdx.r], rgbGM[srcRgbIdx.g], rgbGM[srcRgbIdx.b], tD.cscParam);
-        DataConversion(yuvGM[dstYuvIdx.y], dstYuv.y, tD.dtcParam, CHANNEL_NUM_0);
-        DataConversion(yuvGM[dstYuvIdx.u], dstYuv.u, tD.dtcParam, CHANNEL_NUM_1);
-        DataConversion(yuvGM[dstYuvIdx.v], dstYuv.v, tD.dtcParam, CHANNEL_NUM_2);
+        DataConversion(yuvGM[dstYuvIdx.r], dstYuv.y, tD.dtcParam, CHANNEL_NUM_0);
+        DataConversion(yuvGM[dstYuvIdx.g], dstYuv.u, tD.dtcParam, CHANNEL_NUM_1);
+        DataConversion(yuvGM[dstYuvIdx.b], dstYuv.v, tD.dtcParam, CHANNEL_NUM_2);
     }
 }
 
