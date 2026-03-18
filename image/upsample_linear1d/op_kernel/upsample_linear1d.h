@@ -431,7 +431,6 @@ template <typename T>
 __aicore__ inline void UpsampleLinear1dND<T>::RowLoopFunc(int64_t index, int16_t length, int64_t rowOffset, int64_t mmLoopTimes, int64_t mmBlockTail, int64_t mmLoopTailTimes, int64_t mmLoopTailNum)
 {
     for (int64_t m_i = 0; m_i < mmLoopTimes; m_i ++) {
-    
         part1(inputWorkStartOffset_0, rowOffset, m_i);
         CrossCoreSetFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
         CrossCoreWaitFlag<SYNC_MODE2, PIPE_FIX>(VEC_FLAG_ID_1);
@@ -539,27 +538,42 @@ __aicore__ inline void UpsampleLinear1dND<T>::ParseTilingData(const UpsampleLine
     tailAvergingRowsW = tilingData->tailAvergingRowsW;
     remainderW = tilingData->remainderW;
     
-    mPerTime = tilingData->mPerTime;
-    loopTimes = tilingData->loopTimes;
-    loopTail = tilingData->loopTail;
     
-    loopTailTimes = tilingData->loopTailTimes;
-    loopTailTail = tilingData->loopTailTail;
-    remainderLoopTailTimes = tilingData->remainderLoopTailTimes;
-    remainderLoopTailTail = tilingData->remainderLoopTailTail;
+    
     
     inputUbSize = tilingData->inputUbSize;
     outputUbSize = tilingData->outputUbSize;
+
+    matmulBlockPerTime = tilingData->matmulBlockPerTime;
     matmulLoopTimes = tilingData->matmulLoopTimes;
     matmulBlockTail = tilingData->matmulBlockTail;
+
+    mPerTime = tilingData->mPerTime;
+    loopTimes = tilingData->loopTimes;
+    int64_t looptail_0 = tilingData->loopTail0;
+    int64_t looptail_1 = tilingData->loopTail1;
+    loopTail = subIdx == 0 ? looptail_0 : looptail_1;
+    loopTailTimes = tilingData->loopTailTimes;
+    int64_t loopTailTail_0 = tilingData->loopTailTail0;
+    int64_t loopTailTail_1 = tilingData->loopTailTail1;
+    loopTailTail = subIdx == 0 ? loopTailTail_0 : loopTailTail_1;
+
     remainderMatmulLoopTimes = tilingData->remainderMatmulLoopTimes;
     remainderMatmulBlockTail = tilingData->remainderMatmulBlockTail;
-    matmulBlockPerTime = tilingData->matmulBlockPerTime;
+    remainderLoopTailTimes = tilingData->remainderLoopTailTimes;
+    remainderLoopTailTail = tilingData->remainderLoopTailTail;
+
     singleCoreKTiling = tilingData->singleCoreK;
     totalPerCore = tilingData->mmtotalPerCoreNum;
 
     mmInputNum = tilingData->mmInputNum;
     aiv_0_calc_num = loopTimes * mPerTime;
+    // aiv_0_tail_num = looptail_0;
+    // aiv_0_tail_offset = aiv_0_calc_num * 2;
+    // aiv_1_tail_offset = aiv_0_calc_num * 2 + ;
+    // aiv_0_calc_num = loopTimes * mPerTime;
+    // aiv_0_calc_tail_num = loopTailTimes * mPerTime + loopTailTail_0;
+    // aiv_0_calc_remainder_num = loopTailTimes * mPerTime + loopTailTail_0;
     inputH = tilingData->inputH;
 
     printf("slide_size_w=%d \n", slide_size_w);
