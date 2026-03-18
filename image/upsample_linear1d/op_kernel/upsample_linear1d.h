@@ -15,6 +15,8 @@
 #ifndef UPSAMPLE_LINEAR1D
 #define UPSAMPLE_LINEAR1D
 
+#define ASCENDC_CUBE_ONLY
+
 #include <type_traits>
 #include "kernel_operator.h"
 #include "lib/matmul_intf.h"
@@ -300,11 +302,13 @@ template <typename T>
 __aicore__ inline void UpsampleLinear1dND<T>::WDirectionExpansion(int64_t startNum, int64_t endNum, bool isTail)
 {
     int64_t rowOffset = isTail ? tailRowStart_w : 0;
+    if(subIdx == 1 && !isTail) {
+        rowOffset = aiv_0_calc_num;
+    }
     int64_t mmLoopTimes = isTail ? remainderMatmulLoopTimes : matmulLoopTimes;
     int64_t mmBlockTail = isTail ? remainderMatmulBlockTail : matmulBlockTail;
     int64_t mmLoopTailTimes = isTail ? remainderLoopTailTimes : loopTailTimes;
     int64_t mmLoopTailNum = isTail ? remainderLoopTailTail : loopTailTail;
-    int64_t tailNum_0 = isTail ? remainderLoopTailTail : loopTailTail;
     printf(" isAicAvilable=%d, blockIdx=%d, subIdx=%d \n\n", isAicAvilable ? 1 : 0, blockIdx, subIdx);
     if (startNum < endNum) {
         for (int64_t index = startNum; index < endNum; index += slide_size_w) {
@@ -549,39 +553,31 @@ __aicore__ inline void UpsampleLinear1dND<T>::ParseTilingData(const UpsampleLine
     tailAvergingRowsW = tilingData->tailAvergingRowsW;
     remainderW = tilingData->remainderW;
     
-    
-    
-    
     inputUbSize = tilingData->inputUbSize;
     outputUbSize = tilingData->outputUbSize;
+    singleCoreKTiling = tilingData->singleCoreK;
+    totalPerCore = tilingData->mmtotalPerCoreNum;
+    mmInputNum = tilingData->mmInputNum;
+    inputH = tilingData->inputH;
 
     matmulBlockPerTime = tilingData->matmulBlockPerTime;
     matmulLoopTimes = tilingData->matmulLoopTimes;
     matmulBlockTail = tilingData->matmulBlockTail;
 
     mPerTime = tilingData->mPerTime;
-    loopTimes = tilingData->loopTimes0;
+    loopTimes = subIdx == 0 ? tilingData->loopTimes0 : tilingData->loopTimes1;
     looptail_0 = tilingData->loopTail0;
     looptail_1 = tilingData->loopTail1;
     loopTail = subIdx == 0 ? looptail_0 : looptail_1;
-    loopTailTimes = tilingData->loopTailTimes0;
+    loopTailTimes = subIdx == 0 ? tilingData->loopTailTimes0 : tilingData->loopTailTimes1;
     loopTailTail_0 = tilingData->loopTailTail0;
     loopTailTail_1 = tilingData->loopTailTail1;
     loopTailTail = subIdx == 0 ? loopTailTail_0 : loopTailTail_1;
-
     remainderMatmulLoopTimes = tilingData->remainderMatmulLoopTimes;
     remainderMatmulBlockTail = tilingData->remainderMatmulBlockTail;
     remainderLoopTailTimes = tilingData->remainderLoopTailTimes;
     remainderLoopTailTail = tilingData->remainderLoopTailTail;
-
-    
-    singleCoreKTiling = tilingData->singleCoreK;
-    totalPerCore = tilingData->mmtotalPerCoreNum;
-
-    mmInputNum = tilingData->mmInputNum;
-   
-    inputH = tilingData->inputH;
-
+    aiv_0_calc_num = tilingData->loopTimes0 * mPerTime + looptail_0;
     printf("slide_size_w=%d \n", slide_size_w);
     printf("scale_w=%f \n", scale_w);
     printf("aicIdx=%f \n", aicIdx);
@@ -616,7 +612,6 @@ __aicore__ inline void UpsampleLinear1dND<T>::ParseTilingData(const UpsampleLine
     printf("aiv_0_calc_num=%d \n", aiv_0_calc_num);
 
     if ASCEND_IS_AIV {
-        aiv_0_calc_num = loopTimes * mPerTime;
         inputWorkStartOffset_0 = totalPerCore * aicIdx + radio_matrix_size_w;
         outputWorkStartOffset_0 = totalPerCore * aicIdx + radio_matrix_size_w + mmInputNum;
         workSpaceRadioOffset = totalPerCore * aicIdx;
