@@ -309,7 +309,8 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
 void UpsampleLinear1dTiling::getWorkspaceBlock(
     const uint64_t input_h, const uint64_t mPerTime, const uint64_t slide_size, uint64_t& matmulBlockPerTime) {
     // 搬入搬出循环次数
-    uint64_t loopTimes = 1;
+    uint64_t loopTimes_0 = 1;
+    uint64_t loopTimes_1 = 1;
     // 搬入搬出尾块大小
     uint64_t loopTail_0 = 0;
     uint64_t loopTail_1 = 0;
@@ -347,7 +348,8 @@ void UpsampleLinear1dTiling::getWorkspaceBlock(
     }
     
     // 尾块搬入搬出循环次数
-    uint64_t loopTailTimes = 1;
+    uint64_t loopTailTimes_0 = 1;
+    uint64_t loopTailTimes_1 = 1;
     // 搬入搬出尾块大小
     uint64_t loopTailTail_0 = 0;
     uint64_t loopTailTail_1 = 0;
@@ -361,10 +363,10 @@ void UpsampleLinear1dTiling::getWorkspaceBlock(
         loopTailTail_1 = mm_tail_1 - loopTailTimes_1 * mPerTime;
     } else if (matmulBlockTail > 0) {
         // 如果 matmulBlockTail == loopTailTail, 那么只需要0核一次就处理完了
-        loopTailTimes = 0;
-        uint64_t loopTailTailNum = matmulBlockTail;
-        loopTailTail_0 = loopTailTailNum / 2;
-        loopTailTail_1 = loopTailTailNum - loopTailTail_0;
+        loopTailTimes_0 = 0;
+        loopTailTimes_1 = 0;
+        loopTailTail_0 = matmulBlockTail / 2;
+        loopTailTail_1 = matmulBlockTail - loopTailTail_0;
     }
 
     tilingData.set_loopTimes0(loopTimes_0);
