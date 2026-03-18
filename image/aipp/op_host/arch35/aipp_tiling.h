@@ -35,6 +35,7 @@
 
 using namespace std;
 using namespace ge;
+using namespace Aipp_Kernel;
 namespace optiling {
 constexpr int64_t MAX_RGB_BOUND = 255;
 constexpr int64_t MIN_MATRIX_BOUND = -32677;

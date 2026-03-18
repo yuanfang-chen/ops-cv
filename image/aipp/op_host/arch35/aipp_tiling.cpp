@@ -88,8 +88,7 @@ uint64_t AippTiling::GetTilingKey() const
         (bool)tilingData.cscParam.cscSwitch && !isGray) {
         tilingKey = FORMAT_RGB_SWITCH_OPEN_UINT32;
     }
-    if ((tilingData.imageFormat == IMAGE_FORMART_MAP.at(IMAGE_FORMAT_RGB888_U8) ||
-        tilingData.imageFormat == IMAGE_FORMART_MAP.at(IMAGE_FORMAT_XRGB8888_U8)) &&
+    if (tilingData.imageFormat == IMAGE_FORMART_MAP.at(IMAGE_FORMAT_RGB888_U8) &&
         (bool)tilingData.cscParam.cscSwitch && isGray) {
         tilingKey = FORMAT_RGB_SWITCH_OPEN_UINT32_TO_GRAY;
     }
@@ -392,8 +391,7 @@ void AippTiling::IsGrayForCSC()
     if (anyMatrix1NotZero || anyMatrix2NotZero) {
         return;
     }
-    if ((tilingData.imageFormat == IMAGE_FORMART_MAP.at(IMAGE_FORMAT_RGB888_U8)) ||
-        (tilingData.imageFormat == IMAGE_FORMART_MAP.at(IMAGE_FORMAT_XRGB8888_U8))) {
+    if (tilingData.imageFormat == IMAGE_FORMART_MAP.at(IMAGE_FORMAT_RGB888_U8)) {
         if ((tilingData.cscParam.outBias0 == 0) &&
             (tilingData.cscParam.outBias1 == 0) && 
             (tilingData.cscParam.outBias2 == 0)) {
