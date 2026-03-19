@@ -21,7 +21,7 @@
 #define FORMAT_YUV_INDICE_UINT32 2
 #define FORMAT_RGB_2_YUV_INDICE_UINT32 3
 #define FORMAT_RGB_2_GRAY_INDICE_UINT32 4
-#define FORMAT_YUV_2_GRAY_INDICE_UINT32 5
+#define FORMAT_YUV_2_GRAY_INDICE_UINT32 6
 using namespace Aipp_Kernel;
 
 extern "C" __global__ __aicore__ void Aipp(

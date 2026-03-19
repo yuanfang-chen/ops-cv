@@ -42,8 +42,11 @@ __aicore__ inline void AippRgbGray<T, DataType>::Init(const AippTilingData& tili
 __aicore__ __attribute__((always_inline)) inline uint8_t Rgb2Gray(uint8_t r, uint8_t g, uint8_t b,
     const CscParam& cscParam)
 {
-    return static_cast<uint8_t>(roundf(static_cast<float>(cscParam.cscMatrix00 * static_cast<int16_t>(r) +
-        cscParam.cscMatrix01 * static_cast<int16_t>(g) + cscParam.cscMatrix02 * static_cast<int16_t>(b)) >> 8));
+    auto gTmp = static_cast<int16_t>(roundf(static_cast<float>(
+        cscParam.cscMatrix00 * static_cast<int16_t>(r) * DIGIT_2 +
+        cscParam.cscMatrix01 * static_cast<int16_t>(g) * DIGIT_2 +
+        cscParam.cscMatrix02 * static_cast<int16_t>(b) * DIGIT_2 + 1) / CSC_MATRIX_SCALE));
+    return CLIP3(gTmp, 0, MAX_UINT8);
 }
 
 template <typename T, typename DataType>

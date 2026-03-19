@@ -24,6 +24,7 @@ namespace Aipp_Kernel {
 using namespace AscendC;
 constexpr uint32_t MAX_TGHREAD_NUM = 256;
 constexpr uint32_t CSC_MATRIX_SCALE = 512;
+constexpr uint32_t MAX_UINT8 = 255;
 constexpr uint8_t CHANNEL_THREE = 3;
 constexpr uint8_t YUV_PER_DEAL_NUM = 4;
 constexpr uint8_t YUV_DEAL_NUM_0 = 0;
@@ -112,66 +113,6 @@ __aicore__ __attribute__((always_inline)) inline void RgbComputeSrcIdx(
                     (cropParam.cropStartPosW + coord.wIdx) * CHANNEL_THREE;
     srcIdx.g = srcIdx.r + 1;
     srcIdx.b = srcIdx.g + 1;
-}
-
-template <typename DataType>
-__aicore__ __attribute__((always_inline)) inline void YuvComputeDstIdx(
-    RgbPack<DataType>* dstIdx, const CoordPack<DataType>& coord, const CropParam &cropParam, uint8_t outputFormat)
-{
-    if (outputFormat == NCHW_FORMAT_INDEX) {
-        dstIdx[YUV_DEAL_NUM_0].r = coord.nIdx * (cropParam.cropSizeH * cropParam.cropSizeW * CHANNEL_THREE) + 
-                                DIGIT_2 * coord.hIdx * cropParam.cropSizeW  + DIGIT_2 * coord.wIdx;
-        dstIdx[YUV_DEAL_NUM_0].g = dstIdx[YUV_DEAL_NUM_0].r + cropParam.cropSizeH * cropParam.cropSizeW;
-        dstIdx[YUV_DEAL_NUM_0].b = dstIdx[YUV_DEAL_NUM_0].g + cropParam.cropSizeH * cropParam.cropSizeW;
-
-        dstIdx[YUV_DEAL_NUM_1].r = dstIdx[YUV_DEAL_NUM_0].r + 1;
-        dstIdx[YUV_DEAL_NUM_1].g = dstIdx[YUV_DEAL_NUM_0].g + 1;
-        dstIdx[YUV_DEAL_NUM_1].b = dstIdx[YUV_DEAL_NUM_0].b + 1;
-
-        dstIdx[YUV_DEAL_NUM_2].r = coord.nIdx * (cropParam.cropSizeH * cropParam.cropSizeW * CHANNEL_THREE) +
-                                    (DIGIT_2 * coord.hIdx + 1) * cropParam.cropSizeW + DIGIT_2 * coord.wIdx;
-        dstIdx[YUV_DEAL_NUM_2].g = dstIdx[YUV_DEAL_NUM_2].r + cropParam.cropSizeH * cropParam.cropSizeW;
-        dstIdx[YUV_DEAL_NUM_2].b = dstIdx[YUV_DEAL_NUM_2].g + cropParam.cropSizeH * cropParam.cropSizeW;
-
-        dstIdx[YUV_DEAL_NUM_3].r = dstIdx[YUV_DEAL_NUM_2].r + 1;
-        dstIdx[YUV_DEAL_NUM_3].g = dstIdx[YUV_DEAL_NUM_2].g + 1;
-        dstIdx[YUV_DEAL_NUM_3].b = dstIdx[YUV_DEAL_NUM_2].b + 1;
-    } else {
-        dstIdx[YUV_DEAL_NUM_0].r = coord.nIdx * (cropParam.cropSizeH * cropParam.cropSizeW * CHANNEL_THREE) + 
-                                DIGIT_2 * coord.hIdx * cropParam.cropSizeW * CHANNEL_THREE +
-                                DIGIT_2 * coord.wIdx * CHANNEL_THREE;
-        dstIdx[YUV_DEAL_NUM_0].g = dstIdx[YUV_DEAL_NUM_0].r + 1;
-        dstIdx[YUV_DEAL_NUM_0].b = dstIdx[YUV_DEAL_NUM_0].g + 1;
-
-        dstIdx[YUV_DEAL_NUM_1].r = dstIdx[YUV_DEAL_NUM_0].r + CHANNEL_THREE;
-        dstIdx[YUV_DEAL_NUM_1].g = dstIdx[YUV_DEAL_NUM_0].g + CHANNEL_THREE;
-        dstIdx[YUV_DEAL_NUM_1].b = dstIdx[YUV_DEAL_NUM_0].b + CHANNEL_THREE;
-
-        dstIdx[YUV_DEAL_NUM_2].r = coord.nIdx * (cropParam.cropSizeH * cropParam.cropSizeW * CHANNEL_THREE) +
-                                    (DIGIT_2 * coord.hIdx + 1) * cropParam.cropSizeW * CHANNEL_THREE +
-                                    DIGIT_2 * coord.wIdx * CHANNEL_THREE;
-        dstIdx[YUV_DEAL_NUM_2].g = dstIdx[YUV_DEAL_NUM_2].r + 1;
-        dstIdx[YUV_DEAL_NUM_2].b = dstIdx[YUV_DEAL_NUM_2].g + 1;
-
-        dstIdx[YUV_DEAL_NUM_3].r = dstIdx[YUV_DEAL_NUM_2].r + CHANNEL_THREE;
-        dstIdx[YUV_DEAL_NUM_3].g = dstIdx[YUV_DEAL_NUM_2].g + CHANNEL_THREE;
-        dstIdx[YUV_DEAL_NUM_3].b = dstIdx[YUV_DEAL_NUM_2].b + CHANNEL_THREE;
-    }
-}
-
-template <typename DataType>
-__aicore__ __attribute__((always_inline)) inline void YuvComputeSrcYIdx(
-    DataType* srcYIdx, const CoordPack<DataType>& coord, const CropParam &cropParam,
-    uint32_t inputSizeW, uint32_t inputSizeH)
-{
-    srcYIdx[YUV_DEAL_NUM_0] = coord.nIdx * inputSizeH * inputSizeW * DIGIT_3 / DIGIT_2 + 
-                        (cropParam.cropStartPosH + DIGIT_2 * coord.hIdx) * inputSizeW +
-                            (cropParam.cropStartPosW + DIGIT_2 * coord.wIdx);
-    srcYIdx[YUV_DEAL_NUM_1] = srcYIdx[YUV_DEAL_NUM_0] + 1;
-    srcYIdx[YUV_DEAL_NUM_2] = coord.nIdx * inputSizeH * inputSizeW * DIGIT_3 / DIGIT_2 +
-                            (cropParam.cropStartPosH + DIGIT_2 * coord.hIdx + 1) * inputSizeW +
-                            (cropParam.cropStartPosW + DIGIT_2 * coord.wIdx);
-    srcYIdx[YUV_DEAL_NUM_3] = srcYIdx[YUV_DEAL_NUM_2] + 1;
 }
 
 } // namespace Aipp_Kernel
