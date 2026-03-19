@@ -48,6 +48,8 @@ bool ReadFile(const std::string& filePath, size_t& fileSize, void* buffer, size_
     return true;
 }
 
+
+
 bool WriteFile(const std::string& filePath, const void* buffer, size_t size) {
     if (buffer == nullptr) {
         ERROR_LOG("Write file failed. buffer is nullptr");
