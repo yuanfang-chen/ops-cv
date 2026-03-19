@@ -133,6 +133,13 @@ ge::graphStatus AippTiling::GetShapeAttrsInfo()
     OP_CHECK_IF(SetDTCValue() != ge::GRAPH_SUCCESS, OP_LOGE(context_->GetNodeName(), "SetDTCValue fail."),
         return ge::GRAPH_FAILED);
 
+    OP_CHECK_IF(
+        SetPaddingValue() != ge::GRAPH_SUCCESS, OP_LOGE(context_->GetNodeName(), "SetPaddingValue fail."),
+        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        CheckPaddingSize() != ge::GRAPH_SUCCESS, OP_LOGE(context_->GetNodeName(), "CheckPaddingSize fail."),
+        return ge::GRAPH_FAILED);
+
     OP_LOGD(context_->GetNodeName(), "GetShapeAttrsInfo end.");
     return ge::GRAPH_SUCCESS;
 }
@@ -145,9 +152,9 @@ ge::graphStatus AippTiling::CheckInputFormat()
     OP_CHECK_IF(inputFormatLocal != ge::FORMAT_NHWC, OP_LOGE(context_->GetNodeName(),\
         "aipp input format only support NHWC."), return ge::GRAPH_FAILED);
 
-    auto outputImges = context_->GetOutputDesc(OUTPUT_FEATURES_IDX);
-    OP_CHECK_NULL_WITH_CONTEXT(context_, outputImges);
-    auto outputFormatLocal = outputImges->GetOriginFormat();
+    auto outputImages = context_->GetOutputDesc(OUTPUT_FEATURES_IDX);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, outputImages);
+    auto outputFormatLocal = outputImages->GetOriginFormat();
     OP_CHECK_IF(outputFormatLocal != ge::FORMAT_NCHW && outputFormatLocal != ge::FORMAT_NHWC,
         OP_LOGE(context_->GetNodeName(), "aipp output format only support NCHW and NHWC."), return ge::GRAPH_FAILED);
 
@@ -244,10 +251,10 @@ ge::graphStatus AippTiling::CheckInputDtype()
     OP_CHECK_IF(inputImges->GetDataType() != ge::DT_UINT8, \
         OP_LOGE(context_->GetNodeName(), "inputImges only support uint8."), return ge::GRAPH_FAILED);
 
-    auto outputImges = context_->GetOutputDesc(OUTPUT_FEATURES_IDX);
-    OP_CHECK_NULL_WITH_CONTEXT(context_, outputImges);
-    OP_CHECK_IF(outputImges->GetDataType() != ge::DT_FLOAT16,
-        OP_LOGE(context_->GetNodeName(), "outputImges only support float16."), return ge::GRAPH_FAILED);
+    auto outputImages = context_->GetOutputDesc(OUTPUT_FEATURES_IDX);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, outputImages);
+    OP_CHECK_IF(outputImages->GetDataType() != ge::DT_FLOAT16,
+        OP_LOGE(context_->GetNodeName(), "outputImages only support float16."), return ge::GRAPH_FAILED);
 
     return ge::GRAPH_SUCCESS;
 }
@@ -409,6 +416,92 @@ ge::graphStatus AippTiling::CheckCropSize()
     return ge::GRAPH_SUCCESS;
 }
 
+ge::graphStatus AippTiling::SetPaddingValue()
+{
+    if (aippCfg.find(AIPP_PADDING) != aippCfg.end()) {
+        if (aippCfg.at(AIPP_PADDING) == "true") {
+            tilingData.paddingParam.paddingSwitch = 1;
+
+            const std::map<string, int32_t*> PADDING_SIZE_MAP = {
+                {AIPP_LEFT_PADDING_SIZE, &tilingData.paddingParam.leftPaddingSize},
+                {AIPP_RIGHT_PADDING_SIZE, &tilingData.paddingParam.rightPaddingSize},
+                {AIPP_TOP_PADDING_SIZE, &tilingData.paddingParam.topPaddingSize},
+                {AIPP_BOTTOM_PADDING_SIZE, &tilingData.paddingParam.bottomPaddingSize}
+            };
+
+            OP_CHECK_IF(
+                ParseNumAndValidateRange(PADDING_SIZE_MAP, 0, MAX_PADDING_SIZE) != ge::GRAPH_SUCCESS,
+                OP_LOGE(context_->GetNodeName(), "PADDING_SIZE_MAP parse and validate range failed."),
+                return ge::GRAPH_FAILED);
+
+            if (aippCfg.find(AIPP_PADDING_VALUE) != aippCfg.end()) {
+                OP_CHECK_IF(!StringToNum(aippCfg.at(AIPP_PADDING_VALUE), tilingData.paddingParam.padValue),
+                    OP_LOGE(context_->GetNodeName(), "AIPP_PADDING_VALUE failed to parse."),
+                    return ge::GRAPH_FAILED);
+                
+                auto outputImages = context_->GetOutputDesc(OUTPUT_FEATURES_IDX);
+                OP_CHECK_NULL_WITH_CONTEXT(context_, outputImages);
+                if (outputImages->GetDataType() == ge::DT_UINT8) {
+                    OP_CHECK_IF(tilingData.paddingParam.padValue < MIN_PADDING_VALUE_UINT8 ||
+                        tilingData.paddingParam.padValue > MAX_PADDING_VALUE_UINT8,
+                        OP_LOGE(context_->GetNodeName(), "padding value should between [0, 255] for uint8 output."),
+                        return ge::GRAPH_FAILED);
+                } else if (outputImages->GetDataType() == ge::DT_FLOAT16) {
+                    OP_CHECK_IF(tilingData.paddingParam.padValue < MIN_PADDING_VALUE_FP16 ||
+                        tilingData.paddingParam.padValue > MAX_PADDING_VALUE_FP16,
+                        OP_LOGE(context_->GetNodeName(), "padding value should between [-65504, 65504] for fp16 output."),
+                        return ge::GRAPH_FAILED);
+                }
+            } else {
+                tilingData.paddingParam.padValue = 0;
+            }
+        } else if (aippCfg.at(AIPP_PADDING) == "false") {
+            tilingData.paddingParam.paddingSwitch = 0;
+        } else {
+            return ge::GRAPH_FAILED;
+        }
+    } else {
+        tilingData.paddingParam.paddingSwitch = 0;
+    }
+
+    return ge::GRAPH_SUCCESS;
+}
+
+ge::graphStatus AippTiling::CheckPaddingSize()
+{
+    if (!(bool)tilingData.paddingParam.paddingSwitch) {
+        return ge::GRAPH_SUCCESS;
+    }
+
+    auto outputImages = context_->GetOutputDesc(OUTPUT_FEATURES_IDX);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, outputImages);
+    auto outputShapePtr = context_->GetOutputShape(OUTPUT_FEATURES_IDX);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, outputShapePtr);
+    auto outputStorageShape = outputShapePtr->GetStorageShape();
+
+    bool isNCHW = tilingData.outputFormat == NCHW_FORMAT_INDEX;
+    uint32_t outputSizeH = isNCHW ? outputStorageShape.GetDim(NCHW_IMAGE_H_DIM) :
+                           outputStorageShape.GetDim(NHWC_IMAGE_H_DIM);
+    uint32_t outputSizeW = isNCHW ? outputStorageShape.GetDim(NCHW_IMAGE_W_DIM) :
+                           outputStorageShape.GetDim(NHWC_IMAGE_W_DIM);
+
+    uint32_t expectedH = tilingData.cropParam.cropSizeH +
+                         tilingData.paddingParam.topPaddingSize +
+                         tilingData.paddingParam.bottomPaddingSize;
+    uint32_t expectedW = tilingData.cropParam.cropSizeW +
+                         tilingData.paddingParam.leftPaddingSize +
+                         tilingData.paddingParam.rightPaddingSize;
+    OP_CHECK_IF(expectedH != outputSizeH || expectedW != outputSizeW,
+        OP_LOGE(context_->GetNodeName(),
+        "output size mismatch: output=%dx%d,expectdOut=crop(%dx%d)+padding(%d,%d,%d,%d)=%dx%d.",
+        outputSizeH, outputSizeW, tilingData.cropParam.cropSizeH, tilingData.cropParam.cropSizeW,
+        tilingData.paddingParam.topPaddingSize, tilingData.paddingParam.bottomPaddingSize,
+        tilingData.paddingParam.leftPaddingSize, tilingData.paddingParam.rightPaddingSize,
+        expectedH, expectedW),
+        return ge::GRAPH_FAILED);
+    return ge::GRAPH_SUCCESS;
+}
+
 ge::graphStatus AippTiling::SetCscValue()
 {
     if ((aippCfg.find(AIPP_CFG_CSC_SWITCH) != aippCfg.end()) && (aippCfg.at(AIPP_CFG_CSC_SWITCH) == "true")) {
@@ -524,7 +617,8 @@ void AippTiling::PrintTilingData()
        << ", cscMatrix02: " << tilingData.cscParam.cscMatrix02 << ", cscMatrix10: " << tilingData.cscParam.cscMatrix10
        << ", cscMatrix11: " << tilingData.cscParam.cscMatrix11 << ", cscMatrix12: " << tilingData.cscParam.cscMatrix12
        << ", cscMatrix20: " << tilingData.cscParam.cscMatrix20 << ", cscMatrix21: " << tilingData.cscParam.cscMatrix21
-       << ", cscMatrix22: " << tilingData.cscParam.cscMatrix22;
+       << ", cscMatrix22: " << tilingData.cscParam.cscMatrix22
+       << ", paddingSwitch: " << tilingData.paddingParam.paddingSwitch;
     OP_LOGI(context_->GetNodeName(), "%s", ss.str().c_str());
 
     stringstream strs;
@@ -544,6 +638,14 @@ void AippTiling::PrintTilingData()
          << ", dtcPixelVarReciChn2: " << tilingData.dtcParam.dtcPixelVarReciChn2
          << ", dtcPixelVarReciChn3: " << tilingData.dtcParam.dtcPixelVarReciChn3;
     OP_LOGI(context_->GetNodeName(), "%s", strs.str().c_str());
+
+    stringstream strp;
+    strp << "leftPaddingSize: " << tilingData.paddingParam.leftPaddingSize
+         << ", rightPaddingSize: " << tilingData.paddingParam.rightPaddingSize
+         << ", topPaddingSize: " << tilingData.paddingParam.topPaddingSize
+         << ", bottomPaddingSize: " << tilingData.paddingParam.bottomPaddingSize
+         << ", padValue: " << tilingData.paddingParam.padValue;
+    OP_LOGI(context_->GetNodeName(), "%s", strp.str().c_str());
 }
 
 ge::graphStatus AippTiling::PostTiling()
