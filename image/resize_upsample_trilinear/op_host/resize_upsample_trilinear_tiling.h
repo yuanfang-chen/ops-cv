@@ -74,5 +74,4 @@ END_TILING_DATA_DEF;
 
 REGISTER_TILING_DATA_CLASS(ResizeUpsampleTrilinear, UpsampleTrilinearTilingData)
 } // namespace optiling
-
 #endif // RESIZE_UPSAMPLE_TRILINEAR_TILING_DEF_H
