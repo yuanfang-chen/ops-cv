@@ -76,18 +76,21 @@ static bool CheckDtype(const aclTensor *gradOutput, const aclTensor *rois,
 static bool CheckFormat(const aclTensor *gradOutput, const aclTensor *rois,
     const aclTensor *argmax, const aclTensor *gradInputRef)
 {
-    // ND格式判断
-    bool supportFormat = false;
-    if (IsRegBase()) {
-        supportFormat = gradOutput->GetStorageFormat() == op::Format::FORMAT_ND && 
-                        rois->GetStorageFormat() == op::Format::FORMAT_ND && 
-                        argmax->GetStorageFormat() == op::Format::FORMAT_ND && 
-                        gradInputRef->GetStorageFormat() == op::Format::FORMAT_ND;
-        OP_CHECK(supportFormat,
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "gradOutput、rois、argmax、gradInputRef format only support ND"),
-            return false);
+    // 如果输入格式是私有格式，记录日志，直接报错
+    if (op::IsPrivateFormat(gradOutput->GetStorageFormat()) || op::IsPrivateFormat(rois->GetStorageFormat()) ||
+        op::IsPrivateFormat(argmax->GetStorageFormat()) || op::IsPrivateFormat(gradInputRef->GetStorageFormat())) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Format only support ND.");
+        return false;
     }
 
+    OP_CHECK(gradOutput->GetViewFormat() == rois->GetViewFormat() &&
+        gradOutput->GetViewFormat() == argmax->GetViewFormat() &&
+        gradOutput->GetViewFormat() == gradInputRef->GetViewFormat(),
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                "Format of input and output should be equal, gradOutput [%s], rois [%s], argmax [%s], gradInputRef [%s].",
+                op::ToString(gradOutput->GetViewFormat()).GetString(), op::ToString(rois->GetViewFormat()).GetString(),
+                op::ToString(argmax->GetViewFormat()).GetString(), op::ToString(gradInputRef->GetViewFormat()).GetString()),
+        return false);
     return true;
 }
 
