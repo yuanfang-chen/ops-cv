@@ -441,7 +441,7 @@ ge::graphStatus AippTiling::SetCropValue()
 
 ge::graphStatus AippTiling::CheckCropSize()
 {
-    if ((bool)tilingData.cropParam.cropSwitch) {
+    if (static_cast<bool>(tilingData.cropParam.cropSwitch)) {
         OP_CHECK_IF(tilingData.cropParam.cropSizeW > tilingData.inputSizeW,
             OP_LOGE(context_->GetNodeName(), "aipp.cfg's crop_size_w should smaller than src_image_size_w."),
             return ge::GRAPH_FAILED);
@@ -591,14 +591,15 @@ void AippTiling::SetSySTilingData()
 void AippTiling::PrintTilingData()
 {
     stringstream ss;
-    ss << "imageFormat: " << (int)tilingData.imageFormat << ", outputFormat: " << (int)tilingData.outputFormat
+    ss << "imageFormat: " << static_cast<int>(tilingData.imageFormat)
+       << ", outputFormat: " << static_cast<int>(tilingData.outputFormat)
        << ", batchNum: " << tilingData.batchNum << ", channelNum: " << tilingData.channelNum
        << ", rbuvSwapSwitch: " << tilingData.cscParam.rbuvSwapSwitch
        << ", axSwapSwitch: " << tilingData.cscParam.axSwapSwitch
        << ", inputSizeW: " << tilingData.inputSizeW << ", inputSizeH: " << tilingData.inputSizeH
        << ", cropSwitch: " << tilingData.cropParam.cropSwitch
        << ", cropStartPosH: " << tilingData.cropParam.cropStartPosH
-       << ", cropStartPosW: " << tilingData.cropParam.cropStartPosW 
+       << ", cropStartPosW: " << tilingData.cropParam.cropStartPosW
        << ", cropSizeH: " << tilingData.cropParam.cropSizeH
        << ", cropSizeW: " << tilingData.cropParam.cropSizeW << ", cscSwitch: " << tilingData.cscParam.cscSwitch
        << ", cscMatrix00: " << tilingData.cscParam.cscMatrix00 << ", cscMatrix01: " << tilingData.cscParam.cscMatrix01
