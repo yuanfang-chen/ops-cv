@@ -55,24 +55,27 @@ __simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeYuvGray(
 
     for (DataType idx = Simt::GetThreadIdx() + blockIdx * Simt::GetThreadNum(); idx < batchSize;
          idx += blockNum * Simt::GetThreadNum()) {
-        // once calc 4 pixel of Y, and 1 pixel of U, and 1 pixel of V
         CoordPack<DataType> coord;
-        coord.nIdx = idx / ((cropParam.cropSizeH >> 1) * (cropParam.cropSizeW >> 1)) ;
-        DataType newIdx = idx - coord.nIdx *  ((cropParam.cropSizeH >> 1) * (cropParam.cropSizeW >> 1));
-        coord.hIdx = newIdx / (cropParam.cropSizeW >> 1);
-        coord.wIdx = newIdx - coord.hIdx * (cropParam.cropSizeW >> 1);
+        coord.nIdx = idx / (cropParam.cropSizeH * cropParam.cropSizeW) ;
+        DataType newIdx = idx - coord.nIdx * (cropParam.cropSizeH * cropParam.cropSizeW);
+        coord.hIdx = newIdx / cropParam.cropSizeW;
+        coord.wIdx = newIdx - coord.hIdx * cropParam.cropSizeW;
 
-        RgbPack<DataType> dstGrayIdx[YUV_PER_DEAL_NUM];
-        YuvComputeDstIdx(dstGrayIdx, coord, cropParam, outputFormat);
+        RgbPack<DataType> dstGrayIdx;
+        RgbComputeDstIdx(dstGrayIdx, coord, cropParam, outputFormat);
 
-        DataType srcYIdx[YUV_PER_DEAL_NUM];
-        YuvComputeSrcYIdx(srcYIdx, coord, cropParam, inputSizeW, inputSizeH);
-
-        for (uint8_t i = 0; i < YUV_PER_DEAL_NUM; i++) {
-            DataConversion(outputGM[dstGrayIdx[i].r], yuvGM[srcYIdx[i]], tD.dtcParam, CHANNEL_NUM_0);
-            DataConversion(outputGM[dstGrayIdx[i].g], yuvGM[srcYIdx[i]], tD.dtcParam, CHANNEL_NUM_1);
-            DataConversion(outputGM[dstGrayIdx[i].b], yuvGM[srcYIdx[i]], tD.dtcParam, CHANNEL_NUM_2);
+        DataType srcYuvYIdx;
+        if (outputFormat == NCHW_FORMAT_INDEX) {
+            srcYuvYIdx = coord.nIdx * cropParam.cropSizeH * cropParam.cropSizeW * CHANNEL_THREE +
+                coord.hIdx * cropParam.cropSizeW  + coord.wIdx;
+        } else {
+            srcYuvYIdx = coord.nIdx * cropParam.cropSizeH * cropParam.cropSizeW * CHANNEL_THREE +
+                coord.hIdx * cropParam.cropSizeW * CHANNEL_THREE + coord.wIdx * CHANNEL_THREE;
         }
+        uint8_t grayValue = yuvGM[srcYuvYIdx];
+        DataConversion(outputGM[dstGrayIdx.r], grayValue, tD.dtcParam, CHANNEL_NUM_0);
+        DataConversion(outputGM[dstGrayIdx.g], grayValue, tD.dtcParam, CHANNEL_NUM_1);
+        DataConversion(outputGM[dstGrayIdx.b], grayValue, tD.dtcParam, CHANNEL_NUM_2);
     }
 }
 
@@ -80,8 +83,7 @@ template <typename T, typename DataType>
 __aicore__ inline void AippYuvGray<T, DataType>::Process(GM_ADDR x, GM_ADDR y)
 {
     uint64_t batchSize = static_cast<uint64_t>(this->tilingData_.batchNum) *
-                        (this->tilingData_.cropParam.cropSizeH >> 1) *
-                        (this->tilingData_.cropParam.cropSizeW >> 1);
+        this->tilingData_.cropParam.cropSizeH * this->tilingData_.cropParam.cropSizeW;
 
     Simt::VF_CALL<Aipp_Kernel::SimtComputeYuvGray<T, DataType>>(Simt::Dim3(this->blockDimX_),
         (__gm__ uint8_t*)x, (__gm__ T*)y, this->tilingData_, this->blockIdx_, this->blockNum_, batchSize);

@@ -42,16 +42,16 @@ __aicore__ inline void AippRgbYuv<T, DataType>::Init(const AippTilingData& tilin
 __aicore__ __attribute__((always_inline)) inline void Rgb2Yuv(
     YuvPack<uint8_t>& dstYuv, uint8_t r, uint8_t g, uint8_t b, const CscParam& cscParam)
 {
-    auto yTmp = static_cast<int16_t>(roundf(static_cast<float>(cscParam.cscMatrix00 * r * 2 +
-        cscParam.cscMatrix01 * g * 2 + cscParam.cscMatrix02 * b * 2 + 1) / CSC_MATRIX_SCALE));
-    auto uTmp = static_cast<int16_t>(roundf(static_cast<float>(cscParam.cscMatrix10 * r * 2 +
-        cscParam.cscMatrix11 * g * 2 + cscParam.cscMatrix12 * b * 2 + 1) / CSC_MATRIX_SCALE));
-    auto vTmp = static_cast<int16_t>(roundf(static_cast<float>(cscParam.cscMatrix20 * r * 2 +
-        cscParam.cscMatrix21 * g * 2 + cscParam.cscMatrix22 * b * 2 + 1) / CSC_MATRIX_SCALE));
+    auto yTmp = static_cast<int16_t>(roundf(static_cast<float>(cscParam.cscMatrix00 * r * DIGIT_2 +
+        cscParam.cscMatrix01 * g * DIGIT_2 + cscParam.cscMatrix02 * b * DIGIT_2 + 1) / CSC_MATRIX_SCALE));
+    auto uTmp = static_cast<int16_t>(roundf(static_cast<float>(cscParam.cscMatrix10 * r * DIGIT_2 +
+        cscParam.cscMatrix11 * g * DIGIT_2 + cscParam.cscMatrix12 * b * DIGIT_2 + 1) / CSC_MATRIX_SCALE));
+    auto vTmp = static_cast<int16_t>(roundf(static_cast<float>(cscParam.cscMatrix20 * r * DIGIT_2 +
+        cscParam.cscMatrix21 * g * DIGIT_2 + cscParam.cscMatrix22 * b * DIGIT_2 + 1) / CSC_MATRIX_SCALE));
 
-    dstYuv.y = CLIP3(yTmp + cscParam.outBias0, 0, 255);
-    dstYuv.u = CLIP3(uTmp + cscParam.outBias1, 0, 255);
-    dstYuv.v = CLIP3(vTmp + cscParam.outBias2, 0, 255);
+    dstYuv.y = CLIP3(yTmp + cscParam.outBias0, 0, MAX_UINT8);
+    dstYuv.u = CLIP3(uTmp + cscParam.outBias1, 0, MAX_UINT8);
+    dstYuv.v = CLIP3(vTmp + cscParam.outBias2, 0, MAX_UINT8);
 }
 
 template <typename T, typename DataType>

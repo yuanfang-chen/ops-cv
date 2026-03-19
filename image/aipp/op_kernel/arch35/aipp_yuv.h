@@ -39,6 +39,66 @@ __aicore__ inline void AippYuv<T, DataType>::Init(const AippTilingData& tilingDa
     this->BaseInit(tilingData);
 }
 
+template <typename DataType>
+__aicore__ __attribute__((always_inline)) inline void ComputeDstIdx(
+    RgbPack<DataType>* dstRgbIdx, const CoordPack<DataType>& coord, const CropParam &cropParam, uint8_t outputFormat)
+{
+    if (outputFormat == NCHW_FORMAT_INDEX) {
+        dstRgbIdx[YUV_DEAL_NUM_0].r = coord.nIdx * (cropParam.cropSizeH * cropParam.cropSizeW * CHANNEL_THREE) + 
+                                DIGIT_2 * coord.hIdx * cropParam.cropSizeW  + DIGIT_2 * coord.wIdx;
+        dstRgbIdx[YUV_DEAL_NUM_0].g = dstRgbIdx[YUV_DEAL_NUM_0].r + cropParam.cropSizeH * cropParam.cropSizeW;
+        dstRgbIdx[YUV_DEAL_NUM_0].b = dstRgbIdx[YUV_DEAL_NUM_0].g + cropParam.cropSizeH * cropParam.cropSizeW;
+
+        dstRgbIdx[YUV_DEAL_NUM_1].r = dstRgbIdx[YUV_DEAL_NUM_0].r + 1;
+        dstRgbIdx[YUV_DEAL_NUM_1].g = dstRgbIdx[YUV_DEAL_NUM_0].g + 1;
+        dstRgbIdx[YUV_DEAL_NUM_1].b = dstRgbIdx[YUV_DEAL_NUM_0].b + 1;
+
+        dstRgbIdx[YUV_DEAL_NUM_2].r = coord.nIdx * (cropParam.cropSizeH * cropParam.cropSizeW * CHANNEL_THREE) +
+                                    (DIGIT_2 * coord.hIdx + 1) * cropParam.cropSizeW + DIGIT_2 * coord.wIdx;
+        dstRgbIdx[YUV_DEAL_NUM_2].g = dstRgbIdx[YUV_DEAL_NUM_2].r + cropParam.cropSizeH * cropParam.cropSizeW;
+        dstRgbIdx[YUV_DEAL_NUM_2].b = dstRgbIdx[YUV_DEAL_NUM_2].g + cropParam.cropSizeH * cropParam.cropSizeW;
+
+        dstRgbIdx[YUV_DEAL_NUM_3].r = dstRgbIdx[YUV_DEAL_NUM_2].r + 1;
+        dstRgbIdx[YUV_DEAL_NUM_3].g = dstRgbIdx[YUV_DEAL_NUM_2].g + 1;
+        dstRgbIdx[YUV_DEAL_NUM_3].b = dstRgbIdx[YUV_DEAL_NUM_2].b + 1;
+    } else {
+        dstRgbIdx[YUV_DEAL_NUM_0].r = coord.nIdx * (cropParam.cropSizeH * cropParam.cropSizeW * CHANNEL_THREE) + 
+                                DIGIT_2 * coord.hIdx * cropParam.cropSizeW * CHANNEL_THREE +
+                                DIGIT_2 * coord.wIdx * CHANNEL_THREE;
+        dstRgbIdx[YUV_DEAL_NUM_0].g = dstRgbIdx[YUV_DEAL_NUM_0].r + 1;
+        dstRgbIdx[YUV_DEAL_NUM_0].b = dstRgbIdx[YUV_DEAL_NUM_0].g + 1;
+
+        dstRgbIdx[YUV_DEAL_NUM_1].r = dstRgbIdx[YUV_DEAL_NUM_0].r + CHANNEL_THREE;
+        dstRgbIdx[YUV_DEAL_NUM_1].g = dstRgbIdx[YUV_DEAL_NUM_0].g + CHANNEL_THREE;
+        dstRgbIdx[YUV_DEAL_NUM_1].b = dstRgbIdx[YUV_DEAL_NUM_0].b + CHANNEL_THREE;
+
+        dstRgbIdx[YUV_DEAL_NUM_2].r = coord.nIdx * (cropParam.cropSizeH * cropParam.cropSizeW * CHANNEL_THREE) +
+                                    (DIGIT_2 * coord.hIdx + 1) * cropParam.cropSizeW * CHANNEL_THREE +
+                                    DIGIT_2 * coord.wIdx * CHANNEL_THREE;
+        dstRgbIdx[YUV_DEAL_NUM_2].g = dstRgbIdx[YUV_DEAL_NUM_2].r + 1;
+        dstRgbIdx[YUV_DEAL_NUM_2].b = dstRgbIdx[YUV_DEAL_NUM_2].g + 1;
+
+        dstRgbIdx[YUV_DEAL_NUM_3].r = dstRgbIdx[YUV_DEAL_NUM_2].r + CHANNEL_THREE;
+        dstRgbIdx[YUV_DEAL_NUM_3].g = dstRgbIdx[YUV_DEAL_NUM_2].g + CHANNEL_THREE;
+        dstRgbIdx[YUV_DEAL_NUM_3].b = dstRgbIdx[YUV_DEAL_NUM_2].b + CHANNEL_THREE;
+    }
+}
+
+template <typename DataType>
+__aicore__ __attribute__((always_inline)) inline void ComputeSrcIdx(
+    DataType* srcYIdx, const CoordPack<DataType>& coord, const CropParam &cropParam,
+    uint32_t inputSizeW, uint32_t inputSizeH)
+{
+    srcYIdx[YUV_DEAL_NUM_0] = coord.nIdx * inputSizeH * inputSizeW * DIGIT_3 / DIGIT_2 + 
+                        (cropParam.cropStartPosH + DIGIT_2 * coord.hIdx) * inputSizeW +
+                            (cropParam.cropStartPosW + DIGIT_2 * coord.wIdx);
+    srcYIdx[YUV_DEAL_NUM_1] = srcYIdx[YUV_DEAL_NUM_0] + 1;
+    srcYIdx[YUV_DEAL_NUM_2] = coord.nIdx * inputSizeH * inputSizeW * DIGIT_3 / DIGIT_2 +
+                            (cropParam.cropStartPosH + DIGIT_2 * coord.hIdx + 1) * inputSizeW +
+                            (cropParam.cropStartPosW + DIGIT_2 * coord.wIdx);
+    srcYIdx[YUV_DEAL_NUM_3] = srcYIdx[YUV_DEAL_NUM_2] + 1;
+}
+
 template <typename T>
 __aicore__ __attribute__((always_inline)) inline void Yuv2Rgb(
     RgbPack<T>& dstRgb, uint8_t y, uint8_t u, uint8_t v, const CscParam& cscParam)
@@ -78,12 +138,12 @@ __simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeYuv(
         coord.wIdx = newIdx - coord.hIdx * (cropParam.cropSizeW >> 1);
 
         RgbPack<DataType> dstRgbIdx[YUV_PER_DEAL_NUM];
-        YuvComputeDstIdx(dstRgbIdx, coord, cropParam, outputFormat);
+        ComputeDstIdx(dstRgbIdx, coord, cropParam, outputFormat);
 
         // YUV420SP_U8 format: 1 UV value shared for 2x2 pixels, Y:U:V sampled as 4:1:1
         // Calculate address indices for the required 4 Y values
         DataType srcYIdx[YUV_PER_DEAL_NUM];
-        YuvComputeSrcYIdx(srcYIdx, coord, cropParam, inputSizeW, inputSizeH);
+        ComputeSrcIdx(srcYIdx, coord, cropParam, inputSizeW, inputSizeH);
         // Calculate address index for the required 1 U value (V is adjacent to U)
         DataType srcUIdx = coord.nIdx * inputSizeH * inputSizeW * 3 / 2 + inputSizeH * inputSizeW +
                            ((cropParam.cropStartPosH + DIGIT_2 * coord.hIdx) >> 1) * inputSizeW +
