@@ -241,7 +241,7 @@ ge::graphStatus UpsampleLinear1dTiling::RunBigKernelTiling()
     if (!FloatEqual(realScale_w, 1.0)) {
         getTCubeTiling_w();
     }
-    tilingContext->SetBlockDim((needCoreNum + 1) / 2);
+    tilingContext->SetBlockDim(needCoreNum);
     FillTilingData();
     return ge::GRAPH_SUCCESS;
 }
@@ -635,7 +635,7 @@ static ge::graphStatus tilingPrepareTiling(gert::TilingParseContext *context)
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
     auto platformInfo = context->GetPlatformInfo();
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
-    compileInfo->coreNum = ascendcPlatform.GetCoreNumAiv();
+    compileInfo->coreNum = ascendcPlatform.GetCoreNumAic();
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, compileInfo->totalUbSize);
 
     OP_CHECK_IF(compileInfo->coreNum <= 0,
