@@ -28,21 +28,6 @@ if(UNIX)
 endif()
 set(OPS_CV_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 
-set(OPS_CV_VERSION_FILE ${CMAKE_CURRENT_BINARY_DIR}/version/version.info)
-add_custom_command(
-    OUTPUT ${OPS_CV_VERSION_FILE}
-    COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/scripts/update_version_info/update_version_info.sh
-    ${CMAKE_CURRENT_SOURCE_DIR}/version.info
-    ${OPS_CV_VERSION_FILE}
-    DEPENDS
-    ${CMAKE_CURRENT_SOURCE_DIR}/version.info
-    VERBATIM
-)
-
-add_custom_target(generate_ops_cv_version_file ALL
-    DEPENDS ${OPS_CV_VERSION_FILE}
-)
-
 # 外部传参
 option(ENABLE_ASAN "Enable asan" OFF)
 option(ENABLE_VALGRIND "Enable valgrind" OFF)
@@ -64,6 +49,8 @@ option(OP_GRAPH_UT "Enable graph ut" OFF)
 option(OP_KERNEL_UT "Enable kernel ut" OFF)
 option(OP_KERNEL_AICPU_UT "Enable aicpu kernel ut" OFF)
 option(UT_TEST_ALL "Enable all ut" OFF)
+set(BISHENG_FLAGS "" CACHE STRING "bisheng compiler flags")
+set(KERNEL_TEMPLATE_INPUT "" CACHE STRING " kernel template input")
 set(BUILD_MODE "" CACHE STRING "build mode -O0/O1/O2/O3")
 set(ASCEND_COMPUTE_UNIT "ascend910b" CACHE STRING "soc that need to be compiled")
 set(ASCEND_ALL_COMPUTE_UNIT "ascend031;ascend035;ascend310b;ascend310p;ascend610lite;ascend630;ascend910;ascend910b;ascend910_93;ascend950;mc62cm12a;kirinx90;kirin9030" CACHE STRING "all soc list")
@@ -112,6 +99,7 @@ endif()
 
 # Cmake Compile配置
 set(CMAKE_CXX_STANDARD 17 CACHE STRING "c++17 is needed for this project")
+include(cmake/third_party/opbase.cmake) # 放在dependencies.cmake前面
 include(cmake/dependencies.cmake)
 include(cmake/variables.cmake)
 include(cmake/opbuild.cmake)
@@ -122,6 +110,12 @@ include(cmake/third_party/json.cmake)
 include(cmake/func.cmake)
 include(cmake/intf_pub_linux.cmake)
 include(${PROJECT_SOURCE_DIR}/cmake/ut.cmake)
+
+include(version.cmake)
+if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+    check_pkg_build_deps("ops_cv")
+endif()
+add_version_info_targets()
 
 add_subdirectory(common)
 if(ENABLE_EXPERIMENTAL)

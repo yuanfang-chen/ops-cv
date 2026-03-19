@@ -19,12 +19,12 @@
 #include "opdev/common_types.h"
 #include "opdev/data_type_utils.h"
 #include "opdev/format_utils.h"
+#include "opdev/make_op_executor.h"
 #include "opdev/op_dfx.h"
 #include "opdev/op_executor.h"
 #include "opdev/op_log.h"
 #include "opdev/tensor_view_utils.h"
-#include "opdev/make_op_executor.h"
-#include "common/aclnn_check.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -32,7 +32,7 @@ extern "C" {
 #endif
 
 static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST = {
-    op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_BF16};
+    op::DataType::DT_FLOAT16, op::DataType::DT_FLOAT, op::DataType::DT_BF16};
 
 static const int64_t DIM_LIMIT = 4;
 static constexpr size_t DIM_ZERO = 0;
@@ -51,10 +51,10 @@ static bool CheckNotNull(const aclTensor *gradOutput, const aclIntArray *inputSi
     return true;
 }
 
-static bool CheckDtypeValid(const aclTensor *gradOutput, const aclTensor *out)
+static bool CheckDtypeValid(const aclTensor *gradOut, const aclTensor *out)
 {
-    OP_CHECK_DTYPE_NOT_SUPPORT(gradOutput, DTYPE_SUPPORT_LIST, return false);
-    OP_CHECK_DTYPE_NOT_MATCH(gradOutput, out->GetDataType(), return false);
+    OP_CHECK_DTYPE_NOT_SUPPORT(gradOut, DTYPE_SUPPORT_LIST, return false);
+    OP_CHECK_DTYPE_NOT_MATCH(gradOut, out->GetDataType(), return false);
     return true;
 }
 
@@ -69,10 +69,10 @@ static bool CheckShape(
             op::ToString(out->GetStorageFormat()).GetString());
         return false;
     }
-    size_t inputSizeNum = inputSize->Size();
-    size_t outputSizeNum = outputSize->Size();
     OP_CHECK_WRONG_DIMENSION(gradOutput, DIM_LIMIT, return false);
     OP_CHECK_WRONG_DIMENSION(out, DIM_LIMIT, return false);
+    size_t inputSizeNum = inputSize->Size();
+    size_t outputSizeNum = outputSize->Size();
     OP_CHECK(inputSizeNum == EXPECT_SIZE,
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "It is expected input_size equals to 4, but got size %zu", inputSizeNum),
         return false);
@@ -121,14 +121,6 @@ static bool CheckInputElement(
     outH = gradOutputShape.GetDim(DIM_TWO);
     outW = gradOutputShape.GetDim(DIM_THREE);
 
-    double realScalesH = ComputeBicubic2dAABackwardScales(inputH, outH, scalesH);
-    double realScalesW = ComputeBicubic2dAABackwardScales(inputW, outW, scalesW);
-    OP_CHECK(realScalesH >= MIN_SUPPORT_SCALE && realScalesW >= MIN_SUPPORT_SCALE,
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-            "scalesH and scalesW are too large, scalesH [%f], scalesW [%f].",
-            realScalesH, realScalesW),
-        return false);
-
     OP_CHECK(outN > 0 && inputH > 0 && inputW > 0 && outC > 0 && outH > 0 && outW > 0,
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
             "Input and output sizes should greater than 0, bug got input (N: %ld, C: %ld,"
@@ -145,6 +137,13 @@ static bool CheckInputElement(
             op::ToString(out->GetStorageFormat()).GetString()),
         return false);
     if (!IsRegBase()) {
+        double realScalesH = ComputeBicubic2dAABackwardScales(inputH, outH, scalesH);
+        double realScalesW = ComputeBicubic2dAABackwardScales(inputW, outW, scalesW);
+        OP_CHECK(realScalesH >= MIN_SUPPORT_SCALE && realScalesW >= MIN_SUPPORT_SCALE,
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                "scalesH and scalesW are too large, scalesH [%f], scalesW [%f].",
+                realScalesH, realScalesW),
+            return false);
         OP_CHECK(outN <= INT32_MAX && outC <= INT32_MAX && outH <= INT32_MAX && outW <= INT32_MAX,
             OP_LOGE(ACLNN_ERR_PARAM_INVALID,
                 "GradOutput sizes should not be greater than %d, bug got gradOutput(%ld, %ld, %ld, %ld)",
@@ -199,8 +198,8 @@ aclnnStatus aclnnUpsampleBicubic2dAAGradGetWorkspaceSize(const aclTensor *gradOu
     CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
 
     // 固定写法，参数检查
-    auto ret = CheckParams(gradOutput, outputSize, inputSize, scalesH, scalesW, out);
-    CHECK_RET(ret == ACLNN_SUCCESS, ret);
+    auto checkRet = CheckParams(gradOutput, outputSize, inputSize, scalesH, scalesW, out);
+    CHECK_RET(checkRet == ACLNN_SUCCESS, checkRet);
 
     if (gradOutput->IsEmpty() || out->IsEmpty()) {
         *workspaceSize = 0;
