@@ -25,7 +25,7 @@
 #include "opdev/op_log.h"
 #include "opdev/tensor_view_utils.h"
 #include "opdev/make_op_executor.h"
-#include "op_api/aclnn_check.h"
+#include "common/aclnn_check.h"
 #include "aclnn_kernels/cast.h"
 #include "aclnn_upsample_nearest_1d_backward.h"
 
@@ -97,7 +97,7 @@ static bool CheckInputElement(const aclTensor* gradOut, const aclIntArray* outpu
     int64_t inputL = (*inputSize)[DIM_TWO];
     auto gradOutShape = gradOut->GetViewShape();
     size_t dimNum = gradOutShape.GetDimNum();
-    FVector<int64_t> outputShape = {batch, channels, outL};
+    FVector<int64_t> fullOutputSize = {batch, channels, outL};
 
     OP_CHECK(
         inputL > 0 && outL > 0,
@@ -109,12 +109,12 @@ static bool CheckInputElement(const aclTensor* gradOut, const aclIntArray* outpu
         return false);
 
     for (size_t i = 0; i < dimNum; ++i) {
-        if (gradOutShape.GetDim(i) != outputShape[i]) {
+        if (gradOutShape.GetDim(i) != fullOutputSize[i]) {
             OP_LOGE(
                 ACLNN_ERR_PARAM_INVALID,
                 "Expected grad_output to have the same shape as output;"
                 " output.size(%zu) = %ld but got grad_output.size(%zu) = %ld",
-                i, outputShape[i], i, gradOutShape.GetDim(i));
+                i, fullOutputSize[i], i, gradOutShape.GetDim(i));
             return false;
         }
     }
@@ -157,7 +157,7 @@ static aclnnStatus CheckParams(
     return ACLNN_SUCCESS;
 }
 
-static bool isUpsampleCompute(const aclTensor* gradOut, double scale)
+static bool isUpsampleCompute(const aclTensor* gradOut, int64_t inputL, int64_t gradOutL, double scale)
 {
     if (GetCurrentPlatformInfo().GetCurNpuArch() != NpuArch::DAV_2201) {
         return false;
@@ -244,7 +244,7 @@ aclnnStatus aclnnUpsampleNearest1dBackwardGetWorkspaceSize(
     const int64_t inputL = (*inputSize)[DIM_TWO];
     const int64_t gradOutL = gradOut->GetViewShape().GetDim(DIM_TWO);
     bool check_scales = scales > FLOAT_ZERO ? static_cast<int64_t>(inputL * scales) == gradOutL : true;
-    if (isUpsampleCompute(gradOut, scales) && check_scales) {
+    if (isUpsampleCompute(gradOut, inputL, gradOutL, scales) && check_scales) {
         auto gradOutContiguous = View3dAs4d(gradOut, false, uniqueExecutor.get());
         CHECK_RET(gradOutContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 

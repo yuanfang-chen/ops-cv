@@ -9,21 +9,22 @@
  */
 
 #include "upsample_nearest_3d_grad.h"
-#include "aclnn/aclnn_base.h"
-#include "aclnn_kernels/transpose.h"
 #include "aclnn_kernels/contiguous.h"
+#include "aclnn_kernels/transpose.h"
 #include "aclnn_kernels/common/op_error_check.h"
+
+#include "aclnn/aclnn_base.h"
 #include "opdev/common_types.h"
 #include "opdev/data_type_utils.h"
-#include "opdev/op_executor.h"
-#include "opdev/op_log.h"
 #include "opdev/format_utils.h"
 #include "opdev/op_dfx.h"
+#include "opdev/op_executor.h"
+#include "opdev/op_log.h"
 #include "opdev/tensor_view_utils.h"
 #include "opdev/make_op_executor.h"
+#include "common/level2_base.h"
 #include "aclnn_upsample_nearest_3d_backward.h"
-#include "op_api/level2_base.h"
-#include "op_api/aclnn_check.h"
+#include "common/aclnn_check.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -33,17 +34,17 @@ extern "C" {
 static bool CheckInputElement(
     const aclTensor* gradOut, const aclTensor* gradInput, const aclIntArray* outputSize, const aclIntArray* inputSize)
 {
+    int64_t outD = (*outputSize)[DIM_ZERO];
+    int64_t outH = (*outputSize)[DIM_ONE];
+    int64_t outW = (*outputSize)[DIM_TWO];
     int64_t batch = (*inputSize)[DIM_ZERO];
     int64_t channels = (*inputSize)[DIM_ONE];
     int64_t inputD = (*inputSize)[DIM_TWO];
     int64_t inputH = (*inputSize)[DIM_THREE];
     int64_t inputW = (*inputSize)[DIM_FOUR];
-    int64_t outD = (*outputSize)[DIM_ZERO];
-    int64_t outH = (*outputSize)[DIM_ONE];
-    int64_t outW = (*outputSize)[DIM_TWO];
-    FVector<int64_t> fullOutSize = {batch, channels, outD, outH, outW};
+    FVector<int64_t> fullOutputSize = {batch, channels, outD, outH, outW};
     if (gradOut->GetStorageFormat() == op::Format::FORMAT_NDHWC) {
-        fullOutSize = {batch, outD, outH, outW, channels};
+        fullOutputSize = {batch, outD, outH, outW, channels};
     }
     auto gradOutShape = gradOut->GetViewShape();
     size_t dimNum = gradOutShape.GetDimNum();
@@ -53,10 +54,11 @@ static bool CheckInputElement(
         OP_LOGE(
             ACLNN_ERR_PARAM_INVALID,
             "Input and output sizes should greater than 0, but got input (H: %ld,"
-            " W: %ld) output (H: %ld, W: %ld)", inputH, inputW, outH, outW),
+            " W: %ld) output (H: %ld, W: %ld)",
+            inputH, inputW, outH, outW),
         return false);
 
-    auto res = CheckSizeLoop(dimNum, gradOutShape, fullOutSize);
+    auto res = CheckSizeLoop(dimNum, gradOutShape, fullOutputSize);
     CHECK_RET(res == true, res);
 
     op::Shape expectShape = op::Shape{batch, channels, inputD, inputH, inputW};
@@ -112,8 +114,8 @@ aclnnStatus aclnnUpsampleNearest3dBackwardGetWorkspaceSize(
     CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
 
     // 固定写法，参数检查
-    auto checkNearest3dBackwardRet = CheckParams(gradOut, outputSize, inputSize, gradInput);
-    CHECK_RET(checkNearest3dBackwardRet == ACLNN_SUCCESS, checkNearest3dBackwardRet);
+    auto ret = CheckParams(gradOut, outputSize, inputSize, gradInput);
+    CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
     // 空tensor支持
     if (gradOut->IsEmpty()) {
@@ -127,12 +129,12 @@ aclnnStatus aclnnUpsampleNearest3dBackwardGetWorkspaceSize(
     auto gradOutContiguous = l0op::Contiguous(gradOut, uniqueExecutor.get());
     CHECK_RET(gradOutContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-    vector<float> scaleList{};
+    vector<float> scalesList{};
     if (scalesD > 0 && scalesH > 0 && scalesW > 0) {
-        scaleList.insert(scaleList.end(), {static_cast<float>(scalesD), static_cast<float>(scalesH), static_cast<float>(scalesW)});
+        scalesList.insert(scalesList.end(), {static_cast<float>(scalesD), static_cast<float>(scalesH), static_cast<float>(scalesW)});
         outputSize = uniqueExecutor.get()->AllocIntArray({}, 0);
     }
-    const aclFloatArray* scales = uniqueExecutor->AllocFloatArray(scaleList.data(), scaleList.size());
+    const aclFloatArray* scales = uniqueExecutor->AllocFloatArray(scalesList.data(), scalesList.size());
     CHECK_RET(scales != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     auto gradOutTranspose = gradOutContiguous;

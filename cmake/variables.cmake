@@ -79,29 +79,26 @@ if(ENABLE_CUSTOM)
   set(VERSION_INFO_INSTALL_DIR        packages/vendors/${PATH_NAME}/)
 else()
   # built-in package install path
-  set(OPP_PREFIX "opp")
-
-  set(ACLNN_INC_INSTALL_DIR           ${CMAKE_SYSTEM_PROCESSOR}-linux/include/aclnnop)
-  set(ACLNN_INC_LEVEL2_INSTALL_DIR    ${CMAKE_SYSTEM_PROCESSOR}-linux/include/aclnnop/level2)
-  set(ACLNN_LIB_INSTALL_DIR           ${CMAKE_SYSTEM_PROCESSOR}-linux/lib64)
-  set(OPS_INFO_INSTALL_DIR            ${OPP_PREFIX}/built-in/op_impl/ai_core/tbe/config)
-  set(IMPL_INSTALL_DIR                ${OPP_PREFIX}/built-in/op_impl/ai_core/tbe/impl/ops_cv/ascendc)
-  set(IMPL_DYNAMIC_INSTALL_DIR        ${OPP_PREFIX}/built-in/op_impl/ai_core/tbe/impl/ops_cv/dynamic)
-  set(BIN_KERNEL_INSTALL_DIR          ${OPP_PREFIX}/built-in/op_impl/ai_core/tbe/kernel)
-  set(BIN_STATIC_INSTALL_DIR          ${OPP_PREFIX}/built-in/op_impl/ai_core/tbe/static)
-  set(BIN_KERNEL_CONFIG_INSTALL_DIR   ${OPP_PREFIX}/built-in/op_impl/ai_core/tbe/kernel/config)
-  set(OPHOST_INC_INSTALL_PATH         ${OPP_PREFIX}/built-in/op_impl/ai_core/tbe/op_host/include)
-  set(OPHOST_LIB_INSTALL_PATH         ${OPP_PREFIX}/built-in/op_impl/ai_core/tbe/op_host/lib/linux/${CMAKE_SYSTEM_PROCESSOR})
-  set(AICPU_KERNEL_IMPL               ${OPP_PREFIX}/built-in/op_impl/aicpu/kernel)
-  set(AICPU_JSON_CONFIG               ${OPP_PREFIX}/built-in/op_impl/aicpu/config)
+  set(ACLNN_INC_INSTALL_DIR           ops_cv/built-in/op_impl/ai_core/tbe/op_api/include/aclnnop)
+  set(ACLNN_INC_LEVEL2_INSTALL_DIR    ops_cv/built-in/op_impl/ai_core/tbe/op_api/include/aclnnop/level2)
+  set(ACLNN_LIB_INSTALL_DIR           ops_cv/built-in/op_impl/ai_core/tbe/op_api/lib/linux/${CMAKE_SYSTEM_PROCESSOR})
+  set(OPS_INFO_INSTALL_DIR            ops_cv/built-in/op_impl/ai_core/tbe/config)
+  set(IMPL_INSTALL_DIR                ops_cv/built-in/op_impl/ai_core/tbe/impl/ops_cv/ascendc)
+  set(IMPL_DYNAMIC_INSTALL_DIR        ops_cv/built-in/op_impl/ai_core/tbe/impl/ops_cv/dynamic)
+  set(BIN_KERNEL_INSTALL_DIR          ops_cv/built-in/op_impl/ai_core/tbe/kernel)
+  set(BIN_STATIC_INSTALL_DIR          ops_cv/built-in/op_impl/ai_core/tbe/static)
+  set(BIN_KERNEL_CONFIG_INSTALL_DIR   ops_cv/built-in/op_impl/ai_core/tbe/kernel/config)
+  set(OPHOST_INC_INSTALL_PATH         ops_cv/built-in/op_impl/ai_core/tbe/op_host/include)
+  set(OPHOST_LIB_INSTALL_PATH         ops_cv/built-in/op_impl/ai_core/tbe/op_host/lib/linux/${CMAKE_SYSTEM_PROCESSOR})
+  set(AICPU_KERNEL_IMPL               ops_cv/built-in/op_impl/aicpu/kernel)
+  set(AICPU_JSON_CONFIG               ops_cv/built-in/op_impl/aicpu/config)
   set(OPTILING_LIB_INSTALL_DIR        ${OPHOST_LIB_INSTALL_PATH})
-  set(OPGRAPH_INC_INSTALL_DIR         ${OPP_PREFIX}/built-in/op_graph/inc)
-  set(OPGRAPH_LIB_INSTALL_DIR         ${OPP_PREFIX}/built-in/op_graph/lib/linux/${CMAKE_SYSTEM_PROCESSOR})
-  set(ONNX_PLUGIN_LIB_INSTALL_DIR     ${OPP_PREFIX}/built-in/framework/onnx)
-  set(COMMON_INC_INSTALL_DIR          ${CMAKE_SYSTEM_PROCESSOR}-linux/include)
+  set(OPGRAPH_INC_INSTALL_DIR         ops_cv/built-in/op_graph/inc)
+  set(OPGRAPH_LIB_INSTALL_DIR         ops_cv/built-in/op_graph/lib/linux/${CMAKE_SYSTEM_PROCESSOR})
+  set(ONNX_PLUGIN_LIB_INSTALL_DIR     ops_cv/built-in/framework/onnx)
+  set(COMMON_INC_INSTALL_DIR          ops_cv/include)
   set(COMMON_LIB_INSTALL_DIR          ops_cv/lib)
-  set(VERSION_INFO_INSTALL_DIR        ${CMAKE_SYSTEM_PROCESSOR}-linux)
-  set(WHL_INSTALL_DIR                 ops_cv)
+  set(VERSION_INFO_INSTALL_DIR        ops_cv)
 endif()
 
 if(ENABLE_STATIC)
@@ -156,7 +153,7 @@ set(OPAPI_INCLUDE
   ${OPBASE_INC_DIRS}
   ${OPS_CV_DIR}/
   ${OPS_CV_DIR}/common/inc
-  ${OPS_CV_DIR}/common/inc/op_api
+  ${OPS_CV_DIR}/common/inc/common
   ${OPS_CV_DIR}/common/inc/external
   ${TOP_DIR}/output/${PRODUCT}/aclnnop_resource
   ${ASCEND_DIR}/${SYSTEM_PREFIX}/pkg_inc/profiling  # include profiling/prof_common.h
@@ -179,7 +176,7 @@ set(OP_PROTO_INCLUDE
   ${OPBASE_INC_DIRS}
   ${NPURUNTIME_INCLUDE_DIRS}
   ${TOP_DIR}/runtime/pkg_inc
-  ${OPS_CV_DIR}/common/inc/op_api
+  ${OPS_CV_DIR}/common/inc/common
 )
 
 set(OP_PROTO_PATH_LIST )
@@ -206,7 +203,7 @@ set(AICPU_INCLUDE
   ${C_SEC_INCLUDE}
   ${NNOPBASE_INCLUDE_DIRS}
   ${HCCL_EXTERNAL_INCLUDE}
-  ${OPS_CV_DIR}/common/inc/op_api
+  ${OPS_CV_DIR}/common/inc/common
   ${METADEF_INCLUDE_DIRS}
 )
 

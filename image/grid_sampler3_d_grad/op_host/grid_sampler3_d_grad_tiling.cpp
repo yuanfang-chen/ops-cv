@@ -18,7 +18,7 @@
 #include <vector>
 #include <string>
 #include "grid_sampler3_d_grad_tiling.h"
-#include "op_host/tiling_util.h"
+#include "tiling_base/tiling_util.h"
 
 namespace optiling {
 constexpr uint32_t RESERVED_UB = static_cast<uint32_t>(8 * 1024);
@@ -59,11 +59,9 @@ constexpr uint32_t PADDING_MODE_BORDER = 1;
 constexpr uint32_t PADDING_MODE_REFLECTION = 2;
 constexpr uint32_t ALIGN_CORNERS_FALSE = 0;
 constexpr uint32_t ALIGN_CORNERS_TRUE = 1;
-constexpr uint32_t VF_MAX_THREAD_NUM = 256;
+constexpr uint32_t VF_MAX_THREAD_NUM = 128;
 constexpr uint32_t GRID_LAST_NUM = 3;
-constexpr uint32_t REGBASE_MAX_CORE_NUM = 56;
-constexpr uint32_t DETERMINISTIC_BATCH_NUM = 1;
-constexpr uint32_t DETERMINISTIC_COMPUTE_NUM = 16;
+constexpr uint32_t DAVID_MAX_CORE_NUM = 56;
 
 template <typename TilingData>
 class GridSampler3DGradTiling {
@@ -86,7 +84,7 @@ public:
         this->tilingKey = param.tilingKey;
         this->ubSize = FloorAlign(inputUbSize, BYTE_BLOCK);
         this->isDeterministic = deterministic;
-        this->regBase = param.regBase;
+        this->isDavid = param.isDavid;
         return;
     }
 
@@ -158,27 +156,18 @@ private:
     uint32_t ubFactorElement = 0;
     uint32_t isDeterministic = 0;
     uint32_t tailBNum = 0;
-    bool regBase = false;
+    bool isDavid = false;
 };
 
 template <typename TilingData>
 void GridSampler3DGradTiling<TilingData>::GetUsedCore()
 {
-    if (regBase) {
+    if (isDavid) {
         uint32_t mulNCDHW = static_cast<uint32_t>(batch * gridD * gridH * gridW * GRID_LAST_NUM);
         uint32_t tmpCoreNum = Ceil(mulNCDHW, VF_MAX_THREAD_NUM);
-        usedCoreNum = tmpCoreNum <= REGBASE_MAX_CORE_NUM ? tmpCoreNum : REGBASE_MAX_CORE_NUM;
+        usedCoreNum = tmpCoreNum <= DAVID_MAX_CORE_NUM ? tmpCoreNum : DAVID_MAX_CORE_NUM;
         pNumPerCore = 0;
         tailPNum = 0;
-        if (isDeterministic == 1) {
-            if (batch > coreNum) {
-                usedCoreNum = coreNum;
-                pNumPerCore = Ceil(batch, usedCoreNum);
-                return;
-            }
-            usedCoreNum = batch;
-            pNumPerCore = DETERMINISTIC_BATCH_NUM;
-        }
         return;
     }
     if (isDeterministic == 0) {
@@ -294,7 +283,7 @@ static ge::graphStatus CheckShapes(
     uint32_t outD = gradShape->GetStorageShape().GetDim(DIM_INDEX1);
     uint32_t outH = gradShape->GetStorageShape().GetDim(DIM_INDEX2);
     uint32_t outW = gradShape->GetStorageShape().GetDim(DIM_INDEX3);
-    if (params.regBase) {
+    if (params.isDavid) {
         outD = gradShape->GetStorageShape().GetDim(DIM_INDEX2);
         outH = gradShape->GetStorageShape().GetDim(DIM_INDEX3);
         outW = gradShape->GetStorageShape().GetDim(DIM_INDEX4);
@@ -315,9 +304,9 @@ static ge::graphStatus GetInputInfo(gert::TilingContext* tilingContext, InputPar
     const gert::StorageShape* gridShape = tilingContext->GetInputShape(GRID_INPUT_INDEX);
 
     auto compileInfo = reinterpret_cast<const Tiling4GridSampler3DGradCompileInfo*>(tilingContext->GetCompileInfo());
-    params.regBase = compileInfo->regBase;
+    params.isDavid = compileInfo->isDavid;
     params.batch = xShape->GetStorageShape().GetDim(DIM_INDEX0);
-    if (params.regBase) {
+    if (params.isDavid) {
         params.channel = xShape->GetStorageShape().GetDim(DIM_INDEX1);
         params.xD = xShape->GetStorageShape().GetDim(DIM_INDEX2);
         params.xH = xShape->GetStorageShape().GetDim(DIM_INDEX3);
@@ -368,16 +357,6 @@ static ge::graphStatus GetInputInfo(gert::TilingContext* tilingContext, InputPar
 
     size_t* currentWorkspace = tilingContext->GetWorkspaceSizes(1);
     size_t sysWorkspaceSize = WORKSPACE_SIZE;
-    if (params.regBase) {
-        uint32_t deterministic = tilingContext->GetDeterministic();
-        if (deterministic == 1) {
-            uint32_t batchNumPerCore = params.batch > REGBASE_MAX_CORE_NUM ? (params.batch / REGBASE_MAX_CORE_NUM) : 1;
-            sysWorkspaceSize = WORKSPACE_SIZE + VF_MAX_THREAD_NUM * sizeof(int32_t) * DETERMINISTIC_COMPUTE_NUM *
-                                                    REGBASE_MAX_CORE_NUM * params.batch;
-        } else {
-            sysWorkspaceSize = 0;
-        }
-    }
     OP_CHECK_IF(
         (currentWorkspace == nullptr), OP_LOGE(tilingContext->GetNodeName(), "Get currentWorkspace Failed."),
         return false);
@@ -417,19 +396,10 @@ static ge::graphStatus tiling4GridSampler3DGradTiling(gert::TilingContext* tilin
 
     if (inputDatatype == ge::DT_FLOAT) {
         tilingContext->SetTilingKey(1);
-        if (deterministic == 1 && compileInfo->regBase) {
-            tilingContext->SetTilingKey(4);
-        }
     } else if (inputDatatype == ge::DT_FLOAT16) {
         tilingContext->SetTilingKey(2);
-        if (deterministic == 1) {
-            tilingContext->SetTilingKey(5);
-        }
     } else if (inputDatatype == ge::DT_BF16) {
         tilingContext->SetTilingKey(3);
-        if (deterministic == 1) {
-            tilingContext->SetTilingKey(6);
-        }
     }
 
     tilingContext->SetBlockDim(tilingData.get_blockNum());
@@ -450,7 +420,7 @@ static ge::graphStatus tilingPrepare4GridSampler3DGrad(gert::TilingParseContext*
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
     auto ascendCPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     compileInfo->coreNum = ascendCPlatform.GetCoreNumAiv();
-    compileInfo->regBase = Ops::Cv::OpTiling::IsRegbaseSocVersion(context);
+    compileInfo->isDavid = Ops::Cv::OpTiling::IsRegbaseSocVersion(context);
     OP_CHECK_IF(
         (compileInfo->coreNum <= 0), OP_LOGE(context->GetNodeName(), "Failed to get core num."),
         return ge::GRAPH_FAILED);

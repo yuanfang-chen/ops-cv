@@ -59,6 +59,7 @@ ge::graphStatus GridSampleTiling::GetShapeAttrsInfo()
                     (gridShape.GetDimNum() != DIM_NUM_4D && gridShape.GetDimNum() != DIM_NUM_5D),
         OP_LOGE(context_->GetNodeName(), "x / grid shape length should be 4 or 5"),
         return ge::GRAPH_FAILED);
+
     OP_CHECK_IF(xShape.GetDimNum() != gridShape.GetDimNum(),
         OP_LOGE(context_->GetNodeName(), "x / grid shape length should be equal."),
         return ge::GRAPH_FAILED);
@@ -83,18 +84,18 @@ ge::graphStatus GridSampleTiling::GetShapeAttrsInfo()
 
     auto compileInfo = reinterpret_cast<const GridSampleCompileInfo *>(context_->GetCompileInfo());
     OP_CHECK_NULL_WITH_CONTEXT(context_, compileInfo);
-    regBase = compileInfo->regBase;
+    isDavid = compileInfo->isDavid;
 
-    OP_CHECK_IF((!regBase && dimension == 0 && xDtype != ge::DT_FLOAT && xDtype != ge::DT_FLOAT16),
+    OP_CHECK_IF((!isDavid && dimension == 0 && xDtype != ge::DT_FLOAT && xDtype != ge::DT_FLOAT16),
         OP_LOGE(context_->GetNodeName(), "x datatype only support FLOAT32 or FLOAT16"),
         return ge::GRAPH_FAILED);
-    OP_CHECK_IF((!regBase && dimension == 0 && gridDtype != ge::DT_FLOAT && gridDtype != ge::DT_FLOAT16),
+    OP_CHECK_IF((!isDavid && dimension == 0 && gridDtype != ge::DT_FLOAT && gridDtype != ge::DT_FLOAT16),
         OP_LOGE(context_->GetNodeName(), "grid datatype only support FLOAT32 or FLOAT16"),
         return ge::GRAPH_FAILED);
-    OP_CHECK_IF((regBase && dimension == 0 && xDtype != ge::DT_FLOAT && xDtype != ge::DT_FLOAT16 && xDtype != ge::DT_BF16),
+    OP_CHECK_IF((isDavid && dimension == 0 && xDtype != ge::DT_FLOAT && xDtype != ge::DT_FLOAT16 && xDtype != ge::DT_BF16),
         OP_LOGE(context_->GetNodeName(), "x datatype only support FLOAT32, FLOAT16, BFLOAT16"),
         return ge::GRAPH_FAILED);
-    OP_CHECK_IF((regBase && dimension == 0 && gridDtype != ge::DT_FLOAT && gridDtype != ge::DT_FLOAT16 && gridDtype != ge::DT_BF16),
+    OP_CHECK_IF((isDavid && dimension == 0 && gridDtype != ge::DT_FLOAT && gridDtype != ge::DT_FLOAT16 && gridDtype != ge::DT_BF16),
         OP_LOGE(context_->GetNodeName(), "grid datatype only support FLOAT32, FLOAT16, BFLOAT16"),
         return ge::GRAPH_FAILED);
     OP_CHECK_IF((dimension == 1 && xDtype != ge::DT_FLOAT && xDtype != ge::DT_FLOAT16 && xDtype != ge::DT_BF16),
@@ -239,14 +240,22 @@ ge::graphStatus GridSampleTiling::GetPlatformInfo()
 {
     auto compileInfo = reinterpret_cast<const GridSampleCompileInfo *>(context_->GetCompileInfo());
     OP_CHECK_NULL_WITH_CONTEXT(context_, compileInfo);
-    coreNumVar = compileInfo->coreNum;
-    regBase = compileInfo->regBase;
+    auto platformInfoPtr = context_->GetPlatformInfo();
+    if (platformInfoPtr == nullptr) {
+        OP_LOGD(context_->GetNodeName(), "Entering into get core num from compile info.");
+        coreNumVar = compileInfo->coreNum;
+    } else {
+        OP_LOGD(context_->GetNodeName(), "Entering into get core num from platform.");
+        auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
+        coreNumVar = ascendcPlatform.GetCoreNumAiv();
+    }
+    isDavid = compileInfo->isDavid;
     return ge::GRAPH_SUCCESS;
 }
 
 bool GridSampleTiling::IsCapable()
 {
-    if (regBase && interpolationMode == INTERPOLATION_MODE_BILINEAR && channelLast == 0) {
+    if (isDavid && interpolationMode == INTERPOLATION_MODE_BILINEAR && channelLast == 0) {
         OP_LOGD(context_->GetNodeName(),"GridSampleTiling template is not capabled, enter next template.");
         return false;
     }
@@ -343,7 +352,7 @@ static ge::graphStatus TilingPrepare4GridSample(gert::TilingParseContext *contex
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     compileInfo->coreNum = ascendcPlatform.GetCoreNumAiv();
-    compileInfo->regBase = Ops::Cv::OpTiling::IsRegbaseSocVersion(context);
+    compileInfo->isDavid = Ops::Cv::OpTiling::IsRegbaseSocVersion(context);
     OP_CHECK_IF((compileInfo->coreNum <= 0),
         OP_LOGE(
             context->GetNodeName(), "Get core num failed, core num: %u", static_cast<uint32_t>(compileInfo->coreNum)),

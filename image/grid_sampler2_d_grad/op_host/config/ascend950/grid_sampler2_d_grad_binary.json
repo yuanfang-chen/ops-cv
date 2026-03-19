@@ -71,7 +71,7 @@
         {
           "name": "align_corners",
           "dtype": "bool",
-          "value": null
+          "value": false
         }
       ]
     },
@@ -145,7 +145,7 @@
         {
           "name": "align_corners",
           "dtype": "bool",
-          "value": null
+          "value": false
         }
       ]
     },
@@ -219,7 +219,7 @@
         {
           "name": "align_corners",
           "dtype": "bool",
-          "value": null
+          "value": false
         }
       ]
     }

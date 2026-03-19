@@ -263,8 +263,7 @@ bool UpsampleNearestExact2dGradTransposeTiling::isIntergerResize(int64_t input, 
         return false;
     }
     std::string opType(tilingContext->GetNodeType());
-    float realScale = output != 0 ? static_cast<float>(input) / output : 0;
-    return input > 0 && output > 0 && output % input == 0 && FloatEqual(realScale, scale);
+    return input > 0 && output > 0 && output % input == 0 && FloatEqual(input / output, scale);
 }
 
 void UpsampleNearestExact2dGradTransposeTiling::FillTilingData()

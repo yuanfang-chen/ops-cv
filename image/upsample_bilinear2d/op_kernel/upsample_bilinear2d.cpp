@@ -12,16 +12,20 @@
  * \file upsample_bilinear2d.cpp
  * \brief
  */
-#include "upsample_bilinear2d.h"
+#ifdef __CCE_KT_TEST__
+#include "../../upsample_linear1d/op_kernel/upsample_linear1d.h"
+#else
+#include "../upsample_linear1d/upsample_linear1d.h"
+#endif
 
-using namespace UpsampleBilinear2d;
+using namespace UpsampleLinear1d;
 
 extern "C" __global__ __aicore__ void upsample_bilinear2d(
     GM_ADDR input, GM_ADDR size, GM_ADDR output, GM_ADDR workspace, GM_ADDR tiling)
 {
     GET_TILING_DATA(tilingData, tiling);
 
-    const UpsampleBilinear2dTilingData *__restrict tiling_data = &tilingData;
+    const UpsampleLinear1dTilingData *__restrict tiling_data = &tilingData;
     const TCubeTiling *__restrict matmulTilingWTiling = &(tiling_data->matmulTiling_w);
     const TCubeTiling *__restrict matmulTilingHTiling = &(tiling_data->matmulTiling_h);
 
@@ -33,7 +37,7 @@ extern "C" __global__ __aicore__ void upsample_bilinear2d(
 
     if (TILING_KEY_IS(1)) {
         if (tiling_data->dataType == 1) {
-            UpsampleBilinear2dND<half> op;
+            UpsampleLinear1dND<half> op;
             REGIST_MATMUL_OBJ(
                 &op.pipe, GetSysWorkSpacePtr(), op.matmulW, matmulTilingWTiling, op.matmulH, matmulTilingHTiling);
             op.Init(input, output, userWS, &tilingData);
@@ -41,7 +45,7 @@ extern "C" __global__ __aicore__ void upsample_bilinear2d(
         }
         if (tiling_data->dataType == 2) {
 #if !(defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3003 || __NPU_ARCH__ == 3113))
-            UpsampleBilinear2dND<float> op;
+            UpsampleLinear1dND<float> op;
             REGIST_MATMUL_OBJ(
                 &op.pipe, GetSysWorkSpacePtr(), op.matmulW, matmulTilingWTiling, op.matmulH, matmulTilingHTiling);
             op.Init(input, output, userWS, &tilingData);
@@ -50,7 +54,7 @@ extern "C" __global__ __aicore__ void upsample_bilinear2d(
         }
         if (tiling_data->dataType == 3) {
 #if !(defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3003 || __NPU_ARCH__ == 3113))
-            UpsampleBilinear2dND<bfloat16_t> op;
+            UpsampleLinear1dND<bfloat16_t> op;
             REGIST_MATMUL_OBJ(
                 &op.pipe, GetSysWorkSpacePtr(), op.matmulW, matmulTilingWTiling, op.matmulH, matmulTilingHTiling);
             op.Init(input, output, userWS, &tilingData);

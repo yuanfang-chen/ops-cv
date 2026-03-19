@@ -6,7 +6,7 @@
 
 |产品             |  是否支持  |
 |:-------------------------|:----------:|
-|  <term>Ascend 950PR/Ascend 950DT</term>   |     √    |
+|  <term>Ascend 950PR/Ascend 950DT</term>   |     ×    |
 |  <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>   |     √    |
 |  <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>     |     √    |
 |  <term>Atlas 200I/500 A2 推理产品</term>    |     ×    |
@@ -307,9 +307,7 @@ aclnnStatus aclnnUpsampleBilinear2dAABackward(
 
 ## 约束说明
 
-- <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>：
-
-  输入数据缩放场景放大倍数必须小于等于50，即：
+- 输入数据缩放场景放大倍数必须小于等于50，即：
 
   $$
   outputSize\_H / 输出shape的高度H <= 50
@@ -330,8 +328,7 @@ aclnnStatus aclnnUpsampleBilinear2dAABackward(
   $$
 
 - 确定性计算：
-  - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>：aclnnUpsampleBilinear2dAABackward默认确定性实现。
-  - <term>Ascend 950PR/Ascend 950DT</term>：aclnnUpsampleBilinear2dAABackward默认非确定性实现，支持通过aclrtCtxSetSysParamOpt开启确定性。
+  - aclnnUpsampleBilinear2dAABackward默认确定性实现。
 
 ## 调用示例
 
