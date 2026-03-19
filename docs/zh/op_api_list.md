@@ -6,10 +6,10 @@
 
 调用算子API时，需引用依赖的头文件和库文件，一般头文件默认在`${INSTALL_DIR}/include/aclnnop`，库文件默认在`${INSTALL_DIR}/lib64`，具体文件如下：
 
-- 依赖的头文件：①方式1 （推荐）：引用算子总头文件aclnn\_ops\_\$\{ops\_project\}.h。②方式2：按需引用单算子API头文件aclnn\_\*.h。
-- 依赖的库文件：按需引用算子总库文件libopapi\_\$\{ops\_project\}.so。
+- 头文件：①方式1 （推荐）：引用算子仓总头文件aclnn\_ops\_\$\{ops\_project\}.h。②方式2：引用单个算子API的头文件aclnn\_\*.h。
+- 库文件：引用算子仓对应的库文件libopapi_${ops_project}.so。注意，原所有算子仓总库文件libopapi.so后续会废弃，不推荐使用，也不支持与单个算子仓库文件同时使用。
 
-其中${INSTALL_DIR}表示CANN安装后文件路径；\$\{ops\_project\}表示算子仓（如math、nn、cv、transformer），请配置为实际算子仓名。
+${INSTALL_DIR}表示CANN安装后文件路径；\$\{ops\_project\}表示算子仓名（如math、nn、cv、transformer），请改为实际算子仓名。
 
 ## 接口列表
 
@@ -31,6 +31,7 @@
 | [aclnnGridSampler3D](../../image/grid_sample/docs/aclnnGridSampler3D.md) | 根据网格定义的坐标，从输入张量中采样像素值并重映射到输出空间。 |默认确定性实现|
 | [aclnnGridSampler2DBackward](../../image/grid_sampler2_d_grad/docs/aclnnGridSampler2DBackward.md) | [aclnnGridSampler2D](../../image/grid_sample/docs/aclnnGridSampler2D.md)的反向传播，完成张量input与张量grid的梯度计算。 |默认非确定性实现，支持配置开启|
 | [aclnnGridSampler3DBackward](../../image/grid_sampler3_d_grad/docs/aclnnGridSampler3DBackward.md) | [aclnnGridSampler3D](../../image/grid_sample/docs/aclnnGridSampler3D.md)的反向传播，完成张量input与张量grid的梯度计算。 |默认非确定性实现，支持配置开启|
+| [aclnnRasterizer](../../image/rasterizer/docs/aclnnRasterizer.md) | 实现光栅化计算。根据给定的三维空间中的点和面，获取屏幕中每个像素点的最小深度及其对应的面片索引，并计算该面片的重心坐标透视矫正插值。      |默认确定性实现|
 | [aclnnResize](../../image/resize_bilinear_v2/docs/aclnnResize.md) | 根据scales调整输入张量的大小。                               |默认确定性实现|
 | [aclnnThreeInterpolateBackward](../../image/three_interpolate_backward/docs/aclnnThreeInterpolateBackward.md) | 根据grad_x, idx, weight进行三点插值计算梯度得到grad_y。      |默认非确定性实现，不支持配置开启|
 | [aclnnUpsampleNearest1d](../../image/resize_nearest_neighbor_v2/docs/aclnnUpsampleNearest1d.md) | 对由多个输入通道组成的输入信号应用最近邻插值算法进行上采样。 |默认确定性实现|
@@ -38,11 +39,11 @@
 | [aclnnUpsampleTrilinear3d](../../image/resize_upsample_trilinear/docs/aclnnUpsampleTrilinear3d.md) | 对由多个输入通道组成的输入信号应用三线性插值算法进行上采样。 |默认确定性实现|
 | [aclnnUpsampleBicubic2d](../../image/upsample_bicubic2d/docs/aclnnUpsampleBicubic2d.md) | 对由多个输入通道组成的输入信号应用2D双三次上采样。           |默认确定性实现|
 | [aclnnUpsampleBicubic2dAA](../../image/upsample_bicubic2d_aa/docs/aclnnUpsampleBicubic2dAA.md) | 对由多个输入通道组成的输入信号应用双三次抗锯齿算法进行上采样。 |默认确定性实现|
-| [aclnnUpsampleBicubic2dAAGrad](../../image/upsample_bicubic2d_aa_grad/docs/aclnnUpsampleBicubic2dAAGrad.md) | [aclnnUpsampleBicubic2dAA](../../image/upsample_bicubic2d_aa/docs/aclnnUpsampleBicubic2dAA.md)的反向传播。 |默认确定性实现|
+| [aclnnUpsampleBicubic2dAAGrad](../../image/upsample_bicubic2d_aa_grad/docs/aclnnUpsampleBicubic2dAAGrad.md) | [aclnnUpsampleBicubic2dAA](../../image/upsample_bicubic2d_aa/docs/aclnnUpsampleBicubic2dAA.md)的反向传播。 |默认确定性实现|默认非确定性实现，支持配置开启|
 | [aclnnUpsampleBicubic2dBackward](../../image/upsample_bicubic2d_grad/docs/aclnnUpsampleBicubic2dBackward.md) | [aclnnUpsampleBicubic2d](../../image/upsample_bicubic2d/docs/aclnnUpsampleBicubic2d.md)的反向传播。 |默认非确定性实现，支持配置开启|
 | [aclnnUpsampleBilinear2d](../../image/upsample_bilinear2d/docs/aclnnUpsampleBilinear2d.md) | 对由多个输入通道组成的输入信号应用2D双线性上采样。|默认确定性实现|
 | [aclnnUpsampleBilinear2dAA](../../image/upsample_bilinear2d_aa/docs/aclnnUpsampleBilinear2dAA.md) | 对由多个输入通道组成的输入信号应用2D双线性抗锯齿采样。|默认确定性实现|
-| [aclnnUpsampleBilinear2dAABackward](../../image/upsample_bilinear2d_aa_backward/docs/aclnnUpsampleBilinear2dAABackward.md) | [aclnnUpsampleBilinear2dAA](../../image/upsample_bilinear2d_aa/docs/aclnnUpsampleBilinear2dAA.md)的反向传播。 |默认确定性实现|
+| [aclnnUpsampleBilinear2dAABackward](../../image/upsample_bilinear2d_aa_backward/docs/aclnnUpsampleBilinear2dAABackward.md) | [aclnnUpsampleBilinear2dAA](../../image/upsample_bilinear2d_aa/docs/aclnnUpsampleBilinear2dAA.md)的反向传播。 |默认确定性实现|默认非确定性实现，支持配置开启|
 | [aclnnUpsampleBilinear2dBackward](../../image/resize_bilinear_v2_grad/docs/aclnnUpsampleBilinear2dBackward.md) | [aclnnUpsampleBilinear2d](../../image/upsample_bilinear2d/docs/aclnnUpsampleBilinear2d.md)的反向传播。 |默认确定性实现|
 | [aclnnUpsampleBilinear2dBackwardV2](../../image/upsample_bilinear2d_grad/docs/aclnnUpsampleBilinear2dBackwardV2.md) | [aclnnUpsampleBilinear2d](../../image/upsample_bilinear2d/docs/aclnnUpsampleBilinear2d.md)的反向传播。 |默认确定性实现|
 | [aclnnUpsampleLinear1d](../../image/upsample_linear1d/docs/aclnnUpsampleLinear1d.md) | 对由多个输入通道组成的输入信号应用线性插值算法进行上采样。 |默认确定性实现|
@@ -66,6 +67,7 @@
 | [aclnnRoiAlign](../../objdetect/roi_align/docs/aclnnRoiAlign.md) | RoiAlign是一种池化层，用于非均匀输入尺寸的特征图，并输出固定尺寸的特征图。 |默认确定性实现|
 | [aclnnRoiAlignV2](../../objdetect/roi_align/docs/aclnnRoiAlignV2.md) | RoiAlign是一种池化层，用于非均匀输入尺寸的特征图，并输出固定尺寸的特征图。 |默认确定性实现|
 | [aclnnRoiAlignV2Backward](../../objdetect/roi_align_grad/docs/aclnnRoiAlignV2Backward.md) | [aclnnRoiAlignV2](../../objdetect/roi_align/docs/aclnnRoiAlignV2.md)的反向传播。 |默认非确定性实现，支持配置开启|
+| [aclnnRoiPoolingGradWithArgMax](../../objdetect/roi_pooling_grad_with_arg_max/docs/aclnnRoiPoolingGradWithArgMax.md) | [aclnnRoiPoolingWithArgMax](../../objdetect/roi_pooling_with_arg_max/docs/aclnnRoiPoolingWithArgMax.md)的反向传播 |默认确定性实现|
 | [aclnnMrgbaCustom](../../objdetect/mrgba_custom/docs/aclnnMrgbaCustom.md) | 完成张量rgb和张量alpha的透明度乘法计算。 |默认确定性实现|
 | [aclnnBackgroundReplace](../../objdetect/background_replace/docs/aclnnBackgroundReplace.md) | 将输入的新的背景图片与已有图片进行融合，通过掩码的方式将背景替换为新的背景。 |默认确定性实现|
 | [aclnnBlendImagesCustom](../../objdetect/blend_images_custom/docs/aclnnBlendImagesCustom.md) | 完成张量rgb、frame和alpha的透明度乘法计算。 |默认确定性实现|

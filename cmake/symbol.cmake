@@ -29,6 +29,9 @@ function(gen_ophost_symbol)
     $<$<TARGET_EXISTS:${OPHOST_NAME}_tiling_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_tiling_obj>>
     $<$<TARGET_EXISTS:${OPHOST_NAME}_aicpu_objs>:$<TARGET_OBJECTS:${OPHOST_NAME}_aicpu_objs>>
     $<$<TARGET_EXISTS:${COMMON_NAME}_obj>:$<TARGET_OBJECTS:${COMMON_NAME}_obj>>
+    $<$<TARGET_EXISTS:opbase_util_objs>:$<TARGET_OBJECTS:opbase_util_objs>>
+    $<$<TARGET_EXISTS:opbase_infer_objs>:$<TARGET_OBJECTS:opbase_infer_objs>>
+    $<$<TARGET_EXISTS:opbase_tiling_objs>:$<TARGET_OBJECTS:opbase_tiling_objs>>
     )
 
   target_link_libraries(
@@ -37,13 +40,13 @@ function(gen_ophost_symbol)
             c_sec
             -Wl,--no-as-needed
             register
-            $<$<TARGET_EXISTS:opsbase>:opsbase>
             -Wl,--as-needed
             -Wl,--whole-archive
             rt2_registry_static
             -Wl,--no-whole-archive
             tiling_api
             -Wl,-Bsymbolic
+            unified_dlog
     )
 
   target_link_directories(${OPHOST_NAME} PRIVATE ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
@@ -71,7 +74,6 @@ function(gen_es_cv_lib_ready)
                 c_sec
                 -Wl,--no-as-needed
                 register
-                $<$<TARGET_EXISTS:opsbase>:opsbase>
                 -Wl,--as-needed
         )
   target_link_directories(proto_${PKG_NAME} PRIVATE ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
@@ -83,8 +85,18 @@ function(gen_es_cv_lib_ready)
     OUTPUT_PATH ${CMAKE_BINARY_DIR}/es_packages
   )
   install(
-    DIRECTORY ${CMAKE_BINARY_DIR}/es_packages
-    DESTINATION ${VERSION_INFO_INSTALL_DIR}
+    FILES ${CMAKE_BINARY_DIR}/es_packages/lib64/libes_cv.so
+    DESTINATION ${VERSION_INFO_INSTALL_DIR}/lib64
+    OPTIONAL
+    )
+  install(
+    DIRECTORY ${CMAKE_BINARY_DIR}/es_packages/include/es_cv
+    DESTINATION ${VERSION_INFO_INSTALL_DIR}/include/es
+    OPTIONAL
+    )
+  install(
+    DIRECTORY ${CMAKE_BINARY_DIR}/es_packages/whl/
+    DESTINATION ${WHL_INSTALL_DIR}/es_packages/whl
     OPTIONAL
     )
 endfunction()
@@ -104,7 +116,6 @@ function(gen_es_cv_lib_ready_cust)
                 c_sec
                 -Wl,--no-as-needed
                 register
-                $<$<TARGET_EXISTS:opsbase>:opsbase>
                 -Wl,--as-needed
         )
   target_link_directories(proto_${PKG_NAME}_cust PRIVATE ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
@@ -148,6 +159,8 @@ function(gen_opgraph_symbol)
       add_library(
         ${OPGRAPH_NAME} SHARED
         $<$<TARGET_EXISTS:${OP_GRAPH_NAME}_obj>:$<TARGET_OBJECTS:${OP_GRAPH_NAME}_obj>>
+        $<$<TARGET_EXISTS:opbase_util_objs>:$<TARGET_OBJECTS:opbase_util_objs>>
+        $<$<TARGET_EXISTS:opbase_infer_objs>:$<TARGET_OBJECTS:opbase_infer_objs>>
       )
       
       target_link_libraries(
@@ -156,7 +169,6 @@ function(gen_opgraph_symbol)
                 c_sec
                 -Wl,--no-as-needed
                 register
-                $<$<TARGET_EXISTS:opsbase>:opsbase>
                 -Wl,--as-needed
                 -Wl,--whole-archive
                 rt2_registry_static
@@ -165,6 +177,8 @@ function(gen_opgraph_symbol)
                 ge_compiler
                 es_math
                 es_cv
+                unified_dlog
+                ascendalog
         )
 
       target_link_directories(${OPGRAPH_NAME} PRIVATE 
@@ -209,6 +223,8 @@ function(gen_opgraph_symbol)
       add_library(
         ${OPGRAPH_NAME} SHARED
         $<$<TARGET_EXISTS:${OP_GRAPH_NAME}_obj>:$<TARGET_OBJECTS:${OP_GRAPH_NAME}_obj>>
+        $<$<TARGET_EXISTS:opbase_util_objs>:$<TARGET_OBJECTS:opbase_util_objs>>
+        $<$<TARGET_EXISTS:opbase_infer_objs>:$<TARGET_OBJECTS:opbase_infer_objs>>
       )
 
       target_link_libraries(
@@ -217,12 +233,13 @@ function(gen_opgraph_symbol)
                 c_sec
                 -Wl,--no-as-needed
                 register
-                $<$<TARGET_EXISTS:opsbase>:opsbase>
                 -Wl,--as-needed
                 -Wl,--whole-archive
                 rt2_registry_static
                 -Wl,--no-whole-archive
                 -Wl,-Bsymbolic
+                unified_dlog
+                ascendalog
       )
 
       target_link_directories(${OPGRAPH_NAME} PRIVATE ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
@@ -257,7 +274,6 @@ function(gen_opapi_symbol)
     PUBLIC $<BUILD_INTERFACE:intf_pub_cxx17>
     PRIVATE c_sec nnopbase
     $<$<BOOL:${BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG}>:$<BUILD_INTERFACE:opapi_math>>
-    $<$<TARGET_EXISTS:opsbase>:opsbase>
     )
 
   install(
@@ -277,7 +293,6 @@ function(gen_cust_opapi_symbol)
   target_link_libraries(
     cust_opapi
     PUBLIC $<BUILD_INTERFACE:intf_pub_cxx17>
-    $<$<TARGET_EXISTS:opsbase>:opsbase>
     $<$<BOOL:${BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG}>:$<BUILD_INTERFACE:opapi_math>>
     )
 endfunction()
@@ -292,11 +307,12 @@ function(gen_cust_optiling_symbol)
     cust_opmaster
     PUBLIC $<$<TARGET_EXISTS:${OPHOST_NAME}_tiling_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_tiling_obj>>
            $<$<TARGET_EXISTS:${COMMON_NAME}_obj>:$<TARGET_OBJECTS:${COMMON_NAME}_obj>>
+           $<$<TARGET_EXISTS:opbase_util_objs>:$<TARGET_OBJECTS:opbase_util_objs>>
+           $<$<TARGET_EXISTS:opbase_tiling_objs>:$<TARGET_OBJECTS:opbase_tiling_objs>>
     )
   target_link_libraries(
     cust_opmaster
     PUBLIC $<BUILD_INTERFACE:intf_pub_cxx17>
-    PRIVATE $<$<TARGET_EXISTS:opsbase>:opsbase>
     )
 endfunction()
 
@@ -331,11 +347,12 @@ function(gen_cust_proto_symbol)
     cust_proto
     PUBLIC $<$<TARGET_EXISTS:${OPHOST_NAME}_infer_obj>:$<TARGET_OBJECTS:${OPHOST_NAME}_infer_obj>>
            $<$<TARGET_EXISTS:${OP_GRAPH_NAME}_obj>:$<TARGET_OBJECTS:${OP_GRAPH_NAME}_obj>>
+           $<$<TARGET_EXISTS:opbase_util_objs>:$<TARGET_OBJECTS:opbase_util_objs>>
+           $<$<TARGET_EXISTS:opbase_infer_objs>:$<TARGET_OBJECTS:opbase_infer_objs>>
     )
   target_link_libraries(
     cust_proto
     PUBLIC $<BUILD_INTERFACE:intf_pub_cxx17>
-    PRIVATE $<$<TARGET_EXISTS:opsbase>:opsbase>
     )
 
   if(NEED_LINK_ES)
@@ -444,11 +461,13 @@ function(gen_onnx_plugin_symbol)
             c_sec
             -Wl,--no-as-needed
             register
-            $<$<TARGET_EXISTS:opsbase>:opsbase>
             -Wl,--as-needed
             -Wl,--whole-archive
             rt2_registry_static
             -Wl,--no-whole-archive
+            unified_dlog
+            ascendalog
+            $<$<CONFIG:Release>:-s>
     )
 
   target_link_directories(${ONNX_PLUGIN_NAME} PRIVATE ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
@@ -461,8 +480,6 @@ function(gen_onnx_plugin_symbol)
 endfunction()
 
 function(gen_norm_symbol)
-  gen_common_symbol()
-
   gen_ophost_symbol()
 
   gen_opgraph_symbol()
