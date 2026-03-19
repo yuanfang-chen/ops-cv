@@ -1,7 +1,7 @@
 # 算子列表
 
 > 说明：
-> - **算子目录**：目录名为算子名小写下划线形式，每个目录承载该算子所有交付件，包括代码实现、examples、文档等，目录介绍参见[项目目录](./context/dir_structure.md)。
+> - **算子目录**：目录名为算子名小写下划线形式，每个目录承载该算子所有交付件，包括代码实现、examples、文档等，目录介绍参见[项目目录](./install/dir_structure.md)。
 > - **算子执行硬件单元**：大部分算子运行在AI Core，少部分算子运行在AI CPU。默认情况下，项目中提到的算子一般指AI Core算子。关于AI Core和AI CPU详细介绍参见[《Ascend C算子开发》](https://hiascend.com/document/redirect/CannCommunityOpdevAscendC)中“概念原理和术语 > 硬件架构与数据处理原理”。
 > - **算子接口列表**：为方便调用算子，CANN提供一套C API执行算子，一般以aclnn为前缀，全量接口参见[aclnn列表](op_api_list.md)。
 
@@ -26,6 +26,16 @@
 <tbody>
   <tr>
     <td>image</td>
+    <td><a href="../../image/aipp/README.md">aipp</a></td>
+    <td>&check;</td>
+    <td>&check;</td>
+    <td>&cross;</td>
+    <td>&check;</td>
+    <td>AI Core</td>
+    <td>AIPP（Artificial Intelligence Pre-Processing）人工智能预处理，用于在AI Core上完成数据预处理，包括改变图像尺寸、色域转换（转换图像格式）、减均值/乘系数（改变图像像素），数据预处理之后再进行真正的模型推理。</td>
+  </tr>
+  <tr>
+    <td>image</td>
     <td><a href="../../image/crop_and_resize/README.md">crop_and_resize</a></td>
     <td>&check;</td>
     <td>&check;</td>
@@ -33,16 +43,6 @@
     <td>&check;</td>
     <td>AI CPU</td>
     <td>从输入图像中提取多个裁剪区域,并将它们统一调整为指定大小，支持双线性插值和最近邻插值。  </td>
-  </tr>
-  <tr>
-    <td>image</td>
-    <td><a href="../../image/deformable_offsets_grad/README.md">deformable_offsets_grad</a></td>
-    <td>&check;</td>
-    <td>&check;</td>
-    <td>&cross;</td>
-    <td>&check;</td>
-    <td>AI Core</td>
-    <td>DeformableOffsets 算子的目的是根据 offsets（ kernel 采样点的偏移值）来收集用于卷积的特征采样点，并对其进行重组，方便 Conv2d 算子进行卷积计算。而 DeformableOffsetsGrad 即为这一过程的反向。  </td>
   </tr>
   <tr>
     <td>image</td>
@@ -93,6 +93,16 @@
     <td>&check;</td>
     <td>AI CPU</td>
     <td>按照分数递减顺序，采用贪心策略选择候选框（bounding boxes）子集。</td>
+  </tr>
+  <tr>
+    <td>image</td>
+    <td><a href="../../image/rasterizer/README.md">rasterizer</a></td>
+    <td>&check;</td>
+    <td>&check;</td>
+    <td>&check;</td>
+    <td>&cross;</td>
+    <td>AI Core</td>
+    <td>实现光栅化计算。根据给定的三维空间中的点和面，获取屏幕中每个像素点的最小深度及其对应的面片索引，并计算该面片的重心坐标透视矫正插值。</td>
   </tr>
   <tr>
     <td>image</td>
@@ -454,6 +464,16 @@
     <td>&cross;</td>
     <td>AI Core</td>
     <td>通过旋转框各点坐标将梯度回传至对应位置。</td>
+  </tr>
+  <tr>
+    <td>objdetect</td>
+    <td><a href="../../objdetect/roi_pooling_grad_with_arg_max/README.md">roi_pooling_grad_with_arg_max</a></td>
+    <td>&check;</td>
+    <td>&check;</td>
+    <td>&cross;</td>
+    <td>&cross;</td>
+    <td>AI Core</td>
+    <td>遍历每个ROI的池化结果，将feature map坐标上的反向梯度贡献累加，即完成整张图上的反向计算。</td>
   </tr>
   <tr>
     <td>objdetect</td>
