@@ -23,12 +23,13 @@
  * \brief tiling data struct
  */
 
-#ifndef _ROTARY_POSITION_EMBEDDING_GRAD_TILING_DATA_H_
-#define _ROTARY_POSITION_EMBEDDING_GRAD_TILING_DATA_H_
+#ifndef _NMS_WITH_MASK_TILING_DATA_H_
+#define _NMS_WITH_MASK_TILING_DATA_H_
 
 struct NMSWithMaskTilingData {
     int64_t totalLength;
     float  iou_threshold;
     float  scores_threshold;
 };
+
 #endif
