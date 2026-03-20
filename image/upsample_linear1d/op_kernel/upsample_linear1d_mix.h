@@ -215,7 +215,6 @@ __aicore__ inline void UpsampleLinear1dMixND<T>::ParseTilingData(const UpsampleL
     groupCoreNumW = tilingData->groupCoreNumW;
     tailAvergingRowsW = tilingData->tailAvergingRowsW;
     remainderW = tilingData->remainderW;
-    numPerBlock = 32 / sizeof(T);
     matmulTiling_w = &tilingData->matmulTiling_w;
 }
 
