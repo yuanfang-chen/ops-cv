@@ -143,7 +143,9 @@ __aicore__ inline void UpsampleLinear1dND<T>::Init(
 {
     blockIdx = GetBlockIdx();
     subIdx = blockIdx % 2;
-    ParseTilingData(tilingData);
+    ParseTilingCommon(tilingData);
+    ParseTilingAIC(tilingData);
+    ParseTilingAIV();
     getSlideRange();
     if (!FloatEqual(scale_w, 1.0)) {
         pipe->InitBuffer(inputBuf, inputUbSize);
