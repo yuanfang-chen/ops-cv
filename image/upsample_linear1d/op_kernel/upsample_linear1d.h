@@ -437,7 +437,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::calculateWidthExtension()
 }
 
 template <typename T>
-__aicore__ inline void UpsampleLinear1dND<T>::ParseTilingAic(const UpsampleLinear1dTilingData *tilingData)
+__aicore__ inline void UpsampleLinear1dND<T>::ParseTilingAIC(const UpsampleLinear1dTilingData *tilingData)
 {
     if ASCEND_IS_AIV {
         return ;
@@ -453,7 +453,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::ParseTilingAic(const UpsampleLinea
 }
 
 template <typename T>
-__aicore__ inline void UpsampleLinear1dND<T>::ParseTilingAiv()
+__aicore__ inline void UpsampleLinear1dND<T>::ParseTilingAIV()
 {
     if ASCEND_IS_AIC {
         return ;
