@@ -12,8 +12,8 @@
  * \file upsample_linear1d.h
  * \brief
  */
-#ifndef UPSAMPLE_LINEAR1D
-#define UPSAMPLE_LINEAR1D
+#ifndef UPSAMPLE_LINEAR1D_MIX
+#define UPSAMPLE_LINEAR1D_MIX
 
 #include <type_traits>
 #include "kernel_operator.h"
@@ -203,7 +203,7 @@ __aicore__ inline void UpsampleLinear1dMixND<T>::ParseTilingData(const UpsampleL
     scale_w = tilingData->scale_w;
     need_core_num_w = tilingData->need_core_num_w;
 
-    for (int8_t i = 0; i < 4; i++) {
+    for (int8_t i = 0; i < 3; i++) {
         output_shapes[i] = tilingData->output_shapes[i];
         input_shapes[i] = tilingData->input_shapes[i];
     }
