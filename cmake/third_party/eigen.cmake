@@ -13,16 +13,19 @@ endif()
 
 set(EIGEN_DOWNLOAD_PATH ${CANN_3RD_LIB_PATH}/pkg)
 set(EIGEN_VERSION_PKG eigen-5.0.0.tar.gz)
-
+message("1111111111111111111 CANN_3RD_LIB_PATH: ${CANN_3RD_LIB_PATH}")
 if (EXISTS "${CANN_3RD_LIB_PATH}/eigen-5.0.0/CMakeLists.txt" AND NOT FORCE_REBUILD_CANN_3RD)
   message("[ThirdPartyLib][eigen] eigen-5.0.0 found, and not force rebuild cann third_party")
   set(SOURCE_DIR "${CANN_3RD_LIB_PATH}/eigen-5.0.0")
+  message("11111111111112222")
 elseif (EXISTS "${CANN_3RD_LIB_PATH}/eigen/CMakeLists.txt" AND NOT FORCE_REBUILD_CANN_3RD)
   message("[ThirdPartyLib][eigen] eigen found, and not force rebuild cann third_party")
   set(SOURCE_DIR "${CANN_3RD_LIB_PATH}/eigen")
+  message("11111111111113333")
 else()
   set(REQ_URL "https://gitcode.com/cann-src-third-party/eigen/releases/download/5.0.0-h0.trunk/${EIGEN_VERSION_PKG}")
   set(EIGEN_ARCHIVE ${CANN_3RD_LIB_PATH}/pkg/${EIGEN_VERSION_PKG})
+  message("111111111111144444")
   file(MAKE_DIRECTORY ${EIGEN_DOWNLOAD_PATH})
 
   # Search in CANN_3RD_LIB_PATH and move to pkg if found
