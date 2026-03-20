@@ -47,21 +47,18 @@ public:
 
 private:
     __aicore__ inline void ParseTilingData(const UpsampleLinear1dTilingData *tilingData);
-    __aicore__ inline void WDirectionExpansionRemainder(int64_t startNum, int64_t endNum);
-    __aicore__ inline void WDirectionExpansion(int64_t startNum, int64_t endNum);
-    __aicore__ inline void RowLoopFuncRemainder(int64_t index, int16_t length, int64_t rowOffset, int64_t mmLoopTimes, int64_t mmBlockTail, int64_t mmLoopTailTimes, int64_t mmLoopTailNum);
-    __aicore__ inline void RowLoopFunc(int64_t index, int16_t length, int64_t rowOffset, int64_t mmLoopTimes, int64_t mmBlockTail, int64_t mmLoopTailTimes, int64_t mmLoopTailNum);
+    __aicore__ inline void WDirectionExpansion(int64_t startNum, int64_t endNum, bool isRemainder);
+    __aicore__ inline void RowLoopFunc(int64_t index, int16_t length, int64_t rowOffset, int64_t mmLoopTimes, int64_t mmBlockTail, int64_t mmLoopTailTimes, int64_t mmLoopTailNum, int64_t aiv0Num);
     __aicore__ inline void calculateWidthExtension();
     __aicore__ inline void copyRadioTensorToGm(int8_t direction);
     __aicore__ inline void getSlideRange();
     __aicore__ inline void PreLoad(int64_t inOffset, int64_t outOffset, int64_t numCol, uint16_t numRow);
     __aicore__ inline void AfterMatMul(int64_t inOffset, int64_t outOffset, int64_t numCol, uint16_t numRow);
-    __aicore__ inline void part1(uint64_t inputWorkStartOffset, int64_t rowOffset, int64_t m_i);
-    __aicore__ inline void part3(uint64_t outputWorkStartOffset, int64_t rowOffset, int64_t m_i, int64_t index, int16_t length);
-    __aicore__ inline void tailPart1(uint64_t inputWorkStartOffset, int64_t rowOffset, int64_t mmLoopTimes, int64_t mmLoopTailTimes, int64_t mmLoopTailNum);
-    __aicore__ inline void tailPart3(uint64_t outputWorkStartOffset, int64_t rowOffset, int64_t index, int16_t length, int64_t mmLoopTimes, int64_t mmLoopTailTimes, int64_t mmLoopTailNum);
+    __aicore__ inline void part1(uint64_t inputWorkStartOffset, int64_t rowOffset, int64_t m_i, int64_t loopT, int64_t tailNum);
+    __aicore__ inline void part3(uint64_t outputWorkStartOffset, int64_t rowOffset, int64_t m_i, int64_t index, int16_t length, int64_t loopT, int64_t tailNum);
     __aicore__ inline void doAicMM();
     __aicore__ inline void calculateRadio(int64_t loopIndex, int64_t length, int64_t& xMin, int64_t& singleCoreK, float scale_w, bool align_corners, int64_t wIn, int64_t slide_size_w);
+    __aicore__ inline void aicLoop(int64_t start, int64_t end, int64_t loopNum, int64_t tailNum);
 
 private:
     // 系数矩阵下标队列
@@ -290,7 +287,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::WDirectionExpansion(int64_t startN
     int64_t rowOffset = 0;
     if (!isRemainder) {
         rowOffset = subIdx * aiv_0_calc_num;
-    } else if (isRemainder) {
+    } else{
         rowOffset = tailRowStart_w +  (subIdx * remainder_aiv_0_calc_num);
     }
 
