@@ -13,8 +13,8 @@
  * \brief aipp gray
  */
 
-#ifndef AIPP_OP_KERNEL_ARCH35_GRAY_H
-#define AIPP_OP_KERNEL_ARCH35_GRAY_H
+#ifndef AIPP_OP_KERNEL_ARCH35_RGB_GRAY_H
+#define AIPP_OP_KERNEL_ARCH35_RGB_GRAY_H
 
 #include "aipp_base.h"
 #include "simt_api/math_functions.h"
@@ -78,9 +78,9 @@ __simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeRgb2Gray(
         RgbComputeSrcIdx(srcRgbIdx, coord, inputSizeH, inputSizeW, cropParam);
 
         uint8_t grayValue = Rgb2Gray(rgbGM[srcRgbIdx.r], rgbGM[srcRgbIdx.g], rgbGM[srcRgbIdx.b], tD.cscParam);
-        DataConversion(grayGM[dstGrayIdx.r], grayValue, tD.dtcParam, CHANNEL_NUM_0);
-        DataConversion(grayGM[dstGrayIdx.g], grayValue, tD.dtcParam, CHANNEL_NUM_1);
-        DataConversion(grayGM[dstGrayIdx.b], grayValue, tD.dtcParam, CHANNEL_NUM_2);
+        grayGM[dstGrayIdx.r] = grayValue;
+        grayGM[dstGrayIdx.g] = grayValue;
+        grayGM[dstGrayIdx.b] = grayValue;
     }
 }
 

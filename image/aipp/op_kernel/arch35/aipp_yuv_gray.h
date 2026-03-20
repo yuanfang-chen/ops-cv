@@ -13,8 +13,8 @@
  * \brief aipp yuv
  */
 
-#ifndef AIPP_OP_KERNEL_ARCH35_YUV_H
-#define AIPP_OP_KERNEL_ARCH35_YUV_H
+#ifndef AIPP_OP_KERNEL_ARCH35_YUV_GRAY_H
+#define AIPP_OP_KERNEL_ARCH35_YUV_GRAY_H
 
 #include "aipp_base.h"
 #include "simt_api/math_functions.h"
@@ -64,18 +64,12 @@ __simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeYuvGray(
         RgbPack<DataType> dstGrayIdx;
         RgbComputeDstIdx(dstGrayIdx, coord, cropParam, outputFormat);
 
-        DataType srcYuvYIdx;
-        if (outputFormat == NCHW_FORMAT_INDEX) {
-            srcYuvYIdx = coord.nIdx * cropParam.cropSizeH * cropParam.cropSizeW * CHANNEL_THREE +
-                coord.hIdx * cropParam.cropSizeW  + coord.wIdx;
-        } else {
-            srcYuvYIdx = coord.nIdx * cropParam.cropSizeH * cropParam.cropSizeW * CHANNEL_THREE +
-                coord.hIdx * cropParam.cropSizeW * CHANNEL_THREE + coord.wIdx * CHANNEL_THREE;
-        }
+        DataType srcYuvYIdx = coord.nIdx * inputSizeH * inputSizeW * DIGIT_3 / DIGIT_2 +
+            (cropParam.cropStartPosH + coord.hIdx) * inputSizeW + cropParam.cropStartPosW + coord.wIdx; 
         uint8_t grayValue = yuvGM[srcYuvYIdx];
-        DataConversion(outputGM[dstGrayIdx.r], grayValue, tD.dtcParam, CHANNEL_NUM_0);
-        DataConversion(outputGM[dstGrayIdx.g], grayValue, tD.dtcParam, CHANNEL_NUM_1);
-        DataConversion(outputGM[dstGrayIdx.b], grayValue, tD.dtcParam, CHANNEL_NUM_2);
+        outputGM[dstGrayIdx.r] = grayValue;
+        outputGM[dstGrayIdx.g] = grayValue;
+        outputGM[dstGrayIdx.b] = grayValue;
     }
 }
 
@@ -90,4 +84,4 @@ __aicore__ inline void AippYuvGray<T, DataType>::Process(GM_ADDR x, GM_ADDR y)
 }
 
 } // namespace Aipp_Kernel
-#endif // AIPP_OP_KERNEL_ARCH35_YUV_H
+#endif // AIPP_OP_KERNEL_ARCH35_YUV_GRAY_H
