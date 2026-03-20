@@ -372,7 +372,6 @@ __aicore__ inline void UpsampleLinear1dND<T>::RowLoopFunc(
         part1(inputWorkStartOffset, rowOffset, mmLoopTimes, mmLoopTailTimes, mmLoopTailNum);
         CrossCoreSetFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_2);
         CrossCoreWaitFlag<SYNC_MODE2, PIPE_FIX>(VEC_FLAG_ID_3);
-        tailPart3(outputWorkStartOffset, rowOffset, index, length, mmLoopTimes, mmLoopTailTimes, mmLoopTailNum);
         part3(outputWorkStartOffset, rowOffset, mmLoopTimes, index, length, mmLoopTailTimes, mmLoopTailNum);
     }
 }
