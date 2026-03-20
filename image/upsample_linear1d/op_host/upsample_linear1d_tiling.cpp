@@ -395,14 +395,14 @@ void UpsampleLinear1dTiling::getWorkspaceRemainder(
         remainderMatmulLoopTimes = 0;
         remainderMatmulBlockTail = tailAvergingRowsW;
     } else {
-        remainderMatmulLoopTimes = tailAvergingRowsW / matmulBlockPerTime;
+        remainderMatmulLoopTimes = matmulBlockPerTime > 0 ? tailAvergingRowsW / matmulBlockPerTime : 0;
         remainderMatmulBlockTail = tailAvergingRowsW - remainderMatmulLoopTimes * matmulBlockPerTime;
     }
     uint64_t remainderLoopTailTimes = 1;
     uint64_t remainderLoopTailTail = 0;
     // remainderMatmulBlockTail = remainderLoopTailTimes * mPerTime + remainderLoopTailTail
     if (remainderMatmulBlockTail > mPerTime) {
-        remainderLoopTailTimes = remainderMatmulBlockTail / mPerTime;
+        remainderLoopTailTimes = mPerTime > 0 ? remainderMatmulBlockTail / mPerTime : 0;
         remainderLoopTailTail = remainderMatmulBlockTail - remainderLoopTailTimes * mPerTime;
     } else {
         remainderLoopTailTimes = 0;
