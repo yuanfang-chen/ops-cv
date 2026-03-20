@@ -44,13 +44,17 @@ TILING_DATA_FIELD_DEF(int64_t, tailAvergingRowsW);
 TILING_DATA_FIELD_DEF(int64_t, remainderW);
 
 TILING_DATA_FIELD_DEF(uint64_t, mPerTime);
-TILING_DATA_FIELD_DEF(uint64_t, loopTimes);
-TILING_DATA_FIELD_DEF(uint64_t, loopTail);
+TILING_DATA_FIELD_DEF(uint64_t, loopTimes0);
+TILING_DATA_FIELD_DEF(uint64_t, loopTimes1);
+TILING_DATA_FIELD_DEF(uint64_t, loopTail0);
+TILING_DATA_FIELD_DEF(uint64_t, loopTail1);
 TILING_DATA_FIELD_DEF(uint64_t, inputUbSize);
 TILING_DATA_FIELD_DEF(uint64_t, outputUbSize);
 
-TILING_DATA_FIELD_DEF(uint64_t, loopTailTimes);
-TILING_DATA_FIELD_DEF(uint64_t, loopTailTail);
+TILING_DATA_FIELD_DEF(uint64_t, loopTailTimes0);
+TILING_DATA_FIELD_DEF(uint64_t, loopTailTimes1);
+TILING_DATA_FIELD_DEF(uint64_t, loopTailTail0);
+TILING_DATA_FIELD_DEF(uint64_t, loopTailTail1);
 
 TILING_DATA_FIELD_DEF(uint64_t, matmulLoopTimes);
 TILING_DATA_FIELD_DEF(uint64_t, matmulBlockTail);
@@ -62,9 +66,13 @@ TILING_DATA_FIELD_DEF(uint64_t, remainderLoopTailTail);
 
 TILING_DATA_FIELD_DEF(uint64_t, matmulBlockPerTime);
 TILING_DATA_FIELD_DEF(uint64_t, singleCoreK);
+TILING_DATA_FIELD_DEF(uint64_t, inputH);
+TILING_DATA_FIELD_DEF(uint64_t, mmInputNum);
+TILING_DATA_FIELD_DEF(uint64_t, mmtotalPerCoreNum);
+TILING_DATA_FIELD_DEF(uint64_t, blockSizeNum);
 
-TILING_DATA_FIELD_DEF_ARR(int64_t, 4, input_shapes);
-TILING_DATA_FIELD_DEF_ARR(int64_t, 4, output_shapes);
+TILING_DATA_FIELD_DEF_ARR(int64_t, 3, input_shapes);
+TILING_DATA_FIELD_DEF_ARR(int64_t, 3, output_shapes);
 
 TILING_DATA_FIELD_DEF_STRUCT(TCubeTiling, matmulTiling_w);
 
