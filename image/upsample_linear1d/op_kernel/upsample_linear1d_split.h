@@ -279,7 +279,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::Process()
         WDirectionExpansion(slideStart_w, slideEnd_w, false);
         if (remainder_mm > 0) {
             WDirectionExpansion(tailSlideStart_w, tailSlideEnd_w, true);
-        } else {
+        } else if (tailSlideStart_w < tailSlideEnd_w) {
             CrossCoreSetFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
             CrossCoreWaitFlag<SYNC_MODE2, PIPE_FIX>(VEC_FLAG_ID_1);
         }
