@@ -27,15 +27,15 @@ extern "C" __global__ __aicore__ void upsample_linear1d(
     if (userWS == nullptr) {
         return;
     }
-
+    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIC_1_1);
     if (TILING_KEY_IS(1)) {
         TPipe pipe;
-        KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIC_1_2);
+        KERNEL_TASK_TYPE(KERNEL_TYPE_MIX_AIC_1_2);
         UpsampleLinear1dND<DTYPE_X> op(&pipe);
         op.Init(input, output, userWS, &tilingData);
         op.Process();
     } else if (TILING_KEY_IS(2)) {
-        KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIC_1_1);
+        KERNEL_TASK_TYPE(KERNEL_TYPE_MIX_AIC_1_1);
         const UpsampleLinear1dTilingData *__restrict tiling_data = &tilingData;
         const TCubeTiling *__restrict matmulTilingWTiling = &(tiling_data->matmulTiling_w);
         UpsampleLinear1dMixND<DTYPE_X> op;

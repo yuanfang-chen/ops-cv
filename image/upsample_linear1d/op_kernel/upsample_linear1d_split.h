@@ -323,7 +323,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::part1(uint64_t inputWorkStartOffse
         PreLoad(preInOffset, preOutOffset, singleCoreK, rowNum);
     }
     if(tailNum > 0) {
-        int64_t rowStart = Min(rowOffset + m_i * matmulBlockPerTime + tailNum * mPerTime, inputH);
+        int64_t rowStart = Min(rowOffset + m_i * matmulBlockPerTime + loopT * mPerTime, inputH);
         int64_t rowEnd = Min(rowStart + tailNum, inputH);
         int64_t preInOffset = rowStart * inputW + xMin;
         preOutOffset = preOutOffset + rowNum * singleCoreK;
@@ -459,11 +459,11 @@ __aicore__ inline void UpsampleLinear1dND<T>::ParseTilingAIV()
     if ASCEND_IS_AIC {
         return ;
     }
+    aicIdx = (blockIdx / 2);
     inputWorkStartOffset_0 = totalPerCore * aicIdx + radio_matrix_size_w;
     outputWorkStartOffset_0 = totalPerCore * aicIdx + radio_matrix_size_w + mmInputNum;
     workSpaceRadioOffset = totalPerCore * aicIdx;
     isAicAvilable = false;
-    aicIdx = (blockIdx / 2);
 }
 
 template <typename T>
