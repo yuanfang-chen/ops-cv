@@ -538,7 +538,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::getSlideRange(const UpsampleLinear
             aiv_0_calc_num = tilingData->loopTimes0 * mPerTime + looptail_0;
         }
     }
-    remainder_mm = subIdx == 1 ? remainder_aiv_0_calc_num : remainder_aiv_1_calc_num;
+    remainder_mm = subIdx == 1 ? remainder_aiv_1_calc_num : remainder_aiv_0_calc_num;
 }
 
 }  // namespace UpsampleLinear1d
