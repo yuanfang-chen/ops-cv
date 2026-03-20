@@ -175,7 +175,7 @@ inline bool UpsampleLinear1dTiling::CheckScales(
 {
     // 1D的放大支持800倍，缩小支持50倍
     float maxSupport = scales_w < 1 ? MAX_SUPPORT_ZOOM_SCALE : MAX_SUPPORT_SHRINK_SCALE;
-    OP_CHECK_IF(((scales_w < 1 && scales_w < MAX_SUPPORT_ZOOM_SCALE_REV) || (scales_w > MAX_SUPPORT_SHRINK_SCALE) || (FloatEqual(scales_w, 0))),
+    OP_CHECK_IF(((scales_w < 1 && scales_w < MAX_SUPPORT_ZOOM_SCALE_REV) || (scales_w > MAX_SUPPORT_SHRINK_SCALE) || !(FloatEqual(scales_w, 0))),
         OP_LOGE(context->GetNodeName(),
             "Scales should not exceed %f, but got scale (scales: %f) ",
             maxSupport,
