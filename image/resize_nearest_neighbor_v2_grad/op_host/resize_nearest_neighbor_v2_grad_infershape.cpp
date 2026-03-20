@@ -41,8 +41,8 @@ static bool GetSizeValueFor2D(const gert::InferShapeContext* context, const gert
     OP_CHECK_IF(
         size_num != SIZE_NUM_2D, OP_LOGE(context->GetNodeName(), "The size number must be 2, but is %d", size_num),
         return false);
-	OP_LOGD(context->GetNodeName(), "out_size.output_h = %d", static_cast<int64_t>(size_value[0]);
-	OP_LOGD(context->GetNodeName(), "out_size.output_w = %d", static_cast<int64_t>(size_value[1]);
+	OP_LOGD(context->GetNodeName(), "out_size.output_h = %d", static_cast<int64_t>(size_value[0]));
+	OP_LOGD(context->GetNodeName(), "out_size.output_w = %d", static_cast<int64_t>(size_value[1]));
     out_size.output_h = static_cast<int64_t>(size_value[0]);
     out_size.output_w = static_cast<int64_t>(size_value[1]);
 	OP_LOGD(context->GetNodeName(), "out_size.output_h = %d", out_size.output_h);
