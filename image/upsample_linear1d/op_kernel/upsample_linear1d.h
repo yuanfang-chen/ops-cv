@@ -15,6 +15,8 @@
 #ifndef UPSAMPLE_LINEAR1D
 #define UPSAMPLE_LINEAR1D
 
+#define ASCENDC_CUBE_ONLY
+
 #include <type_traits>
 #include "kernel_operator.h"
 #include "lib/matmul_intf.h"
@@ -28,7 +30,7 @@ constexpr MatmulConfig MDL_CFG = GetMDLConfig(true, false, 0, false, false, fals
 template <typename T>
 class UpsampleLinear1dND {
 public:
-    TPipe pipe;
+    TPipe* pipe = nullptr;
     matmul::Matmul<
         matmul::MatmulType<TPosition::GM, CubeFormat::ND, float>,
         matmul::MatmulType<TPosition::GM, CubeFormat::ND, float>, 
@@ -36,17 +38,20 @@ public:
         matmul::MatmulType<TPosition::GM, CubeFormat::ND, float>, MDL_CFG>
         matmulW;
 
-    __aicore__ inline UpsampleLinear1dND(){};
+    __aicore__ inline UpsampleLinear1dND(TPipe* pipeIn){
+        pipe = pipeIn;
+    };
     __aicore__ inline void Init(
         GM_ADDR input, GM_ADDR output, GM_ADDR workspace, const UpsampleLinear1dTilingData *tilingData);
     __aicore__ inline void Process();
 
 private:
     __aicore__ inline void ParseTilingData(const UpsampleLinear1dTilingData *tilingData);
-    __aicore__ inline void WDirectionExpansion(int64_t startNum, int64_t endNum, bool isTail);
+    __aicore__ inline void WDirectionExpansionRemainder(int64_t startNum, int64_t endNum);
+    __aicore__ inline void WDirectionExpansion(int64_t startNum, int64_t endNum);
+    __aicore__ inline void RowLoopFuncRemainder(int64_t index, int16_t length, int64_t rowOffset, int64_t mmLoopTimes, int64_t mmBlockTail, int64_t mmLoopTailTimes, int64_t mmLoopTailNum);
     __aicore__ inline void RowLoopFunc(int64_t index, int16_t length, int64_t rowOffset, int64_t mmLoopTimes, int64_t mmBlockTail, int64_t mmLoopTailTimes, int64_t mmLoopTailNum);
-    __aicore__ inline void calculateWidthExtension(int64_t tensorCIndex, int64_t rowStart, int64_t rowEnd, uint64_t inputWorkStartOffset, uint64_t outputWorkStartOffset);
-    __aicore__ inline void calculateWidthExtensionFloat(int64_t tensorCIndex, int64_t rowStart, int64_t rowEnd);
+    __aicore__ inline void calculateWidthExtension();
     __aicore__ inline void copyRadioTensorToGm(int8_t direction);
     __aicore__ inline void getSlideRange();
     __aicore__ inline void PreLoad(int64_t inOffset, int64_t outOffset, int64_t numCol, uint16_t numRow);
@@ -55,6 +60,8 @@ private:
     __aicore__ inline void part3(uint64_t outputWorkStartOffset, int64_t rowOffset, int64_t m_i, int64_t index, int16_t length);
     __aicore__ inline void tailPart1(uint64_t inputWorkStartOffset, int64_t rowOffset, int64_t mmLoopTimes, int64_t mmLoopTailTimes, int64_t mmLoopTailNum);
     __aicore__ inline void tailPart3(uint64_t outputWorkStartOffset, int64_t rowOffset, int64_t index, int16_t length, int64_t mmLoopTimes, int64_t mmLoopTailTimes, int64_t mmLoopTailNum);
+    __aicore__ inline void doAicMM();
+    __aicore__ inline void calculateRadio(int64_t loopIndex, int64_t length, int64_t& xMin, int64_t& singleCoreK, float scale_w, bool align_corners, int64_t wIn, int64_t slide_size_w);
 
 private:
     // 系数矩阵下标队列
@@ -62,18 +69,22 @@ private:
     TBuf<TPosition::VECCALC> inputBuf;
     TBuf<TPosition::VECCALC> outputBuf;
 
-    const TCubeTiling *__restrict matmulTiling_w;
+    TCubeTiling matmulTiling_w;
 
     GlobalTensor<T> inTensorsGM;
     GlobalTensor<T> outTensorsGM;
     GlobalTensor<float> intermediateTensorGm;
 
     bool align_corners = false;
+    bool isAicAvilable = false;
+    int64_t subIdx = 0;
     int64_t blockIdx = 0;
+    int64_t aicIdx = 0;
     int64_t slide_size_w = 0;
     float scale_w;
 
     int64_t need_core_num_w;
+    int64_t need_core_num_aic;
 
     uint32_t radio_matrix_size_w;
 
@@ -91,8 +102,8 @@ private:
     int64_t tailRowStart_w = 0;
     int64_t tailRowEnd_w = 0;
 
-    int64_t input_shapes[4] = {0, 0, 0, 0};
-    int64_t output_shapes[4] = {0, 0, 0, 0};
+    int64_t input_shapes[3] = {0, 0, 0};
+    int64_t output_shapes[3] = {0, 0, 0};
 
     uint32_t maxDataCount = {0};
 
@@ -108,6 +119,8 @@ private:
     int64_t mPerTime;
     int64_t loopTimes;
     int64_t loopTail;
+    int64_t looptail_0 = 0;
+    int64_t looptail_1 = 0;
     int64_t inputUbSize;
     int64_t outputUbSize;
     int64_t numPerBlock;
@@ -117,6 +130,8 @@ private:
 
     int64_t loopTailTimes;
     int64_t loopTailTail;
+    int64_t loopTailTail_0 = 0;
+    int64_t loopTailTail_1 = 0;
     int64_t remainderMatmulLoopTimes;
     int64_t remainderMatmulBlockTail;
     int64_t remainderLoopTailTimes;
@@ -126,6 +141,12 @@ private:
     int64_t outputWorkStartOffset_0 = 0;
     int64_t inputH = 0;
     int64_t totalPerCore = 0;
+    int64_t singleCoreN = 0;
+    int64_t aiv_0_calc_num = 0;
+    int64_t inputWorkStartOffsetAic = 0;
+    int64_t outputWorkStartOffsetAic = 0;
+    int64_t mmInputNum = 0;
+    int64_t remainder_aiv_0_calc_num = 0;
 };
 
 template <typename T>
@@ -133,12 +154,13 @@ __aicore__ inline void UpsampleLinear1dND<T>::Init(
     GM_ADDR input, GM_ADDR output, GM_ADDR workspace, const UpsampleLinear1dTilingData *tilingData)
 {
     blockIdx = GetBlockIdx();
+    subIdx = blockIdx % 2;
     ParseTilingData(tilingData);
     getSlideRange();
     if (!FloatEqual(scale_w, 1.0)) {
-        pipe.InitBuffer(inputBuf, inputUbSize);
-        pipe.InitBuffer(outputBuf, outputUbSize);
-        pipe.InitBuffer(radioQueue, BUFFER_NUM, radio_matrix_size_w * sizeof(float));
+        pipe->InitBuffer(inputBuf, inputUbSize);
+        pipe->InitBuffer(outputBuf, outputUbSize);
+        pipe->InitBuffer(radioQueue, BUFFER_NUM, radio_matrix_size_w * sizeof(float));
     }
     intermediateTensorGm.SetGlobalBuffer(reinterpret_cast<__gm__ float*>(workspace));
     inTensorsGM.SetGlobalBuffer((__gm__ T *)input);
@@ -156,30 +178,34 @@ __aicore__ inline void UpsampleLinear1dND<T>::PreLoad(
     uint32_t calCount = numRow * numColAlign;
 
     LocalTensor<float> inputLocalFp32 = inputBuf.Get<float>();
-    DataCopyExtParams copyInParams{static_cast<uint16_t>(numRow), static_cast<uint32_t>(numCol * sizeof(T)), static_cast<uint32_t>((input_shapes[3] - numCol) * sizeof(T)), 0, 0};
+    DataCopyExtParams copyInParams{static_cast<uint16_t>(numRow), static_cast<uint32_t>(numCol * sizeof(T)), static_cast<uint32_t>((input_shapes[2] - numCol) * sizeof(T)), 0, 0};
     DataCopyPadExtParams<T> padParams{true, static_cast<uint8_t>(0), static_cast<uint8_t>(numColAlign - numCol), static_cast<T>(0.0)};
-    event_t event_v_mte2_0 = static_cast<event_t>(pipe.FetchEventID(HardEvent::V_MTE2));
+    
+    event_t event_v_mte2_0 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
     LocalTensor<T> inputLocal = inputLocalFp32.ReinterpretCast<T>()[calCount];
     DataCopyPad(inputLocal, inTensorsGM[inOffset], copyInParams, padParams);
     SetFlag<HardEvent::V_MTE2>(event_v_mte2_0);
     WaitFlag<HardEvent::V_MTE2>(event_v_mte2_0);
-    event_t event_mte2_v_0 = static_cast<event_t>(pipe.FetchEventID(HardEvent::MTE2_V));
+
+    event_t event_mte2_v_0 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
     SetFlag<HardEvent::MTE2_V>(event_mte2_v_0);
     WaitFlag<HardEvent::MTE2_V>(event_mte2_v_0);
+
     Cast(inputLocalFp32, inputLocal, RoundMode::CAST_NONE, calCount);
     PipeBarrier<PIPE_V>();
-    event_t event_mte2_mte3_1 = static_cast<event_t>(pipe.FetchEventID(HardEvent::MTE2_MTE3));
+    
+    event_t event_mte2_mte3_1 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_MTE3));
     SetFlag<HardEvent::MTE2_MTE3>(event_mte2_mte3_1);
     WaitFlag<HardEvent::MTE2_MTE3>(event_mte2_mte3_1);
 
-    event_t event_v_mte3_0 = static_cast<event_t>(pipe.FetchEventID(HardEvent::V_MTE3));
+    event_t event_v_mte3_0 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
     SetFlag<HardEvent::V_MTE3>(event_v_mte3_0);
     WaitFlag<HardEvent::V_MTE3>(event_v_mte3_0);
 
     DataCopyExtParams copyOutParams{static_cast<uint16_t>(numRow), static_cast<uint32_t>(numCol * sizeof(float)), static_cast<uint32_t>(((numColAlign - numCol) * sizeof(float)) / 32), 0, 0};
     DataCopyPad(intermediateTensorGm[outOffset], inputLocalFp32, copyOutParams);
     
-    event_t event_mte3_mte2_1 = static_cast<event_t>(pipe.FetchEventID(HardEvent::MTE3_MTE2));
+    event_t event_mte3_mte2_1 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_MTE2));
     SetFlag<HardEvent::MTE3_MTE2>(event_mte3_mte2_1);
     WaitFlag<HardEvent::MTE3_MTE2>(event_mte3_mte2_1);
 }
@@ -192,14 +218,14 @@ __aicore__ inline void UpsampleLinear1dND<T>::AfterMatMul(
         return ;
     }
     uint32_t calCount = numRow * slide_size_w;
-    event_t event_v_mte2_1 = static_cast<event_t>(pipe.FetchEventID(HardEvent::V_MTE2));
+    event_t event_v_mte2_1 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
     SetFlag<HardEvent::V_MTE2>(event_v_mte2_1);
     WaitFlag<HardEvent::V_MTE2>(event_v_mte2_1);
 
     LocalTensor<float> outputLocalFp32 = outputBuf.Get<float>();
     LocalTensor<T> outputLocal = outputLocalFp32.ReinterpretCast<T>();
     DataCopy(outputLocalFp32, intermediateTensorGm[inOffset], calCount);
-    event_t event_mte2_v_1 = static_cast<event_t>(pipe.FetchEventID(HardEvent::MTE2_V));
+    event_t event_mte2_v_1 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
     SetFlag<HardEvent::MTE2_V>(event_mte2_v_1);
     WaitFlag<HardEvent::MTE2_V>(event_mte2_v_1);
     if constexpr (std::is_same<T, half>::value) {
@@ -208,11 +234,11 @@ __aicore__ inline void UpsampleLinear1dND<T>::AfterMatMul(
         Cast(outputLocal, outputLocalFp32, RoundMode::CAST_RINT, calCount);
     } 
     PipeBarrier<PIPE_V>();
-    event_t event_mte2_mte3_3 = static_cast<event_t>(pipe.FetchEventID(HardEvent::MTE2_MTE3));
+    event_t event_mte2_mte3_3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_MTE3));
     SetFlag<HardEvent::MTE2_MTE3>(event_mte2_mte3_3);
     WaitFlag<HardEvent::MTE2_MTE3>(event_mte2_mte3_3);
 
-    event_t event_v_mte3_1 = static_cast<event_t>(pipe.FetchEventID(HardEvent::V_MTE3));
+    event_t event_v_mte3_1 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
     SetFlag<HardEvent::V_MTE3>(event_v_mte3_1);
     WaitFlag<HardEvent::V_MTE3>(event_v_mte3_1);
 
@@ -220,115 +246,85 @@ __aicore__ inline void UpsampleLinear1dND<T>::AfterMatMul(
         static_cast<uint16_t>(numRow),
         static_cast<uint32_t>(numCol * sizeof(T)),
         static_cast<uint32_t>(((slide_size_w - numCol) * sizeof(T)) / 32),
-        static_cast<uint32_t>((output_shapes[3] - numCol) * sizeof(T)),
+        static_cast<uint32_t>((output_shapes[2] - numCol) * sizeof(T)),
         0
     };
     DataCopyPad(outTensorsGM[outOffset], outputLocal, copyOutParams);
-    event_t event_mte3_mte2_3 = static_cast<event_t>(pipe.FetchEventID(HardEvent::MTE3_MTE2));
+    event_t event_mte3_mte2_3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_MTE2));
     SetFlag<HardEvent::MTE3_MTE2>(event_mte3_mte2_3);
     WaitFlag<HardEvent::MTE3_MTE2>(event_mte3_mte2_3);
+}
+template <typename T>
+__aicore__ inline void UpsampleLinear1dND<T>::calculateRadio(
+    int64_t loopIndex, int64_t length, int64_t& xMin, int64_t& singleCoreK, 
+    float scale_w, bool align_corners, int64_t wIn, int64_t slide_size_w)
+{
+    calculateSingleCoreK(loopIndex, length, xMin, singleCoreK, scale_w, align_corners, wIn);
+    if(subIdx == 1) {
+        return ;
+    }
+    LocalTensor<float> radioTensor = radioQueue.AllocTensor<float>();
+    Duplicate(radioTensor, (float)0.0, radioTensor.GetSize());
+    event_t eventIDVToS = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_S));
+    SetFlag<HardEvent::V_S>(eventIDVToS);
+    WaitFlag<HardEvent::V_S>(eventIDVToS);
+    calculateRadioTensorW(loopIndex, length, radioTensor, xMin, singleCoreK, scale_w, align_corners, wIn, slide_size_w);
+    radioQueue.EnQue(radioTensor);
+    copyRadioTensorToGm(0);
 }
 
 template <typename T>
 __aicore__ inline void UpsampleLinear1dND<T>::Process()
 {
-    if (FloatEqual(scale_w, 1.0) || blockIdx >= need_core_num_w) {
-        return ;
+    if ASCEND_IS_AIV {
+        if (FloatEqual(scale_w, 1.0) || blockIdx >= need_core_num_w) {
+            CrossCoreSetFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
+            CrossCoreWaitFlag<SYNC_MODE2, PIPE_FIX>(VEC_FLAG_ID_1);
+            return ;
+        }
+        WDirectionExpansion(slideStart_w, slideEnd_w);
+        WDirectionExpansionRemainder(tailSlideStart_w, tailSlideEnd_w);
     }
-    if constexpr (std::is_same<T, float>::value) {
-        if (slideStart_w < slideEnd_w) {
-            for (int64_t index = slideStart_w; index < slideEnd_w; index += slide_size_w) {
-                int16_t length = Min(slide_size_w, slideEnd_w - index);
-                // 计算系数矩阵
-                LocalTensor<float> radioTensor = radioQueue.AllocTensor<float>();
-                calculateRadioTensorW(index, length, radioTensor,
-                xMin, singleCoreK, scale_w, align_corners, 
-                input_shapes[3], slide_size_w, pipe);
-                radioQueue.EnQue(radioTensor);
-                copyRadioTensorToGm(0);
-                calculateWidthExtensionFloat(index, 0, 0);
-            }
+    if ASCEND_IS_AIC {
+        if (isAicAvilable) {
+            doAicMM();
+        } else {
+            CrossCoreWaitFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
+            CrossCoreSetFlag<SYNC_MODE2, PIPE_FIX>(VEC_FLAG_ID_1);
         }
-
-        // 处理尾块部分数据
-        if (tailSlideStart_w < tailSlideEnd_w) {
-            for (int64_t index = tailSlideStart_w; index < tailSlideEnd_w; index += slide_size_w) {
-                int16_t length = Min(slide_size_w, tailSlideEnd_w - index);
-                LocalTensor<float> radioTensor = radioQueue.AllocTensor<float>();
-                calculateRadioTensorW(index, length, radioTensor,
-                xMin, singleCoreK, scale_w, align_corners, 
-                input_shapes[3], slide_size_w, pipe);
-                radioQueue.EnQue(radioTensor);
-                copyRadioTensorToGm(0);
-                calculateWidthExtensionFloat(index, tailRowStart_w, tailRowEnd_w);
-            }
-        }
-    } else {
-        WDirectionExpansion(slideStart_w, slideEnd_w, false);
-        WDirectionExpansion(tailSlideStart_w, tailSlideEnd_w, true);
     }
 }
 
 template <typename T>
-__aicore__ inline void UpsampleLinear1dND<T>::WDirectionExpansion(int64_t startNum, int64_t endNum, bool isTail)
+__aicore__ inline void UpsampleLinear1dND<T>::WDirectionExpansionRemainder(int64_t startNum, int64_t endNum)
 {
-    int64_t rowOffset = isTail ? tailRowStart_w : 0;
-    int64_t mmLoopTimes = isTail ? remainderMatmulLoopTimes : matmulLoopTimes;
-    int64_t mmBlockTail = isTail ? remainderMatmulBlockTail : matmulBlockTail;
-    int64_t mmLoopTailTimes = isTail ? remainderLoopTailTimes : loopTailTimes;
-    int64_t mmLoopTailNum = isTail ? remainderLoopTailTail : loopTailTail;
+    int64_t rowOffset = tailRowStart_w;
+    if(subIdx == 1) {
+        rowOffset = rowOffset + remainder_aiv_0_calc_num;
+    }
     if (startNum < endNum) {
         for (int64_t index = startNum; index < endNum; index += slide_size_w) {
             int16_t length = Min(slide_size_w, endNum - index);
-            // 计算系数矩阵
-            LocalTensor<float> radioTensor = radioQueue.AllocTensor<float>();
-            calculateRadioTensorW(index, length, radioTensor,
-            xMin, singleCoreK, scale_w, align_corners, 
-            input_shapes[3], slide_size_w, pipe);
-            radioQueue.EnQue(radioTensor);
-            copyRadioTensorToGm(0);
-            RowLoopFunc(index, length, rowOffset, mmLoopTimes, mmBlockTail, mmLoopTailTimes, mmLoopTailNum);
-        }
-    } else {
-        if ASCEND_IS_AIV {
-            CrossCoreSetFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
-        }
-        if ASCEND_IS_AIC {
-            CrossCoreWaitFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
+            calculateRadio(index, length, xMin, singleCoreK, scale_w, align_corners, input_shapes[2], slide_size_w);
+            RowLoopFuncRemainder(index, length, rowOffset, remainderMatmulLoopTimes, remainderMatmulBlockTail, remainderLoopTailTimes, remainderLoopTailTail);
         }
     }
 }
 
 template <typename T>
-__aicore__ inline void UpsampleLinear1dND<T>::calculateWidthExtensionFloat(
-    int64_t tensorCIndex, int64_t rowStart, int64_t rowEnd)
+__aicore__ inline void UpsampleLinear1dND<T>::WDirectionExpansion(int64_t startNum, int64_t endNum)
 {
-    if (singleCoreK <= 0) {
-        return ;
+    int64_t rowOffset = 0;
+    if(subIdx == 1) {
+        rowOffset = aiv_0_calc_num;
     }
-    int64_t singleCoreM = matmulTiling_w->singleCoreM;
-    int64_t singleCoreN = matmulTiling_w->singleCoreN;
-    // 尾块batch分批处理
-    if (rowEnd != 0) {
-        singleCoreM = rowEnd - rowStart;
+    if (startNum < endNum) {
+        for (int64_t index = startNum; index < endNum; index += slide_size_w) {
+            int16_t length = Min(slide_size_w, endNum - index);
+            calculateRadio(index, length, xMin, singleCoreK, scale_w, align_corners, input_shapes[2], slide_size_w);
+            RowLoopFunc(index, length, rowOffset, matmulLoopTimes, matmulBlockTail, loopTailTimes, loopTailTail);
+        }
     }
-    matmulW.SetOrgShape(singleCoreM, singleCoreN, input_shapes[3], singleCoreK, output_shapes[3]);
-    matmulW.SetSingleShape(singleCoreM, singleCoreN, singleCoreK);
-
-    if (tensorCIndex + slide_size_w > output_shapes[3]) {
-        matmulW.SetTail(singleCoreM, output_shapes[3] - tensorCIndex, singleCoreK);
-    }
-    int64_t xIndex = xMin + rowStart * input_shapes[3];
-    int64_t tensorCIndexWithOffset = tensorCIndex + rowStart * output_shapes[3];
-
-    matmulW.SetTensorA(inTensorsGM[xIndex], false);
-    matmulW.SetTensorB(intermediateTensorGm[workSpaceRadioOffset], false);
-    matmulW.IterateAll(outTensorsGM[tensorCIndexWithOffset], false);
-    matmulW.End();
-
-    event_t eventID3 = static_cast<event_t>(pipe.FetchEventID(HardEvent::MTE3_MTE2));
-    SetFlag<HardEvent::MTE3_MTE2>(eventID3);
-    WaitFlag<HardEvent::MTE3_MTE2>(eventID3);
 }
 
 template <typename T>
@@ -339,7 +335,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::part1(uint64_t inputWorkStartOffse
     for (int64_t ii = 0; ii < loopTimes; ii ++) {
         int64_t rowStart = Min(rowOffset + m_i * matmulBlockPerTime + ii * mPerTime, inputH);
         int64_t rowEnd = Min(rowStart + mPerTime, inputH);
-        int64_t preInOffset = rowStart * input_shapes[3] + xMin;
+        int64_t preInOffset = rowStart * input_shapes[2] + xMin;
         preOutOffset = preOutOffset + rowNum * singleCoreK;
         rowNum = rowEnd - rowStart;
         PreLoad(preInOffset, preOutOffset, singleCoreK, rowNum);
@@ -348,7 +344,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::part1(uint64_t inputWorkStartOffse
     if(loopTail > 0) {
         int64_t rowStart = Min(rowOffset + m_i * matmulBlockPerTime + loopTimes * mPerTime, inputH);
         int64_t rowEnd = Min(rowStart + loopTail, inputH);
-        int64_t preInOffset = rowStart * input_shapes[3] + xMin;
+        int64_t preInOffset = rowStart * input_shapes[2] + xMin;
         preOutOffset = preOutOffset + rowNum * singleCoreK;
         rowNum = rowEnd - rowStart;
         PreLoad(preInOffset, preOutOffset, singleCoreK, rowNum);
@@ -356,23 +352,24 @@ __aicore__ inline void UpsampleLinear1dND<T>::part1(uint64_t inputWorkStartOffse
 }
 
 template <typename T>
-__aicore__ inline void UpsampleLinear1dND<T>::part3(uint64_t outputWorkStartOffset, int64_t rowOffset, int64_t m_i, int64_t index, int16_t length)
+__aicore__ inline void UpsampleLinear1dND<T>::part3(
+    uint64_t outputWorkStartOffset, int64_t rowOffset, int64_t m_i, 
+    int64_t index, int16_t length)
 {
     int64_t afterInOffset = outputWorkStartOffset;
     int64_t rowNum = 0;
     for (int64_t ii = 0; ii < loopTimes; ii ++) {
         int64_t rowStart = Min(rowOffset + m_i * matmulBlockPerTime + ii * mPerTime, inputH);
         int64_t rowEnd = Min(rowStart + mPerTime, inputH);
-        int64_t afterOutOffset = rowStart * output_shapes[3] + index;
+        int64_t afterOutOffset = rowStart * output_shapes[2] + index;
         afterInOffset = afterInOffset + rowNum * slide_size_w;
         rowNum = rowEnd - rowStart;
         AfterMatMul(afterInOffset, afterOutOffset, length, rowNum);
     }
-
     if(loopTail > 0) {
         int64_t rowStart = Min(rowOffset + m_i * matmulBlockPerTime + loopTimes * mPerTime, inputH);
         int64_t rowEnd = Min(rowStart + loopTail, inputH);
-        int64_t afterOutOffset = rowStart * output_shapes[3] + index;
+        int64_t afterOutOffset = rowStart * output_shapes[2] + index;
         afterInOffset = afterInOffset + rowNum * slide_size_w;
         rowNum = rowEnd - rowStart;
         AfterMatMul(afterInOffset, afterOutOffset, length, rowNum);
@@ -380,47 +377,51 @@ __aicore__ inline void UpsampleLinear1dND<T>::part3(uint64_t outputWorkStartOffs
 }
 
 template <typename T>
-__aicore__ inline void UpsampleLinear1dND<T>::tailPart1(uint64_t inputWorkStartOffset, int64_t rowOffset, int64_t mmLoopTimes, int64_t mmLoopTailTimes, int64_t mmLoopTailNum)
+__aicore__ inline void UpsampleLinear1dND<T>::tailPart1(
+    uint64_t inputWorkStartOffset, int64_t rowOffset, int64_t mmLoopTimes, 
+    int64_t mmLoopTailTimes, int64_t mmLoopTailNum)
 {
-    int64_t preOutOffset = inputWorkStartOffset;
     int64_t rowNum = 0;
+    int64_t preOutOffset = inputWorkStartOffset;
     for (int64_t ii = 0; ii < mmLoopTailTimes; ii ++) {
         int64_t rowStart = Min(rowOffset + mmLoopTimes * matmulBlockPerTime + ii * mPerTime, inputH);
         int64_t rowEnd = Min(rowStart + mPerTime, inputH);
-        int64_t preInOffset = rowStart * input_shapes[3] + xMin;
+        int64_t preInOffset = rowStart * input_shapes[2] + xMin;
         preOutOffset = preOutOffset + rowNum * singleCoreK;
         rowNum = rowEnd - rowStart;
         PreLoad(preInOffset, preOutOffset, singleCoreK, rowNum);
     }
-
     if(mmLoopTailNum > 0) {
         int64_t rowStart = Min(rowOffset + mmLoopTimes * matmulBlockPerTime + mmLoopTailTimes * mPerTime, inputH);
         int64_t rowEnd = Min(rowStart + mmLoopTailNum, inputH);
-        int64_t preInOffset = rowStart * input_shapes[3] + xMin;
+        int64_t preInOffset = rowStart * input_shapes[2] + xMin;
         preOutOffset = preOutOffset + rowNum * singleCoreK;
         rowNum = rowEnd - rowStart;
         PreLoad(preInOffset, preOutOffset, singleCoreK, rowNum);
     }
+    
 }
 
 template <typename T>
-__aicore__ inline void UpsampleLinear1dND<T>::tailPart3(uint64_t outputWorkStartOffset, int64_t rowOffset, int64_t index, int16_t length, int64_t mmLoopTimes, int64_t mmLoopTailTimes, int64_t mmLoopTailNum)
+__aicore__ inline void UpsampleLinear1dND<T>::tailPart3(
+    uint64_t outputWorkStartOffset, int64_t rowOffset, int64_t index, 
+    int16_t length, int64_t mmLoopTimes, int64_t mmLoopTailTimes, 
+    int64_t mmLoopTailNum)
 {
     int64_t afterInOffset = outputWorkStartOffset;
     int64_t rowNum = 0;
     for (int64_t ii = 0; ii < mmLoopTailTimes; ii ++) {
         int64_t rowStart = Min(rowOffset + mmLoopTimes * matmulBlockPerTime + ii * mPerTime, inputH);
         int64_t rowEnd = Min(rowStart + mPerTime, inputH);
-        int64_t afterOutOffset = rowStart * output_shapes[3] + index;
+        int64_t afterOutOffset = rowStart * output_shapes[2] + index;
         afterInOffset = afterInOffset + rowNum * slide_size_w;
         rowNum = rowEnd - rowStart;
         AfterMatMul(afterInOffset, afterOutOffset, length, rowNum);
     }
-
     if(mmLoopTailNum > 0) {
         int64_t rowStart = Min(rowOffset + mmLoopTimes * matmulBlockPerTime + mmLoopTailTimes * mPerTime, inputH);
         int64_t rowEnd = Min(rowStart + mmLoopTailNum, inputH);
-        int64_t afterOutOffset = rowStart * output_shapes[3] + index;
+        int64_t afterOutOffset = rowStart * output_shapes[2] + index;
         afterInOffset = afterInOffset + rowNum * slide_size_w;
         rowNum = rowEnd - rowStart;
         AfterMatMul(afterInOffset, afterOutOffset, length, rowNum);
@@ -428,44 +429,68 @@ __aicore__ inline void UpsampleLinear1dND<T>::tailPart3(uint64_t outputWorkStart
 }
 
 template <typename T>
-__aicore__ inline void UpsampleLinear1dND<T>::RowLoopFunc(int64_t index, int16_t length, int64_t rowOffset, int64_t mmLoopTimes, int64_t mmBlockTail, int64_t mmLoopTailTimes, int64_t mmLoopTailNum)
+__aicore__ inline void UpsampleLinear1dND<T>::RowLoopFuncRemainder(
+    int64_t index, int16_t length, int64_t rowOffset, 
+    int64_t mmLoopTimes, int64_t mmBlockTail, int64_t mmLoopTailTimes, 
+    int64_t mmLoopTailNum)
 {
-    uint64_t inputWorkStartOffset = inputWorkStartOffset_0;
-    uint64_t outputWorkStartOffset = outputWorkStartOffset_0;
+    int64_t inputWorkStartOffset = inputWorkStartOffset_0;
+    int64_t outputWorkStartOffset = outputWorkStartOffset_0;
+    if(subIdx == 1) {
+        inputWorkStartOffset = inputWorkStartOffset + remainder_aiv_0_calc_num * singleCoreK;
+        outputWorkStartOffset = outputWorkStartOffset + remainder_aiv_0_calc_num * slide_size_w;
+    }
     for (int64_t m_i = 0; m_i < mmLoopTimes; m_i ++) {
-        if ASCEND_IS_AIV {
-            part1(inputWorkStartOffset, rowOffset, m_i);
-            CrossCoreSetFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
-        }
-        if ASCEND_IS_AIC {
-            CrossCoreWaitFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
-        }
-
-        uint64_t matmulRowStart = m_i * matmulBlockPerTime;
-        uint64_t matmulRowEnd = matmulRowStart + matmulBlockPerTime;
-        calculateWidthExtension(index, matmulRowStart, matmulRowEnd, inputWorkStartOffset, outputWorkStartOffset);
-
-        if ASCEND_IS_AIV {
-            part3(outputWorkStartOffset, rowOffset, m_i, index, length);
-        }
+        part1(inputWorkStartOffset, rowOffset, m_i);
+        CrossCoreSetFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
+        CrossCoreWaitFlag<SYNC_MODE2, PIPE_FIX>(VEC_FLAG_ID_1);
+        part3(outputWorkStartOffset, rowOffset, m_i, index, length);
     }
 
     if (mmBlockTail > 0) {
-        if ASCEND_IS_AIV {
-            tailPart1(inputWorkStartOffset, rowOffset, mmLoopTimes, mmLoopTailTimes, mmLoopTailNum);
-            CrossCoreSetFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
+        int64_t inputWorkStartOffset = inputWorkStartOffset_0;
+        int64_t outputWorkStartOffset = outputWorkStartOffset_0;
+        if(subIdx == 1) {
+            inputWorkStartOffset = inputWorkStartOffset + remainder_aiv_0_calc_num * singleCoreK;
+            outputWorkStartOffset = outputWorkStartOffset + remainder_aiv_0_calc_num * slide_size_w;
         }
-        if ASCEND_IS_AIC {
-            CrossCoreWaitFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
-        }
+        tailPart1(inputWorkStartOffset, rowOffset, mmLoopTimes, mmLoopTailTimes, mmLoopTailNum);
+        CrossCoreSetFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
+        CrossCoreWaitFlag<SYNC_MODE2, PIPE_FIX>(VEC_FLAG_ID_1);
+        tailPart3(outputWorkStartOffset, rowOffset, index, length, mmLoopTimes, mmLoopTailTimes, mmLoopTailNum);
+    }
+}
 
-        uint64_t matmulRowStart = mmLoopTimes * matmulBlockPerTime;
-        uint64_t matmulRowEnd = matmulRowStart + matmulBlockPerTime;
-        calculateWidthExtension(index, matmulRowStart, matmulRowEnd, inputWorkStartOffset, outputWorkStartOffset);
+template <typename T>
+__aicore__ inline void UpsampleLinear1dND<T>::RowLoopFunc(
+    int64_t index, int16_t length, int64_t rowOffset, 
+    int64_t mmLoopTimes, int64_t mmBlockTail, int64_t mmLoopTailTimes, 
+    int64_t mmLoopTailNum)
+{
+    int64_t inputWorkStartOffset = inputWorkStartOffset_0;
+    int64_t outputWorkStartOffset = outputWorkStartOffset_0;
+    if(subIdx == 1) {
+        inputWorkStartOffset = inputWorkStartOffset + aiv_0_calc_num * singleCoreK;
+        outputWorkStartOffset = outputWorkStartOffset + aiv_0_calc_num * slide_size_w;
+    }
+    for (int64_t m_i = 0; m_i < mmLoopTimes; m_i ++) {
+        part1(inputWorkStartOffset, rowOffset, m_i);
+        CrossCoreSetFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
+        CrossCoreWaitFlag<SYNC_MODE2, PIPE_FIX>(VEC_FLAG_ID_1);
+        part3(outputWorkStartOffset, rowOffset, m_i, index, length);
+    }
 
-        if ASCEND_IS_AIV {
-            tailPart3(outputWorkStartOffset, rowOffset, index, length, mmLoopTimes, mmLoopTailTimes, mmLoopTailNum);
+    if (mmBlockTail > 0) {
+        int64_t inputWorkStartOffset = inputWorkStartOffset_0;
+        int64_t outputWorkStartOffset = outputWorkStartOffset_0;
+        if(subIdx == 1) {
+            inputWorkStartOffset = inputWorkStartOffset + aiv_0_calc_num * singleCoreK;
+            outputWorkStartOffset = outputWorkStartOffset + aiv_0_calc_num * slide_size_w;
         }
+        tailPart1(inputWorkStartOffset, rowOffset, mmLoopTimes, mmLoopTailTimes, mmLoopTailNum);
+        CrossCoreSetFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_2);
+        CrossCoreWaitFlag<SYNC_MODE2, PIPE_FIX>(VEC_FLAG_ID_3);
+        tailPart3(outputWorkStartOffset, rowOffset, index, length, mmLoopTimes, mmLoopTailTimes, mmLoopTailNum);
     }
 }
 
@@ -473,34 +498,65 @@ template <typename T>
 __aicore__ inline void UpsampleLinear1dND<T>::copyRadioTensorToGm(int8_t direction)
 {
     // 系数矩阵从ub拷贝到GM
-    workSpaceRadioOffset = totalPerCore * blockIdx;
     LocalTensor<float> radioTensor = radioQueue.DeQue<float>();
     DataCopy(intermediateTensorGm[workSpaceRadioOffset], radioTensor, radioTensor.GetSize());
-    event_t eventID2 = static_cast<event_t>(pipe.FetchEventID(HardEvent::MTE3_MTE2));
+    event_t eventID2 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_MTE2));
     SetFlag<HardEvent::MTE3_MTE2>(eventID2);
     WaitFlag<HardEvent::MTE3_MTE2>(eventID2);
     radioQueue.FreeTensor(radioTensor);
 }
 
 template <typename T>
-__aicore__ inline void UpsampleLinear1dND<T>::calculateWidthExtension(
-    int64_t tensorCIndex, int64_t rowStart, int64_t rowEnd, uint64_t inputWorkStartOffset, uint64_t outputWorkStartOffset)
+__aicore__ inline void UpsampleLinear1dND<T>::doAicMM()
+{
+    if (slideStart_w < slideEnd_w) {
+        for (int64_t index = slideStart_w; index < slideEnd_w; index += slide_size_w) {
+            int16_t length = Min(slide_size_w, slideEnd_w - index);
+            calculateSingleCoreK(index, length, xMin, singleCoreK, scale_w, align_corners, input_shapes[2]);
+            for (int64_t m_i = 0; m_i < matmulLoopTimes; m_i ++) {
+                CrossCoreWaitFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
+                calculateWidthExtension();
+                CrossCoreSetFlag<SYNC_MODE2, PIPE_FIX>(VEC_FLAG_ID_1);
+                
+            }
+            if (matmulBlockTail > 0) {
+                CrossCoreWaitFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_2);
+                calculateWidthExtension();
+                CrossCoreSetFlag<SYNC_MODE2, PIPE_FIX>(VEC_FLAG_ID_3);
+            }
+        }
+    }
+
+    if (tailSlideStart_w < tailSlideEnd_w) {
+        for (int64_t index = tailSlideStart_w; index < tailSlideEnd_w; index += slide_size_w) {
+            int16_t length = Min(slide_size_w, tailSlideEnd_w - index);
+            calculateSingleCoreK(index, length, xMin, singleCoreK, scale_w, align_corners, input_shapes[2]);
+            for (int64_t m_i = 0; m_i < remainderMatmulLoopTimes; m_i ++) {
+                CrossCoreWaitFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
+                calculateWidthExtension();
+                CrossCoreSetFlag<SYNC_MODE2, PIPE_FIX>(VEC_FLAG_ID_1);
+                
+            }
+            if (remainderMatmulBlockTail > 0) {
+                CrossCoreWaitFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_2);
+                calculateWidthExtension();
+                CrossCoreSetFlag<SYNC_MODE2, PIPE_FIX>(VEC_FLAG_ID_3);
+            }
+        }
+    }
+}
+
+template <typename T>
+__aicore__ inline void UpsampleLinear1dND<T>::calculateWidthExtension()
 {
     if (singleCoreK > 0) {
-        int64_t totalM = matmulTiling_w->singleCoreM;
-        int64_t singleCoreN = matmulTiling_w->singleCoreN;
         // 尾块batch分批处理
-        int64_t singleCoreM = rowEnd - rowStart;
-        matmulW.SetOrgShape(singleCoreM, singleCoreN, singleCoreK, singleCoreK, singleCoreN);
-        matmulW.SetSingleShape(singleCoreM, singleCoreN, singleCoreK);
-        matmulW.SetTensorA(intermediateTensorGm[inputWorkStartOffset], false);
+        matmulW.SetOrgShape(matmulBlockPerTime, singleCoreN, singleCoreK, singleCoreK, singleCoreN);
+        matmulW.SetSingleShape(matmulBlockPerTime, singleCoreN, singleCoreK);
+        matmulW.SetTensorA(intermediateTensorGm[inputWorkStartOffsetAic], false);
         matmulW.SetTensorB(intermediateTensorGm[workSpaceRadioOffset], false);
-        matmulW.IterateAll(intermediateTensorGm[outputWorkStartOffset], false);
+        matmulW.IterateAll(intermediateTensorGm[outputWorkStartOffsetAic], false);
         matmulW.End();
-
-        event_t eventID3 = static_cast<event_t>(pipe.FetchEventID(HardEvent::MTE3_MTE2));
-        SetFlag<HardEvent::MTE3_MTE2>(eventID3);
-        WaitFlag<HardEvent::MTE3_MTE2>(eventID3);
     }
 }
 
@@ -510,56 +566,89 @@ __aicore__ inline void UpsampleLinear1dND<T>::ParseTilingData(const UpsampleLine
     align_corners = tilingData->align_corners;
     slide_size_w = tilingData->slide_size_w;
     scale_w = tilingData->scale_w;
-
-    need_core_num_w = tilingData->need_core_num_w;
-
-    for (int8_t i = 0; i < 4; i++) {
+    need_core_num_aic = tilingData->need_core_num_w;
+    need_core_num_w = need_core_num_aic * 2;
+    
+    for (int8_t i = 0; i < 3; i++) {
         output_shapes[i] = tilingData->output_shapes[i];
         input_shapes[i] = tilingData->input_shapes[i];
     }
 
-    radio_matrix_size_w = (tilingData->radio_matrix_size_w + ADDR_ALIGN_SIZE - 1) / ADDR_ALIGN_SIZE * ADDR_ALIGN_SIZE;
+    radio_matrix_size_w = tilingData->radio_matrix_size_w;
+    numPerBlock = tilingData->blockSizeNum;
+    
     eachCoreSlideNumW = tilingData->eachCoreSlideNumW;
     tailStartSlideNumW = tilingData->tailStartSlideNumW;
     slideNumW = tilingData->slideNumW;
     groupCoreNumW = tilingData->groupCoreNumW;
     tailAvergingRowsW = tilingData->tailAvergingRowsW;
     remainderW = tilingData->remainderW;
-
-    mPerTime = tilingData->mPerTime;
-    loopTimes = tilingData->loopTimes;
-    loopTail = tilingData->loopTail;
-    numPerBlock = 32 / sizeof(T);
-    loopTailTimes = tilingData->loopTailTimes;
-    loopTailTail = tilingData->loopTailTail;
-    remainderLoopTailTimes = tilingData->remainderLoopTailTimes;
-    remainderLoopTailTail = tilingData->remainderLoopTailTail;
+    
     inputUbSize = tilingData->inputUbSize;
     outputUbSize = tilingData->outputUbSize;
+    singleCoreKTiling = tilingData->singleCoreK;
+    totalPerCore = tilingData->mmtotalPerCoreNum;
+    mmInputNum = tilingData->mmInputNum;
+    inputH = tilingData->inputH;
+
+    matmulBlockPerTime = tilingData->matmulBlockPerTime;
     matmulLoopTimes = tilingData->matmulLoopTimes;
     matmulBlockTail = tilingData->matmulBlockTail;
+
+    mPerTime = tilingData->mPerTime;
+    loopTimes = subIdx == 0 ? tilingData->loopTimes0 : tilingData->loopTimes1;
+    looptail_0 = tilingData->loopTail0;
+    looptail_1 = tilingData->loopTail1;
+    loopTail = subIdx == 0 ? looptail_0 : looptail_1;
+    loopTailTimes = subIdx == 0 ? tilingData->loopTailTimes0 : tilingData->loopTailTimes1;
+    loopTailTail_0 = tilingData->loopTailTail0;
+    loopTailTail_1 = tilingData->loopTailTail1;
+    loopTailTail = subIdx == 0 ? loopTailTail_0 : loopTailTail_1;
     remainderMatmulLoopTimes = tilingData->remainderMatmulLoopTimes;
     remainderMatmulBlockTail = tilingData->remainderMatmulBlockTail;
-    matmulBlockPerTime = tilingData->matmulBlockPerTime;
-    singleCoreKTiling = tilingData->singleCoreK;
+    remainderLoopTailTimes = tilingData->remainderLoopTailTimes;
+    int64_t remainderLoopTailTailNum = tilingData->remainderLoopTailTail;
+    int64_t remainderLoopTailTail_0 = remainderLoopTailTailNum / 2;
+    int64_t remainderLoopTailTail_1 = remainderLoopTailTailNum - remainderLoopTailTail_0;
+    remainderLoopTailTail = subIdx == 0 ? remainderLoopTailTail_0 : remainderLoopTailTail_1;
 
-    getWorkSize(totalPerCore, inputWorkStartOffset_0, outputWorkStartOffset_0,
-    matmulBlockPerTime, singleCoreKTiling, slide_size_w, radio_matrix_size_w, blockIdx);
+    remainder_aiv_0_calc_num = tailAvergingRowsW / 2;
+    if (eachCoreSlideNumW == 0) {
+        matmulBlockPerTime = tailAvergingRowsW;
+    } else {
+        aiv_0_calc_num = tilingData->loopTimes0 * mPerTime + looptail_0;
+    }
 
-    matmulTiling_w = &tilingData->matmulTiling_w;
+    if ASCEND_IS_AIV {
+        inputWorkStartOffset_0 = totalPerCore * aicIdx + radio_matrix_size_w;
+        outputWorkStartOffset_0 = totalPerCore * aicIdx + radio_matrix_size_w + mmInputNum;
+        workSpaceRadioOffset = totalPerCore * aicIdx;
+        isAicAvilable = false;
+        aicIdx = (blockIdx / 2);
+    }
+    if ASCEND_IS_AIC {
+        aicIdx = blockIdx;
+        inputWorkStartOffsetAic = totalPerCore * blockIdx + radio_matrix_size_w;
+        outputWorkStartOffsetAic = totalPerCore * blockIdx + radio_matrix_size_w + mmInputNum;
+        workSpaceRadioOffset = totalPerCore * blockIdx;
+        matmulTiling_w = tilingData->matmulTiling_w;
+        matmulW.Init(&matmulTiling_w);
+        singleCoreN = matmulTiling_w.singleCoreN;
+        isAicAvilable = blockIdx < need_core_num_aic;
+    }
 }
 
 template <typename T>
 __aicore__ inline void UpsampleLinear1dND<T>::getSlideRange()
 {
-    inputH = input_shapes[0] * input_shapes[1] * input_shapes[2];
-    slideStart_w = blockIdx * eachCoreSlideNumW * slide_size_w;
-    slideEnd_w = Min((Min((blockIdx + 1) * eachCoreSlideNumW, slideNumW)) * slide_size_w, output_shapes[3]);
-    int64_t groupIndex = groupCoreNumW > 0 ? blockIdx / groupCoreNumW : 0;
+
+    slideStart_w = aicIdx * eachCoreSlideNumW * slide_size_w;
+    slideEnd_w = Min((Min((aicIdx + 1) * eachCoreSlideNumW, slideNumW)) * slide_size_w, output_shapes[2]);
+    int64_t groupIndex = groupCoreNumW > 0 ? aicIdx / groupCoreNumW : 0;
     if (groupIndex < remainderW) {
         tailSlideStart_w = (tailStartSlideNumW + groupIndex) * slide_size_w;
-        tailSlideEnd_w = Min(tailSlideStart_w + slide_size_w, output_shapes[3]);
-        int64_t blockIdxInGroup = groupCoreNumW > 0 ? blockIdx % groupCoreNumW : 0;
+        tailSlideEnd_w = Min(tailSlideStart_w + slide_size_w, output_shapes[2]);
+        int64_t blockIdxInGroup = groupCoreNumW > 0 ? aicIdx % groupCoreNumW : 0;
         tailRowStart_w = blockIdxInGroup * tailAvergingRowsW;
         tailRowEnd_w = Min(tailRowStart_w + tailAvergingRowsW, inputH);
     }
