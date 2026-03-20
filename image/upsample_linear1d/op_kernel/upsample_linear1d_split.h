@@ -53,7 +53,7 @@ private:
     __aicore__ inline void RowLoopFunc(int64_t index, int16_t length, int64_t rowOffset, int64_t mmLoopTimes, int64_t mmBlockTail, int64_t mmLoopTailTimes, int64_t mmLoopTailNum, int64_t aiv0Num);
     __aicore__ inline void calculateWidthExtension();
     __aicore__ inline void copyRadioTensorToGm(int8_t direction);
-    __aicore__ inline void getSlideRange();
+    __aicore__ inline void getSlideRange(const UpsampleLinear1dTilingData *tilingData);
     __aicore__ inline void PreLoad(int64_t inOffset, int64_t outOffset, int64_t numCol, uint16_t numRow);
     __aicore__ inline void AfterMatMul(int64_t inOffset, int64_t outOffset, int64_t numCol, uint16_t numRow);
     __aicore__ inline void part1(uint64_t inputWorkStartOffset, int64_t rowOffset, int64_t m_i, int64_t loopT, int64_t tailNum);
@@ -134,7 +134,10 @@ private:
     int64_t inputWorkStartOffsetAic = 0;
     int64_t outputWorkStartOffsetAic = 0;
     int64_t mmInputNum = 0;
+    int64_t looptail_0 = 0;
     int64_t remainder_aiv_0_calc_num = 0;
+    int64_t remainder_aiv_1_calc_num = 0;
+    int64_t remainder_mm = 0;
 };
 
 template <typename T>
@@ -146,7 +149,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::Init(
     ParseTilingCommon(tilingData);
     ParseTilingAIC(tilingData);
     ParseTilingAIV();
-    getSlideRange();
+    getSlideRange(tilingData);
     if (!FloatEqual(scale_w, 1.0)) {
         pipe->InitBuffer(inputBuf, inputUbSize);
         pipe->InitBuffer(outputBuf, outputUbSize);
@@ -274,7 +277,13 @@ __aicore__ inline void UpsampleLinear1dND<T>::Process()
             return ;
         }
         WDirectionExpansion(slideStart_w, slideEnd_w, false);
-        WDirectionExpansion(tailSlideStart_w, tailSlideEnd_w, true);
+        if (remainder_mm > 0) {
+            WDirectionExpansion(tailSlideStart_w, tailSlideEnd_w, true);
+        } else {
+            CrossCoreSetFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
+            CrossCoreWaitFlag<SYNC_MODE2, PIPE_FIX>(VEC_FLAG_ID_1);
+        }
+        
     }
     if ASCEND_IS_AIC {
         if (!isAicAvilable) {
@@ -494,7 +503,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::ParseTilingCommon(const UpsampleLi
     matmulBlockTail = tilingData->matmulBlockTail;
     mPerTime = tilingData->mPerTime;
     loopTimes = subIdx == 0 ? tilingData->loopTimes0 : tilingData->loopTimes1;
-    int64_t looptail_0 = tilingData->loopTail0;
+    looptail_0 = tilingData->loopTail0;
     loopTail = subIdx == 0 ? looptail_0 : tilingData->loopTail1;
     loopTailTimes = subIdx == 0 ? tilingData->loopTailTimes0 : tilingData->loopTailTimes1;
     loopTailTail = subIdx == 0 ? tilingData->loopTailTail0 : tilingData->loopTailTail1;
@@ -502,19 +511,14 @@ __aicore__ inline void UpsampleLinear1dND<T>::ParseTilingCommon(const UpsampleLi
     remainderMatmulBlockTail = tilingData->remainderMatmulBlockTail;
     remainderLoopTailTimes = tilingData->remainderLoopTailTimes;
     int64_t remainderLoopTailTailNum = tilingData->remainderLoopTailTail;
-    int64_t remainderLoopTailTail_0 = remainderLoopTailTailNum / 2;
+    int64_t remainderLoopTailTail_0 = (remainderLoopTailTailNum / 2) > 0 ? (remainderLoopTailTailNum / 2) : remainderLoopTailTailNum;
     int64_t remainderLoopTailTail_1 = remainderLoopTailTailNum - remainderLoopTailTail_0;
     remainderLoopTailTail = subIdx == 0 ? remainderLoopTailTail_0 : remainderLoopTailTail_1;
-    remainder_aiv_0_calc_num = tailAvergingRowsW / 2;
-    if (eachCoreSlideNumW == 0) {
-        matmulBlockPerTime = tailAvergingRowsW;
-    } else {
-        aiv_0_calc_num = tilingData->loopTimes0 * mPerTime + looptail_0;
-    }
+    
 }
 
 template <typename T>
-__aicore__ inline void UpsampleLinear1dND<T>::getSlideRange()
+__aicore__ inline void UpsampleLinear1dND<T>::getSlideRange(const UpsampleLinear1dTilingData *tilingData)
 {
     slideStart_w = aicIdx * eachCoreSlideNumW * slide_size_w;
     slideEnd_w = Min((Min((aicIdx + 1) * eachCoreSlideNumW, slideNumW)) * slide_size_w, outputW);
@@ -525,7 +529,16 @@ __aicore__ inline void UpsampleLinear1dND<T>::getSlideRange()
         int64_t blockIdxInGroup = groupCoreNumW > 0 ? aicIdx % groupCoreNumW : 0;
         tailRowStart_w = blockIdxInGroup * tailAvergingRowsW;
         tailRowEnd_w = Min(tailRowStart_w + tailAvergingRowsW, inputH);
+        int64_t remainder_num = tailRowEnd_w - tailRowStart_w;
+        remainder_aiv_0_calc_num = (remainder_num / 2) > 0 ? (remainder_num / 2) : remainder_num;
+        remainder_aiv_1_calc_num = remainder_num - remainder_aiv_0_calc_num;
+        if (eachCoreSlideNumW == 0) {
+            matmulBlockPerTime = remainder_num;
+        } else {
+            aiv_0_calc_num = tilingData->loopTimes0 * mPerTime + looptail_0;
+        }
     }
+    remainder_mm = subIdx == 1 ? remainder_aiv_0_calc_num : remainder_aiv_1_calc_num;
 }
 
 }  // namespace UpsampleLinear1d
