@@ -219,7 +219,11 @@ ge::graphStatus UpsampleLinear1dTiling::RunBigKernelTiling()
         return ge::GRAPH_FAILED;
     }
     uint64_t ubSize = compileInfo->totalUbSize;
-    tilingContext->SetTilingKey(1);
+    if (dataTypeSize == DATA_TYPE_FP32_SIZE) {
+        tilingContext->SetTilingKey(2);
+    } else {
+        tilingContext->SetTilingKey(1);
+    }
     tilingData.set_align_corners(*align_corners);
     getShapes();
     setScale();
@@ -284,8 +288,6 @@ void UpsampleLinear1dTiling::getTCubeTiling_w()
 // 先只算w方向
 bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int64_t ubSize)
 {
-    // 中间tensor
-    uint64_t intermediate_matrix_size = 0;
     // 每个核的系数矩阵，每个核申请两个workspace空间，避免相互覆盖
     uint64_t blockSizeNum = (32 / dataTypeSize);
     uint64_t singleCoreK = singleCoreK_w;
@@ -296,9 +298,17 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
     uint64_t radioMatrixWorkspaceSize = radio_matrix_num_w * 4;
     tilingData.set_blockSizeNum(blockSizeNum);
     tilingData.set_radio_matrix_size_w(radio_matrix_num_w);
-    tilingData.set_intermediate_matrix_size(intermediate_matrix_size);
-    bool res = getWorkLoopInfo(ubSize, radioMatrixWorkspaceSize, singleCoreKAlign, slide_size, needCoreNum);
-    return res;
+    if (dataTypeSize == DATA_TYPE_FP32_SIZE) {
+        size_t *workspaces = tilingContext->GetWorkspaceSizes(1);
+        if (workspaces == nullptr) {
+            return false;
+        }
+        workspaces[0] = radioMatrixWorkspaceSize * needCoreNum + WORK_SPACE_SIZE;
+        return true;
+    } else {
+        bool res = getWorkLoopInfo(ubSize, radioMatrixWorkspaceSize, singleCoreKAlign, slide_size, needCoreNum);
+        return res;
+    }
 }
 
 uint64_t UpsampleLinear1dTiling::getWorkspaceBlockPart1(

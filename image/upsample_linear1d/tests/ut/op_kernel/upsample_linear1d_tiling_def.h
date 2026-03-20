@@ -28,8 +28,6 @@ struct UpsampleLinear1dTilingData {
     bool align_corners;
     int64_t slide_size_w;
     float scale_w;
-
-    uint64_t intermediate_matrix_size;
     uint32_t radio_matrix_size_w;
     uint32_t need_core_num_w;
 
@@ -91,7 +89,6 @@ struct UpsampleLinear1dTilingData {
     (tilingData).align_corners = tilingDataPointer->align_corners;                       \
     (tilingData).slide_size_w = tilingDataPointer->slide_size_w;                         \
     (tilingData).scale_w = tilingDataPointer->scale_w;                                   \
-    (tilingData).intermediate_matrix_size = tilingDataPointer->intermediate_matrix_size; \
     (tilingData).radio_matrix_size_w = tilingDataPointer->radio_matrix_size_w;           \
     (tilingData).need_core_num_w = tilingDataPointer->need_core_num_w;                   \
     (tilingData).eachCoreSlideNumW = tilingDataPointer->eachCoreSlideNumW;               \
