@@ -46,7 +46,9 @@ public:
     __aicore__ inline void Process();
 
 private:
-    __aicore__ inline void ParseTilingData(const UpsampleLinear1dTilingData *tilingData);
+    __aicore__ inline void ParseTilingCommon(const UpsampleLinear1dTilingData *tilingData);
+    __aicore__ inline void ParseTilingAIV();
+    __aicore__ inline void ParseTilingAIC(const UpsampleLinear1dTilingData *tilingData);
     __aicore__ inline void WDirectionExpansion(int64_t startNum, int64_t endNum, bool isRemainder);
     __aicore__ inline void RowLoopFunc(int64_t index, int16_t length, int64_t rowOffset, int64_t mmLoopTimes, int64_t mmBlockTail, int64_t mmLoopTailTimes, int64_t mmLoopTailNum, int64_t aiv0Num);
     __aicore__ inline void calculateWidthExtension();
@@ -433,7 +435,36 @@ __aicore__ inline void UpsampleLinear1dND<T>::calculateWidthExtension()
 }
 
 template <typename T>
-__aicore__ inline void UpsampleLinear1dND<T>::ParseTilingData(const UpsampleLinear1dTilingData *tilingData)
+__aicore__ inline void UpsampleLinear1dND<T>::ParseTilingAic(const UpsampleLinear1dTilingData *tilingData)
+{
+    if ASCEND_IS_AIV {
+        return ;
+    }
+    aicIdx = blockIdx;
+    inputWorkStartOffsetAic = totalPerCore * blockIdx + radio_matrix_size_w;
+    outputWorkStartOffsetAic = totalPerCore * blockIdx + radio_matrix_size_w + mmInputNum;
+    workSpaceRadioOffset = totalPerCore * blockIdx;
+    matmulTiling_w = tilingData->matmulTiling_w;
+    matmulW.Init(&matmulTiling_w);
+    singleCoreN = matmulTiling_w.singleCoreN;
+    isAicAvilable = blockIdx < need_core_num_aic;
+}
+
+template <typename T>
+__aicore__ inline void UpsampleLinear1dND<T>::ParseTilingAiv()
+{
+    if ASCEND_IS_AIC {
+        return ;
+    }
+    inputWorkStartOffset_0 = totalPerCore * aicIdx + radio_matrix_size_w;
+    outputWorkStartOffset_0 = totalPerCore * aicIdx + radio_matrix_size_w + mmInputNum;
+    workSpaceRadioOffset = totalPerCore * aicIdx;
+    isAicAvilable = false;
+    aicIdx = (blockIdx / 2);
+}
+
+template <typename T>
+__aicore__ inline void UpsampleLinear1dND<T>::ParseTilingCommon(const UpsampleLinear1dTilingData *tilingData)
 {
     align_corners = tilingData->align_corners;
     slide_size_w = tilingData->slide_size_w;
@@ -442,27 +473,22 @@ __aicore__ inline void UpsampleLinear1dND<T>::ParseTilingData(const UpsampleLine
     need_core_num_w = need_core_num_aic * 2;
     inputW = tilingData->input_shapes[2];
     outputW = tilingData->output_shapes[2];
-
     radio_matrix_size_w = tilingData->radio_matrix_size_w;
     numPerBlock = tilingData->blockSizeNum;
-    
     eachCoreSlideNumW = tilingData->eachCoreSlideNumW;
     tailStartSlideNumW = tilingData->tailStartSlideNumW;
     slideNumW = tilingData->slideNumW;
     groupCoreNumW = tilingData->groupCoreNumW;
     tailAvergingRowsW = tilingData->tailAvergingRowsW;
     remainderW = tilingData->remainderW;
-    
     inputUbSize = tilingData->inputUbSize;
     outputUbSize = tilingData->outputUbSize;
     totalPerCore = tilingData->mmtotalPerCoreNum;
     mmInputNum = tilingData->mmInputNum;
     inputH = tilingData->inputH;
-
     matmulBlockPerTime = tilingData->matmulBlockPerTime;
     matmulLoopTimes = tilingData->matmulLoopTimes;
     matmulBlockTail = tilingData->matmulBlockTail;
-
     mPerTime = tilingData->mPerTime;
     loopTimes = subIdx == 0 ? tilingData->loopTimes0 : tilingData->loopTimes1;
     int64_t looptail_0 = tilingData->loopTail0;
@@ -476,30 +502,11 @@ __aicore__ inline void UpsampleLinear1dND<T>::ParseTilingData(const UpsampleLine
     int64_t remainderLoopTailTail_0 = remainderLoopTailTailNum / 2;
     int64_t remainderLoopTailTail_1 = remainderLoopTailTailNum - remainderLoopTailTail_0;
     remainderLoopTailTail = subIdx == 0 ? remainderLoopTailTail_0 : remainderLoopTailTail_1;
-
     remainder_aiv_0_calc_num = tailAvergingRowsW / 2;
     if (eachCoreSlideNumW == 0) {
         matmulBlockPerTime = tailAvergingRowsW;
     } else {
         aiv_0_calc_num = tilingData->loopTimes0 * mPerTime + looptail_0;
-    }
-
-    if ASCEND_IS_AIV {
-        inputWorkStartOffset_0 = totalPerCore * aicIdx + radio_matrix_size_w;
-        outputWorkStartOffset_0 = totalPerCore * aicIdx + radio_matrix_size_w + mmInputNum;
-        workSpaceRadioOffset = totalPerCore * aicIdx;
-        isAicAvilable = false;
-        aicIdx = (blockIdx / 2);
-    }
-    if ASCEND_IS_AIC {
-        aicIdx = blockIdx;
-        inputWorkStartOffsetAic = totalPerCore * blockIdx + radio_matrix_size_w;
-        outputWorkStartOffsetAic = totalPerCore * blockIdx + radio_matrix_size_w + mmInputNum;
-        workSpaceRadioOffset = totalPerCore * blockIdx;
-        matmulTiling_w = tilingData->matmulTiling_w;
-        matmulW.Init(&matmulTiling_w);
-        singleCoreN = matmulTiling_w.singleCoreN;
-        isAicAvilable = blockIdx < need_core_num_aic;
     }
 }
 

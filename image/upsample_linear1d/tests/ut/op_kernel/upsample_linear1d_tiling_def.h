@@ -27,7 +27,6 @@ constexpr uint16_t MAX_TENSOR_CONT = 192;
 struct UpsampleLinear1dTilingData {
     bool align_corners;
     int64_t slide_size_w;
-    int64_t dataType;
     float scale_w;
 
     uint64_t intermediate_matrix_size;
@@ -63,7 +62,6 @@ struct UpsampleLinear1dTilingData {
     uint64_t remainderLoopTailTail;
 
     uint64_t matmulBlockPerTime;
-    uint64_t singleCoreK;
     uint64_t inputH;
     uint64_t mmInputNum;
     uint64_t mmtotalPerCoreNum;
@@ -92,7 +90,6 @@ struct UpsampleLinear1dTilingData {
     INIT_TILING_DATA(UpsampleLinear1dTilingData, tilingDataPointer, tilingPointer);      \
     (tilingData).align_corners = tilingDataPointer->align_corners;                       \
     (tilingData).slide_size_w = tilingDataPointer->slide_size_w;                         \
-    (tilingData).dataType = tilingDataPointer->dataType;                                 \
     (tilingData).scale_w = tilingDataPointer->scale_w;                                   \
     (tilingData).intermediate_matrix_size = tilingDataPointer->intermediate_matrix_size; \
     (tilingData).radio_matrix_size_w = tilingDataPointer->radio_matrix_size_w;           \
@@ -118,7 +115,6 @@ struct UpsampleLinear1dTilingData {
     (tilingData).loopTailTimes1 = tilingDataPointer->loopTailTimes1;                                 \
     (tilingData).loopTailTail0 = tilingDataPointer->loopTailTail0;                               \
     (tilingData).loopTailTail1 = tilingDataPointer->loopTailTail1;                               \
-    (tilingData).singleCoreK = tilingDataPointer->singleCoreK;                               \
     (tilingData).remainderMatmulLoopTimes = tilingDataPointer->remainderMatmulLoopTimes;                               \
     (tilingData).remainderMatmulBlockTail = tilingDataPointer->remainderMatmulBlockTail;                                 \
     (tilingData).remainderLoopTailTimes = tilingDataPointer->remainderLoopTailTimes;                               \
