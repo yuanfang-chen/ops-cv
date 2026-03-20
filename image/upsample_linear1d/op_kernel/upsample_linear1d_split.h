@@ -244,6 +244,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::AfterMatMul(
     SetFlag<HardEvent::MTE3_MTE2>(event_mte3_mte2_3);
     WaitFlag<HardEvent::MTE3_MTE2>(event_mte3_mte2_3);
 }
+
 template <typename T>
 __aicore__ inline void UpsampleLinear1dND<T>::calculateRadio(
     int64_t loopIndex, int64_t length, int64_t& xMin, int64_t& singleCoreK, 

@@ -13,7 +13,8 @@
  * \brief
  */
 
-#include "upsample_linear1d.h"
+#include "upsample_linear1d_split.h"
+#include "upsample_linear1d_mix.h"
 
 using namespace UpsampleLinear1d;
 
@@ -30,6 +31,15 @@ extern "C" __global__ __aicore__ void upsample_linear1d(
 
     if (TILING_KEY_IS(1)) {
         UpsampleLinear1dND<DTYPE_X> op(&pipe);
+        op.Init(input, output, userWS, &tilingData);
+        op.Process();
+    } else {
+        KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIC_1_1);
+        const UpsampleLinear1dTilingData *__restrict tiling_data = &tilingData;
+        const TCubeTiling *__restrict matmulTilingWTiling = &(tiling_data->matmulTiling_w);
+        UpsampleLinear1dMixND<DTYPE_X> op;
+        REGIST_MATMUL_OBJ(
+            &op.pipe, GetSysWorkSpacePtr(), op.matmulW, matmulTilingWTiling);
         op.Init(input, output, userWS, &tilingData);
         op.Process();
     }
