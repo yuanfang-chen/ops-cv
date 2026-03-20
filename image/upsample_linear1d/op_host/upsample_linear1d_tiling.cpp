@@ -588,6 +588,7 @@ uint32_t UpsampleLinear1dTiling::GetNeedCoreNumW(
     
     int64_t tailStartSlideNum = eachCoreSlideNum * coreNumPlatform;
     int64_t needCoreNum = 0;
+
     if (eachCoreSlideNum > 0) {
         needCoreNum = coreNumPlatform;
     } else if (remainder != 0) {
