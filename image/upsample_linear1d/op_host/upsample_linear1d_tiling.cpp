@@ -336,7 +336,7 @@ uint64_t UpsampleLinear1dTiling::getWorkspaceBlockPart1(
     // matmulBlockPerTime = (loopTimes_0 + loopTimes_1) * mPerTime + loopTail_0 + loopTail_1
     if (matmulBlockPerTime >= mPerTime) {
         // 每个aiv核单次需要处理多少数据
-        int64_t mm_0 = matmulBlockPerTime / 2;
+        int64_t mm_0 = (matmulBlockPerTime / 2) > 0 ? (matmulBlockPerTime / 2) : matmulBlockPerTime;
         int64_t mm_1 = matmulBlockPerTime - mm_0;
         loopTimes_0 = mPerTime == 0 ? 0 : mm_0 / mPerTime;
         loopTimes_1 = mPerTime == 0 ? 0 : mm_1 / mPerTime;
@@ -373,7 +373,7 @@ void UpsampleLinear1dTiling::getWorkspaceBlock(
     uint64_t loopTailTail_1 = 0;
     // matmulBlockTail = (loopTailTimes_0 + loopTailTimes_1) * mPerTime + loopTailTail_0 + loopTailTail_1
     if (matmulBlockTail > mPerTime) {
-        int64_t mm_tail_0 = matmulBlockTail / 2;
+        int64_t mm_tail_0 = (matmulBlockTail / 2) > 0 ? (matmulBlockTail / 2) : matmulBlockTail;
         int64_t mm_tail_1 = matmulBlockTail - mm_tail_0;
         loopTailTimes_0 = mPerTime == 0 ? 0 : mm_tail_0 / mPerTime;
         loopTailTimes_1 = mPerTime == 0 ? 0 : mm_tail_1 / mPerTime;
@@ -383,7 +383,7 @@ void UpsampleLinear1dTiling::getWorkspaceBlock(
         // 如果 matmulBlockTail == loopTailTail, 那么只需要0核一次就处理完了
         loopTailTimes_0 = 0;
         loopTailTimes_1 = 0;
-        loopTailTail_0 = matmulBlockTail / 2;
+        loopTailTail_0 = (matmulBlockTail / 2) > 0 ? (matmulBlockTail / 2) : matmulBlockTail;
         loopTailTail_1 = matmulBlockTail - loopTailTail_0;
     }
     tilingData.set_loopTailTimes0(loopTailTimes_0);
