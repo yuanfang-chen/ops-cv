@@ -85,7 +85,7 @@ private:
     bool getWorkSpace(const uint32_t needCoreNum, const int64_t ubSize);
     void getWorkspaceBlock(const uint64_t input_h, const uint64_t mPerTime, uint64_t& matmulBlockPerTime);
     uint64_t getWorkspaceBlockPart1(const uint64_t input_h, const uint64_t mPerTime, uint64_t& matmulBlockPerTime);
-    void getWorkspaceRemainder(const uint64_t input_h, const uint64_t mPerTime, uint64_t matmulBlockPerTime);
+    void getWorkspaceRemainder(uint64_t input_h, uint64_t mPerTime, uint64_t matmulBlockPerTime);
     bool getWorkLoopInfo(const int64_t ubSize, const uint64_t radioMatrixWorkspaceSize, const uint64_t singleCoreKAlign, const uint64_t slide_size, const uint32_t needCoreNum);
     void getShapes();
     void setSlideSize(const uint32_t coreNumPlatFormInfo);
@@ -385,9 +385,9 @@ void UpsampleLinear1dTiling::getWorkspaceBlock(
 
 
 void UpsampleLinear1dTiling::getWorkspaceRemainder(
-    const uint64_t input_h, const uint64_t mPerTime, uint64_t matmulBlockPerTime) 
+    uint64_t input_h, uint64_t mPerTime, uint64_t matmulBlockPerTime) 
 {
-    uint64_t tailAvergingRowsW = std::min(tilingData.get_tailAvergingRowsW(), input_h);
+    uint64_t tailAvergingRowsW = std::min(static_cast<uint64_t>(tilingData.get_tailAvergingRowsW()), input_h);
     uint64_t remainderMatmulLoopTimes = 1;
     uint64_t remainderMatmulBlockTail = 0;
     // tailAvergingRowsW = remainderMatmulLoopTimes * matmulBlockPerTime + remainderMatmulBlockTail
