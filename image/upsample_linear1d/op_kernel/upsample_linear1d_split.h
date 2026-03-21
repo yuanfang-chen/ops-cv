@@ -527,8 +527,6 @@ __aicore__ inline void UpsampleLinear1dND<T>::ParseTilingCommon(const UpsampleLi
     matmulBlockTail = tilingData->matmulBlockTail;
     mm_tail_0 = (matmulBlockTail / 2) > 0 ? (matmulBlockTail / 2) : matmulBlockTail;
 
-
-
     mPerTime = tilingData->mPerTime;
     loopTimes = subIdx == 0 ? tilingData->loopTimes0 : tilingData->loopTimes1;
     looptail_0 = tilingData->loopTail0;
@@ -569,7 +567,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::getSlideRange(const UpsampleLinear
         remainderLoopTailTail = subIdx == 0 ? remainderLoopTailTail_0 : remainderLoopTailTail_1;
 
         remainder_matmul_block_0_num = (remainder_num / 2) > 0 ? (remainder_num / 2) : remainder_num;
-        remainder_matmul_block_1_num = remainder_num - matmul_block_0_num;
+        remainder_matmul_block_1_num = remainder_num - remainder_matmul_block_0_num;
         remainder_aiv_0_calc_num = remainder_matmul_block_0_num + remainderLoopTailTail_0;
     }
 }
