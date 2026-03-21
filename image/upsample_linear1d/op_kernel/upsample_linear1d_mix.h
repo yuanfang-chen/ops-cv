@@ -53,40 +53,37 @@ private:
     TQue<QuePosition::VECOUT, BUFFER_NUM> radioQueue;
 
     const TCubeTiling *__restrict matmulTiling_w;
-
+    GlobalTensor<float> intermediateTensorGm;
     GlobalTensor<T> inTensorsGM;
     GlobalTensor<T> outTensorsGM;
-    GlobalTensor<float> intermediateTensorGm;
 
     bool align_corners = false;
-    int64_t blockIdx = 0;
+    int64_t blockIdxMix = 0;
+    int64_t need_core_num_w;
     int64_t slide_size_w = 0;
     float scale_w;
 
-    int64_t need_core_num_w;
-
     uint32_t radio_matrix_size_w;
-
+    int64_t slideNumW;
     int64_t eachCoreSlideNumW;
     int64_t tailStartSlideNumW;
-    int64_t slideNumW;
+    
     int64_t groupCoreNumW;
     int64_t tailAvergingRowsW;
     int64_t remainderW;
-
+    int64_t slideEnd_w = 0;   
     int64_t slideStart_w = 0;
-    int64_t slideEnd_w = 0;
     int64_t tailSlideStart_w = 0;
+    int64_t tailRowEnd_w = 0;
     int64_t tailSlideEnd_w = 0;
     int64_t tailRowStart_w = 0;
-    int64_t tailRowEnd_w = 0;
-
-    int64_t input_shapes[3] = {0, 0, 0};
     int64_t output_shapes[3] = {0, 0, 0};
-
+    int64_t input_shapes[3] = {0, 0, 0};
+    
+    int64_t singleCoreKTiling = 0;
     int64_t workSpaceRadioOffset = 0;
     int64_t singleCoreK = 0;
-    int64_t singleCoreKTiling = 0;
+    
     int64_t xMin = 0;
     int64_t inputH = 0;
 };
@@ -95,7 +92,7 @@ template <typename T>
 __aicore__ inline void UpsampleLinear1dMixND<T>::Init(
     GM_ADDR input, GM_ADDR output, GM_ADDR workspace, const UpsampleLinear1dTilingData *tilingData)
 {
-    blockIdx = GetBlockIdx();
+    blockIdxMix = GetBlockIdx();
     ParseTilingData(tilingData);
     getSlideRange();
     if (!FloatEqual(scale_w, 1.0)) {
@@ -109,7 +106,7 @@ __aicore__ inline void UpsampleLinear1dMixND<T>::Init(
 template <typename T>
 __aicore__ inline void UpsampleLinear1dMixND<T>::Process()
 {
-    if (FloatEqual(scale_w, 1.0) || blockIdx >= need_core_num_w) {
+    if (FloatEqual(scale_w, 1.0) || blockIdxMix >= need_core_num_w) {
         return ;
     }
     if constexpr (std::is_same<T, float>::value) {
@@ -133,20 +130,19 @@ __aicore__ inline void UpsampleLinear1dMixND<T>::Process()
     }
 }
 
-
 template <typename T>
 __aicore__ inline void UpsampleLinear1dMixND<T>::calculateRadio(
     int64_t loopIndex, int64_t length, int64_t& xMin, int64_t& singleCoreK, 
     float scale_w, bool align_corners, int64_t wIn, int64_t slide_size_w)
 {
     calculateSingleCoreK(loopIndex, length, xMin, singleCoreK, scale_w, align_corners, wIn);
-    LocalTensor<float> radioTensor = radioQueue.AllocTensor<float>();
-    Duplicate(radioTensor, (float)0.0, radioTensor.GetSize());
+    LocalTensor<float> radioTensorMix = radioQueue.AllocTensor<float>();
+    Duplicate(radioTensorMix, (float)0.0, radioTensorMix.GetSize());
     event_t eventIDVToS = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_S));
     SetFlag<HardEvent::V_S>(eventIDVToS);
     WaitFlag<HardEvent::V_S>(eventIDVToS);
-    calculateRadioTensorW(loopIndex, length, radioTensor, xMin, singleCoreK, scale_w, align_corners, wIn, slide_size_w);
-    radioQueue.EnQue(radioTensor);
+    calculateRadioTensorW(loopIndex, length, radioTensorMix, xMin, singleCoreK, scale_w, align_corners, wIn, slide_size_w);
+    radioQueue.EnQue(radioTensorMix);
     copyRadioTensorToGm(0);
 }
 
@@ -186,13 +182,13 @@ template <typename T>
 __aicore__ inline void UpsampleLinear1dMixND<T>::copyRadioTensorToGm(int8_t direction)
 {
     // 系数矩阵从ub拷贝到GM
-    workSpaceRadioOffset = radio_matrix_size_w * blockIdx;
-    LocalTensor<float> radioTensor = radioQueue.DeQue<float>();
-    DataCopy(intermediateTensorGm[workSpaceRadioOffset], radioTensor, radioTensor.GetSize());
+    workSpaceRadioOffset = radio_matrix_size_w * blockIdxMix;
+    LocalTensor<float> radioTensorMix = radioQueue.DeQue<float>();
+    DataCopy(intermediateTensorGm[workSpaceRadioOffset], radioTensorMix, radioTensorMix.GetSize());
     event_t eventID2 = static_cast<event_t>(pipe.FetchEventID(HardEvent::MTE3_MTE2));
     SetFlag<HardEvent::MTE3_MTE2>(eventID2);
     WaitFlag<HardEvent::MTE3_MTE2>(eventID2);
-    radioQueue.FreeTensor(radioTensor);
+    radioQueue.FreeTensor(radioTensorMix);
 }
 
 template <typename T>
@@ -210,11 +206,11 @@ __aicore__ inline void UpsampleLinear1dMixND<T>::ParseTilingData(const UpsampleL
 
     radio_matrix_size_w = (tilingData->radio_matrix_size_w + ADDR_ALIGN_SIZE - 1) / ADDR_ALIGN_SIZE * ADDR_ALIGN_SIZE;
     eachCoreSlideNumW = tilingData->eachCoreSlideNumW;
+    groupCoreNumW = tilingData->groupCoreNumW;
     tailStartSlideNumW = tilingData->tailStartSlideNumW;
     slideNumW = tilingData->slideNumW;
-    groupCoreNumW = tilingData->groupCoreNumW;
-    tailAvergingRowsW = tilingData->tailAvergingRowsW;
     remainderW = tilingData->remainderW;
+    tailAvergingRowsW = tilingData->tailAvergingRowsW;
     matmulTiling_w = &tilingData->matmulTiling_w;
 }
 
@@ -222,13 +218,13 @@ template <typename T>
 __aicore__ inline void UpsampleLinear1dMixND<T>::getSlideRange()
 {
     inputH = input_shapes[0] * input_shapes[1];
-    slideStart_w = blockIdx * eachCoreSlideNumW * slide_size_w;
-    slideEnd_w = Min((Min((blockIdx + 1) * eachCoreSlideNumW, slideNumW)) * slide_size_w, output_shapes[2]);
-    int64_t groupIndex = groupCoreNumW > 0 ? blockIdx / groupCoreNumW : 0;
+    slideStart_w = blockIdxMix * eachCoreSlideNumW * slide_size_w;
+    slideEnd_w = Min((Min((blockIdxMix + 1) * eachCoreSlideNumW, slideNumW)) * slide_size_w, output_shapes[2]);
+    int64_t groupIndex = groupCoreNumW > 0 ? blockIdxMix / groupCoreNumW : 0;
     if (groupIndex < remainderW) {
         tailSlideStart_w = (tailStartSlideNumW + groupIndex) * slide_size_w;
         tailSlideEnd_w = Min(tailSlideStart_w + slide_size_w, output_shapes[2]);
-        int64_t blockIdxInGroup = groupCoreNumW > 0 ? blockIdx % groupCoreNumW : 0;
+        int64_t blockIdxInGroup = groupCoreNumW > 0 ? blockIdxMix % groupCoreNumW : 0;
         tailRowStart_w = blockIdxInGroup * tailAvergingRowsW;
         tailRowEnd_w = Min(tailRowStart_w + tailAvergingRowsW, inputH);
     }

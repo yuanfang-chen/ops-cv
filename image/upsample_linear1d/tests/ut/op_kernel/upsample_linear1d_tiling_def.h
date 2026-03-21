@@ -53,13 +53,17 @@ struct UpsampleLinear1dTilingData {
 
     uint64_t matmulLoopTimes;
     uint64_t matmulBlockTail;
+    uint64_t matmulBlockTail0;
 
     uint64_t remainderMatmulLoopTimes;
     uint64_t remainderMatmulBlockTail;
-    uint64_t remainderLoopTailTimes;
-    uint64_t remainderLoopTailTail;
+    uint64_t remainderLoopTailTimes0;
+    uint64_t remainderLoopTailTimes1;
+    uint64_t remainderLoopTailTail0;
+    uint64_t remainderLoopTailTail1;
 
     uint64_t matmulBlockPerTime;
+    uint64_t matmulBlockPerTime0;
     uint64_t inputH;
     uint64_t mmInputNum;
     uint64_t mmtotalPerCoreNum;
@@ -107,15 +111,19 @@ struct UpsampleLinear1dTilingData {
     (tilingData).outputUbSize = tilingDataPointer->outputUbSize;                         \
     (tilingData).matmulLoopTimes = tilingDataPointer->matmulLoopTimes;                         \
     (tilingData).matmulBlockTail = tilingDataPointer->matmulBlockTail;                                 \
+    (tilingData).matmulBlockTail0 = tilingDataPointer->matmulBlockTail0;                                 \
     (tilingData).matmulBlockPerTime = tilingDataPointer->matmulBlockPerTime;                               \
+    (tilingData).matmulBlockPerTime0 = tilingDataPointer->matmulBlockPerTime0;                               \
     (tilingData).loopTailTimes0 = tilingDataPointer->loopTailTimes0;                                 \
     (tilingData).loopTailTimes1 = tilingDataPointer->loopTailTimes1;                                 \
     (tilingData).loopTailTail0 = tilingDataPointer->loopTailTail0;                               \
     (tilingData).loopTailTail1 = tilingDataPointer->loopTailTail1;                               \
     (tilingData).remainderMatmulLoopTimes = tilingDataPointer->remainderMatmulLoopTimes;                               \
     (tilingData).remainderMatmulBlockTail = tilingDataPointer->remainderMatmulBlockTail;                                 \
-    (tilingData).remainderLoopTailTimes = tilingDataPointer->remainderLoopTailTimes;                               \
-    (tilingData).remainderLoopTailTail = tilingDataPointer->remainderLoopTailTail;                               \
+    (tilingData).remainderLoopTailTimes0 = tilingDataPointer->remainderLoopTailTimes0;                               \
+    (tilingData).remainderLoopTailTimes1 = tilingDataPointer->remainderLoopTailTimes1;                               \
+    (tilingData).remainderLoopTailTail0 = tilingDataPointer->remainderLoopTailTail0;                               \
+    (tilingData).remainderLoopTailTail1 = tilingDataPointer->remainderLoopTailTail1;                               \
     (tilingData).inputH = tilingDataPointer->inputH;                               \
     (tilingData).mmInputNum = tilingDataPointer->mmInputNum;                               \
     (tilingData).mmtotalPerCoreNum = tilingDataPointer->mmtotalPerCoreNum;                               \

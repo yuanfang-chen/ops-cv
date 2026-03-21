@@ -324,6 +324,7 @@ uint64_t UpsampleLinear1dTiling::getWorkspaceBlockPart1(
         matmulLoopTimes = matmulBlockPerTime == 0 ? 0 : input_h / matmulBlockPerTime;
         matmulBlockTail = input_h - matmulLoopTimes * matmulBlockPerTime;
     }
+
     // matmulBlockPerTime = (loopTimes_0 + loopTimes_1) * mPerTime + loopTail_0 + loopTail_1
     if (matmulBlockPerTime >= mPerTime) {
         // 每个aiv核单次需要处理多少数据
@@ -343,12 +344,17 @@ uint64_t UpsampleLinear1dTiling::getWorkspaceBlockPart1(
         loopTail_0 = 0;
         loopTail_1 = 0;
     }
+    int64_t matmulBlockTail_0 = (matmulBlockTail / 2) > 0 ? (matmulBlockTail / 2) : matmulBlockTail;
+    int64_t matmulBlockPerTime_0 = (matmulBlockPerTime / 2) > 0 ? (matmulBlockPerTime / 2) : matmulBlockPerTime;
     tilingData.set_loopTimes0(loopTimes_0);
     tilingData.set_loopTimes1(loopTimes_1);
     tilingData.set_loopTail0(loopTail_0);
     tilingData.set_loopTail1(loopTail_1);
     tilingData.set_matmulLoopTimes(matmulLoopTimes);
     tilingData.set_matmulBlockPerTime(matmulBlockPerTime);
+    tilingData.set_matmulBlockPerTime0(matmulBlockPerTime_0);
+    tilingData.set_matmulBlockTail(matmulBlockTail);
+    tilingData.set_matmulBlockTail0(matmulBlockTail_0);
     return matmulBlockTail;
 }
 
@@ -381,9 +387,7 @@ void UpsampleLinear1dTiling::getWorkspaceBlock(
     tilingData.set_loopTailTimes1(loopTailTimes_1);
     tilingData.set_loopTailTail0(loopTailTail_0);
     tilingData.set_loopTailTail1(loopTailTail_1);
-    tilingData.set_matmulBlockTail(matmulBlockTail);
 }
-
 
 void UpsampleLinear1dTiling::getWorkspaceRemainder(
     uint64_t input_h, uint64_t mPerTime, uint64_t matmulBlockPerTime) 
@@ -399,20 +403,20 @@ void UpsampleLinear1dTiling::getWorkspaceRemainder(
         remainderMatmulLoopTimes = matmulBlockPerTime > 0 ? tailAvergingRowsW / matmulBlockPerTime : 0;
         remainderMatmulBlockTail = tailAvergingRowsW - remainderMatmulLoopTimes * matmulBlockPerTime;
     }
-    uint64_t remainderLoopTailTimes = 1;
-    uint64_t remainderLoopTailTail = 0;
-    // remainderMatmulBlockTail = remainderLoopTailTimes * mPerTime + remainderLoopTailTail
-    if (remainderMatmulBlockTail > mPerTime) {
-        remainderLoopTailTimes = mPerTime > 0 ? remainderMatmulBlockTail / mPerTime : 0;
-        remainderLoopTailTail = remainderMatmulBlockTail - remainderLoopTailTimes * mPerTime;
-    } else {
-        remainderLoopTailTimes = 0;
-        remainderLoopTailTail = remainderMatmulBlockTail;
-    }
+    int64_t remainderMMTailHalf = remainderMatmulBlockTail / 2;
+    int64_t remainderMMTail_0 = remainderMMTailHalf > 0 ? remainderMMTailHalf : remainderMatmulBlockTail;
+    int64_t remainderMMTail_1 = remainderMatmulBlockTail - remainderMMTail_0;
+    uint64_t remainderLoopTailTimes0 = mPerTime > 0 ? (remainderMMTail_0 / mPerTime) : 0;
+    uint64_t remainderLoopTailTimes1 = mPerTime > 0 ? (remainderMMTail_1 / mPerTime) : 0;
+    uint64_t remainderLoopTailTail0 = remainderMMTail_0 - remainderLoopTailTimes0 * mPerTime;
+    uint64_t remainderLoopTailTail1 = remainderMMTail_1 - remainderLoopTailTimes1 * mPerTime;
+    
     tilingData.set_remainderMatmulLoopTimes(remainderMatmulLoopTimes);
     tilingData.set_remainderMatmulBlockTail(remainderMatmulBlockTail);
-    tilingData.set_remainderLoopTailTimes(remainderLoopTailTimes);
-    tilingData.set_remainderLoopTailTail(remainderLoopTailTail);
+    tilingData.set_remainderLoopTailTimes0(remainderLoopTailTimes0);
+    tilingData.set_remainderLoopTailTimes1(remainderLoopTailTimes1);
+    tilingData.set_remainderLoopTailTail0(remainderLoopTailTail0);
+    tilingData.set_remainderLoopTailTail1(remainderLoopTailTail1);
 }
 
 bool UpsampleLinear1dTiling::getWorkLoopInfo(

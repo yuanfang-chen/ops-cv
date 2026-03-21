@@ -134,14 +134,11 @@ private:
     int64_t inputWorkStartOffsetAic = 0;
     int64_t outputWorkStartOffsetAic = 0;
     int64_t mmInputNum = 0;
-    int64_t looptail_0 = 0;
-    int64_t remainder_aiv_0_calc_num = 0;
     int64_t remainder_aiv_1_calc_num = 0;
     int64_t remainder_mm = 0;
     int64_t matmul_block_0_num = 0;
     int64_t matmul_block_1_num = 0;
     int64_t remainder_matmul_block_0_num = 0;
-    int64_t remainder_matmul_block_1_num = 0;
     int64_t remainderLoopTailTail_0 = 0;
     int64_t mm_tail_0 = 0;
 };
@@ -523,18 +520,15 @@ __aicore__ inline void UpsampleLinear1dND<T>::ParseTilingCommon(const UpsampleLi
     matmulBlockPerTime = tilingData->matmulBlockPerTime;
     matmulLoopTimes = tilingData->matmulLoopTimes;
     matmulBlockTail = tilingData->matmulBlockTail;
-    mm_tail_0 = (matmulBlockTail / 2) > 0 ? (matmulBlockTail / 2) : matmulBlockTail;
+    mm_tail_0 = tilingData->matmulBlockTail0;
 
     mPerTime = tilingData->mPerTime;
     loopTimes = subIdx == 0 ? tilingData->loopTimes0 : tilingData->loopTimes1;
-    looptail_0 = tilingData->loopTail0;
-    loopTail = subIdx == 0 ? looptail_0 : tilingData->loopTail1;
+    loopTail = subIdx == 0 ? tilingData->loopTail0 : tilingData->loopTail1;
     loopTailTimes = subIdx == 0 ? tilingData->loopTailTimes0 : tilingData->loopTailTimes1;
     loopTailTail_0 = tilingData->loopTailTail0;
     loopTailTail = subIdx == 0 ? loopTailTail_0 : tilingData->loopTailTail1;
-    matmul_block_0_num = (matmulBlockPerTime / 2) > 0 ? (matmulBlockPerTime / 2) : matmulBlockPerTime;
-    matmul_block_1_num = matmulBlockPerTime - matmul_block_0_num;
-    aiv_0_calc_num = matmul_block_0_num + loopTailTail_0;
+    matmul_block_0_num = tilingData->matmulBlockPerTime0;
 }
 
 template <typename T>
@@ -549,24 +543,14 @@ __aicore__ inline void UpsampleLinear1dND<T>::getSlideRange(const UpsampleLinear
         int64_t blockIdxInGroup = groupCoreNumW > 0 ? aicIdx % groupCoreNumW : 0;
         tailRowStart_w = blockIdxInGroup * tailAvergingRowsW;
         tailRowEnd_w = Min(tailRowStart_w + tailAvergingRowsW, inputH);
-        int64_t remainder_num = tailRowEnd_w - tailRowStart_w;
 
         remainderMatmulLoopTimes = tilingData->remainderMatmulLoopTimes;
         remainderMatmulBlockTail = tilingData->remainderMatmulBlockTail;
-        int64_t remainderMMTailHalf = remainderMatmulBlockTail / 2;
-        int64_t remainderMMTail_0 = remainderMMTailHalf > 0 ? remainderMMTailHalf : remainderMatmulBlockTail;
-        int64_t remainderMMTail_1 = remainderMatmulBlockTail - remainderMMTail_0;
-        int64_t remainderMMtailLoopTimes_0 = mPerTime > 0 ? (remainderMMTail_0 / mPerTime) : 0;
-        int64_t remainderMMtailLoopTimes_1 = mPerTime > 0 ? (remainderMMTail_1 / mPerTime) : 0;
-        remainderLoopTailTimes = subIdx == 0 ? remainderMMtailLoopTimes_0 : remainderMMtailLoopTimes_1;
-
-        remainderLoopTailTail_0 = remainderMMTail_0 - remainderMMtailLoopTimes_0 * mPerTime;
-        int64_t remainderLoopTailTail_1 = remainderMMTail_1 - remainderMMtailLoopTimes_1 * mPerTime;
-        remainderLoopTailTail = subIdx == 0 ? remainderLoopTailTail_0 : remainderLoopTailTail_1;
-
+        remainderLoopTailTimes = subIdx == 0 ? tilingData->remainderLoopTailTimes0 : tilingData->remainderLoopTailTimes1;
+        remainderLoopTailTail_0 = tilingData->remainderLoopTailTail0;
+        remainderLoopTailTail = subIdx == 0 ? remainderLoopTailTail_0 : tilingData->remainderLoopTailTail1;
+        int64_t remainder_num = tailRowEnd_w - tailRowStart_w;
         remainder_matmul_block_0_num = (remainder_num / 2) > 0 ? (remainder_num / 2) : remainder_num;
-        remainder_matmul_block_1_num = remainder_num - remainder_matmul_block_0_num;
-        remainder_aiv_0_calc_num = remainder_matmul_block_0_num + remainderLoopTailTail_0;
     }
 }
 
