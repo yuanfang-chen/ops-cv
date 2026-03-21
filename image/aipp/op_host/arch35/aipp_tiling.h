@@ -33,10 +33,11 @@
 #include "op_host/tiling_util.h"
 #include "../../op_kernel/arch35/aipp_struct.h"
 
+namespace optiling {
 using namespace std;
 using namespace ge;
 using namespace Aipp_Kernel;
-namespace optiling {
+
 constexpr int64_t MAX_RGB_BOUND = 255;
 constexpr int64_t MIN_MATRIX_BOUND = -32677;
 constexpr int64_t MAX_MATRIX_BOUND = 32676;
@@ -73,6 +74,14 @@ constexpr size_t IMAGE_BATCH_DIM = 0;
 constexpr size_t NHWC_IMAGE_H_DIM = 1;
 constexpr size_t NHWC_IMAGE_W_DIM = 2;
 constexpr size_t NHWC_IMAGE_CHANNEL_DIM = 3;
+constexpr size_t NCHW_IMAGE_H_DIM = 2;
+constexpr size_t NCHW_IMAGE_W_DIM = 3;
+
+constexpr int64_t MAX_PADDING_SIZE = 32;
+constexpr int64_t MIN_PADDING_VALUE_UINT8 = 0;
+constexpr int64_t MAX_PADDING_VALUE_UINT8 = 255;
+constexpr float MIN_PADDING_VALUE_FP16 = (-65504.0f);
+constexpr float MAX_PADDING_VALUE_FP16 = (65504.0f);
 
 const string IMAGE_FORMAT_RGB888_U8 = "RGB888_U8";
 const string IMAGE_FORMAT_YUV420SP_U8 = "YUV420SP_U8";
@@ -124,6 +133,13 @@ const string AIPP_VAR_RECI_CHN_1 = "var_reci_chn_1";
 const string AIPP_VAR_RECI_CHN_2 = "var_reci_chn_2";
 const string AIPP_VAR_RECI_CHN_3 = "var_reci_chn_3";
 
+const string AIPP_PADDING = "padding";
+const string AIPP_LEFT_PADDING_SIZE = "left_padding_size";
+const string AIPP_RIGHT_PADDING_SIZE = "right_padding_size";
+const string AIPP_TOP_PADDING_SIZE = "top_padding_size";
+const string AIPP_BOTTOM_PADDING_SIZE = "bottom_padding_size";
+const string AIPP_PADDING_VALUE = "padding_value";
+
 const std::map<string, uint8_t> IMAGE_FORMART_MAP = {{IMAGE_FORMAT_YUV420SP_U8, 1},
                                                      {IMAGE_FORMAT_RGB888_U8, 2},
                                                      {IMAGE_FORMAT_XRGB8888_U8, 3}};
@@ -168,11 +184,13 @@ private:
     ge::graphStatus SetSwapSwitch();
     void IsGrayForCSC();
     void SwapChannelForCSC();
+    ge::graphStatus SetPaddingValue();
+    ge::graphStatus CheckPaddingSize();
 
     map<string, string> parseAippConfig(string jsonStr);
     map<string, string> parseAippCfgFromPath(string fileName);
     void SetSySTilingData();
-    void PrintTilingData();
+    void PrintTilingData() const;
 
     template <typename T>
     ge::graphStatus ParseNumAndValidateRange(const std::map<std::string, T*>& valueMap,\

@@ -13,8 +13,8 @@
  * \brief aipp yuv
  */
 
-#ifndef AIPP_OP_KERNEL_ARCH35_YUV_H
-#define AIPP_OP_KERNEL_ARCH35_YUV_H
+#ifndef AIPP_OP_KERNEL_ARCH35_YUV_GRAY_H
+#define AIPP_OP_KERNEL_ARCH35_YUV_GRAY_H
 
 #include "aipp_base.h"
 #include "simt_api/math_functions.h"
@@ -44,38 +44,42 @@ __simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeYuvGray(
     __gm__ uint8_t* yuvGM, __gm__ T* outputGM, const AippTilingData tD,
     uint32_t blockIdx, uint32_t blockNum, uint64_t batchSize)
 {
-    CropParam cropParam;
-    cropParam.cropStartPosH = tD.cropParam.cropStartPosH;
-    cropParam.cropStartPosW = tD.cropParam.cropStartPosW;
-    cropParam.cropSizeH = tD.cropParam.cropSizeH;
-    cropParam.cropSizeW = tD.cropParam.cropSizeW;
-    uint8_t outputFormat = tD.outputFormat;
-    uint32_t inputSizeH = tD.inputSizeH;
-    uint32_t inputSizeW = tD.inputSizeW;
+    uint32_t outputSizeH = tD.outputSizeH;
+    uint32_t outputSizeW = tD.outputSizeW;
+    int32_t paddingSwitch = tD.paddingParam.paddingSwitch;
+    int32_t leftPaddingSize = tD.paddingParam.leftPaddingSize;
+    int32_t topPaddingSize = tD.paddingParam.topPaddingSize;
+    float padValue = tD.paddingParam.padValue;
 
     for (DataType idx = Simt::GetThreadIdx() + blockIdx * Simt::GetThreadNum(); idx < batchSize;
          idx += blockNum * Simt::GetThreadNum()) {
         CoordPack<DataType> coord;
-        coord.nIdx = idx / (cropParam.cropSizeH * cropParam.cropSizeW) ;
-        DataType newIdx = idx - coord.nIdx * (cropParam.cropSizeH * cropParam.cropSizeW);
-        coord.hIdx = newIdx / cropParam.cropSizeW;
-        coord.wIdx = newIdx - coord.hIdx * cropParam.cropSizeW;
+        coord.nIdx = idx / (outputSizeH * outputSizeW) ;
+        DataType newIdx = idx - coord.nIdx * (outputSizeH * outputSizeW);
+        coord.hIdx = newIdx / outputSizeW;
+        coord.wIdx = newIdx - coord.hIdx * outputSizeW;
 
         RgbPack<DataType> dstGrayIdx;
-        RgbComputeDstIdx(dstGrayIdx, coord, cropParam, outputFormat);
+        RgbComputeDstIdx(dstGrayIdx, coord, tD);
 
-        DataType srcYuvYIdx;
-        if (outputFormat == NCHW_FORMAT_INDEX) {
-            srcYuvYIdx = coord.nIdx * cropParam.cropSizeH * cropParam.cropSizeW * CHANNEL_THREE +
-                coord.hIdx * cropParam.cropSizeW  + coord.wIdx;
+        bool isPadding = paddingSwitch == 0 ? false :
+                        (coord.hIdx < topPaddingSize) ||
+                        (coord.hIdx >= topPaddingSize + tD.cropParam.cropSizeH) ||
+                        (coord.wIdx < leftPaddingSize) ||
+                        (coord.wIdx >= leftPaddingSize + tD.cropParam.cropSizeW);
+
+        if (isPadding) {
+            DataConversion(outputGM[dstGrayIdx.r], padValue);
+            DataConversion(outputGM[dstGrayIdx.g], padValue);
+            DataConversion(outputGM[dstGrayIdx.b], padValue);
         } else {
-            srcYuvYIdx = coord.nIdx * cropParam.cropSizeH * cropParam.cropSizeW * CHANNEL_THREE +
-                coord.hIdx * cropParam.cropSizeW * CHANNEL_THREE + coord.wIdx * CHANNEL_THREE;
+            DataType srcYuvYIdx = coord.nIdx * inputSizeH * inputSizeW * DIGIT_3 / DIGIT_2 +
+                (cropParam.cropStartPosH + coord.hIdx) * inputSizeW + cropParam.cropStartPosW + coord.wIdx; 
+            uint8_t grayValue = yuvGM[srcYuvYIdx];
+            outputGM[dstGrayIdx.r] = grayValue;
+            outputGM[dstGrayIdx.g] = grayValue;
+            outputGM[dstGrayIdx.b] = grayValue;
         }
-        uint8_t grayValue = yuvGM[srcYuvYIdx];
-        DataConversion(outputGM[dstGrayIdx.r], grayValue, tD.dtcParam, CHANNEL_NUM_0);
-        DataConversion(outputGM[dstGrayIdx.g], grayValue, tD.dtcParam, CHANNEL_NUM_1);
-        DataConversion(outputGM[dstGrayIdx.b], grayValue, tD.dtcParam, CHANNEL_NUM_2);
     }
 }
 
@@ -83,11 +87,11 @@ template <typename T, typename DataType>
 __aicore__ inline void AippYuvGray<T, DataType>::Process(GM_ADDR x, GM_ADDR y)
 {
     uint64_t batchSize = static_cast<uint64_t>(this->tilingData_.batchNum) *
-        this->tilingData_.cropParam.cropSizeH * this->tilingData_.cropParam.cropSizeW;
+        this->tilingData_.outputSizeH * this->tilingData_.outputSizeW;
 
     Simt::VF_CALL<Aipp_Kernel::SimtComputeYuvGray<T, DataType>>(Simt::Dim3(this->blockDimX_),
         (__gm__ uint8_t*)x, (__gm__ T*)y, this->tilingData_, this->blockIdx_, this->blockNum_, batchSize);
 }
 
 } // namespace Aipp_Kernel
-#endif // AIPP_OP_KERNEL_ARCH35_YUV_H
+#endif // AIPP_OP_KERNEL_ARCH35_YUV_GRAY_H
