@@ -64,6 +64,15 @@ struct DtcParam {
     float dtcPixelVarReciChn3 = 1;
 };
 
+struct PaddingParam {
+    int32_t paddingSwitch = 0;
+    int32_t leftPaddingSize = 0;
+    int32_t rightPaddingSize = 0;
+    int32_t topPaddingSize = 0;
+    int32_t bottomPaddingSize = 0;
+    float padValue = 0.0f;
+};
+
 struct AippTilingData {
     uint8_t imageFormat = 0;
     uint8_t outputFormat = 0;
@@ -72,10 +81,13 @@ struct AippTilingData {
     uint32_t channelNum = 0;
     uint32_t inputSizeW = 0;
     uint32_t inputSizeH = 0;
+    uint32_t outputSizeW = 0;
+    uint32_t outputSizeH = 0;
 
     CscParam cscParam;
     CropParam cropParam;
     DtcParam dtcParam;
+    PaddingParam paddingParam;
 };
 
 template <typename T>

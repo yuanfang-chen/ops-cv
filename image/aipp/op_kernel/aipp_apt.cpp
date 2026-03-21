@@ -16,6 +16,8 @@
 #include "arch35/aipp_rgb.h"
 #include "arch35/aipp_yuv.h"
 #include "arch35/aipp_rgb_yuv.h"
+#include "arch35/aipp_yuv_gray.h"
+#include "arch35/aipp_rgb_gray.h"
 
 #define FORMAT_RGB_INDICE_UINT32 1
 #define FORMAT_YUV_INDICE_UINT32 2
