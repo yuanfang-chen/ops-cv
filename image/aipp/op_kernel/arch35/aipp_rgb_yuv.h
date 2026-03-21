@@ -59,34 +59,43 @@ __simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeRgb2Yuv(
     __gm__ uint8_t* rgbGM, __gm__ T* yuvGM, const AippTilingData tD,
     uint32_t blockIdx, uint32_t blockNum, uint64_t batchSize)
 {
-    CropParam cropParam;
-    cropParam.cropStartPosH = tD.cropParam.cropStartPosH;
-    cropParam.cropStartPosW = tD.cropParam.cropStartPosW;
-    cropParam.cropSizeH = tD.cropParam.cropSizeH;
-    cropParam.cropSizeW = tD.cropParam.cropSizeW;
-    uint8_t outputFormat = tD.outputFormat;
-    uint32_t inputSizeH = tD.inputSizeH;
-    uint32_t inputSizeW = tD.inputSizeW;
+    uint32_t outputSizeH = tD.outputSizeH;
+    uint32_t outputSizeW = tD.outputSizeW;
+    int32_t paddingSwitch = tD.paddingParam.paddingSwitch;
+    int32_t leftPaddingSize = tD.paddingParam.leftPaddingSize;
+    int32_t topPaddingSize = tD.paddingParam.topPaddingSize;
+    float padValue = tD.paddingParam.padValue;
 
     for (DataType idx = Simt::GetThreadIdx() + blockIdx * Simt::GetThreadNum(); idx < batchSize;
          idx += blockNum * Simt::GetThreadNum()) {
         CoordPack<DataType> coord;
-        coord.nIdx = idx / (cropParam.cropSizeH * cropParam.cropSizeW);
-        DataType newIdx = idx - coord.nIdx * cropParam.cropSizeH * cropParam.cropSizeW;
-        coord.hIdx = newIdx / cropParam.cropSizeW;
-        coord.wIdx = newIdx - coord.hIdx * cropParam.cropSizeW;
+        coord.nIdx = idx / (outputSizeH * outputSizeW);
+        DataType newIdx = idx - coord.nIdx * outputSizeH * outputSizeW;
+        coord.hIdx = newIdx / outputSizeW;
+        coord.wIdx = newIdx - coord.hIdx * outputSizeW;
 
         RgbPack<DataType> dstYuvIdx;
-        RgbComputeDstIdx(dstYuvIdx, coord, cropParam, outputFormat);
+        RgbComputeDstIdx(dstYuvIdx, coord, tD);
+        bool isPadding = paddingSwitch == 0 ? false :
+                        (coord.hIdx < topPaddingSize) ||
+                        (coord.hIdx >= topPaddingSize + tD.cropParam.cropSizeH) ||
+                        (coord.wIdx < leftPaddingSize) ||
+                        (coord.wIdx >= leftPaddingSize + tD.cropParam.cropSizeW);
+        
+        if (isPadding) {
+            DataConversion(yuvGM[dstYuvIdx.r], padValue);
+            DataConversion(yuvGM[dstYuvIdx.g], padValue);
+            DataConversion(yuvGM[dstYuvIdx.b], padValue);
+        } else {
+            RgbPack<DataType> srcRgbIdx;
+            RgbComputeSrcIdx(srcRgbIdx, coord, tD);
 
-        RgbPack<DataType> srcRgbIdx;
-        RgbComputeSrcIdx(srcRgbIdx, coord, inputSizeH, inputSizeW, cropParam);
-
-        YuvPack<uint8_t> dstYuv;
-        Rgb2Yuv(dstYuv, rgbGM[srcRgbIdx.r], rgbGM[srcRgbIdx.g], rgbGM[srcRgbIdx.b], tD.cscParam);
-        DataConversion(yuvGM[dstYuvIdx.r], dstYuv.y, tD.dtcParam, CHANNEL_NUM_0);
-        DataConversion(yuvGM[dstYuvIdx.g], dstYuv.u, tD.dtcParam, CHANNEL_NUM_1);
-        DataConversion(yuvGM[dstYuvIdx.b], dstYuv.v, tD.dtcParam, CHANNEL_NUM_2);
+            YuvPack<uint8_t> dstYuv;
+            Rgb2Yuv(dstYuv, rgbGM[srcRgbIdx.r], rgbGM[srcRgbIdx.g], rgbGM[srcRgbIdx.b], tD.cscParam);
+            DataConversion(yuvGM[dstYuvIdx.r], dstYuv.y, tD.dtcParam, CHANNEL_NUM_0);
+            DataConversion(yuvGM[dstYuvIdx.g], dstYuv.u, tD.dtcParam, CHANNEL_NUM_1);
+            DataConversion(yuvGM[dstYuvIdx.b], dstYuv.v, tD.dtcParam, CHANNEL_NUM_2);
+        }
     }
 }
 

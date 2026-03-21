@@ -56,33 +56,52 @@ __simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeRgb(
     uint32_t cropSizeW = tD.cropParam.cropSizeW;
     uint32_t cropStartPosH = tD.cropParam.cropStartPosH;
     uint32_t cropStartPosW = tD.cropParam.cropStartPosW;
+    int32_t paddingSwitch = tD.paddingParam.paddingSwitch;
+    int32_t leftPaddingSize = tD.paddingParam.leftPaddingSize;
+    int32_t rightPaddingSize = tD.paddingParam.rightPaddingSize;
+    int32_t topPaddingSize = tD.paddingParam.topPaddingSize;
+    int32_t bottomPaddingSize = tD.paddingParam.bottomPaddingSize;
+    float padValue = tD.paddingParam.padValue;
+
+    // Output size after padding
+    uint32_t outputSizeH = cropSizeH + topPaddingSize + bottomPaddingSize;
+    uint32_t outputSizeW = cropSizeW + leftPaddingSize + rightPaddingSize;
 
     DataType threadIdxX = Simt::GetThreadIdx<0>();
     for (DataType idx = Simt::GetThreadIdx<1>() + blockIdx * Simt::GetThreadNum<1>(); idx < batchSize;
          idx += blockNum * Simt::GetThreadNum<1>()) {
 
-        DataType nIdx = idx / (cropSizeH * cropSizeW);
-        DataType newIdx = idx - nIdx * cropSizeH * cropSizeW;
-        DataType hIdx = newIdx / cropSizeW;
-        DataType wIdx = newIdx - hIdx * cropSizeW;
+        DataType nIdx = idx / (outputSizeH * outputSizeW);
+        DataType newIdx = idx - nIdx * outputSizeH * outputSizeW;
+        DataType hIdx = newIdx / outputSizeW;
+        DataType wIdx = newIdx - hIdx * outputSizeW;
 
         DataType dstIdx = 0;
         if (outputFormat == NCHW_FORMAT_INDEX) {
-            dstIdx = nIdx * (cropSizeH * cropSizeW * CHANNEL_THREE) +
-                          threadIdxX * (cropSizeH * cropSizeW) + hIdx * cropSizeW + wIdx;
+            dstIdx = nIdx * (outputSizeH * outputSizeW * CHANNEL_THREE) +
+                          threadIdxX * (outputSizeH * outputSizeW) + hIdx * outputSizeW + wIdx;
         } else {
-            dstIdx = nIdx * (cropSizeH * cropSizeW * CHANNEL_THREE) +
-                          hIdx * (cropSizeW * CHANNEL_THREE) + wIdx * CHANNEL_THREE + threadIdxX;
+            dstIdx = nIdx * (outputSizeH * outputSizeW * CHANNEL_THREE) +
+                          hIdx * (outputSizeW * CHANNEL_THREE) + wIdx * CHANNEL_THREE + threadIdxX;
         }
 
         if (tD.imageFormat == XRGB8888_U8_FORMAT && tD.cscParam.axSwapSwitch){
             threadIdxX++;
         }
 
-        DataType srcIdx = nIdx * (inputSizeH * inputSizeW * channelNum) +
-                          (cropStartPosH + hIdx) * inputSizeW * channelNum +
-                          (cropStartPosW + wIdx) * channelNum + threadIdxX;
-        DataConversion(outputGM[dstIdx], rgbGM[srcIdx], tD.dtcParam, threadIdxX);
+        bool isPadding = paddingSwitch == 0 ? false :
+                    (hIdx < topPaddingSize) ||
+                    (hIdx >= topPaddingSize + cropSizeH) ||
+                    (wIdx < leftPaddingSize) ||
+                    (wIdx >= leftPaddingSize + cropSizeW);
+        if (isPadding) {
+            DataConversion(outputGM[dstIdx], padValue);
+        } else {
+            DataType srcIdx = nIdx * (inputSizeH * inputSizeW * channelNum) +
+                            (cropStartPosH + hIdx) * inputSizeW * channelNum +
+                            (cropStartPosW + wIdx) * channelNum + threadIdxX;
+            DataConversion(outputGM[dstIdx], rgbGM[srcIdx], tD.dtcParam, threadIdxX);
+        }
     }
 }
 
