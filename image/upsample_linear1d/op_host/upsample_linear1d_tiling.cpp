@@ -180,7 +180,8 @@ ge::graphStatus UpsampleLinear1dTiling::RunBigKernelTiling()
 {
     auto srcTensor = tilingContext->GetInputTensor(0);
     auto temp = tilingContext->GetInputDesc(0);
-    if (srcTensor == nullptr || temp == nullptr) {
+    auto compileInfo = reinterpret_cast<const UpsampleLinear1dCompileInfo *>(tilingContext->GetCompileInfo());
+    if (srcTensor == nullptr || temp == nullptr || compileInfo == nullptr) {
         return ge::GRAPH_FAILED;
     }
     get_scale_from_out();
@@ -201,10 +202,6 @@ ge::graphStatus UpsampleLinear1dTiling::RunBigKernelTiling()
     input_shape = src_shape->GetOriginShape();
     output_shape = dst_shape->GetOriginShape();
 
-    auto compileInfo = reinterpret_cast<const UpsampleLinear1dCompileInfo *>(tilingContext->GetCompileInfo());
-    if (compileInfo == nullptr) {
-        return ge::GRAPH_FAILED;
-    }
     uint32_t coreNumPlatFormInfo = compileInfo->coreNum;
     if (coreNumPlatFormInfo < 1) {
         return ge::GRAPH_FAILED;
