@@ -15,8 +15,6 @@
 #ifndef UPSAMPLE_LINEAR1D
 #define UPSAMPLE_LINEAR1D
 
-#define ASCENDC_CUBE_ONLY
-
 #include <type_traits>
 #include "kernel_operator.h"
 #include "lib/matmul_intf.h"
@@ -31,7 +29,7 @@ template <typename T>
 class UpsampleLinear1dND {
 public:
     TPipe* pipe = nullptr;
-    matmul::Matmul<
+    matmul::MatmulImpl<
         matmul::MatmulType<TPosition::GM, CubeFormat::ND, float>,
         matmul::MatmulType<TPosition::GM, CubeFormat::ND, float>, 
         matmul::MatmulType<TPosition::GM, CubeFormat::ND, float>,
