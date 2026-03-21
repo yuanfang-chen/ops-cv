@@ -60,7 +60,7 @@ __aicore__ inline void AippBase<T, DataType>::BaseInit(const AippTilingData& til
 
     blockNum_ = GetBlockNum();
     blockIdx_ = GetBlockIdx();
-    totalNum_ = tilingData_.batchNum * tilingData_.cropParam.cropSizeH * tilingData_.cropParam.cropSizeW;
+    totalNum_ = tilingData_.batchNum * tilingData_.outputSizeH * tilingData_.outputSizeW;
 }
 
 template <typename T>
@@ -88,16 +88,16 @@ __aicore__ __attribute__((always_inline)) inline void DataConversion(
 
 template <typename DataType>
 __aicore__ __attribute__((always_inline)) inline void RgbComputeDstIdx(
-    RgbPack<DataType> &dstIdx, const CoordPack<DataType>& coord, const CropParam &cropParam, uint8_t outputFormat)
+    RgbPack<DataType> &dstIdx, const CoordPack<DataType>& coord, const AippTilingData tD)
 {
-    if (outputFormat == NCHW_FORMAT_INDEX) {
-        dstIdx.r = coord.nIdx * cropParam.cropSizeH * cropParam.cropSizeW * CHANNEL_THREE +
-                   coord.hIdx * cropParam.cropSizeW  + coord.wIdx;
-        dstIdx.g = dstIdx.r + cropParam.cropSizeH * cropParam.cropSizeW;
-        dstIdx.b = dstIdx.g + cropParam.cropSizeH * cropParam.cropSizeW;
+    if (tD.outputFormat == NCHW_FORMAT_INDEX) {
+        dstIdx.r = coord.nIdx * tD.outputSizeH * tD.outputSizeW * CHANNEL_THREE +
+                   coord.hIdx * tD.outputSizeW  + coord.wIdx;
+        dstIdx.g = dstIdx.r + tD.outputSizeH * tD.outputSizeW;
+        dstIdx.b = dstIdx.g + tD.outputSizeH * tD.outputSizeW;
     } else {
-        dstIdx.r = coord.nIdx * cropParam.cropSizeH * cropParam.cropSizeW * CHANNEL_THREE +
-                   coord.hIdx * cropParam.cropSizeW * CHANNEL_THREE + coord.wIdx * CHANNEL_THREE;
+        dstIdx.r = coord.nIdx * tD.outputSizeH * tD.outputSizeW * CHANNEL_THREE +
+                   coord.hIdx * tD.outputSizeW * CHANNEL_THREE + coord.wIdx * CHANNEL_THREE;
         dstIdx.g = dstIdx.r + 1;
         dstIdx.b = dstIdx.g + 1;
     }
@@ -105,16 +105,23 @@ __aicore__ __attribute__((always_inline)) inline void RgbComputeDstIdx(
 
 template <typename DataType>
 __aicore__ __attribute__((always_inline)) inline void RgbComputeSrcIdx(
-    RgbPack<DataType> &srcIdx, const CoordPack<DataType>& coord,
-    uint32_t inputSizeH, uint32_t inputSizeW, const CropParam &cropParam)
+    RgbPack<DataType> &srcIdx, const CoordPack<DataType>& coord, const AippTilingData tD)
 {
-    srcIdx.r = coord.nIdx * inputSizeH * inputSizeW * CHANNEL_THREE +
-                    (cropParam.cropStartPosH + coord.hIdx) * inputSizeW * CHANNEL_THREE +
-                    (cropParam.cropStartPosW + coord.wIdx) * CHANNEL_THREE;
+    srcIdx.r = coord.nIdx * tD.inputSizeH * tD.inputSizeW * CHANNEL_THREE +
+        (tD.cropParam.cropStartPosH + coord.hIdx - tD.paddingParam.topPaddingSize) * inputSizeW * CHANNEL_THREE +
+        (tD.cropParam.cropStartPosW + coord.wIdx - tD.paddingParam.leftPaddingSize) * CHANNEL_THREE;
     srcIdx.g = srcIdx.r + 1;
     srcIdx.b = srcIdx.g + 1;
 }
 
+template <typename T>
+__aicore__ __attribute__((always_inline)) inline void DataConversion(T& dst, float padValue)
+{
+    if constexpr (sizeof(T) == sizeof(uint8_t)) {
+        dst = static_cast<T>(CLIP3(padValue, 0.0f, 255.0f));
+    } else {
+        dst = static_cast<T>(padValue);
+    }
+}
 } // namespace Aipp_Kernel
-
 #endif // AIPP_OP_KERNEL_ARCH35_BASE_H
