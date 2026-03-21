@@ -286,54 +286,64 @@ ge::graphStatus AippTiling::CheckInputDtype()
     return ge::GRAPH_SUCCESS;
 }
 
+ge::graphStatus AippTiling::ValidPaddingValue(float padValue, ge::DataType outputDtype)
+{
+    if (outputDtype == ge::DT_UINT8) {
+        OP_CHECK_IF(tilingData.paddingParam.padValue < MIN_PADDING_VALUE_UINT8 ||
+            tilingData.paddingParam.padValue > MAX_PADDING_VALUE_UINT8,
+            OP_LOGE(context_->GetNodeName(), "padding value should between [0, 255] for uint8 output."),
+            return ge::GRAPH_FAILED);
+    } else if (outputDtype == ge::DT_FLOAT16) {
+        OP_CHECK_IF(tilingData.paddingParam.padValue < MIN_PADDING_VALUE_FP16 ||
+            tilingData.paddingParam.padValue > MAX_PADDING_VALUE_FP16,
+            OP_LOGE(context_->GetNodeName(), "padding value should between [-65504, 65504] for fp16 output."),
+            return ge::GRAPH_FAILED);
+    }
+    return ge::GRAPH_SUCCESS;
+}
+
 ge::graphStatus AippTiling::SetPaddingValue()
 {
-    if (aippCfg.find(AIPP_PADDING) != aippCfg.end()) {
-        if (aippCfg.at(AIPP_PADDING) == "true") {
-            tilingData.paddingParam.paddingSwitch = 1;
-
-            const std::map<string, int32_t*> PADDING_SIZE_MAP = {
-                {AIPP_LEFT_PADDING_SIZE, &tilingData.paddingParam.leftPaddingSize},
-                {AIPP_RIGHT_PADDING_SIZE, &tilingData.paddingParam.rightPaddingSize},
-                {AIPP_TOP_PADDING_SIZE, &tilingData.paddingParam.topPaddingSize},
-                {AIPP_BOTTOM_PADDING_SIZE, &tilingData.paddingParam.bottomPaddingSize}
-            };
-
-            OP_CHECK_IF(
-                ParseNumAndValidateRange(PADDING_SIZE_MAP, 0, MAX_PADDING_SIZE) != ge::GRAPH_SUCCESS,
-                OP_LOGE(context_->GetNodeName(), "PADDING_SIZE_MAP parse and validate range failed."),
-                return ge::GRAPH_FAILED);
-
-            if (aippCfg.find(AIPP_PADDING_VALUE) != aippCfg.end()) {
-                OP_CHECK_IF(!StringToNum(aippCfg.at(AIPP_PADDING_VALUE), tilingData.paddingParam.padValue),
-                    OP_LOGE(context_->GetNodeName(), "AIPP_PADDING_VALUE failed to parse."),
-                    return ge::GRAPH_FAILED);
-                
-                auto outputImages = context_->GetOutputDesc(OUTPUT_FEATURES_IDX);
-                OP_CHECK_NULL_WITH_CONTEXT(context_, outputImages);
-                if (outputImages->GetDataType() == ge::DT_UINT8) {
-                    OP_CHECK_IF(tilingData.paddingParam.padValue < MIN_PADDING_VALUE_UINT8 ||
-                        tilingData.paddingParam.padValue > MAX_PADDING_VALUE_UINT8,
-                        OP_LOGE(context_->GetNodeName(), "padding value should between [0, 255] for uint8 output."),
-                        return ge::GRAPH_FAILED);
-                } else if (outputImages->GetDataType() == ge::DT_FLOAT16) {
-                    OP_CHECK_IF(tilingData.paddingParam.padValue < MIN_PADDING_VALUE_FP16 ||
-                        tilingData.paddingParam.padValue > MAX_PADDING_VALUE_FP16,
-                        OP_LOGE(context_->GetNodeName(), "padding value should between [-65504, 65504] for fp16 output."),
-                        return ge::GRAPH_FAILED);
-                }
-            } else {
-                tilingData.paddingParam.padValue = 0;
-            }
-        } else if (aippCfg.at(AIPP_PADDING) == "false") {
-            tilingData.paddingParam.paddingSwitch = 0;
-        } else {
-            return ge::GRAPH_FAILED;
-        }
-    } else {
+    if (aippCfg.find(AIPP_PADDING) == aippCfg.end()) {
         tilingData.paddingParam.paddingSwitch = 0;
+        return ge::GRAPH_SUCCESS;
     }
 
+    if (aippCfg.at(AIPP_PADDING) != "true" && aippCfg.at(AIPP_PADDING) != "false") {
+        return ge::GRAPH_FAILED;
+    }
+
+    if (aippCfg.at(AIPP_PADDING) == "false") {
+        tilingData.paddingParam.paddingSwitch = 0;
+        return ge::GRAPH_SUCCESS;
+    }
+
+    tilingData.paddingParam.paddingSwitch = 1;
+
+    const std::map<string, int32_t*> PADDING_SIZE_MAP = {
+        {AIPP_LEFT_PADDING_SIZE, &tilingData.paddingParam.leftPaddingSize},
+        {AIPP_RIGHT_PADDING_SIZE, &tilingData.paddingParam.rightPaddingSize},
+        {AIPP_TOP_PADDING_SIZE, &tilingData.paddingParam.topPaddingSize},
+        {AIPP_BOTTOM_PADDING_SIZE, &tilingData.paddingParam.bottomPaddingSize}
+    };
+
+    OP_CHECK_IF(ParseNumAndValidateRange(PADDING_SIZE_MAP, 0, MAX_PADDING_SIZE) != ge::GRAPH_SUCCESS,
+        OP_LOGE(context_->GetNodeName(), "PADDING_SIZE_MAP parse and validate range failed."),
+        return ge::GRAPH_FAILED);
+
+    if (aippCfg.find(AIPP_PADDING_VALUE) != aippCfg.end()) {
+        OP_CHECK_IF(!StringToNum(aippCfg.at(AIPP_PADDING_VALUE), tilingData.paddingParam.padValue),
+            OP_LOGE(context_->GetNodeName(), "AIPP_PADDING_VALUE failed to parse."),
+            return ge::GRAPH_FAILED);
+        
+        auto outputImages = context_->GetOutputDesc(OUTPUT_FEATURES_IDX);
+        OP_CHECK_NULL_WITH_CONTEXT(context_, outputImages);
+        OP_LOGE(ValidPaddingValue(tilingData.paddingParam.padValue, outputImages->GetDataType()) !=
+            ge::GRAPH_SUCCESS, OP_LOGE(context_->GetNodeName(), "PadValue is invalidate."),
+            return ge::GRAPH_FAILED);
+    } else {
+        tilingData.paddingParam.padValue = 0;
+    }
     return ge::GRAPH_SUCCESS;
 }
 

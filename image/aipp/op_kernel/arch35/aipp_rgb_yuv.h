@@ -30,7 +30,7 @@ public:
     __aicore__ inline void Process(GM_ADDR x, GM_ADDR y);
 
 private:
-    uint16_t blockDimX_ = MAX_TGHREAD_NUM;
+    uint16_t blockDimX_ = MAX_THREAD_NUM;
 };
 
 template <typename T, typename DataType>
@@ -55,32 +55,22 @@ __aicore__ __attribute__((always_inline)) inline void Rgb2Yuv(
 }
 
 template <typename T, typename DataType>
-__simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeRgb2Yuv(
+__simt_vf__ LAUNCH_BOUND(MAX_THREAD_NUM) __aicore__ void SimtComputeRgb2Yuv(
     __gm__ uint8_t* rgbGM, __gm__ T* yuvGM, const AippTilingData tD,
     uint32_t blockIdx, uint32_t blockNum, uint64_t batchSize)
 {
     uint32_t outputSizeH = tD.outputSizeH;
     uint32_t outputSizeW = tD.outputSizeW;
-    int32_t paddingSwitch = tD.paddingParam.paddingSwitch;
-    int32_t leftPaddingSize = tD.paddingParam.leftPaddingSize;
-    int32_t topPaddingSize = tD.paddingParam.topPaddingSize;
     float padValue = tD.paddingParam.padValue;
 
     for (DataType idx = Simt::GetThreadIdx() + blockIdx * Simt::GetThreadNum(); idx < batchSize;
          idx += blockNum * Simt::GetThreadNum()) {
         CoordPack<DataType> coord;
-        coord.nIdx = idx / (outputSizeH * outputSizeW);
-        DataType newIdx = idx - coord.nIdx * outputSizeH * outputSizeW;
-        coord.hIdx = newIdx / outputSizeW;
-        coord.wIdx = newIdx - coord.hIdx * outputSizeW;
+        ComputeCoordFromIndex(idx, batchSize, outputSizeH, outputSizeW, coord);
 
         RgbPack<DataType> dstYuvIdx;
         RgbComputeDstIdx(dstYuvIdx, coord, tD);
-        bool isPadding = paddingSwitch == 0 ? false :
-                        (coord.hIdx < topPaddingSize) ||
-                        (coord.hIdx >= topPaddingSize + tD.cropParam.cropSizeH) ||
-                        (coord.wIdx < leftPaddingSize) ||
-                        (coord.wIdx >= leftPaddingSize + tD.cropParam.cropSizeW);
+        bool isPadding = IsPixelInPadding(coord.hIdx, coord.wIdx, tD);
         
         if (isPadding) {
             DataConversion(yuvGM[dstYuvIdx.r], padValue);

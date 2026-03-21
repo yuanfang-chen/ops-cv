@@ -22,7 +22,7 @@
 
 namespace Aipp_Kernel {
 using namespace AscendC;
-constexpr uint32_t MAX_TGHREAD_NUM = 256;
+constexpr uint32_t MAX_THREAD_NUM = 256;
 constexpr uint32_t CSC_MATRIX_SCALE = 512;
 constexpr uint32_t MAX_UINT8 = 255;
 constexpr uint8_t CHANNEL_THREE = 3;
@@ -88,7 +88,7 @@ __aicore__ __attribute__((always_inline)) inline void DataConversion(
 
 template <typename DataType>
 __aicore__ __attribute__((always_inline)) inline void RgbComputeDstIdx(
-    RgbPack<DataType> &dstIdx, const CoordPack<DataType>& coord, const AippTilingData tD)
+    RgbPack<DataType> &dstIdx, const CoordPack<DataType>& coord, const AippTilingData& tD)
 {
     if (tD.outputFormat == NCHW_FORMAT_INDEX) {
         dstIdx.r = coord.nIdx * tD.outputSizeH * tD.outputSizeW * CHANNEL_THREE +
@@ -105,7 +105,7 @@ __aicore__ __attribute__((always_inline)) inline void RgbComputeDstIdx(
 
 template <typename DataType>
 __aicore__ __attribute__((always_inline)) inline void RgbComputeSrcIdx(
-    RgbPack<DataType> &srcIdx, const CoordPack<DataType>& coord, const AippTilingData tD)
+    RgbPack<DataType> &srcIdx, const CoordPack<DataType>& coord, const AippTilingData& tD)
 {
     srcIdx.r = coord.nIdx * tD.inputSizeH * tD.inputSizeW * CHANNEL_THREE +
         (tD.cropParam.cropStartPosH + coord.hIdx - tD.paddingParam.topPaddingSize) * tD.inputSizeW * CHANNEL_THREE +
@@ -122,6 +122,34 @@ __aicore__ __attribute__((always_inline)) inline void DataConversion(T& dst, flo
     } else {
         dst = static_cast<T>(padValue);
     }
+}
+
+template <typename T>
+__aicore__ __attribute__((always_inline)) inline bool IsPixelInPadding(
+    DataType hIdx, DataType wIdx, const AippTilingData& tD)
+{
+    if (tD.paddingParam.paddingSwitch == 0) {
+        return false;
+    }
+    int32_t leftPaddingSize = tD.paddingParam.leftPaddingSize;
+    int32_t topPaddingSize = tD.paddingParam.topPaddingSize;
+    uint32_t cropSizeH = tD.cropParam.cropSizeH;
+    uint32_t cropSizeW = tD.cropParam.cropSizeW;
+    return (hIdx < topPaddingSize) ||
+           (hIdx >= topPaddingSize + cropSizeH) ||
+           (wIdx < leftPaddingSize) ||
+           (wIdx >= leftPaddingSize + cropSizeW);
+}
+
+template <typename T>
+__aicore__ __attribute__((always_inline)) inline void ComputeCoordFromIndex(
+    DataType idx, DataType batchSize, uint32_t outputSizeH, uint32_t outputSizeW,
+    CoordPack<DataType>& coord)
+{
+    coord.nIdx = idx / (outputSizeH * outputSizeW);
+    DataType newIdx = idx - coord.nIdx * outputSizeH * outputSizeW;
+    coord.hIdx = newIdx / outputSizeW;
+    coord.wIdx = newIdx - coord.hIdx * outputSizeW;
 }
 } // namespace Aipp_Kernel
 #endif // AIPP_OP_KERNEL_ARCH35_BASE_H

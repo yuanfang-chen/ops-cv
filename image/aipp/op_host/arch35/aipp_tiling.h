@@ -186,6 +186,7 @@ private:
     void SwapChannelForCSC();
     ge::graphStatus SetPaddingValue();
     ge::graphStatus CheckPaddingSize();
+    ge::graphStatus ValidPaddingValue(float padValue, ge::DataType outputDtype);
 
     map<string, string> parseAippConfig(string jsonStr);
     map<string, string> parseAippCfgFromPath(string fileName);
