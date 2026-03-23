@@ -23,22 +23,26 @@ public:
             .ParamType(REQUIRED)
             .DataType({ge::DT_UINT8})
             .Format({ge::FORMAT_ND})
-            .UnknownShapeFormat({ge::FORMAT_ND});
+            .UnknownShapeFormat({ge::FORMAT_ND})
+            .AutoContiguous();
         this->Input("alpha")
             .ParamType(REQUIRED)
             .DataType({ge::DT_UINT8})
             .Format({ge::FORMAT_ND})
-            .UnknownShapeFormat({ge::FORMAT_ND});
+            .UnknownShapeFormat({ge::FORMAT_ND})
+            .AutoContiguous();
         this->Input("frame")
             .ParamType(REQUIRED)
             .DataType({ge::DT_UINT8})
             .Format({ge::FORMAT_ND})
-            .UnknownShapeFormat({ge::FORMAT_ND});
+            .UnknownShapeFormat({ge::FORMAT_ND})
+            .AutoContiguous();
         this->Output("out")
             .ParamType(REQUIRED)
             .DataType({ge::DT_UINT8})
             .Format({ge::FORMAT_ND})
-            .UnknownShapeFormat({ge::FORMAT_ND});
+            .UnknownShapeFormat({ge::FORMAT_ND})
+            .AutoContiguous();
 
         this->AICore().AddConfig("ascend310p");
     }
