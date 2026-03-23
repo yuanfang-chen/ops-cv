@@ -31,8 +31,7 @@ public:
     __aicore__ inline void Process(GM_ADDR x, GM_ADDR y);
 
 private:
-    uint16_t blockDimX_ = 1;
-    uint16_t blockDimY_ = 1;
+    uint16_t blockDimX_ = MAX_THREAD_NUM;
 };
 
 template <typename T, typename DataType>
@@ -60,34 +59,35 @@ __simt_vf__ LAUNCH_BOUND(MAX_THREAD_NUM) __aicore__ void SimtComputeRgb(
     uint32_t outputSizeH = tD.outputSizeH;
     uint32_t outputSizeW = tD.outputSizeW;
 
-    DataType threadIdxX = Simt::GetThreadIdx<0>();
-    for (DataType idx = Simt::GetThreadIdx<1>() + blockIdx * Simt::GetThreadNum<1>(); idx < batchSize;
-         idx += blockNum * Simt::GetThreadNum<1>()) {
+    DataType xrgbChannelOffset = 
+        (tD.imageFormat == XRGB8888_U8_FORMAT && tD.cscParam.axSwapSwitch) ? 1 : 0;
+    for (DataType idx = Simt::GetThreadIdx() + blockIdx * Simt::GetThreadNum(); idx < batchSize;
+        idx += blockNum * Simt::GetThreadNum()) {
 
         CoordPack<DataType> coord;
         ComputeCoordFromIndex(idx, batchSize, outputSizeH, outputSizeW, coord);
 
-        DataType dstIdx = 0;
-        if (outputFormat == NCHW_FORMAT_INDEX) {
-            dstIdx = coord.nIdx * (outputSizeH * outputSizeW * CHANNEL_THREE) +
-                     threadIdxX * (outputSizeH * outputSizeW) + coord.hIdx * outputSizeW + coord.wIdx;
-        } else {
-            dstIdx = coord.nIdx * (outputSizeH * outputSizeW * CHANNEL_THREE) +
-                     coord.hIdx * (outputSizeW * CHANNEL_THREE) + coord.wIdx * CHANNEL_THREE + threadIdxX;
-        }
-
-        if (tD.imageFormat == XRGB8888_U8_FORMAT && tD.cscParam.axSwapSwitch){
-            threadIdxX++;
-        }
+        RgbPack<DataType> dstRgbIdx;
+        RgbComputeDstIdx(dstRgbIdx, coord, tD);
 
         bool isPadding = IsPixelInPadding(coord.hIdx, coord.wIdx, tD);
         if (isPadding) {
-            DataConversion(outputGM[dstIdx], padValue);
+            AssignPadValue(outputGM[dstRgbIdx.r], padValue);
+            AssignPadValue(outputGM[dstRgbIdx.g], padValue);
+            AssignPadValue(outputGM[dstRgbIdx.b], padValue);
         } else {
-            DataType srcIdx = coord.nIdx * (inputSizeH * inputSizeW * channelNum) +
-                            (cropStartPosH + coord.hIdx) * inputSizeW * channelNum +
-                            (cropStartPosW + coord.wIdx) * channelNum + threadIdxX;
-            DataConversion(outputGM[dstIdx], rgbGM[srcIdx], tD.dtcParam, threadIdxX);
+            RgbPack<DataType> srcRgbIdx;
+            RgbComputeSrcIdx(srcRgbIdx, coord, tD);
+
+            if (tD.cscParam.rbuvSwapSwitch) {
+                DataConversion(outputGM[dstRgbIdx.b], rgbGM[srcRgbIdx.r], tD.dtcParam, CHANNEL_NUM_2);
+                DataConversion(outputGM[dstRgbIdx.g], rgbGM[srcRgbIdx.g], tD.dtcParam, CHANNEL_NUM_1);
+                DataConversion(outputGM[dstRgbIdx.r], rgbGM[srcRgbIdx.b], tD.dtcParam, CHANNEL_NUM_0);
+            } else {
+                DataConversion(outputGM[dstRgbIdx.r], rgbGM[srcRgbIdx.r], tD.dtcParam, CHANNEL_NUM_0);
+                DataConversion(outputGM[dstRgbIdx.g], rgbGM[srcRgbIdx.g], tD.dtcParam, CHANNEL_NUM_1);
+                DataConversion(outputGM[dstRgbIdx.b], rgbGM[srcRgbIdx.b], tD.dtcParam, CHANNEL_NUM_2);
+            }
         }
     }
 }
@@ -95,7 +95,7 @@ __simt_vf__ LAUNCH_BOUND(MAX_THREAD_NUM) __aicore__ void SimtComputeRgb(
 template <typename T, typename DataType>
 __aicore__ inline void AippRgb<T, DataType>::Process(GM_ADDR x, GM_ADDR y)
 {
-    Simt::VF_CALL<Aipp_Kernel::SimtComputeRgb<T, DataType>>(Simt::Dim3(this->blockDimX_, this->blockDimY_), 
+    Simt::VF_CALL<Aipp_Kernel::SimtComputeRgb<T, DataType>>(Simt::Dim3(this->blockDimX_), 
         (__gm__ uint8_t*)x, (__gm__ T*)y, this->tilingData_, this->blockIdx_, this->blockNum_, this->totalNum_);
 }
 

@@ -130,15 +130,6 @@ __aicore__ __attribute__((always_inline)) inline bool IsPixelInPaddingForYuv(
            (pixelW >= tD.paddingParam.leftPaddingSize + tD.cropParam.cropSizeW);
 }
 
-template <typename DataType>
-__aicore__ __attribute__((always_inline)) inline void FillYuvPixelWithPad(
-    __gm__ T* outputGM, const RgbPack<DataType>& dstIdx, float padValue)
-{
-    DataConversion(outputGM[dstIdx.r], padValue);
-    DataConversion(outputGM[dstIdx.g], padValue);
-    DataConversion(outputGM[dstIdx.b], padValue);
-}
-
 template <typename T, typename DataType>
 __aicore__ __attribute__((always_inline)) inline void ProcessYuvPixel(
     __gm__ uint8_t* yuvGM, __gm__ T* outputGM, const RgbPack<DataType> dstIdx,
@@ -175,7 +166,9 @@ __aicore__ __attribute__((always_inline)) inline void ProcessYuvBlock(
         uint32_t pixelH = (i >= YUV_DEAL_NUM_2) ? actualH + 1 : actualH;
         uint32_t pixelW = (i == YUV_DEAL_NUM_1 || i == YUV_DEAL_NUM_3) ? actualW + 1 : actualW;
         if (IsPixelInPaddingForYuv(pixelH, pixelW, tD, allEvenPadding, blockAllInPadding)) {
-            FillYuvPixelWithPad<T, DataType>(outputGM, dstRgbIdxIndex, padValue);
+            AssignPadValue(outputGM[dstRgbIdxIndex.r], padValue);
+            AssignPadValue(outputGM[dstRgbIdxIndex.g], padValue);
+            AssignPadValue(outputGM[dstRgbIdxIndex.b], padValue);
         } else {
             uint32_t cropCoordH = pixelH - topPaddingSize;
             uint32_t cropCoordW = pixelW - leftPaddingSize;
@@ -190,8 +183,6 @@ __simt_vf__ LAUNCH_BOUND(MAX_THREAD_NUM) __aicore__ void SimtComputeYuv(
     __gm__ uint8_t* yuvGM, __gm__ T* outputGM, const AippTilingData tD,
     uint32_t blockIdx, uint32_t blockNum, uint64_t batchSize)
 {
-    uint32_t inputSizeH = tD.inputSizeH;
-    uint32_t inputSizeW = tD.inputSizeW;
     uint32_t outputSizeH = tD.outputSizeH;
     uint32_t outputSizeW = tD.outputSizeW;
     float padValue = tD.paddingParam.padValue;

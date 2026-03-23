@@ -86,6 +86,16 @@ __aicore__ __attribute__((always_inline)) inline void DataConversion(
     }
 }
 
+template <typename T>
+__aicore__ __attribute__((always_inline)) inline void AssignPadValue(T& dst, float padValue)
+{
+    if constexpr (sizeof(T) == sizeof(uint8_t)) {
+        dst = static_cast<T>(CLIP3(padValue, 0.0f, 255.0f));
+    } else {
+        dst = static_cast<T>(padValue);
+    }
+}
+
 template <typename DataType>
 __aicore__ __attribute__((always_inline)) inline void RgbComputeDstIdx(
     RgbPack<DataType> &dstIdx, const CoordPack<DataType>& coord, const AippTilingData& tD)
@@ -112,16 +122,6 @@ __aicore__ __attribute__((always_inline)) inline void RgbComputeSrcIdx(
         (tD.cropParam.cropStartPosW + coord.wIdx - tD.paddingParam.leftPaddingSize) * CHANNEL_THREE;
     srcIdx.g = srcIdx.r + 1;
     srcIdx.b = srcIdx.g + 1;
-}
-
-template <typename T>
-__aicore__ __attribute__((always_inline)) inline void DataConversion(T& dst, float padValue)
-{
-    if constexpr (sizeof(T) == sizeof(uint8_t)) {
-        dst = static_cast<T>(CLIP3(padValue, 0.0f, 255.0f));
-    } else {
-        dst = static_cast<T>(padValue);
-    }
 }
 
 template <typename T>
