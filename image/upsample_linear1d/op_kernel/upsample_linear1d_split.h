@@ -48,8 +48,8 @@ private:
     __aicore__ inline void ParseTilingAIV();
     __aicore__ inline void ParseTilingAIC(const UpsampleLinear1dTilingData *tilingData);
     __aicore__ inline void WDirectionExpansion(int64_t startNum, int64_t endNum, bool isRemainder);
-    __aicore__ inline void RowLoopFunc(int64_t index, int16_t length, int64_t mmLoopTimes, int64_t mmBlockTail, int64_t mmLoopTailTimes, int64_t mmLoopTailNum, int64_t aiv0Num);
-    __aicore__ inline void RowLoopFuncRemainder(int64_t index, int16_t length, int64_t mmLoopTimes, int64_t mmBlockTail, int64_t mmLoopTailTimes, int64_t mmLoopTailNum, int64_t aiv0Num);
+    __aicore__ inline void RowLoopFunc(int64_t index, int16_t length, int64_t mmLoopTimes, int64_t mmBlockTail, int64_t mmLoopTailTimes, int64_t mmLoopTailNum);
+    __aicore__ inline void RowLoopFuncRemainder(int64_t index, int16_t length, int64_t mmLoopTimes, int64_t mmBlockTail, int64_t mmLoopTailTimes, int64_t mmLoopTailNum);
     __aicore__ inline void calculateWidthExtension(int64_t rowNum);
     __aicore__ inline void copyRadioTensorToGm(int8_t direction);
     __aicore__ inline void getSlideRange(const UpsampleLinear1dTilingData *tilingData);
@@ -119,7 +119,6 @@ private:
 
     int64_t loopTailTimes;
     int64_t loopTailTail;
-    int64_t loopTailTail_0;
     int64_t remainderMatmulLoopTimes;
     int64_t remainderMatmulBlockTail;
     int64_t remainderLoopTailTimes;
@@ -130,7 +129,6 @@ private:
     int64_t inputH = 0;
     int64_t totalPerCore = 0;
     int64_t singleCoreN = 0;
-    int64_t aiv_0_calc_num = 0;
     int64_t inputWorkStartOffsetAic = 0;
     int64_t outputWorkStartOffsetAic = 0;
     int64_t mmInputNum = 0;
@@ -141,6 +139,7 @@ private:
     int64_t remainder_matmul_block_0_num = 0;
     int64_t remainderLoopTailTail_0 = 0;
     int64_t mm_tail_0 = 0;
+    int64_t remainder_matmul_tail_0 = 0;
 };
 
 template <typename T>
@@ -301,9 +300,9 @@ __aicore__ inline void UpsampleLinear1dND<T>::WDirectionExpansion(int64_t startN
             int16_t length = Min(slide_size_w, endNum - index);
             calculateRadio(index, length, xMin, singleCoreK, scale_w, align_corners, inputW, slide_size_w);
             if (isRemainder) {
-                RowLoopFuncRemainder(index, length, remainderMatmulLoopTimes, remainderMatmulBlockTail, remainderLoopTailTimes, remainderLoopTailTail, remainder_matmul_block_0_num);
+                RowLoopFuncRemainder(index, length, remainderMatmulLoopTimes, remainderMatmulBlockTail, remainderLoopTailTimes, remainderLoopTailTail);
             } else {
-                RowLoopFunc(index, length, matmulLoopTimes, matmulBlockTail, loopTailTimes, loopTailTail, matmul_block_0_num);
+                RowLoopFunc(index, length, matmulLoopTimes, matmulBlockTail, loopTailTimes, loopTailTail);
             }
         }
     }
@@ -362,12 +361,13 @@ template <typename T>
 __aicore__ inline void UpsampleLinear1dND<T>::RowLoopFuncRemainder(
     int64_t index, int16_t length, 
     int64_t mmLoopTimes, int64_t mmBlockTail, int64_t mmLoopTailTimes, 
-    int64_t mmLoopTailNum, int64_t aiv0Num)
+    int64_t mmLoopTailNum)
 {
-    int64_t inputWorkStartOffset = inputWorkStartOffset_0 + subIdx * aiv0Num * singleCoreK;
-    int64_t outputWorkStartOffset = outputWorkStartOffset_0 + subIdx * aiv0Num * slide_size_w;
-    int64_t rowOffset = tailRowStart_w + subIdx * aiv0Num;
+    int64_t inputWorkStartOffset = inputWorkStartOffset_0 + subIdx * remainder_matmul_block_0_num * singleCoreK;
+    int64_t outputWorkStartOffset = outputWorkStartOffset_0 + subIdx * remainder_matmul_block_0_num * slide_size_w;
+    int64_t rowOffset = tailRowStart_w + subIdx * remainder_matmul_block_0_num;
     for (int64_t m_i = 0; m_i < mmLoopTimes; m_i ++) {
+        rowOffset = tailRowStart_w + m_i * matmulBlockPerTime + subIdx * remainder_matmul_block_0_num;
         part1(inputWorkStartOffset, rowOffset, m_i, loopTimes, loopTail);
         CrossCoreSetFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
         CrossCoreWaitFlag<SYNC_MODE2, PIPE_FIX>(VEC_FLAG_ID_1);
@@ -375,6 +375,9 @@ __aicore__ inline void UpsampleLinear1dND<T>::RowLoopFuncRemainder(
     }
 
     if (mmBlockTail > 0) {
+        rowOffset = tailRowStart_w + mmLoopTimes * matmulBlockPerTime + subIdx * remainder_matmul_tail_0;
+        inputWorkStartOffset = inputWorkStartOffset_0 + subIdx * remainder_matmul_tail_0 * singleCoreK;
+        outputWorkStartOffset = outputWorkStartOffset_0 + subIdx * remainder_matmul_tail_0 * slide_size_w;
         part1(inputWorkStartOffset, rowOffset, mmLoopTimes, mmLoopTailTimes, mmLoopTailNum);
         CrossCoreSetFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_2);
         CrossCoreWaitFlag<SYNC_MODE2, PIPE_FIX>(VEC_FLAG_ID_3);
@@ -386,7 +389,7 @@ template <typename T>
 __aicore__ inline void UpsampleLinear1dND<T>::RowLoopFunc(
     int64_t index, int16_t length, 
     int64_t mmLoopTimes, int64_t mmBlockTail, int64_t mmLoopTailTimes, 
-    int64_t mmLoopTailNum, int64_t aiv0Num)
+    int64_t mmLoopTailNum)
 {
     int64_t inputWorkStartOffset = inputWorkStartOffset_0 + subIdx * matmul_block_0_num * singleCoreK;
     int64_t outputWorkStartOffset = outputWorkStartOffset_0 + subIdx * matmul_block_0_num * slide_size_w;
@@ -399,9 +402,9 @@ __aicore__ inline void UpsampleLinear1dND<T>::RowLoopFunc(
     }
 
     if (mmBlockTail > 0) {
-        int64_t inputWorkStartOffset = inputWorkStartOffset_0 + subIdx * mm_tail_0 * singleCoreK;
-        int64_t outputWorkStartOffset = outputWorkStartOffset_0 + subIdx * mm_tail_0 * slide_size_w;
-        int64_t rowOffset = matmulBlockPerTime + mm_tail_0;
+        rowOffset = mmLoopTimes * matmulBlockPerTime + subIdx * mm_tail_0;
+        inputWorkStartOffset = inputWorkStartOffset_0 + subIdx * mm_tail_0 * singleCoreK;
+        outputWorkStartOffset = outputWorkStartOffset_0 + subIdx * mm_tail_0 * slide_size_w;
         part1(inputWorkStartOffset, rowOffset, mmLoopTimes, mmLoopTailTimes, mmLoopTailNum);
         CrossCoreSetFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_2);
         CrossCoreWaitFlag<SYNC_MODE2, PIPE_FIX>(VEC_FLAG_ID_3);
@@ -526,8 +529,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::ParseTilingCommon(const UpsampleLi
     loopTimes = subIdx == 0 ? tilingData->loopTimes0 : tilingData->loopTimes1;
     loopTail = subIdx == 0 ? tilingData->loopTail0 : tilingData->loopTail1;
     loopTailTimes = subIdx == 0 ? tilingData->loopTailTimes0 : tilingData->loopTailTimes1;
-    loopTailTail_0 = tilingData->loopTailTail0;
-    loopTailTail = subIdx == 0 ? loopTailTail_0 : tilingData->loopTailTail1;
+    loopTailTail = subIdx == 0 ? tilingData->loopTailTail0 : tilingData->loopTailTail1;
     matmul_block_0_num = tilingData->matmulBlockPerTime0;
 }
 
@@ -543,17 +545,16 @@ __aicore__ inline void UpsampleLinear1dND<T>::getSlideRange(const UpsampleLinear
         int64_t blockIdxInGroup = groupCoreNumW > 0 ? aicIdx % groupCoreNumW : 0;
         tailRowStart_w = blockIdxInGroup * tailAvergingRowsW;
         tailRowEnd_w = Min(tailRowStart_w + tailAvergingRowsW, inputH);
-
+        int64_t remainder_num = tailRowEnd_w - tailRowStart_w;
         remainderMatmulLoopTimes = tilingData->remainderMatmulLoopTimes;
         remainderMatmulBlockTail = tilingData->remainderMatmulBlockTail;
+        remainder_matmul_tail_0 = tilingData->remainderMatmulBlockTail0;
         remainderLoopTailTimes = subIdx == 0 ? tilingData->remainderLoopTailTimes0 : tilingData->remainderLoopTailTimes1;
         remainderLoopTailTail_0 = tilingData->remainderLoopTailTail0;
         remainderLoopTailTail = subIdx == 0 ? remainderLoopTailTail_0 : tilingData->remainderLoopTailTail1;
-        int64_t remainder_num = tailRowEnd_w - tailRowStart_w;
         remainder_matmul_block_0_num = (remainder_num / 2) > 0 ? (remainder_num / 2) : remainder_num;
     }
 }
-
 }  // namespace UpsampleLinear1d
 
 #endif  // UPSAMPLE_LINEAR1D
