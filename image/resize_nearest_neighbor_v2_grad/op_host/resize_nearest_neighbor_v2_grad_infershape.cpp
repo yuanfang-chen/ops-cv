@@ -41,9 +41,13 @@ static bool GetSizeValueFor2D(const gert::InferShapeContext* context, const gert
     OP_CHECK_IF(
         size_num != SIZE_NUM_2D, OP_LOGE(context->GetNodeName(), "The size number must be 2, but is %d", size_num),
         return false);
+    OP_LOGD(context->GetNodeName(), "out_size.output_h = %d", static_cast<int64_t>(size_value[0]));
+    OP_LOGD(context->GetNodeName(), "out_size.output_w = %d", static_cast<int64_t>(size_value[1]));
 
     out_size.output_h = static_cast<int64_t>(size_value[0]);
     out_size.output_w = static_cast<int64_t>(size_value[1]);
+    OP_LOGD(context->GetNodeName(), "out_size.output_h = %d", out_size.output_h);
+    OP_LOGD(context->GetNodeName(), "out_size.output_w = %d", out_size.output_w);
 
     return true;
 }
@@ -56,15 +60,19 @@ static bool GetSizeFor2D(const gert::InferShapeContext* context, const gert::Ten
         out_size.output_w = ge::UNKNOWN_DIM;
         return true;
     }
+    OP_LOGD(context->GetNodeName(), "before out_size.output_h = %d", out_size.output_h);
+    OP_LOGD(context->GetNodeName(), "before out_size.output_w = %d", out_size.output_w);
     ge::DataType size_dtype = size_tensor->GetDataType();
     switch (size_dtype) {
         case ge::DT_INT32: {
+            OP_LOGD(context->GetNodeName(), "batch1");
             OP_CHECK_IF(
                 !GetSizeValueFor2D<int32_t>(context, size_tensor, out_size),
                 OP_LOGE(context->GetNodeName(), "Get size const for int32 failed!"), return false);
             break;
         }
         case ge::DT_INT64: {
+            OP_LOGD(context->GetNodeName(), "batch2");
             OP_CHECK_IF(
                 !GetSizeValueFor2D<int64_t>(context, size_tensor, out_size),
                 OP_LOGE(context->GetNodeName(), "Get size const for int64 failed!"), return false);
@@ -75,6 +83,8 @@ static bool GetSizeFor2D(const gert::InferShapeContext* context, const gert::Ten
                 context->GetNodeName(), "size", Ops::Base::ToString(size_dtype).c_str(), "[int32, int64]");
             return false;
     }
+    OP_LOGD(context->GetNodeName(), "after out_size.output_h = %d", out_size.output_h);
+    OP_LOGD(context->GetNodeName(), "after out_size.output_w = %d", out_size.output_w);
     return true;
 }
 
@@ -134,6 +144,8 @@ static ge::graphStatus InferShape4Resize2DWithConstSize(gert::InferShapeContext*
   OP_CHECK_IF(!GetSizeFor2D(context, size_tensor, out_size),
            OP_LOGE(context->GetNodeName(), "Get size const failed!"),
            return ge::GRAPH_FAILED);
+  OP_LOGD(context->GetNodeName(), "after2 out_size.output_h = %d", out_size.output_h);
+  OP_LOGD(context->GetNodeName(), "after2 out_size.output_w = %d", out_size.output_w);
 
   auto x_rutime_desc = context->GetInputDesc(IN_X);
   OP_CHECK_NULL_WITH_CONTEXT(context, x_rutime_desc);
