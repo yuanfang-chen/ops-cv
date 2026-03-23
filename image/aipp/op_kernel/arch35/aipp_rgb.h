@@ -67,13 +67,13 @@ __simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeRgb(
 
         RgbPack<DataType> dstRgbIdx;
         if (outputFormat == NCHW_FORMAT_INDEX) {
-            dstRgbIdx.r = nIdx * (cropSizeH * cropSizeW * RGB_CHANNEL_NUM) +
+            dstRgbIdx.r = nIdx * (cropSizeH * cropSizeW * CHANNEL_THREE) +
                           hIdx * cropSizeW + wIdx;
             dstRgbIdx.g = dstRgbIdx.r + cropSizeH * cropSizeW;
             dstRgbIdx.b = dstRgbIdx.g + cropSizeH * cropSizeW;
         } else {
-            dstRgbIdx.r = nIdx * (cropSizeH * cropSizeW * RGB_CHANNEL_NUM) +
-                          hIdx * (cropSizeW * RGB_CHANNEL_NUM) + wIdx * RGB_CHANNEL_NUM;
+            dstRgbIdx.r = nIdx * (cropSizeH * cropSizeW * CHANNEL_THREE) +
+                          hIdx * (cropSizeW * CHANNEL_THREE) + wIdx * CHANNEL_THREE;
             dstRgbIdx.g = dstRgbIdx.r + 1;
             dstRgbIdx.b = dstRgbIdx.g + 1;
         }
