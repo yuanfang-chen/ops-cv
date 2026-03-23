@@ -135,14 +135,11 @@ __aicore__ __attribute__((always_inline)) inline void ProcessYuvPixel(
     __gm__ uint8_t* yuvGM, __gm__ T* outputGM, const RgbPack<DataType> dstIdx,
     uint32_t nIdx, uint32_t croodH, uint32_t croodW, const AippTilingData& tD)
 {
-    uint32_t inputSizeH = tD.inputSizeH;
-    uint32_t inputSizeW = tD.inputSizeW;
-
-    uint32_t srcYIdx = nIdx * inputSizeH * inputSizeW * 3 / 2 + 
-                        (tD.cropParam.cropStartPosH + croodH) * inputSizeW +
+    uint32_t srcYIdx = nIdx * tD.inputSizeH * tD.inputSizeW * 3 / 2 + 
+                        (tD.cropParam.cropStartPosH + croodH) * tD.inputSizeW +
                         (tD.cropParam.cropStartPosW + croodW);
-    uint32_t srcUIdx = nIdx * inputSizeH * inputSizeW * 3 / 2 + inputSizeH * inputSizeW +
-                        ((tD.cropParam.cropStartPosH + (croodH & ~1)) >> 1) * inputSizeW +
+    uint32_t srcUIdx = nIdx * tD.inputSizeH * tD.inputSizeW * 3 / 2 + tD.inputSizeH * tD.inputSizeW +
+                        ((tD.cropParam.cropStartPosH + (croodH & ~1)) >> 1) * tD.inputSizeW +
                         (tD.cropParam.cropStartPosW + (croodW & ~1));
     uint32_t srcVIdx = srcUIdx + 1;
     RgbPack<uint8_t> dstRgb;
@@ -170,8 +167,8 @@ __aicore__ __attribute__((always_inline)) inline void ProcessYuvBlock(
             AssignPadValue(outputGM[dstRgbIdxIndex.g], padValue);
             AssignPadValue(outputGM[dstRgbIdxIndex.b], padValue);
         } else {
-            uint32_t cropCoordH = pixelH - topPaddingSize;
-            uint32_t cropCoordW = pixelW - leftPaddingSize;
+            uint32_t cropCoordH = pixelH - tD.paddingParam.topPaddingSize;
+            uint32_t cropCoordW = pixelW - tD.paddingParam.leftPaddingSize;
             ProcessYuvPixel<T, DataType>(yuvGM, outputGM, dstRgbIdxIndex, coord.nIdx,
                                          cropCoordH, cropCoordW, tD);
         }
