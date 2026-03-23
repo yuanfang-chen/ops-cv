@@ -80,7 +80,7 @@ __aicore__ inline void CopyInReg(MicroAPI::RegTensor<float>& vregIn, __ubuf__ T*
 }
 
 template <typename T>
-__simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) void sortBoxesSimtGm2UbVf(
+__simt_callee__ __aicore__ LAUNCH_BOUND(THREAD_NUM) void sortBoxesSimtGm2UbVf(
     __gm__ int32_t* indexGm, __gm__ T* xGm, __ubuf__ T* yUb, uint32_t indexGmOffset, uint32_t curBoxesNum,
     uint32_t dstStride, uint32_t magic, uint32_t shift)
 {
