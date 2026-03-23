@@ -40,8 +40,8 @@ BEGIN_TILING_DATA_DEF(ResizeNearestNeighborV2GradTilingData)
     TILING_DATA_FIELD_DEF(int64_t, lenDstH);
     TILING_DATA_FIELD_DEF(int64_t, lenDstW);
     TILING_DATA_FIELD_DEF(int64_t, ubCFactor);
-    TILING_DATA_FIELD_DEF(float, scaleH);
-    TILING_DATA_FIELD_DEF(float, scaleW);
+    TILING_DATA_FIELD_DEF(float, scaleH);   // scaleH
+    TILING_DATA_FIELD_DEF(float, scaleW);   // scaleW
     TILING_DATA_FIELD_DEF(float, inverseScaleH); // for simt determine
     TILING_DATA_FIELD_DEF(float, inverseScaleW); // for simt determine
     TILING_DATA_FIELD_DEF(int64_t, initYRealCoreNum); // for init y
