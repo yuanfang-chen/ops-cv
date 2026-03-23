@@ -71,11 +71,11 @@ __simt_vf__ LAUNCH_BOUND(MAX_THREAD_NUM) __aicore__ void SimtComputeRgb2Yuv(
         RgbPack<DataType> dstYuvIdx;
         RgbComputeDstIdx(dstYuvIdx, coord, tD);
         bool isPadding = IsPixelInPadding(coord.hIdx, coord.wIdx, tD);
-        
+
         if (isPadding) {
-            DataConversion(yuvGM[dstYuvIdx.r], padValue);
-            DataConversion(yuvGM[dstYuvIdx.g], padValue);
-            DataConversion(yuvGM[dstYuvIdx.b], padValue);
+            AssignPadValue(yuvGM[dstYuvIdx.r], padValue);
+            AssignPadValue(yuvGM[dstYuvIdx.g], padValue);
+            AssignPadValue(yuvGM[dstYuvIdx.b], padValue);
         } else {
             RgbPack<DataType> srcRgbIdx;
             RgbComputeSrcIdx(srcRgbIdx, coord, tD);

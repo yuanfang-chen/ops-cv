@@ -69,9 +69,9 @@ __simt_vf__ LAUNCH_BOUND(MAX_THREAD_NUM) __aicore__ void SimtComputeRgb2Gray(
         bool isPadding = IsPixelInPadding(coord.hIdx, coord.wIdx, tD);
 
         if (isPadding) {
-            DataConversion(grayGM[dstGrayIdx.r], padValue);
-            DataConversion(grayGM[dstGrayIdx.g], padValue);
-            DataConversion(grayGM[dstGrayIdx.b], padValue);
+            AssignPadValue(grayGM[dstGrayIdx.r], padValue);
+            AssignPadValue(grayGM[dstGrayIdx.g], padValue);
+            AssignPadValue(grayGM[dstGrayIdx.b], padValue);
         } else {
             RgbPack<DataType> srcRgbIdx;
             RgbComputeSrcIdx(srcRgbIdx, coord, tD);

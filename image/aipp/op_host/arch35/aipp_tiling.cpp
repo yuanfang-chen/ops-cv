@@ -338,7 +338,7 @@ ge::graphStatus AippTiling::SetPaddingValue()
         
         auto outputImages = context_->GetOutputDesc(OUTPUT_FEATURES_IDX);
         OP_CHECK_NULL_WITH_CONTEXT(context_, outputImages);
-        OP_LOGE(ValidPaddingValue(tilingData.paddingParam.padValue, outputImages->GetDataType()) !=
+        OP_CHECK_IF(ValidPaddingValue(tilingData.paddingParam.padValue, outputImages->GetDataType()) !=
             ge::GRAPH_SUCCESS, OP_LOGE(context_->GetNodeName(), "PadValue is invalidate."),
             return ge::GRAPH_FAILED);
     } else {

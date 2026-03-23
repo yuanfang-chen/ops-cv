@@ -59,9 +59,9 @@ __simt_vf__ LAUNCH_BOUND(MAX_THREAD_NUM) __aicore__ void SimtComputeYuvGray(
         bool isPadding = IsPixelInPadding(coord.hIdx, coord.wIdx, tD);
 
         if (isPadding) {
-            DataConversion(outputGM[dstGrayIdx.r], padValue);
-            DataConversion(outputGM[dstGrayIdx.g], padValue);
-            DataConversion(outputGM[dstGrayIdx.b], padValue);
+            AssignPadValue(outputGM[dstGrayIdx.r], padValue);
+            AssignPadValue(outputGM[dstGrayIdx.g], padValue);
+            AssignPadValue(outputGM[dstGrayIdx.b], padValue);
         } else {
             DataType srcYuvYIdx = coord.nIdx * tD.inputSizeH * tD.inputSizeW * DIGIT_3 / DIGIT_2 +
                 (tD.cropParam.cropStartPosH + coord.hIdx) * tD.inputSizeW + tD.cropParam.cropStartPosW + coord.wIdx;
