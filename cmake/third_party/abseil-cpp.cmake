@@ -50,10 +50,10 @@ else()
     message(STATUS "[ThirdPartyLib][abseil-cpp] not found, need download.")
   endif()
 
-  ExternalProject_Add(abseil_build_cv
+  ExternalProject_Add(abseil_build
                       URL ${REQ_URL}
                       DOWNLOAD_DIR ${CANN_3RD_LIB_PATH}/pkg
-                      PATCH_COMMAND patch -p1 < ${CMAKE_CURRENT_LIST_DIR}/build/modules/patch/protobuf-hide_absl_symbols.patch
+                      PATCH_COMMAND patch -p1 < ${CMAKE_CURRENT_LIST_DIR}/patch/protobuf-hide_absl_symbols.patch
                       SOURCE_DIR ${ABSEIL_SOURCE_DIR}
                       CONFIGURE_COMMAND ""
                       BUILD_COMMAND ""
@@ -61,6 +61,6 @@ else()
                       EXCLUDE_FROM_ALL TRUE 
   )
 
-  ExternalProject_Get_Property(abseil_build_cv SOURCE_DIR)
+  ExternalProject_Get_Property(abseil_build SOURCE_DIR)
   set(ABSL_SOURCE_DIR ${SOURCE_DIR})
 endif()
