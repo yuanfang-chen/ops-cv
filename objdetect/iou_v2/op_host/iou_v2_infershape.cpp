@@ -40,7 +40,7 @@ namespace ops
         if (bboxesShape == nullptr || gtboxesShape == nullptr || attrs == nullptr)
         {
             OP_LOGE(
-                    context, "Either bboxesShape, gtboxesShape, or attrs is nullptr");
+                context, "Either bboxesShape, gtboxesShape, or attrs is nullptr");
             return ge::GRAPH_FAILED;
         }
         const bool *aligned = attrs->GetAttrPointer<bool>(ALIGNED_INFO_IDX);
