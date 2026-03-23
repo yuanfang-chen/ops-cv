@@ -395,7 +395,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::RowLoopFunc(
     int64_t outputWorkStartOffset = outputWorkStartOffset_0 + subIdx * matmul_block_0_num * slide_size_w;
     int64_t rowOffset = subIdx * matmul_block_0_num;
     for (int64_t m_i = 0; m_i < mmLoopTimes; m_i ++) {
-        rowOffset = subIdx * matmul_block_0_num + subIdx + matmul_block_0_num;
+        rowOffset = m_i * matmulBlockPerTime + subIdx + matmul_block_0_num;
         part1(inputWorkStartOffset, rowOffset, m_i, loopTimes, loopTail);
         CrossCoreSetFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
         CrossCoreWaitFlag<SYNC_MODE2, PIPE_FIX>(VEC_FLAG_ID_1);
