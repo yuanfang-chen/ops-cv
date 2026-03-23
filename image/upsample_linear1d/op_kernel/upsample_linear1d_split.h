@@ -395,6 +395,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::RowLoopFunc(
     int64_t outputWorkStartOffset = outputWorkStartOffset_0 + subIdx * matmul_block_0_num * slide_size_w;
     int64_t rowOffset = subIdx * matmul_block_0_num;
     for (int64_t m_i = 0; m_i < mmLoopTimes; m_i ++) {
+        rowOffset = subIdx * matmul_block_0_num + subIdx + matmul_block_0_num;
         part1(inputWorkStartOffset, rowOffset, m_i, loopTimes, loopTail);
         CrossCoreSetFlag<SYNC_MODE2, PIPE_MTE3>(VEC_FLAG_ID_0);
         CrossCoreWaitFlag<SYNC_MODE2, PIPE_FIX>(VEC_FLAG_ID_1);
@@ -545,7 +546,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::getSlideRange(const UpsampleLinear
         int64_t blockIdxInGroup = groupCoreNumW > 0 ? aicIdx % groupCoreNumW : 0;
         tailRowStart_w = blockIdxInGroup * tailAvergingRowsW;
         tailRowEnd_w = Min(tailRowStart_w + tailAvergingRowsW, inputH);
-        int64_t remainder_num = tailRowEnd_w - tailRowStart_w;
+        int64_t remainder_num = Min(tailRowEnd_w - tailRowStart_w, matmulBlockPerTime);
         remainderMatmulLoopTimes = tilingData->remainderMatmulLoopTimes;
         remainderMatmulBlockTail = tilingData->remainderMatmulBlockTail;
         remainder_matmul_tail_0 = tilingData->remainderMatmulBlockTail0;

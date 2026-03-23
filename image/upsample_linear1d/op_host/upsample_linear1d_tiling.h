@@ -54,6 +54,7 @@ TILING_DATA_FIELD_DEF(uint64_t, matmulBlockTail);
 TILING_DATA_FIELD_DEF(uint64_t, matmulBlockTail0);
 TILING_DATA_FIELD_DEF(uint64_t, remainderMatmulLoopTimes);
 TILING_DATA_FIELD_DEF(uint64_t, remainderMatmulBlockTail);
+TILING_DATA_FIELD_DEF(uint64_t, remainderMatmulBlockTail0);
 TILING_DATA_FIELD_DEF(uint64_t, remainderLoopTailTimes0);
 TILING_DATA_FIELD_DEF(uint64_t, remainderLoopTailTimes1);
 TILING_DATA_FIELD_DEF(uint64_t, remainderLoopTailTail0);

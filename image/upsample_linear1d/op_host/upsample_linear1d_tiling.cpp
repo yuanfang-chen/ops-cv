@@ -410,6 +410,7 @@ void UpsampleLinear1dTiling::getWorkspaceRemainder(
     
     tilingData.set_remainderMatmulLoopTimes(remainderMatmulLoopTimes);
     tilingData.set_remainderMatmulBlockTail(remainderMatmulBlockTail);
+    tilingData.set_remainderMatmulBlockTail0(remainderMMTail_0);
     tilingData.set_remainderLoopTailTimes0(remainderLoopTailTimes0);
     tilingData.set_remainderLoopTailTimes1(remainderLoopTailTimes1);
     tilingData.set_remainderLoopTailTail0(remainderLoopTailTail0);
