@@ -62,6 +62,6 @@ if __name__ == "__main__":
     
     my_git_urls = [
  	        "https://gitcode.com/cann/opbase.git"
- 	    ]
+	    ]
 
     git_download(my_git_urls)
