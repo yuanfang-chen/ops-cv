@@ -78,9 +78,9 @@ __simt_vf__ LAUNCH_BOUND(MAX_TGHREAD_NUM) __aicore__ void SimtComputeRgb2Gray(
         RgbComputeSrcIdx(srcRgbIdx, coord, inputSizeH, inputSizeW, cropParam);
 
         uint8_t grayValue = Rgb2Gray(rgbGM[srcRgbIdx.r], rgbGM[srcRgbIdx.g], rgbGM[srcRgbIdx.b], tD.cscParam);
-        grayGM[dstGrayIdx.r] = grayValue;
-        grayGM[dstGrayIdx.g] = grayValue;
-        grayGM[dstGrayIdx.b] = grayValue;
+        DataConversion(grayGM[dstGrayIdx.r], grayValue, tD.dtcParam, CHANNEL_NUM_0);
+        DataConversion(grayGM[dstGrayIdx.g], 0, tD.dtcParam, CHANNEL_NUM_1);
+        DataConversion(grayGM[dstGrayIdx.b], 0, tD.dtcParam, CHANNEL_NUM_2);
     }
 }
 
