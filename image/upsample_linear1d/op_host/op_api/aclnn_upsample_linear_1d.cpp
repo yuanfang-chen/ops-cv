@@ -163,7 +163,7 @@ static int64_t CheckLinear1dSize(const aclTensor *x, const aclTensor *y)
 {
     auto inputShape = x->GetViewShape();
     auto outputShape = y->GetViewShape();
-    int64_t inputNC = inputShape.GetDim(DIM_ZERO) * inputShape.GetDim(DIM_ONE)
+    int64_t inputNC = inputShape.GetDim(DIM_ZERO) * inputShape.GetDim(DIM_ONE);
     int64_t inputW = inputShape.GetDim(DIM_TWO);
     int64_t outputW = outputShape.GetDim(DIM_TWO);
 
@@ -184,18 +184,18 @@ static const aclTensor *GoUpsampleLinear1DAICORE(const aclTensor *selfRefContigu
     auto outputType = out->GetDataType();
     int64_t mode = 2;
     if (dataType != op::DataType::DT_FLOAT) {
-        mode = CheckLinear1dSize(const aclTensor *x, const aclTensor *y);
+        mode = CheckLinear1dSize(selfRefContiguous, out);
         // 小于500M的数据，输入输出做cast并且传入mode为2
         if (mode==2 && (op::DataType::DT_BF16 == dataType || op::DataType::DT_FLOAT16 == dataType)) {
             selfRefContiguous = l0op::Cast(selfRefContiguous, op::DataType::DT_FLOAT, executor);
             outputType = op::DataType::DT_FLOAT;
         }
-        const int64_t modeKey[1] = {ret};
+        const int64_t modeKey[1] = {mode};
         outputSize = executor->AllocIntArray(modeKey, DIM_ONE);
         const aclTensor *y =
         executor->AllocTensor(out->GetViewShape(), op::DataType::DT_FLOAT, selfRefContiguous->GetViewFormat());
     }
-    printf("===aclnn ret=%ld\n", mode);
+    printf("===aclnn mode=%ld\n", mode);
     auto size1 = executor->ConvertToTensor(outputSize, op::ToOpDataType(ACL_INT64));
     auto castSize = l0op::Cast(size1, op::DataType::DT_INT32, executor);
     const aclTensor *y =
