@@ -51,7 +51,7 @@ __simt_vf__ LAUNCH_BOUND(MAX_THREAD_NUM) __aicore__ void SimtComputeYuvGray(
     for (DataType idx = Simt::GetThreadIdx() + blockIdx * Simt::GetThreadNum(); idx < batchSize;
          idx += blockNum * Simt::GetThreadNum()) {
         CoordPack<DataType> coord;
-        ComputeCoordFromIndex(idx, batchSize, outputSizeH, outputSizeW, coord);
+        ComputeCoordFromIndex(idx, outputSizeH, outputSizeW, coord);
 
         RgbPack<DataType> dstGrayIdx;
         RgbComputeDstIdx(dstGrayIdx, coord, tD);
@@ -66,9 +66,9 @@ __simt_vf__ LAUNCH_BOUND(MAX_THREAD_NUM) __aicore__ void SimtComputeYuvGray(
             DataType srcYuvYIdx = coord.nIdx * tD.inputSizeH * tD.inputSizeW * DIGIT_3 / DIGIT_2 +
                 (tD.cropParam.cropStartPosH + coord.hIdx) * tD.inputSizeW + tD.cropParam.cropStartPosW + coord.wIdx;
             uint8_t grayValue = yuvGM[srcYuvYIdx];
-            outputGM[dstGrayIdx.r] = grayValue;
-            outputGM[dstGrayIdx.g] = grayValue;
-            outputGM[dstGrayIdx.b] = grayValue;
+            DataConversion(outputGM[dstGrayIdx.r], grayValue, tD.dtcParam, CHANNEL_NUM_0);
+            DataConversion(outputGM[dstGrayIdx.g], 0, tD.dtcParam, CHANNEL_NUM_1);
+            DataConversion(outputGM[dstGrayIdx.b], 0, tD.dtcParam, CHANNEL_NUM_2);
         }
     }
 }

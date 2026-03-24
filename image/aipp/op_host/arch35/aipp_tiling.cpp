@@ -500,7 +500,8 @@ void AippTiling::IsGrayForCSC()
             isGray = true;
         }
     }
-    if (tilingData.imageFormat == IMAGE_FORMART_MAP.at(IMAGE_FORMAT_YUV420SP_U8)) {
+    if (tilingData.imageFormat == IMAGE_FORMART_MAP.at(IMAGE_FORMAT_YUV420SP_U8) &&
+        tilingData.cscParam.cscMatrix01 == 0 && tilingData.cscParam.cscMatrix02 == 0) {
         if ((tilingData.cscParam.inBias0 == 0) && 
             (tilingData.cscParam.inBias1 == 0) && 
             (tilingData.cscParam.inBias2 == 0)) {

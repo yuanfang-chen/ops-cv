@@ -115,16 +115,17 @@ __aicore__ __attribute__((always_inline)) inline void RgbComputeDstIdx(
 
 template <typename DataType>
 __aicore__ __attribute__((always_inline)) inline void RgbComputeSrcIdx(
-    RgbPack<DataType> &srcIdx, const CoordPack<DataType>& coord, const AippTilingData& tD)
+    RgbPack<DataType> &srcIdx, const CoordPack<DataType>& coord, const AippTilingData& tD,
+    const DataType offset = 0)
 {
-    srcIdx.r = coord.nIdx * tD.inputSizeH * tD.inputSizeW * CHANNEL_THREE +
-        (tD.cropParam.cropStartPosH + coord.hIdx - tD.paddingParam.topPaddingSize) * tD.inputSizeW * CHANNEL_THREE +
-        (tD.cropParam.cropStartPosW + coord.wIdx - tD.paddingParam.leftPaddingSize) * CHANNEL_THREE;
+    srcIdx.r = coord.nIdx * tD.inputSizeH * tD.inputSizeW * tD.channelNum +
+        (tD.cropParam.cropStartPosH + coord.hIdx - tD.paddingParam.topPaddingSize) * tD.inputSizeW * tD.channelNum +
+        (tD.cropParam.cropStartPosW + coord.wIdx - tD.paddingParam.leftPaddingSize) * tD.channelNum + offset;
     srcIdx.g = srcIdx.r + 1;
     srcIdx.b = srcIdx.g + 1;
 }
 
-template <typename T>
+template <typename DataType>
 __aicore__ __attribute__((always_inline)) inline bool IsPixelInPadding(
     DataType hIdx, DataType wIdx, const AippTilingData& tD)
 {
@@ -141,9 +142,9 @@ __aicore__ __attribute__((always_inline)) inline bool IsPixelInPadding(
            (wIdx >= leftPaddingSize + cropSizeW);
 }
 
-template <typename T>
+template <typename DataType>
 __aicore__ __attribute__((always_inline)) inline void ComputeCoordFromIndex(
-    DataType idx, DataType batchSize, uint32_t outputSizeH, uint32_t outputSizeW,
+    DataType idx, uint32_t outputSizeH, uint32_t outputSizeW,
     CoordPack<DataType>& coord)
 {
     coord.nIdx = idx / (outputSizeH * outputSizeW);

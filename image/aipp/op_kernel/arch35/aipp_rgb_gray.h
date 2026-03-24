@@ -61,7 +61,7 @@ __simt_vf__ LAUNCH_BOUND(MAX_THREAD_NUM) __aicore__ void SimtComputeRgb2Gray(
     for (DataType idx = Simt::GetThreadIdx() + blockIdx * Simt::GetThreadNum(); idx < batchSize;
          idx += blockNum * Simt::GetThreadNum()) {
         CoordPack<DataType> coord;
-        ComputeCoordFromIndex(idx, batchSize, outputSizeH, outputSizeW, coord);
+        ComputeCoordFromIndex(idx, outputSizeH, outputSizeW, coord);
 
         RgbPack<DataType> dstGrayIdx;
         RgbComputeDstIdx(dstGrayIdx, coord, tD);
@@ -77,9 +77,9 @@ __simt_vf__ LAUNCH_BOUND(MAX_THREAD_NUM) __aicore__ void SimtComputeRgb2Gray(
             RgbComputeSrcIdx(srcRgbIdx, coord, tD);
 
             uint8_t grayValue = Rgb2Gray(rgbGM[srcRgbIdx.r], rgbGM[srcRgbIdx.g], rgbGM[srcRgbIdx.b], tD.cscParam);
-            grayGM[dstGrayIdx.r] = grayValue;
-            grayGM[dstGrayIdx.g] = grayValue;
-            grayGM[dstGrayIdx.b] = grayValue;
+            DataConversion(grayGM[dstGrayIdx.r], grayValue, tD.dtcParam, CHANNEL_NUM_0);
+            DataConversion(grayGM[dstGrayIdx.g], 0, tD.dtcParam, CHANNEL_NUM_1);
+            DataConversion(grayGM[dstGrayIdx.b], 0, tD.dtcParam, CHANNEL_NUM_2);
         }
     }
 }
