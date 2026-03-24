@@ -41,8 +41,7 @@ public:
             .ParamType(REQUIRED)
             .DataType({ge::DT_UINT8})
             .Format({ge::FORMAT_ND})
-            .UnknownShapeFormat({ge::FORMAT_ND})
-            .AutoContiguous();
+            .UnknownShapeFormat({ge::FORMAT_ND});
 
         this->AICore().AddConfig("ascend310p");
     }
