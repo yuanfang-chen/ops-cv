@@ -169,7 +169,7 @@ static int64_t CheckLinear1dSize(const aclTensor *x, const aclTensor *y)
 
     int64_t inputSize= inputNC * inputW * 4;
     int64_t outputSize= inputNC * outputW * 4;
-    int64_t middlSize = inputNC * 128 * 4;
+    int64_t middlSize = 192 * 1024;
     int64_t totalSize = inputSize + outputSize + middlSize;
     if (totalSize > 500 * 1024 *1024) {
         return 1;
