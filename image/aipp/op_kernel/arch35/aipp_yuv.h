@@ -114,7 +114,6 @@ __aicore__ __attribute__((always_inline)) inline void Yuv2Rgb(
         cscParam.cscMatrix21 * gTmp * 2 + cscParam.cscMatrix22 * bTmp * 2 + 1) / CSC_MATRIX_SCALE), 0, 255);
 }
 
-template <typename DataType>
 __aicore__ __attribute__((always_inline)) inline bool IsPixelInPaddingForYuv(
     uint32_t pixelH, uint32_t pixelW, const AippTilingData& tD, bool allEvenPadding, bool blockAllInPadding)
 {
@@ -152,7 +151,8 @@ __aicore__ __attribute__((always_inline)) inline void ProcessYuvPixel(
 
 template <typename T, typename DataType>
 __aicore__ __attribute__((always_inline)) inline void ProcessYuvBlock(
-    __gm__ uint8_t* yuvGM, __gm__ T* outputGM, const CoordPack<DataType>& coord,
+    __gm__ uint8_t* yuvGM, __gm__ T* outputGM,
+    const RgbPack<DataType>* dstRgbIdx, const CoordPack<DataType>& coord,
     const AippTilingData& tD, float padValue, bool allEvenPadding, bool blockAllInPadding)
 {
     uint32_t actualH = coord.hIdx * DIGIT_2;
@@ -182,12 +182,17 @@ __simt_vf__ LAUNCH_BOUND(MAX_THREAD_NUM) __aicore__ void SimtComputeYuv(
 {
     uint32_t outputSizeH = tD.outputSizeH;
     uint32_t outputSizeW = tD.outputSizeW;
+    int32_t paddingSwitch = tD.paddingParam.paddingSwitch;
+    int32_t leftPaddingSize = tD.paddingParam.leftPaddingSize;
+    int32_t rightPaddingSize = tD.paddingParam.rightPaddingSize;
+    int32_t topPaddingSize = tD.paddingParam.topPaddingSize;
+    int32_t bottomPaddingSize = tD.paddingParam.bottomPaddingSize;
     float padValue = tD.paddingParam.padValue;
 
-    bool allEvenPadding = (tD.paddingParam.topPaddingSize % DIGIT_2 == 0) &&
-                          (tD.paddingParam.bottomPaddingSize % DIGIT_2 == 0) &&
-                          (tD.paddingParam.leftPaddingSize % DIGIT_2 == 0) &&
-                          (tD.paddingParam.rightPaddingSize % DIGIT_2 == 0);
+    bool allEvenPadding = (topPaddingSize % DIGIT_2 == 0) &&
+                          (bottomPaddingSize % DIGIT_2 == 0) &&
+                          (leftPaddingSize % DIGIT_2 == 0) &&
+                          (rightPaddingSize % DIGIT_2 == 0);
 
     for (DataType idx = Simt::GetThreadIdx() + blockIdx * Simt::GetThreadNum(); idx < batchSize;
          idx += blockNum * Simt::GetThreadNum()) {

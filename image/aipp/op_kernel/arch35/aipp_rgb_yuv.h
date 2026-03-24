@@ -66,7 +66,7 @@ __simt_vf__ LAUNCH_BOUND(MAX_THREAD_NUM) __aicore__ void SimtComputeRgb2Yuv(
     for (DataType idx = Simt::GetThreadIdx() + blockIdx * Simt::GetThreadNum(); idx < batchSize;
          idx += blockNum * Simt::GetThreadNum()) {
         CoordPack<DataType> coord;
-        ComputeCoordFromIndex(idx, batchSize, outputSizeH, outputSizeW, coord);
+        ComputeCoordFromIndex(idx, outputSizeH, outputSizeW, coord);
 
         RgbPack<DataType> dstYuvIdx;
         RgbComputeDstIdx(dstYuvIdx, coord, tD);

@@ -38,8 +38,6 @@ template <typename T, typename DataType>
 __aicore__ inline void AippRgb<T, DataType>::Init(const AippTilingData& tilingData)
 {
     this->BaseInit(tilingData);
-    blockDimX_ = tilingData.channelNum;
-    blockDimY_ = MAX_THREAD_NUM / blockDimX_;
 }
 
 template <typename T, typename DataType>
@@ -47,17 +45,9 @@ __simt_vf__ LAUNCH_BOUND(MAX_THREAD_NUM) __aicore__ void SimtComputeRgb(
     __gm__ uint8_t* rgbGM, __gm__ T* outputGM, const AippTilingData tD,
     uint32_t blockIdx, uint32_t blockNum, uint64_t batchSize)
 {
-    uint8_t outputFormat = tD.outputFormat;
-    uint32_t channelNum = tD.channelNum;
-    uint32_t inputSizeH = tD.inputSizeH;
-    uint32_t inputSizeW = tD.inputSizeW;
-    uint32_t cropSizeH = tD.cropParam.cropSizeH;
-    uint32_t cropSizeW = tD.cropParam.cropSizeW;
-    uint32_t cropStartPosH = tD.cropParam.cropStartPosH;
-    uint32_t cropStartPosW = tD.cropParam.cropStartPosW;
-    float padValue = tD.paddingParam.padValue;
     uint32_t outputSizeH = tD.outputSizeH;
     uint32_t outputSizeW = tD.outputSizeW;
+    float padValue = tD.paddingParam.padValue;
 
     DataType xrgbChannelOffset = 
         (tD.imageFormat == XRGB8888_U8_FORMAT && tD.cscParam.axSwapSwitch) ? 1 : 0;
@@ -65,7 +55,7 @@ __simt_vf__ LAUNCH_BOUND(MAX_THREAD_NUM) __aicore__ void SimtComputeRgb(
         idx += blockNum * Simt::GetThreadNum()) {
 
         CoordPack<DataType> coord;
-        ComputeCoordFromIndex(idx, batchSize, outputSizeH, outputSizeW, coord);
+        ComputeCoordFromIndex(idx, outputSizeH, outputSizeW, coord);
 
         RgbPack<DataType> dstRgbIdx;
         RgbComputeDstIdx(dstRgbIdx, coord, tD);
@@ -77,7 +67,7 @@ __simt_vf__ LAUNCH_BOUND(MAX_THREAD_NUM) __aicore__ void SimtComputeRgb(
             AssignPadValue(outputGM[dstRgbIdx.b], padValue);
         } else {
             RgbPack<DataType> srcRgbIdx;
-            RgbComputeSrcIdx(srcRgbIdx, coord, tD);
+            RgbComputeSrcIdx(srcRgbIdx, coord, tD, xrgbChannelOffset);
 
             if (tD.cscParam.rbuvSwapSwitch) {
                 DataConversion(outputGM[dstRgbIdx.b], rgbGM[srcRgbIdx.r], tD.dtcParam, CHANNEL_NUM_2);

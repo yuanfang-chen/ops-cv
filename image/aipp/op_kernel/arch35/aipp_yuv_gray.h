@@ -39,6 +39,13 @@ __aicore__ inline void AippYuvGray<T, DataType>::Init(const AippTilingData& tili
     this->BaseInit(tilingData);
 }
 
+__aicore__ __attribute__((always_inline)) inline uint8_t Yuv2Gray(uint8_t y, const CscParam& cscParam)
+{
+    auto gTmp = static_cast<int16_t>(roundf(static_cast<float>(
+        cscParam.cscMatrix00 * static_cast<int16_t>(y) * DIGIT_2 + 1) / CSC_MATRIX_SCALE));
+    return CLIP3(gTmp, 0, MAX_UINT8);
+}
+
 template <typename T, typename DataType>
 __simt_vf__ LAUNCH_BOUND(MAX_THREAD_NUM) __aicore__ void SimtComputeYuvGray(
     __gm__ uint8_t* yuvGM, __gm__ T* outputGM, const AippTilingData tD,
@@ -51,7 +58,7 @@ __simt_vf__ LAUNCH_BOUND(MAX_THREAD_NUM) __aicore__ void SimtComputeYuvGray(
     for (DataType idx = Simt::GetThreadIdx() + blockIdx * Simt::GetThreadNum(); idx < batchSize;
          idx += blockNum * Simt::GetThreadNum()) {
         CoordPack<DataType> coord;
-        ComputeCoordFromIndex(idx, batchSize, outputSizeH, outputSizeW, coord);
+        ComputeCoordFromIndex(idx, outputSizeH, outputSizeW, coord);
 
         RgbPack<DataType> dstGrayIdx;
         RgbComputeDstIdx(dstGrayIdx, coord, tD);
@@ -64,11 +71,12 @@ __simt_vf__ LAUNCH_BOUND(MAX_THREAD_NUM) __aicore__ void SimtComputeYuvGray(
             AssignPadValue(outputGM[dstGrayIdx.b], padValue);
         } else {
             DataType srcYuvYIdx = coord.nIdx * tD.inputSizeH * tD.inputSizeW * DIGIT_3 / DIGIT_2 +
-                (tD.cropParam.cropStartPosH + coord.hIdx) * tD.inputSizeW + tD.cropParam.cropStartPosW + coord.wIdx;
-            uint8_t grayValue = yuvGM[srcYuvYIdx];
-            outputGM[dstGrayIdx.r] = grayValue;
-            outputGM[dstGrayIdx.g] = grayValue;
-            outputGM[dstGrayIdx.b] = grayValue;
+                (tD.cropParam.cropStartPosH + coord.hIdx - tD.paddingParam.topPaddingSize) *tD.inputSizeW +
+                tD.cropParam.cropStartPosW + coord.wIdx - tD.paddingParam.leftPaddingSize;
+            uint8_t grayValue = Yuv2Gray(yuvGM[srcYuvYIdx], tD.cscParam);
+            DataConversion(outputGM[dstGrayIdx.r], grayValue, tD.dtcParam, CHANNEL_NUM_0);
+            DataConversion(outputGM[dstGrayIdx.g], 0, tD.dtcParam, CHANNEL_NUM_1);
+            DataConversion(outputGM[dstGrayIdx.b], 0, tD.dtcParam, CHANNEL_NUM_2);
         }
     }
 }
