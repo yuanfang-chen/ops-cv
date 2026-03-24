@@ -41,7 +41,7 @@ def git_download(url_list):
 
         result = subprocess.run(
             ["git", "clone", url, file_path],
-            capture_output = True
+            capture_output=True
         )
         if result.returncode != 0:
             print(f"Failed to clone {url}, {result.stderr}")
@@ -61,7 +61,7 @@ if __name__ == "__main__":
     down_files_native(my_urls)
     
     my_git_urls = [
- 	        "https://gitcode.com/cann/opbase.git"
- 	    ]
+        "https://gitcode.com/cann/opbase.git"
+    ]
 
     git_download(my_git_urls)
