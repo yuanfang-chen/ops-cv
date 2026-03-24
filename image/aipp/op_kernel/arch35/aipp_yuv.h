@@ -13,8 +13,8 @@
  * \brief aipp yuv
  */
 
-#ifndef AIPP_OP_KERNEL_ARCH35_YUV_H
-#define AIPP_OP_KERNEL_ARCH35_YUV_H
+#ifndef AIPP_OP_KERNEL_ARCH35_YUV_RGB_H
+#define AIPP_OP_KERNEL_ARCH35_YUV_RGB_H
 
 #include "aipp_base.h"
 #include "simt_api/math_functions.h"
