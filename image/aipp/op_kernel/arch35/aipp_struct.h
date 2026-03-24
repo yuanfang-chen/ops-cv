@@ -16,8 +16,12 @@
 #ifndef AIPP_OP_KERNEL_ARCH35_STRUCT_H
 #define AIPP_OP_KERNEL_ARCH35_STRUCT_H
 
+namespace Aipp_Kernel {
 struct CscParam {
     int16_t cscSwitch = 0;
+
+    int16_t rbuvSwapSwitch = 0;
+    int16_t axSwapSwitch = 0;
 
     int16_t cscMatrix00 = 0;
     int16_t cscMatrix01 = 0;
@@ -60,6 +64,15 @@ struct DtcParam {
     float dtcPixelVarReciChn3 = 1;
 };
 
+struct PaddingParam {
+    int32_t paddingSwitch = 0;
+    int32_t leftPaddingSize = 0;
+    int32_t rightPaddingSize = 0;
+    int32_t topPaddingSize = 0;
+    int32_t bottomPaddingSize = 0;
+    float padValue = 0.0f;
+};
+
 struct AippTilingData {
     uint8_t imageFormat = 0;
     uint8_t outputFormat = 0;
@@ -68,10 +81,34 @@ struct AippTilingData {
     uint32_t channelNum = 0;
     uint32_t inputSizeW = 0;
     uint32_t inputSizeH = 0;
+    uint32_t outputSizeW = 0;
+    uint32_t outputSizeH = 0;
 
     CscParam cscParam;
     CropParam cropParam;
     DtcParam dtcParam;
+    PaddingParam paddingParam;
 };
 
+template <typename T>
+struct RgbPack {
+    T r = 0;
+    T g = 0;
+    T b = 0;
+};
+
+template <typename T>
+struct YuvPack {
+    T y = 0;
+    T u = 0;
+    T v = 0;
+};
+
+template <typename T>
+struct CoordPack {
+    T nIdx = 0;
+    T hIdx = 0;
+    T wIdx = 0;
+};
+} // namespace Aipp_Kernel
 #endif // AIPP_OP_KERNEL_ARCH35_STRUCT_H
