@@ -89,7 +89,7 @@
       <td>输出</td>
       <td>处理后的图片。
       </td>
-      <td>FLOAT16</td>
+      <td>FLOAT16、UINT8</td>
       <td>NCHW、NHWC</td>
     </tr>
     <tr>
@@ -99,7 +99,7 @@
 
 ## 约束说明
 
-- aipp_config_path配置文件说明：仅支持静态AIPP配置、图片裁剪参数配置（Crop）、色域转换参数配置（CSC）、输出类型转换参数配置(DTC)。同时输入图片仅支持三通道。
+- aipp_config_path配置文件说明：仅支持静态AIPP配置、图片裁剪参数配置（Crop）、色域转换参数配置（CSC）、输出类型转换参数配置(DTC)。
 
 - aipp_config_path文件配置示例如下，具体参数说明参见下表。
     ```
@@ -123,6 +123,13 @@
         input_bias_0 : 16
         input_bias_1 : 128
         input_bias_2 : 128
+
+        padding : false
+        left_padding_size : 0
+        right_padding_size : 0
+        top_padding_size : 0
+        bottom_padding_size : 0
+        padding_value : 0
     }
     ```
 
@@ -153,7 +160,7 @@
         <td rowspan="3">静态AIPP参数设置</td>
         <td>input_format</td>
         <td>必选属性</td>
-        <td>输入图片类型，目前只支持RGB888_U8、YUV420SP_U8。</td>
+        <td>输入图片类型，目前只支持RGB888_U8、XRGB8888_U8、YUV420SP_U8。</td>
         <td>ENUM</td>
         </tr>
         <tr>
@@ -200,10 +207,22 @@
         <td>INT32</td>
         </tr>
         <tr>
-        <td rowspan="4">CSC 参数设置</td>
+        <td rowspan="6">CSC 参数设置</td>
         <td>csc_switch</td>
         <td>可选属性</td>
         <td>色域转换开关，静态AIPP配置，true表示开启色域转换，false表示关闭。</td>
+        <td>BOOL</td>
+        </tr>
+        <tr>
+        <td>rbuv_swap_switch</td>
+        <td>可选属性</td>
+        <td>R通道与B通道交换开关/U通道与V通道交换开关，true表示使能通道交换，false表示不使能。</td>
+        <td>BOOL</td>
+        </tr>
+        <tr>
+        <td>ax_swap_switch</td>
+        <td>可选属性</td>
+        <td>RGBA->ARGB交换开关，true表示使能交换，false表示不使能。</td>
         <td>BOOL</td>
         </tr>
         <tr>
@@ -248,6 +267,24 @@
         <td>FLOAT16</td>
         </tr>
         <tr>
+        <td rowspan="3">padding参数设置</td>
+        <td>padding</td>
+        <td>可选属性</td>
+        <td>AIPP处理图片时padding使能开关，取值范围：true/false。</td>
+        <td>BOOL</td>
+        </tr>
+        <tr>
+        <td>left_padding_size right_padding_size top_padding_size bottom_padding_size</td>
+        <td>可选属性</td>
+        <td>H和W的填充值，静态AIPP配置，取值范围：[0, 32]。</td>
+        <td>INT32</td>
+        </tr>
+        <tr>
+        <td>padding_value</td>
+        <td>可选属性</td>
+        <td>上下左右方向上padding的像素取值，静态AIPP配置。取值范围：[0, 255]/[-65504, 65504]。</td>
+        <td>UINT8/FLOAT16</td>
+        </tr>
     </tbody></table>
 
 ## 调用说明
