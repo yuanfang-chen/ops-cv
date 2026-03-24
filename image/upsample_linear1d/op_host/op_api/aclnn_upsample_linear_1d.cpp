@@ -195,7 +195,6 @@ static const aclTensor *GoUpsampleLinear1DAICORE(const aclTensor *selfRefContigu
         const aclTensor *y =
         executor->AllocTensor(out->GetViewShape(), op::DataType::DT_FLOAT, selfRefContiguous->GetViewFormat());
     }
-    printf("===aclnn mode=%ld\n", mode);
     auto size1 = executor->ConvertToTensor(outputSize, op::ToOpDataType(ACL_INT64));
     auto castSize = l0op::Cast(size1, op::DataType::DT_INT32, executor);
     const aclTensor *y =
