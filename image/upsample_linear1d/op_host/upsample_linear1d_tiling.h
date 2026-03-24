@@ -23,56 +23,47 @@ namespace optiling {
 
 struct UpsampleLinear1dCompileInfo {
     uint32_t coreNum;
-    uint64_t totalUbSize;
 };
 
 BEGIN_TILING_DATA_DEF(UpsampleLinear1dTilingData)
+TILING_DATA_FIELD_DEF(int64_t, mode);
 TILING_DATA_FIELD_DEF(bool, align_corners);
 TILING_DATA_FIELD_DEF(int64_t, slide_size_w);
+TILING_DATA_FIELD_DEF(int64_t, slide_size_h);
+TILING_DATA_FIELD_DEF(int64_t, dataType);
 TILING_DATA_FIELD_DEF(float, scale_w);
+TILING_DATA_FIELD_DEF(float, scale_h);
+
+TILING_DATA_FIELD_DEF(uint64_t, intermediate_matrix_size);
 TILING_DATA_FIELD_DEF(uint32_t, radio_matrix_size_w);
+TILING_DATA_FIELD_DEF(uint32_t, radio_matrix_size_h);
 TILING_DATA_FIELD_DEF(uint32_t, need_core_num_w);
+TILING_DATA_FIELD_DEF(uint32_t, need_core_num_h);
+
 TILING_DATA_FIELD_DEF(int64_t, eachCoreSlideNumW);
 TILING_DATA_FIELD_DEF(int64_t, tailStartSlideNumW);
 TILING_DATA_FIELD_DEF(int64_t, slideNumW);
 TILING_DATA_FIELD_DEF(int64_t, groupCoreNumW);
 TILING_DATA_FIELD_DEF(int64_t, tailAvergingRowsW);
 TILING_DATA_FIELD_DEF(int64_t, remainderW);
-TILING_DATA_FIELD_DEF(uint64_t, mPerTime);
-TILING_DATA_FIELD_DEF(uint64_t, loopTimes0);
-TILING_DATA_FIELD_DEF(uint64_t, loopTimes1);
-TILING_DATA_FIELD_DEF(uint64_t, loopTail0);
-TILING_DATA_FIELD_DEF(uint64_t, loopTail1);
-TILING_DATA_FIELD_DEF(uint64_t, inputUbSize);
-TILING_DATA_FIELD_DEF(uint64_t, outputUbSize);
-TILING_DATA_FIELD_DEF(uint64_t, loopTailTimes0);
-TILING_DATA_FIELD_DEF(uint64_t, loopTailTimes1);
-TILING_DATA_FIELD_DEF(uint64_t, loopTailTail0);
-TILING_DATA_FIELD_DEF(uint64_t, loopTailTail1);
-TILING_DATA_FIELD_DEF(uint64_t, matmulLoopTimes);
-TILING_DATA_FIELD_DEF(uint64_t, matmulBlockTail);
-TILING_DATA_FIELD_DEF(uint64_t, matmulBlockTail0);
-TILING_DATA_FIELD_DEF(uint64_t, remainderMatmulLoopTimes);
-TILING_DATA_FIELD_DEF(uint64_t, remainderMatmulBlockTail);
-TILING_DATA_FIELD_DEF(uint64_t, remainderMatmulBlockTail0);
-TILING_DATA_FIELD_DEF(uint64_t, remainderLoopTailTimes0);
-TILING_DATA_FIELD_DEF(uint64_t, remainderLoopTailTimes1);
-TILING_DATA_FIELD_DEF(uint64_t, remainderLoopTailTail0);
-TILING_DATA_FIELD_DEF(uint64_t, remainderLoopTailTail1);
-TILING_DATA_FIELD_DEF(uint64_t, matmulBlockPerTime);
-TILING_DATA_FIELD_DEF(uint64_t, matmulBlockPerTime0);
-TILING_DATA_FIELD_DEF(uint64_t, inputH);
-TILING_DATA_FIELD_DEF(uint64_t, mmInputNum);
-TILING_DATA_FIELD_DEF(uint64_t, mmtotalPerCoreNum);
-TILING_DATA_FIELD_DEF(uint64_t, blockSizeNum);
-TILING_DATA_FIELD_DEF_ARR(int64_t, 3, input_shapes);
-TILING_DATA_FIELD_DEF_ARR(int64_t, 3, output_shapes);
+
+TILING_DATA_FIELD_DEF(int64_t, eachCoreSlideNumH);
+TILING_DATA_FIELD_DEF(int64_t, tailStartSlideNumH);
+TILING_DATA_FIELD_DEF(int64_t, slideNumH);
+TILING_DATA_FIELD_DEF(int64_t, groupCoreNumH);
+TILING_DATA_FIELD_DEF(int64_t, tailAvergingRowsH);
+TILING_DATA_FIELD_DEF(int64_t, remainderH);
+
+TILING_DATA_FIELD_DEF_ARR(int64_t, 4, input_shapes);
+TILING_DATA_FIELD_DEF_ARR(int64_t, 4, output_shapes);
 
 TILING_DATA_FIELD_DEF_STRUCT(TCubeTiling, matmulTiling_w);
+TILING_DATA_FIELD_DEF_STRUCT(TCubeTiling, matmulTiling_h);
 
 END_TILING_DATA_DEF;
 
 REGISTER_TILING_DATA_CLASS(UpsampleLinear1d, UpsampleLinear1dTilingData)
+REGISTER_TILING_DATA_CLASS(UpsampleBilinear2d, UpsampleLinear1dTilingData)
 }  // namespace optiling
 
 #endif  // OPS_BUILT_IN_OP_TILING_RUNTIME_UPSAMPLE_LINEAR_1D_TILING_H
