@@ -159,7 +159,7 @@ static const aclTensor *View3dAs4d(const aclTensor *input, aclOpExecutor *execut
     return unsqueezedInput;
 }
 
-static int64_t CheckLinear1dSize(const aclTensor *x, const aclTensor *y)
+static bool CheckLinear1dSize(const aclTensor *x, const aclTensor *y)
 {
     auto inputShape = x->GetViewShape();
     auto outputShape = y->GetViewShape();
@@ -172,9 +172,9 @@ static int64_t CheckLinear1dSize(const aclTensor *x, const aclTensor *y)
     int64_t middlSize = 192 * 1024;
     int64_t totalSize = inputSize + outputSize + middlSize;
     if (totalSize > 500 * 1024 *1024) {
-        return 1;
+        return true;
     }
-    return 2;
+    return false;
 }
 
 static const aclTensor *GoUpsampleLinear1DAICORE(const aclTensor *selfRefContiguous, const aclIntArray *outputSize,
@@ -182,16 +182,14 @@ static const aclTensor *GoUpsampleLinear1DAICORE(const aclTensor *selfRefContigu
 {
     auto dataType = selfRefContiguous->GetDataType();
     auto outputType = out->GetDataType();
-    int64_t mode = 2;
+    bool isBigInput = false;
     if (dataType != op::DataType::DT_FLOAT) {
-        mode = CheckLinear1dSize(selfRefContiguous, out);
-        // 小于500M的数据，输入输出做cast并且传入mode为2
-        if (mode==2 && (op::DataType::DT_BF16 == dataType || op::DataType::DT_FLOAT16 == dataType)) {
+        isBigInput = CheckLinear1dSize(selfRefContiguous, out);
+        // 小于500M的数据，输入输出做cast
+        if (isBigInput && (op::DataType::DT_BF16 == dataType || op::DataType::DT_FLOAT16 == dataType)) {
             selfRefContiguous = l0op::Cast(selfRefContiguous, op::DataType::DT_FLOAT, executor);
             outputType = op::DataType::DT_FLOAT;
         }
-        const int64_t modeKey[1] = {mode};
-        outputSize = executor->AllocIntArray(modeKey, DIM_ONE);
         const aclTensor *y =
         executor->AllocTensor(out->GetViewShape(), op::DataType::DT_FLOAT, selfRefContiguous->GetViewFormat());
     }
@@ -202,8 +200,8 @@ static const aclTensor *GoUpsampleLinear1DAICORE(const aclTensor *selfRefContigu
     CHECK_RET(y != nullptr, nullptr);
     const aclTensor *res = l0op::UpsampleLinear1dNcdhw(selfRefContiguous, castSize, alignCorners, y, scale, executor);
 
-    // mode是2且数据类型非fp32，需要将输出做一次cast
-    if (dataType != op::DataType::DT_FLOAT && mode == 2) {
+    // 数据类型非fp32，需要将输出做一次cast
+    if (dataType != op::DataType::DT_FLOAT && isBigInput) {
         if (op::DataType::DT_FLOAT16 == dataType) {
             res = l0op::Cast(res, op::DataType::DT_FLOAT16, executor);
         } else if (op::DataType::DT_BF16 == dataType) {
