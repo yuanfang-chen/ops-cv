@@ -60,8 +60,8 @@ if __name__ == "__main__":
     
     down_files_native(my_urls)
     
-    my_git_urls = [
- 	        "https://gitcode.com/cann/opbase.git"
- 	    ]
-
+    my_git_urls = [	 
+   	        "https://gitcode.com/cann/opbase.git"	 
+   	    ]	
+ 
     git_download(my_git_urls)
