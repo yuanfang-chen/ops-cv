@@ -32,9 +32,11 @@ namespace ge {
 * @li max_output_size: A scalar integer tensor representing the maximum number
 * of boxes to be selected by non max suppression. Supported type: int32. Supported format: ND.
 * @li iou_threshold: A 0-D float tensor representing the threshold for deciding
-* whether boxes overlap too much with respect to IOU. Supported type: float16, float32 (must be consistent with the type of 'boxes'). Supported format: ND.
+* whether boxes overlap too much with respect to IOU. Supported type: float16, float32 (must be consistent with the type
+* of 'boxes'). Supported format: ND.
 * @li score_threshold: A 0-D float tensor representing the threshold for
-* deciding when to remove boxes based on score. Supported type: float16, float32 (must be consistent with the type of 'sorted_scores'). Supported format: ND . \n
+* deciding when to remove boxes based on score. Supported type: float16, float32 (must be consistent with the type of
+* 'sorted_scores'). Supported format: ND . \n
 
 * @par Attributes:
 * offset: An optional int. Defaults to "0". \n

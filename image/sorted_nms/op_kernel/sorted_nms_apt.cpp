@@ -13,7 +13,7 @@
  * \brief sorted_nms
  */
 
-#include "arch35/sorted_nms_regbase_base.h"
+#include "arch35/sorted_nms_regbase_multiprocess.h"
 #include "kernel_operator.h"
 
 using namespace AscendC;
