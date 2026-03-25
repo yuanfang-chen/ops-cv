@@ -159,49 +159,54 @@ static const aclTensor *View3dAs4d(const aclTensor *input, aclOpExecutor *execut
     return unsqueezedInput;
 }
 
-static bool CheckLinear1dScales(
-    const aclTensor *x, const aclTensor *y, const aclIntArray *size, const double scale, const bool alignCorners)
+static bool CheckLinear1dSize(const aclTensor *x, const aclTensor *y)
 {
-    float scales_w = 0.0;
     auto inputShape = x->GetViewShape();
     auto outputShape = y->GetViewShape();
-    int64_t input_size = inputShape.GetDim(DIM_TWO);
-    int64_t output_size = (*size)[DIM_ZERO];
+    int64_t inputNC = inputShape.GetDim(DIM_ZERO) * inputShape.GetDim(DIM_ONE);
+    int64_t inputW = inputShape.GetDim(DIM_TWO);
+    int64_t outputW = outputShape.GetDim(DIM_TWO);
 
-    if (scale > 0) {
-        output_size = outputShape.GetDim(DIM_TWO);
+    int64_t inputSize= inputNC * inputW * 4;
+    int64_t outputSize= inputNC * outputW * 4;
+    int64_t middlSize = 192 * 1024;
+    int64_t totalSize = inputSize + outputSize + middlSize;
+    if (totalSize > 500 * 1024 *1024) {
+        return true;
     }
-
-    if (alignCorners) {
-        if (output_size > 1) {
-            scales_w = static_cast<float>(input_size - 1) / (output_size - 1);
-        } else {
-            scales_w = static_cast<float>(0);
-        }
-    } else {
-        scales_w = (scale > 0) ? static_cast<float>(1.0 / scale) : (static_cast<float>(input_size) / output_size);
-    }
-    return (scales_w <= MAX_SUPPORT_SHRINK_SCALE && scales_w >= MAX_SUPPORT_ZOOM_SCALE_REV);
+    return false;
 }
 
 static const aclTensor *GoUpsampleLinear1DAICORE(const aclTensor *selfRefContiguous, const aclIntArray *outputSize,
     const bool alignCorners, const double scale, const aclTensor *out, aclOpExecutor *executor)
 {
     auto dataType = selfRefContiguous->GetDataType();
+    auto outputType = out->GetDataType();
+    bool isBigInput = false;
+    if (dataType != op::DataType::DT_FLOAT) {
+        isBigInput = CheckLinear1dSize(selfRefContiguous, out);
+        // 小于500M的数据，输入输出做cast
+        if (isBigInput && (op::DataType::DT_BF16 == dataType || op::DataType::DT_FLOAT16 == dataType)) {
+            selfRefContiguous = l0op::Cast(selfRefContiguous, op::DataType::DT_FLOAT, executor);
+            outputType = op::DataType::DT_FLOAT;
+        }
+        const aclTensor *y =
+        executor->AllocTensor(out->GetViewShape(), op::DataType::DT_FLOAT, selfRefContiguous->GetViewFormat());
+    }
     auto size1 = executor->ConvertToTensor(outputSize, op::ToOpDataType(ACL_INT64));
     auto castSize = l0op::Cast(size1, op::DataType::DT_INT32, executor);
-    if (op::DataType::DT_BF16 == dataType || op::DataType::DT_FLOAT16 == dataType) {
-        selfRefContiguous = l0op::Cast(selfRefContiguous, op::DataType::DT_FLOAT, executor);
-    }
     const aclTensor *y =
-        executor->AllocTensor(out->GetViewShape(), op::DataType::DT_FLOAT, selfRefContiguous->GetViewFormat());
+        executor->AllocTensor(out->GetViewShape(), outputType, selfRefContiguous->GetViewFormat());
     CHECK_RET(y != nullptr, nullptr);
     const aclTensor *res = l0op::UpsampleLinear1dNcdhw(selfRefContiguous, castSize, alignCorners, y, scale, executor);
 
-    if (op::DataType::DT_FLOAT16 == dataType) {
-        res = l0op::Cast(res, op::DataType::DT_FLOAT16, executor);
-    } else if (op::DataType::DT_BF16 == dataType) {
-        res = l0op::Cast(res, op::DataType::DT_BF16, executor);
+    // 数据类型非fp32，需要将输出做一次cast
+    if (dataType != op::DataType::DT_FLOAT && isBigInput) {
+        if (op::DataType::DT_FLOAT16 == dataType) {
+            res = l0op::Cast(res, op::DataType::DT_FLOAT16, executor);
+        } else if (op::DataType::DT_BF16 == dataType) {
+            res = l0op::Cast(res, op::DataType::DT_BF16, executor);
+        }
     }
     return res;
 }
@@ -243,25 +248,25 @@ aclnnStatus aclnnUpsampleLinear1dGetWorkspaceSize(const aclTensor *self, const a
         auto viewCopyResult = l0op::ViewCopy(self, out, uniqueExecutor.get());
         CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
     } else {
-        // 固定写法，将输入self升维
-        auto selfRefContiguous = View3dAs4d(self, uniqueExecutor.get());
-        CHECK_RET(selfRefContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-        // scale转为aclFloatArray
-        auto scalesRes = (scale < 0) ? 0 : scale;
-        const float scalesList[] = {static_cast<float>(scalesRes)};
-        const aclFloatArray *scales = uniqueExecutor->AllocFloatArray(scalesList, 1);
-        CHECK_RET(scales != nullptr, ACLNN_ERR_INNER_NULLPTR);
-        auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
-        auto dataType = selfRefContiguous->GetDataType();
         const aclTensor *ResizeDOut;
-
-        if ((curArch == NpuArch::DAV_2201) &&
-            CheckLinear1dScales(self, out, outputSize, scale, alignCorners)) {
+        auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+        if ((curArch == NpuArch::DAV_2201)) {
+            auto selfRefContiguous = l0op::Contiguous(self, uniqueExecutor.get());
+            CHECK_RET(selfRefContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
             // 调用UpsampleLinear1d算子kernel
             ResizeDOut =
                 GoUpsampleLinear1DAICORE(selfRefContiguous, outputSize, alignCorners, scale, out, uniqueExecutor.get());
         } else {
+            // 固定写法，将输入self升维
+            auto selfRefContiguous = View3dAs4d(self, uniqueExecutor.get());
+            CHECK_RET(selfRefContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+            auto dataType = selfRefContiguous->GetDataType();
+        
+            // scale转为aclFloatArray
+            auto scalesRes = (scale < 0) ? 0 : scale;
+            const float scalesList[] = {static_cast<float>(scalesRes)};
+            const aclFloatArray *scales = uniqueExecutor->AllocFloatArray(scalesList, 1);
+            CHECK_RET(scales != nullptr, ACLNN_ERR_INNER_NULLPTR);
             if (op::DataType::DT_BF16 == dataType) {
                 selfRefContiguous = l0op::Cast(selfRefContiguous, op::DataType::DT_FLOAT, uniqueExecutor.get());
             }
