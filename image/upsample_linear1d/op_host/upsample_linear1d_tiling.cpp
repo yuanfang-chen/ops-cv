@@ -422,7 +422,6 @@ uint32_t UpsampleLinear1dTiling::GetNeedCoreNumW(
 
 void UpsampleLinear1dTiling::FillTilingData()
 {
-    tilingData.set_dataType(GetDataTypeVal());
     tilingData.SaveToBuffer(
         tilingContext->GetRawTilingData()->GetData(), tilingContext->GetRawTilingData()->GetCapacity());
     tilingContext->GetRawTilingData()->SetDataSize(tilingData.GetDataSize());
