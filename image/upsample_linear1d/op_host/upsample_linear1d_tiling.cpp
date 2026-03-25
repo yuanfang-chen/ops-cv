@@ -31,6 +31,7 @@ constexpr uint32_t BEST_PERFORMANCE_SCALE_BELOW_8 = 8;
 constexpr uint32_t BEST_PERFORMANCE_SCALE_BELOW_5 = 5;
 constexpr uint32_t BEST_PERFORMANCE_SCALE_BELOW_1 = 1;
 
+constexpr uint32_t WORKSPACE_SIZE_1D_LIMIT = 64 * 1024 * 1024;
 constexpr float HALF_NUM = 0.5;
 
 constexpr uint32_t BYTE = 8;
@@ -428,9 +429,9 @@ bool UpsampleLinear1dTiling::getWorkLoopInfo(
     int64_t input_h = input_shapes[N_INDEX] * input_shapes[C_INDEX];
     uint64_t ubEnable = static_cast<uint64_t>(ubSize) - UB_FREE - radioMatrixWorkspaceSize;
     // 单aic核可以使用的内存大小
-    uint64_t workspaceEnablePerCore = (1024 * 1024 * 16) / 20;
+    uint64_t workspaceEnablePerCore = WORKSPACE_SIZE_1D_LIMIT / 20;
     // ub下可以使用的最大内存大小
-    uint64_t mPerTime = ubEnable / (4 * singleCoreKAlign + 4 * slide_size);
+    uint64_t mPerTime = ubEnable / (DATA_TYPE_FP32_SIZE * singleCoreKAlign + DATA_TYPE_FP32_SIZE * slide_size);
     mPerTime = mPerTime / blockSizeNum * blockSizeNum;
    
     mPerTime = mPerTime >= input_h ? input_h : mPerTime;
