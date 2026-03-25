@@ -185,7 +185,7 @@ static const aclTensor *GoUpsampleLinear1DAICORE(const aclTensor *selfRefContigu
     const bool alignCorners, const double scale, const aclTensor *out, aclOpExecutor *executor)
 {
     auto dataType = selfRefContiguous->GetDataType();
-    auto outputType = out->GetDataType();
+    auto outputType = dataType;
     bool isBigInput = false;
     if (dataType != op::DataType::DT_FLOAT) {
         isBigInput = CheckLinear1dSize(selfRefContiguous, out);
@@ -194,11 +194,10 @@ static const aclTensor *GoUpsampleLinear1DAICORE(const aclTensor *selfRefContigu
             selfRefContiguous = l0op::Cast(selfRefContiguous, op::DataType::DT_FLOAT, executor);
             outputType = op::DataType::DT_FLOAT;
         }
-        const aclTensor *y =
-        executor->AllocTensor(out->GetViewShape(), op::DataType::DT_FLOAT, selfRefContiguous->GetViewFormat());
     }
     auto size1 = executor->ConvertToTensor(outputSize, op::ToOpDataType(ACL_INT64));
     auto castSize = l0op::Cast(size1, op::DataType::DT_INT32, executor);
+    CHECK_RET(castSize != nullptr, nullptr);
     const aclTensor *y =
         executor->AllocTensor(out->GetViewShape(), outputType, selfRefContiguous->GetViewFormat());
     CHECK_RET(y != nullptr, nullptr);
