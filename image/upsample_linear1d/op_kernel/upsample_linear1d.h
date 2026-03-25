@@ -95,8 +95,8 @@ private:
     int64_t tailRowStart_w = 0;
     int64_t tailRowEnd_w = 0;
 
-    int64_t input_shapes[4] = {0, 0, 0, 0};
-    int64_t output_shapes[4] = {0, 0, 0, 0};
+    int64_t input_shapes[3] = {0, 0, 0};
+    int64_t output_shapes[3] = {0, 0, 0};
 
     int64_t workSpaceRadioOffset = 0;
     int64_t singleCoreK = 0;
@@ -173,11 +173,11 @@ __aicore__ inline void UpsampleLinear1dND<T>::calculateRadioTensorW(int64_t loop
     WaitFlag<HardEvent::V_S>(eventIDVToS);
     xMin = getCenterValue(loopIndex, scale_w, align_corners);
     int64_t xMax = getCenterValue(loopIndex + length - 1, scale_w, align_corners);
-    int64_t xMaxNext = Min(xMax + (int64_t)2, input_shapes[3]);
+    int64_t xMaxNext = Min(xMax + (int64_t)2, input_shapes[2]);
     int64_t xMaxSize = Min(Max(xMaxNext - xMax, static_cast<int64_t>(0)), static_cast<int64_t>(2));
     singleCoreK = Max(xMax - xMin + xMaxSize, (int64_t)1);
-    if ((singleCoreK + xMin) > input_shapes[3]) {
-        singleCoreK = input_shapes[3] - xMin;
+    if ((singleCoreK + xMin) > input_shapes[2]) {
+        singleCoreK = input_shapes[2] - xMin;
     }
     for (int64_t i = 0; i < length; i++) {
         float i_rel_idx = getCenterValue(i + loopIndex, scale_w, align_corners);
@@ -225,14 +225,14 @@ __aicore__ inline void UpsampleLinear1dND<T>::calculateWidthExtension(
         if (rowEnd != 0) {
             singleCoreM = rowEnd - rowStart;
         }
-        matmulW.SetOrgShape(singleCoreM, singleCoreN, input_shapes[3], singleCoreK, output_shapes[3]);
+        matmulW.SetOrgShape(singleCoreM, singleCoreN, input_shapes[2], singleCoreK, output_shapes[2]);
         matmulW.SetSingleShape(singleCoreM, singleCoreN, singleCoreK);
 
-        if (tensorCIndex + slide_size_w > output_shapes[3]) {
-            matmulW.SetTail(singleCoreM, output_shapes[3] - tensorCIndex, singleCoreK);
+        if (tensorCIndex + slide_size_w > output_shapes[2]) {
+            matmulW.SetTail(singleCoreM, output_shapes[2] - tensorCIndex, singleCoreK);
         }
-        int64_t xIndex = xMin + rowStart * input_shapes[3];
-        int64_t tensorCIndexWithOffset = tensorCIndex + rowStart * output_shapes[3];
+        int64_t xIndex = xMin + rowStart * input_shapes[2];
+        int64_t tensorCIndexWithOffset = tensorCIndex + rowStart * output_shapes[2];
 
         matmulW.SetTensorA(inTensorsGM[xIndex], false);
         matmulW.SetTensorB(intermediateTensorGm[workSpaceRadioOffset], false);
@@ -253,7 +253,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::ParseTilingData(const UpsampleLine
     scale_w = tilingData->scale_w;
     need_core_num_w = tilingData->need_core_num_w;
 
-    for (int8_t i = 0; i < 4; i++) {
+    for (int8_t i = 0; i < 3; i++) {
         output_shapes[i] = tilingData->output_shapes[i];
         input_shapes[i] = tilingData->input_shapes[i];
     }
@@ -268,7 +268,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::ParseTilingData(const UpsampleLine
 
     matmulTiling_w = &tilingData->matmulTiling_w;
 
-    wInMaxIdx = input_shapes[3] - 1;
+    wInMaxIdx = input_shapes[2] - 1;
 }
 
 template <typename T>
@@ -279,10 +279,10 @@ __aicore__ inline void UpsampleLinear1dND<T>::getSlideRange()
     int64_t groupIndex = groupCoreNumW > 0 ? blockIdx / groupCoreNumW : 0;
     if (groupIndex < remainderW) {
         tailSlideStart_w = (tailStartSlideNumW + groupIndex) * slide_size_w;
-        tailSlideEnd_w = Min(tailSlideStart_w + slide_size_w, output_shapes[3]);
+        tailSlideEnd_w = Min(tailSlideStart_w + slide_size_w, output_shapes[2]);
         int64_t blockIdxInGroup = groupCoreNumW > 0 ? blockIdx % groupCoreNumW : 0;
         tailRowStart_w = blockIdxInGroup * tailAvergingRowsW;
-        tailRowEnd_w = Min(tailRowStart_w + tailAvergingRowsW, input_shapes[0] * input_shapes[1] * input_shapes[2]);
+        tailRowEnd_w = Min(tailRowStart_w + tailAvergingRowsW, input_shapes[0] * input_shapes[1]);
     }
 }
 
