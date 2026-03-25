@@ -284,7 +284,7 @@ void UpsampleLinear1dTiling::getShapes()
     tilingData.set_output_shapes(output_shapes);
 }
 
-void UpsampleLinear1dTiling::setSlideSize(const uint32_t coreNumPlatFormInfo, )
+void UpsampleLinear1dTiling::setSlideSize(const uint32_t coreNumPlatFormInfo)
 {
     slide_size_w = getSlideSizeByScale(coreNumPlatFormInfo, NUM_ONE, realScale_w);
     tilingData.set_slide_size_w(slide_size_w);
