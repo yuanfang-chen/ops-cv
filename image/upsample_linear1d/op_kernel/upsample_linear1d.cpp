@@ -37,7 +37,7 @@ extern "C" __global__ __aicore__ void upsample_linear1d(
     } else if (TILING_KEY_IS(2)) {
         const UpsampleLinear1dTilingData *__restrict tiling_data = &tilingData;
         const TCubeTiling *__restrict matmulTilingWTiling = &(tiling_data->matmulTiling_w);
-        UpsampleLinear1dMixND<DTYPE_X> op;
+        UpsampleLinear1dMixND<float> op;
         REGIST_MATMUL_OBJ(
             &op.pipe, GetSysWorkSpacePtr(), op.matmulW, matmulTilingWTiling);
         op.Init(input, output, userWS, &tilingData);
