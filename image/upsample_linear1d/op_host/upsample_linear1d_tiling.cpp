@@ -22,6 +22,7 @@
 namespace optiling {
 constexpr uint32_t BEST_PERFORMANCE_SIZE_16 = 16;
 constexpr uint32_t BEST_PERFORMANCE_SIZE_32 = 32;
+constexpr uint32_t BEST_PERFORMANCE_SIZE_48 = 48;
 constexpr uint32_t BEST_PERFORMANCE_SIZE_64 = 64;
 constexpr uint32_t BEST_PERFORMANCE_SIZE_128 = 128;
 
@@ -60,6 +61,7 @@ constexpr uint32_t ADDR_ALIGN_SIZE = 512;
 constexpr int8_t NUM_ONE = 1;
 constexpr int8_t NUM_TWO = 2;
 constexpr int8_t NUM_FOUR = 4;
+constexpr int8_t NUM_FIVE = 5;
 constexpr int64_t NUM_1024 = 1024;
 
 constexpr float MAX_SUPPORT_SHRINK_SCALE = 50.0f;
@@ -120,8 +122,9 @@ private:
     int64_t output_shapes[3] = {0};
     int64_t input_shapes[3] = {0};
 
-    int64_t slide_size_list[4] = {BEST_PERFORMANCE_SIZE_16,
+    int64_t slide_size_list[5] = {BEST_PERFORMANCE_SIZE_16,
         BEST_PERFORMANCE_SIZE_32,
+        BEST_PERFORMANCE_SIZE_48,
         BEST_PERFORMANCE_SIZE_64,
         BEST_PERFORMANCE_SIZE_128};
 
@@ -489,6 +492,8 @@ inline int64_t UpsampleLinear1dTiling::getSlideSizeByScale(
         slide_size = std::min(static_cast<int64_t>(BEST_PERFORMANCE_SIZE_128), slideSizeBysize);
     } else if (real_scale <= BEST_PERFORMANCE_SCALE_BELOW_5) {
         slide_size = std::min(static_cast<int64_t>(BEST_PERFORMANCE_SIZE_64), slideSizeBysize);
+    } else if (real_scale <= BEST_PERFORMANCE_SCALE_BELOW_8) {
+        slide_size = std::min(static_cast<int64_t>(BEST_PERFORMANCE_SIZE_48), slideSizeBysize);
     } else if (real_scale <= BEST_PERFORMANCE_SCALE_BELOW_20) {
         slide_size = std::min(static_cast<int64_t>(BEST_PERFORMANCE_SIZE_32), slideSizeBysize);
     } else {
@@ -502,7 +507,7 @@ inline int64_t UpsampleLinear1dTiling::calculateSlideSize(const uint32_t coreNum
     int64_t slide_size = BEST_PERFORMANCE_SIZE_16;
     uint32_t neeCoreNumMax = 0;
 
-    for (uint32_t coreIndex = 0; coreIndex < NUM_FOUR; coreIndex++) {
+    for (uint32_t coreIndex = 0; coreIndex < NUM_FIVE; coreIndex++) {
         uint32_t res = 0;
         res = GetNeedCoreNumW(coreNumPlatFormInfo, NUM_ONE, slide_size_list[coreIndex]);
         slide_size = res >= neeCoreNumMax ? slide_size_list[coreIndex] : slide_size;
