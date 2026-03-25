@@ -48,6 +48,7 @@ static constexpr size_t DIM_THREE = 3;
 
 static constexpr size_t WORKSPACE_LIMIT = 500 * 1024 * 1024;
 static constexpr size_t UB_LIMIT = 192 * 1024 * 20;
+static constexpr size_t DTYPE_FLOAT_SIZE = 4;
 
 static const float MAX_SUPPORT_SHRINK_SCALE = 50.0f;
 static const float MAX_SUPPORT_ZOOM_SCALE_REV = 0.00125f;
@@ -170,8 +171,8 @@ static bool CheckLinear1dSize(const aclTensor *x, const aclTensor *y)
     int64_t inputW = inputShape.GetDim(DIM_TWO);
     int64_t outputW = outputShape.GetDim(DIM_TWO);
 
-    int64_t inputSize= inputNC * inputW * 4;
-    int64_t outputSize= inputNC * outputW * 4;
+    int64_t inputSize= inputNC * inputW * DTYPE_FLOAT_SIZE;
+    int64_t outputSize= inputNC * outputW * DTYPE_FLOAT_SIZE;
     int64_t middlSize = UB_LIMIT;
     int64_t totalSize = inputSize + outputSize + middlSize;
     if (totalSize > WORKSPACE_LIMIT) {
