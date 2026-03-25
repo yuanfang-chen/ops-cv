@@ -31,7 +31,7 @@ constexpr uint32_t BEST_PERFORMANCE_SCALE_BELOW_8 = 8;
 constexpr uint32_t BEST_PERFORMANCE_SCALE_BELOW_5 = 5;
 constexpr uint32_t BEST_PERFORMANCE_SCALE_BELOW_1 = 1;
 
-constexpr uint32_t WORKSPACE_SIZE_1D_LIMIT = 64 * 1024 * 1024;
+constexpr uint32_t WORKSPACE_SIZE_1D_LIMIT = 160 * 1024 * 1024;
 constexpr float HALF_NUM = 0.5;
 
 constexpr uint32_t BYTE = 8;
