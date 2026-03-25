@@ -113,38 +113,12 @@ __aicore__ inline void UpsampleLinear1dND<T>::Init(
     outTensorsPtr = output;
     ParseTilingData(tilingData);
     getSlideRange();
-    pipe.InitBuffer(UbBuf, (64 * sizeof(T) + 31) / 32 * 32);
     if (!FloatEqual(scale_w, 1.0)) {
-        pipe.InitBuffer(centerQueue_w, tensorWidthSize);
-
-        pipe.InitBuffer(xMinQueue_w, tensorWidthSize);
         pipe.InitBuffer(radioQueue_w, BUFFER_NUM, radio_matrix_size_w * sizeof(float));
-    }
-    if (mode == 2 && (!FloatEqual(scale_h, 1.0) || FloatEqual(scale_w, 1.0))) {
-        pipe.InitBuffer(centerQueue_h, tensorHeightSize);
-        pipe.InitBuffer(xMinQueue_h, tensorHeightSize);
-        pipe.InitBuffer(radioQueue_h, BUFFER_NUM, radio_matrix_size_h * sizeof(float));
     }
     intermediateTensorGm.SetGlobalBuffer((__gm__ T *)workspace);
     inTensorsGM.SetGlobalBuffer((__gm__ T *)inTensorsPtr);
     outTensorsGM.SetGlobalBuffer((__gm__ T *)outTensorsPtr);
-}
-
-template <typename T>
-__aicore__ inline void UpsampleLinear1dND<T>::ClearGM(const GlobalTensor<T> &dstGlobal, int64_t totalCount)
-{
-    int64_t baseN = 64;
-    int64_t loop = totalCount / baseN;
-    int64_t totalCountTail = totalCount % baseN;
-    int64_t offset = 0;
-
-    for (int i = 0; i < loop; i++) {
-        InitGmZero<T>(dstGlobal, UbBuf, baseN, offset);
-        offset += baseN;
-    }
-    if (totalCountTail > 0) {
-        InitGmZero<T>(dstGlobal, UbBuf, totalCountTail, offset);
-    }
 }
 
 template <typename T>
@@ -262,11 +236,7 @@ __aicore__ inline void UpsampleLinear1dND<T>::calculateWidthExtension(
 
         matmulW.SetTensorA(inTensorsGM[xIndex], false);
         matmulW.SetTensorB(intermediateTensorGm[workSpaceRadioOffset], false);
-        if (FloatEqual(scale_h, 1.0)) {
-            matmulW.IterateAll(outTensorsGM[tensorCIndexWithOffset], false);
-        } else {
-            matmulW.IterateAll(intermediateTensorGm[tensorCIndexWithOffset], false);
-        }
+        matmulW.IterateAll(outTensorsGM[tensorCIndexWithOffset], false);
         matmulW.End();
 
         event_t eventID3 = static_cast<event_t>(pipe.FetchEventID(HardEvent::MTE3_MTE2));
@@ -278,7 +248,6 @@ __aicore__ inline void UpsampleLinear1dND<T>::calculateWidthExtension(
 template <typename T>
 __aicore__ inline void UpsampleLinear1dND<T>::ParseTilingData(const UpsampleLinear1dTilingData *tilingData)
 {
-    mode = tilingData->mode;
     align_corners = tilingData->align_corners;
     slide_size_w = tilingData->slide_size_w;
     scale_w = tilingData->scale_w;
@@ -288,8 +257,6 @@ __aicore__ inline void UpsampleLinear1dND<T>::ParseTilingData(const UpsampleLine
         output_shapes[i] = tilingData->output_shapes[i];
         input_shapes[i] = tilingData->input_shapes[i];
     }
-
-    intermediate_matrix_size = tilingData->intermediate_matrix_size / sizeof(T);
     radio_matrix_size_w = (tilingData->radio_matrix_size_w + ADDR_ALIGN_SIZE - 1) / ADDR_ALIGN_SIZE * ADDR_ALIGN_SIZE;
 
     eachCoreSlideNumW = tilingData->eachCoreSlideNumW;
