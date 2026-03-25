@@ -118,7 +118,7 @@ private:
     float scale_w = 0.0f;
     float realScale_w{0.0f};
 
-    int64_t inputH = 0
+    int64_t inputH = 0;
     int64_t output_shapes[3] = {0};
     int64_t input_shapes[3] = {0};
 
@@ -388,7 +388,7 @@ void UpsampleLinear1dTiling::getWorkspaceBlock(const uint64_t mPerTime, uint64_t
 
 void UpsampleLinear1dTiling::getWorkspaceRemainder(uint64_t mPerTime, uint64_t matmulBlockPerTime) 
 {
-    uint64_t tailAvergingRowsW = std::min(static_cast<uint64_t>(tilingData.get_tailAvergingRowsW()), inputH);
+    uint64_t tailAvergingRowsW = std::min(static_cast<uint64_t>(tilingData.get_tailAvergingRowsW()), static_cast<uint64_t>(inputH));
     uint64_t remainderMatmulLoopTimes = 1;
     uint64_t remainderMatmulBlockTail = 0;
     // tailAvergingRowsW = remainderMatmulLoopTimes * matmulBlockPerTime + remainderMatmulBlockTail
