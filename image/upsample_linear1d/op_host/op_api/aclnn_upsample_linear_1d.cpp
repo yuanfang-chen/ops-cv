@@ -185,7 +185,7 @@ static const aclTensor *GoUpsampleLinear1DAICORE(const aclTensor *selfRefContigu
     const bool alignCorners, const double scale, const aclTensor *out, aclOpExecutor *executor)
 {
     auto dataType = selfRefContiguous->GetDataType();
-    auto outputType = out->GetDataType();
+    auto outputType = dataType;
     bool isBigInput = false;
     if (dataType != op::DataType::DT_FLOAT) {
         isBigInput = CheckLinear1dSize(selfRefContiguous, out);
