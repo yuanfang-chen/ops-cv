@@ -31,6 +31,7 @@ constexpr uint32_t BEST_PERFORMANCE_SCALE_BELOW_8 = 8;
 constexpr uint32_t BEST_PERFORMANCE_SCALE_BELOW_5 = 5;
 constexpr uint32_t BEST_PERFORMANCE_SCALE_BELOW_1 = 1;
 
+constexpr uint32_t WORKSPACE_SIZE_1D_LIMIT = 64 * 1024 * 1024;
 constexpr float HALF_NUM = 0.5;
 
 constexpr uint32_t BYTE = 8;
@@ -82,11 +83,11 @@ private:
     void get_scale_from_out();
     inline float compute_scale_value(
         const int64_t input_size, const int64_t output_size, const bool align_corner, const float scale) const;
-    bool getWorkSpace(const uint32_t needCoreNum, const int64_t ubSize);
+    bool getWorkSpace(const uint32_t needCoreNum, const int64_t ubSize, const uint32_t coreNumPlatFormInfo);
     void getWorkspaceBlock(const uint64_t input_h, const uint64_t mPerTime, uint64_t& matmulBlockPerTime);
     uint64_t getWorkspaceBlockPart1(const uint64_t input_h, const uint64_t mPerTime, uint64_t& matmulBlockPerTime);
     void getWorkspaceRemainder(uint64_t input_h, uint64_t mPerTime, uint64_t matmulBlockPerTime);
-    bool getWorkLoopInfo(const int64_t ubSize, const uint64_t radioMatrixWorkspaceSize, const uint64_t singleCoreKAlign, const uint64_t slide_size, const uint32_t needCoreNum);
+    bool getWorkLoopInfo(const int64_t ubSize, const uint64_t radioMatrixWorkspaceSize, const uint64_t singleCoreKAlign, const uint64_t slide_size, const uint32_t needCoreNum, const uint32_t coreNumPlatFormInfo);
     void getShapes();
     void setSlideSize(const uint32_t coreNumPlatFormInfo);
     inline int64_t calculateSlideSize(const uint32_t coreNumPlatFormInfo);
@@ -222,7 +223,7 @@ ge::graphStatus UpsampleLinear1dTiling::RunBigKernelTiling()
     setSlideSize(coreNumPlatFormInfo);
     uint32_t needCoreNum = GetNeedCoreNum(coreNumPlatFormInfo);
     // 计算workspace，每个核的系数矩阵（是否要乘2，避免doubelBuffer矩阵相互影响？），中间矩阵大小
-    if (!getWorkSpace(needCoreNum, ubSize)) {
+    if (!getWorkSpace(needCoreNum, ubSize, coreNumPlatFormInfo)) {
         return ge::GRAPH_FAILED;
     }
 
@@ -274,7 +275,7 @@ void UpsampleLinear1dTiling::getTCubeTiling_w()
 }
 
 // 先只算w方向
-bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int64_t ubSize)
+bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int64_t ubSize, const uint32_t coreNumPlatFormInfo)
 {
     // 每个核的系数矩阵，每个核申请两个workspace空间，避免相互覆盖
     uint64_t blockSizeNum = (32 / dataTypeSize);
@@ -294,7 +295,7 @@ bool UpsampleLinear1dTiling::getWorkSpace(const uint32_t needCoreNum, const int6
         workspaces[0] = radioMatrixWorkspaceSize * needCoreNum + WORK_SPACE_SIZE;
         return true;
     } else {
-        bool res = getWorkLoopInfo(ubSize, radioMatrixWorkspaceSize, singleCoreKAlign, slide_size, needCoreNum);
+        bool res = getWorkLoopInfo(ubSize, radioMatrixWorkspaceSize, singleCoreKAlign, slide_size, needCoreNum, coreNumPlatFormInfo);
         return res;
     }
 }
@@ -418,7 +419,8 @@ void UpsampleLinear1dTiling::getWorkspaceRemainder(
 }
 
 bool UpsampleLinear1dTiling::getWorkLoopInfo(
-    const int64_t ubSize, const uint64_t radioMatrixWorkspaceSize, const uint64_t singleCoreKAlign, const uint64_t slide_size, const uint32_t needCoreNum) 
+    const int64_t ubSize, const uint64_t radioMatrixWorkspaceSize, const uint64_t singleCoreKAlign, 
+    const uint64_t slide_size, const uint32_t needCoreNum, const uint32_t coreNumPlatFormInfo) 
 {
     size_t *workspaces = tilingContext->GetWorkspaceSizes(1);
     if (workspaces == nullptr) {
@@ -428,9 +430,9 @@ bool UpsampleLinear1dTiling::getWorkLoopInfo(
     int64_t input_h = input_shapes[N_INDEX] * input_shapes[C_INDEX];
     uint64_t ubEnable = static_cast<uint64_t>(ubSize) - UB_FREE - radioMatrixWorkspaceSize;
     // 单aic核可以使用的内存大小
-    uint64_t workspaceEnablePerCore = (1024 * 1024 * 16) / 20;
+    uint64_t workspaceEnablePerCore = WORKSPACE_SIZE_1D_LIMIT / coreNumPlatFormInfo;
     // ub下可以使用的最大内存大小
-    uint64_t mPerTime = ubEnable / (4 * singleCoreKAlign + 4 * slide_size);
+    uint64_t mPerTime = ubEnable / (DATA_TYPE_FP32_SIZE * singleCoreKAlign + DATA_TYPE_FP32_SIZE * slide_size);
     mPerTime = mPerTime / blockSizeNum * blockSizeNum;
    
     mPerTime = mPerTime >= input_h ? input_h : mPerTime;
