@@ -428,7 +428,7 @@ bool UpsampleLinear1dTiling::getWorkLoopInfo(
     int64_t input_h = input_shapes[N_INDEX] * input_shapes[C_INDEX];
     uint64_t ubEnable = static_cast<uint64_t>(ubSize) - UB_FREE - radioMatrixWorkspaceSize;
     // 单aic核可以使用的内存大小
-    uint64_t workspaceEnablePerCore = (1024 * 1024 * 16) / 20;
+    uint64_t workspaceEnablePerCore = (1024 * 1024 * 64) / 20;
     // ub下可以使用的最大内存大小
     uint64_t mPerTime = ubEnable / (4 * singleCoreKAlign + 4 * slide_size);
     mPerTime = mPerTime / blockSizeNum * blockSizeNum;
