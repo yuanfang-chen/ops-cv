@@ -277,7 +277,7 @@ void UpsampleLinear1dTiling::getShapes()
 {
     for (int8_t i = 0; i < SHAPE_SIZE; i++) {
         input_shapes[i] = input_shape.GetDim(i);
-        output_shapes[i] = input_shape.GetDim(i);
+        output_shapes[i] = output_shape.GetDim(i);
     }
 
     tilingData.set_input_shapes(input_shapes);
