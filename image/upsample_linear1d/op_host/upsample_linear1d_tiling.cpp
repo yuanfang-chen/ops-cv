@@ -221,7 +221,7 @@ ge::graphStatus UpsampleLinear1dTiling::RunBigKernelTiling()
     return ge::GRAPH_SUCCESS;
 }
 
-uint32_t UpsampleLinear1dTiling::GetNeedCoreNum(const uint32_t coreNumPlatFormInfo, )
+uint32_t UpsampleLinear1dTiling::GetNeedCoreNum(const uint32_t coreNumPlatFormInfo)
 {
     uint32_t needCoreNumW = 0;
     if (!FloatEqual(realScale_w, 1.0)) {
