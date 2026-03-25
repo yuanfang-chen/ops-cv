@@ -254,58 +254,86 @@ __aicore__ __attribute__((always_inline)) inline void ComputeNearest(
     }
 }
 
+template <typename T>
+__aicore__ __attribute__((always_inline)) inline void Compute(
+    __gm__ T* gradOutGmAddr, __gm__ T* xGmAddr, __gm__ T* gridGmAddr, __gm__ T* dxGmAddr, __gm__ T* dgridGmAddr,
+    uint32_t blockNum, uint32_t threadNum, uint32_t batch, uint32_t channel, uint32_t xD, uint32_t xH, uint32_t xW,
+    uint32_t gridD, uint32_t gridH, uint32_t gridW, uint32_t interpolation, uint32_t padding, uint32_t alignCorners,
+    uint32_t gridSize, uint32_t shiftD_, uint32_t mD_, uint32_t shiftH_, uint32_t mH_, uint32_t shiftW_, uint32_t mW_,
+    uint32_t blockId_, uint32_t index)
+{
+    // output info (N D K_d H K_h W K_w, groups, groupC)
+    uint32_t batchNum, depthCol, heightCol, widthCol;
+    // fast division, addr/factor
+    batchNum = Simt::UintDiv(index, mD_, shiftD_);
+    uint32_t remain = index - batchNum * gridSize;
+
+    depthCol = Simt::UintDiv(remain, mH_, shiftH_);
+    remain = remain - depthCol * (gridH * gridW);
+
+    heightCol = Simt::UintDiv(remain, mW_, shiftW_);
+    widthCol = remain - heightCol * gridW;
+
+    uint32_t newInputIndex = batchNum * channel * xD * xH * xW;
+    uint32_t offsetBaseAddr =
+        (batchNum * gridD * gridH * gridW + depthCol * gridH * gridW + heightCol * gridW + widthCol) * 3;
+
+    // get the corresponding input x, y, z co-ordinates from grid
+    float ix = static_cast<float>(gridGmAddr[offsetBaseAddr]);     // ix
+    float iy = static_cast<float>(gridGmAddr[offsetBaseAddr + 1]); // iy
+    float iz = static_cast<float>(gridGmAddr[offsetBaseAddr + 2]); // iz
+
+    // multipliers for gradients on ix, iy, and iz
+    float ixGradMultValue = 0;
+    float iyGradMultValue = 0;
+    float izGradMultValue = 0;
+
+    ix = ComputeSourceIndexSetGrad(ix, xW, padding, alignCorners, &ixGradMultValue);
+    iy = ComputeSourceIndexSetGrad(iy, xH, padding, alignCorners, &iyGradMultValue);
+    iz = ComputeSourceIndexSetGrad(iz, xD, padding, alignCorners, &izGradMultValue);
+
+    if (interpolation == BILINEAR) {
+        // get corner pixel values from (x, y, z)
+        // for 5d, we add top-bottom
+        ComputeBilinear(
+            (__gm__ T*)gradOutGmAddr, (__gm__ T*)xGmAddr, (__gm__ T*)dxGmAddr, (__gm__ T*)dgridGmAddr, iz, iy, ix,
+            gridD, gridH, gridW, batchNum, depthCol, heightCol, widthCol, newInputIndex, offsetBaseAddr, xD, xH, xW,
+            channel, &ixGradMultValue, &iyGradMultValue, &izGradMultValue);
+    } else if (interpolation == NEAREST) {
+        ComputeNearest(
+            (__gm__ T*)gradOutGmAddr, (__gm__ T*)xGmAddr, (__gm__ T*)dxGmAddr, (__gm__ T*)dgridGmAddr, iz, iy, ix,
+            gridD, gridH, gridW, batchNum, depthCol, heightCol, widthCol, newInputIndex, offsetBaseAddr, xD, xH, xW,
+            channel);
+    }
+}
+
 // LAUNCH_BOUND
 template <typename T>
 __simt_vf__ LAUNCH_BOUND(VF_MAX_THREAD_NUM) __aicore__ void ComputeGridSampler3DGrad(
     __gm__ T* gradOutGmAddr, __gm__ T* xGmAddr, __gm__ T* gridGmAddr, __gm__ T* dxGmAddr, __gm__ T* dgridGmAddr,
-    uint32_t blockNum, uint32_t batch, uint32_t channel, uint32_t xD, uint32_t xH, uint32_t xW, uint32_t gridD,
-    uint32_t gridH, uint32_t gridW, uint32_t interpolation, uint32_t padding, uint32_t alignCorners, uint32_t gridSize,
-    uint32_t shiftD_, uint32_t mD_, uint32_t shiftH_, uint32_t mH_, uint32_t shiftW_, uint32_t mW_, uint32_t blockId_)
+    uint32_t blockNum, uint32_t threadNum, uint32_t batch, uint32_t channel, uint32_t xD, uint32_t xH, uint32_t xW,
+    uint32_t gridD, uint32_t gridH, uint32_t gridW, uint32_t interpolation, uint32_t padding, uint32_t alignCorners,
+    uint32_t gridSize, uint32_t shiftD_, uint32_t mD_, uint32_t shiftH_, uint32_t mH_, uint32_t shiftW_, uint32_t mW_,
+    uint32_t blockId_)
 {
-    for (uint32_t index = blockId_ * VF_MAX_THREAD_NUM + Simt::GetThreadIdx(); index < gridSize * batch;
-         index += (blockNum * VF_MAX_THREAD_NUM)) {
-        // output info (N D K_d H K_h W K_w, groups, groupC)
-        uint32_t batchNum, depthCol, heightCol, widthCol;
-        // fast division, addr/factor
-        batchNum = Simt::UintDiv(index, mD_, shiftD_);
-        uint32_t remain = index - batchNum * gridSize;
-
-        depthCol = Simt::UintDiv(remain, mH_, shiftH_);
-        remain = remain - depthCol * (gridH * gridW);
-
-        heightCol = Simt::UintDiv(remain, mW_, shiftW_);
-        widthCol = remain - heightCol * gridW;
-
-        uint32_t newInputIndex = batchNum * channel * xD * xH * xW;
-        uint32_t offsetBaseAddr =
-            (batchNum * gridD * gridH * gridW + depthCol * gridH * gridW + heightCol * gridW + widthCol) * 3;
-
-        // get the corresponding input x, y, z co-ordinates from grid
-        float ix = static_cast<float>(gridGmAddr[offsetBaseAddr]);     // ix
-        float iy = static_cast<float>(gridGmAddr[offsetBaseAddr + 1]); // iy
-        float iz = static_cast<float>(gridGmAddr[offsetBaseAddr + 2]); // iz
-
-        // multipliers for gradients on ix, iy, and iz
-        float ixGradMultValue = 0;
-        float iyGradMultValue = 0;
-        float izGradMultValue = 0;
-
-        ix = ComputeSourceIndexSetGrad(ix, xW, padding, alignCorners, &ixGradMultValue);
-        iy = ComputeSourceIndexSetGrad(iy, xH, padding, alignCorners, &iyGradMultValue);
-        iz = ComputeSourceIndexSetGrad(iz, xD, padding, alignCorners, &izGradMultValue);
-
-        if (interpolation == BILINEAR) {
-            // get corner pixel values from (x, y, z)
-            // for 5d, we add top-bottom
-            ComputeBilinear(
-                (__gm__ T*)gradOutGmAddr, (__gm__ T*)xGmAddr, (__gm__ T*)dxGmAddr, (__gm__ T*)dgridGmAddr, iz, iy, ix,
-                gridD, gridH, gridW, batchNum, depthCol, heightCol, widthCol, newInputIndex, offsetBaseAddr, xD, xH, xW,
-                channel, &ixGradMultValue, &iyGradMultValue, &izGradMultValue);
-        } else if (interpolation == NEAREST) {
-            ComputeNearest(
-                (__gm__ T*)gradOutGmAddr, (__gm__ T*)xGmAddr, (__gm__ T*)dxGmAddr, (__gm__ T*)dgridGmAddr, iz, iy, ix,
-                gridD, gridH, gridW, batchNum, depthCol, heightCol, widthCol, newInputIndex, offsetBaseAddr, xD, xH, xW,
-                channel);
+    uint32_t startIdx = blockId_ * threadNum;
+    if (threadNum == VF_MAX_THREAD_NUM) {
+        for (uint32_t index = startIdx + Simt::GetThreadIdx(); index < gridSize * batch;
+             index += (blockNum * threadNum)) {
+            Compute(
+                (__gm__ T*)gradOutGmAddr, (__gm__ T*)xGmAddr, (__gm__ T*)gridGmAddr, (__gm__ T*)dxGmAddr,
+                (__gm__ T*)dgridGmAddr, blockNum, threadNum, batch, channel, xD, xH, xW, gridD, gridH, gridW,
+                interpolation, padding, alignCorners, gridSize, shiftD_, mD_, shiftH_, mH_, shiftW_, mW_, blockId_,
+                index);
+        }
+    } else {
+        for (uint32_t index = startIdx + Simt::GetThreadIdx();
+             (index < gridSize * batch) && (index < (startIdx + threadNum)); index += (blockNum * threadNum)) {
+            Compute(
+                (__gm__ T*)gradOutGmAddr, (__gm__ T*)xGmAddr, (__gm__ T*)gridGmAddr, (__gm__ T*)dxGmAddr,
+                (__gm__ T*)dgridGmAddr, blockNum, threadNum, batch, channel, xD, xH, xW, gridD, gridH, gridW,
+                interpolation, padding, alignCorners, gridSize, shiftD_, mD_, shiftH_, mH_, shiftW_, mW_, blockId_,
+                index);
         }
     }
 }
@@ -319,12 +347,12 @@ __aicore__ inline void GridSampler3DGradSimt<T>::Process()
     GetUintDivMagicAndShift(mH_, shiftH_, static_cast<uint32_t>(tiling_->gridH * tiling_->gridW));
     GetUintDivMagicAndShift(mW_, shiftW_, static_cast<uint32_t>(tiling_->gridW));
     Simt::VF_CALL<ComputeGridSampler3DGrad<T>>(
-        Simt::Dim3{VF_MAX_THREAD_NUM, 1, 1}, (__gm__ T*)(inputGm[GRAD_INPUT_INDEX].GetPhyAddr()),
+        Simt::Dim3{tiling_->threadNum, 1, 1}, (__gm__ T*)(inputGm[GRAD_INPUT_INDEX].GetPhyAddr()),
         (__gm__ T*)(inputGm[X_INPUT_INDEX].GetPhyAddr()), (__gm__ T*)(inputGm[GRID_INPUT_INDEX].GetPhyAddr()),
         (__gm__ T*)(inputGm[DX_INPUT_INDEX].GetPhyAddr()), (__gm__ T*)(inputGm[DGRID_INPUT_INDEX].GetPhyAddr()),
-        tiling_->blockNum, tiling_->batch, tiling_->channel, tiling_->xD, tiling_->xH, tiling_->xW, tiling_->gridD,
-        tiling_->gridH, tiling_->gridW, tiling_->interpolation, tiling_->padding, tiling_->alignCorners, gridSize,
-        shiftD_, mD_, shiftH_, mH_, shiftW_, mW_, blockId_);
+        tiling_->blockNum, tiling_->threadNum, tiling_->batch, tiling_->channel, tiling_->xD, tiling_->xH, tiling_->xW,
+        tiling_->gridD, tiling_->gridH, tiling_->gridW, tiling_->interpolation, tiling_->padding, tiling_->alignCorners,
+        gridSize, shiftD_, mD_, shiftH_, mH_, shiftW_, mW_, blockId_);
 }
 } // namespace GridSampler3DGradSimtNS
 #endif // GRID_SAMPLER3D_GRAD_SIMT_H_

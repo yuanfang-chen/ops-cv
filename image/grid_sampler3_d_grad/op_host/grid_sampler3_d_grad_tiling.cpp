@@ -158,6 +158,7 @@ private:
     uint32_t ubFactorElement = 0;
     uint32_t isDeterministic = 0;
     uint32_t tailBNum = 0;
+    uint32_t threadNum = 0;
     bool regBase = false;
 };
 
@@ -165,8 +166,10 @@ template <typename TilingData>
 void GridSampler3DGradTiling<TilingData>::GetUsedCore()
 {
     if (regBase) {
-        uint32_t mulNCDHW = static_cast<uint32_t>(batch * gridD * gridH * gridW * GRID_LAST_NUM);
-        uint32_t tmpCoreNum = Ceil(mulNCDHW, VF_MAX_THREAD_NUM);
+        uint32_t mulNDHW = static_cast<uint32_t>(batch * gridD * gridH * gridW);
+        uint32_t tmpThreadNum = Ceil(mulNDHW, VF_MAX_THREAD_NUM);
+        threadNum = tmpThreadNum <= VF_MAX_THREAD_NUM ? tmpThreadNum : VF_MAX_THREAD_NUM;
+        uint32_t tmpCoreNum = Ceil(mulNDHW, tmpThreadNum);
         usedCoreNum = tmpCoreNum <= REGBASE_MAX_CORE_NUM ? tmpCoreNum : REGBASE_MAX_CORE_NUM;
         pNumPerCore = 0;
         tailPNum = 0;
@@ -261,6 +264,7 @@ void GridSampler3DGradTiling<TilingData>::FillTilingData(TilingData* tilingData)
     tilingData->set_group(group);
     tilingData->set_isDeterministic(isDeterministic);
     tilingData->set_tailBNum(tailBNum);
+    tilingData->set_threadNum(threadNum);
 }
 
 template <typename TilingData>
