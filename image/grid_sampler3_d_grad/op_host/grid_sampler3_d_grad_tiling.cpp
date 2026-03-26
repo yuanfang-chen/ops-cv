@@ -19,6 +19,7 @@
 #include <string>
 #include "grid_sampler3_d_grad_tiling.h"
 #include "op_host/tiling_util.h"
+#include "acl/acl.h"
 
 namespace optiling {
 constexpr uint32_t RESERVED_UB = static_cast<uint32_t>(8 * 1024);
@@ -62,6 +63,7 @@ constexpr uint32_t ALIGN_CORNERS_TRUE = 1;
 constexpr uint32_t VF_MAX_THREAD_NUM = 256;
 constexpr uint32_t GRID_LAST_NUM = 3;
 constexpr uint32_t REGBASE_MAX_CORE_NUM = 56;
+constexpr uint32_t REGBASE_MAX_BATCH_NUM = 64;
 constexpr uint32_t DETERMINISTIC_BATCH_NUM = 1;
 constexpr uint32_t DETERMINISTIC_COMPUTE_NUM = 16;
 
@@ -164,7 +166,7 @@ private:
 template <typename TilingData>
 void GridSampler3DGradTiling<TilingData>::GetUsedCore()
 {
-    if (regBase) {
+    if (regBase && channel < REGBASE_MAX_BATCH_NUM) {
         uint32_t mulNCDHW = static_cast<uint32_t>(batch * gridD * gridH * gridW * GRID_LAST_NUM);
         uint32_t tmpCoreNum = Ceil(mulNCDHW, VF_MAX_THREAD_NUM);
         usedCoreNum = tmpCoreNum <= REGBASE_MAX_CORE_NUM ? tmpCoreNum : REGBASE_MAX_CORE_NUM;
@@ -291,10 +293,13 @@ static ge::graphStatus CheckShapes(
         return ge::GRAPH_FAILED;
     }
 
+    auto input_tensor = tilingContext->GetInputTensor(DIM_INDEX0);
+    auto format = input_tensor->GetFormat().GetStorageFormat();
+
     uint32_t outD = gradShape->GetStorageShape().GetDim(DIM_INDEX1);
     uint32_t outH = gradShape->GetStorageShape().GetDim(DIM_INDEX2);
     uint32_t outW = gradShape->GetStorageShape().GetDim(DIM_INDEX3);
-    if (params.regBase) {
+    if (params.regBase && format == ge::FORMAT_NCDHW) {
         outD = gradShape->GetStorageShape().GetDim(DIM_INDEX2);
         outH = gradShape->GetStorageShape().GetDim(DIM_INDEX3);
         outW = gradShape->GetStorageShape().GetDim(DIM_INDEX4);
@@ -314,10 +319,13 @@ static ge::graphStatus GetInputInfo(gert::TilingContext* tilingContext, InputPar
     const gert::StorageShape* xShape = tilingContext->GetInputShape(X_INPUT_INDEX);
     const gert::StorageShape* gridShape = tilingContext->GetInputShape(GRID_INPUT_INDEX);
 
+    auto input_tensor = tilingContext->GetInputTensor(DIM_INDEX0);
+    auto format = input_tensor->GetFormat().GetStorageFormat();
+
     auto compileInfo = reinterpret_cast<const Tiling4GridSampler3DGradCompileInfo*>(tilingContext->GetCompileInfo());
     params.regBase = compileInfo->regBase;
     params.batch = xShape->GetStorageShape().GetDim(DIM_INDEX0);
-    if (params.regBase) {
+    if (params.regBase && format == ge::FORMAT_NCDHW) {
         params.channel = xShape->GetStorageShape().GetDim(DIM_INDEX1);
         params.xD = xShape->GetStorageShape().GetDim(DIM_INDEX2);
         params.xH = xShape->GetStorageShape().GetDim(DIM_INDEX3);
@@ -368,7 +376,7 @@ static ge::graphStatus GetInputInfo(gert::TilingContext* tilingContext, InputPar
 
     size_t* currentWorkspace = tilingContext->GetWorkspaceSizes(1);
     size_t sysWorkspaceSize = WORKSPACE_SIZE;
-    if (params.regBase) {
+    if (params.regBase && format == ge::FORMAT_NCDHW) {
         uint32_t deterministic = tilingContext->GetDeterministic();
         if (deterministic == 1) {
             uint32_t batchNumPerCore = params.batch > REGBASE_MAX_CORE_NUM ? (params.batch / REGBASE_MAX_CORE_NUM) : 1;
@@ -419,6 +427,8 @@ static ge::graphStatus tiling4GridSampler3DGradTiling(gert::TilingContext* tilin
         tilingContext->SetTilingKey(1);
         if (deterministic == 1 && compileInfo->regBase) {
             tilingContext->SetTilingKey(4);
+        } else if (tilingData.get_channel() >= REGBASE_MAX_BATCH_NUM) {
+            tilingContext->SetTilingKey(7);
         }
     } else if (inputDatatype == ge::DT_FLOAT16) {
         tilingContext->SetTilingKey(2);

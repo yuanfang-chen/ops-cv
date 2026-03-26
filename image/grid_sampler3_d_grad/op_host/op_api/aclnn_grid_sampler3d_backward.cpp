@@ -47,6 +47,7 @@ static const int64_t VOLUMETRIC_DIM_NUM = 5;
 static const int64_t GRAD_RESULT_SIZE = 2;
 static const int64_t DIM_LIMIT = 5;
 static const int64_t AICORE_CHANNEL_LIMIT = 2048;
+static const int64_t REGBASE_CHANNEL_LIMIT = 64;
 
 // 根据API定义，需要列出所能支持的所有dtype
 static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST = {
@@ -183,7 +184,10 @@ static bool CheckTranspose(const aclTensor* input)
                                                                            inputShape.GetDim(SECOND_DIM);
     auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
     if ((input->GetStorageFormat() == op::Format::FORMAT_NCDHW || input->GetStorageFormat() == op::Format::FORMAT_ND) &&
-        (channel <= AICORE_CHANNEL_LIMIT) && (curArch != NpuArch::DAV_1001) && (curArch != NpuArch::DAV_3510)) {
+        (channel <= AICORE_CHANNEL_LIMIT) && (curArch != NpuArch::DAV_1001)) {
+        if (curArch == NpuArch::DAV_3510 && channel < REGBASE_CHANNEL_LIMIT) {
+            return false;
+        }
         OP_CHECK_DTYPE_NOT_SUPPORT(input, ASCEND910B_DTYPE_SUPPORT_LIST, return false);
     } else {
         return false;
@@ -237,6 +241,10 @@ aclnnStatus aclnnGridSampler3DBackwardGetWorkspaceSize(
     auto gridContiguous = l0op::Contiguous(grid, uniqueExecutor.get());
     CHECK_RET(gridContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
+    const auto& inputShape = input->GetViewShape();
+    auto channel = input->GetStorageFormat() == op::Format::FORMAT_NDHWC ? inputShape.GetDim(FIFTH_DIM) :
+                                                                           inputShape.GetDim(SECOND_DIM);
+
     bool needTranspose = CheckTranspose(input);
 
     // 进行计算
@@ -276,7 +284,7 @@ aclnnStatus aclnnGridSampler3DBackwardGetWorkspaceSize(
         auto castDtype = inputContiguous->GetDataType();
         auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
         if ((castDtype == op::DataType::DT_FLOAT16 || castDtype == op::DataType::DT_BF16) &&
-            (curArch != NpuArch::DAV_3510)) {
+            ((curArch != NpuArch::DAV_3510) || (curArch == NpuArch::DAV_3510 && channel >= REGBASE_CHANNEL_LIMIT))) {
             gradOutputContiguous = l0op::Cast(gradOutputContiguous, op::DataType::DT_FLOAT, uniqueExecutor.get());
             CHECK_RET(gradOutputContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
             inputContiguous = l0op::Cast(inputContiguous, op::DataType::DT_FLOAT, uniqueExecutor.get());
