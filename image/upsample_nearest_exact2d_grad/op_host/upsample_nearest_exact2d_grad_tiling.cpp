@@ -18,6 +18,7 @@
 #include "log/log.h"
 #include "tiling/tiling_api.h"
 #include "tiling/platform/platform_ascendc.h"
+#include "op_host/tiling_util.h"
 #include "upsample_nearest_exact2d_grad_tiling.h"
 
 namespace optiling {
@@ -137,6 +138,12 @@ void UpsampleNearestExact2dGradTiling::setScale()
 
 ge::graphStatus UpsampleNearestExact2dGradTiling::RunBigKernelTiling()
 {
+    bool regBase = Ops::Cv::OpTiling::IsRegbaseSocVersion(tilingContext);
+    std::string opType(tilingContext->GetNodeType());
+    if (regBase && (opType == EXACT_2D_GRAD_TYPE)) {
+        OP_LOGI(tilingContext->GetNodeName(), "Enter Tiling4UpsampleNearestExact2dGradRegbase");
+        return Tiling4UpsampleNearestExact2dGradRegbase(tilingContext);
+    }
     if (CheckTranspose()) {
         OP_LOGI(tilingContext->GetNodeName(), "Enter tiling4UpsampleNearestExact2dGradTranspose");
         return tiling4UpsampleNearestExact2dGradTransposeTiling(tilingContext);
