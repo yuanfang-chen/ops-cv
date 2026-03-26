@@ -253,7 +253,6 @@ __aicore__ inline void Rasterizer<T>::ToScreenCoordinate()
     const uint32_t offsetY = count;
     const uint32_t offsetZ = count * 2;
     const uint32_t offsetW = count * 3;
-    // const value used in calculating screen coordinate
     const T diff = static_cast<T>(0.5f);
     Div(verticesLocal, verticesLocal, verticesLocal[offsetW], count);
     PipeBarrier<PIPE_V>();
