@@ -25,7 +25,7 @@ using namespace AscendC;
 constexpr bool IS_UNROLL_W = true;
 
 template <typename T_DATA, typename T_IDX, bool HALF_PIXEL>
-__aicore__ __attribute__((always_inline)) inline void SimtDetermineHWCompute(
+__simt_callel__ __aicore__ __attribute__((always_inline)) inline void SimtDetermineHWCompute(
     __gm__ T_DATA* grads, __gm__ T_DATA* y, T_IDX lenN, T_IDX lenC, T_IDX lenSrcH, T_IDX lenSrcW, T_IDX lenDstH, T_IDX lenDstW,
     float inverseScaleH, float inverseScaleW, T_IDX coreFactor, T_IDX coreOffset, T_IDX mH, T_IDX shiftH, T_IDX mW, T_IDX shiftW)
 {
