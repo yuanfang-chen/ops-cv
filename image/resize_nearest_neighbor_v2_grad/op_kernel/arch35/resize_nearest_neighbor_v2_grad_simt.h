@@ -50,10 +50,9 @@ __aicore__ inline void ResizeNearestNeighborV2GradSimt<T_DATA, T_IDX, FORMAT, AL
 }
 
 template <typename T_IDX, int32_t FORMAT>
-__aicore__ __attribute__((always_inline)) inline void CalcInputDimIdx(T_IDX gradsIdx, T_IDX lenC, T_IDX lenDstH,
-                                                                      T_IDX lenDstW, T_IDX mC, T_IDX shiftC, T_IDX mH,
-                                                                      T_IDX shiftH, T_IDX mW, T_IDX shiftW, T_IDX& idxN,
-                                                                      T_IDX& idxC, T_IDX& gradsIdxH, T_IDX& gradsIdxW)
+__simt_callee__ __aicore__ __attribute__((always_inline)) inline void CalcInputDimIdx(T_IDX gradsIdx, T_IDX lenC,
+    T_IDX lenDstH, T_IDX lenDstW, T_IDX mC, T_IDX shiftC, T_IDX mH, T_IDX shiftH, T_IDX mW, T_IDX shiftW,
+        T_IDX& idxN, T_IDX& idxC, T_IDX& gradsIdxH, T_IDX& gradsIdxW)
 {
     T_IDX tmpIdx = gradsIdx;
     T_IDX tmpRes = 0;
@@ -81,8 +80,8 @@ __aicore__ __attribute__((always_inline)) inline void CalcInputDimIdx(T_IDX grad
 }
 
 template <typename T_IDX, int32_t FORMAT>
-__aicore__ __attribute__((always_inline)) inline T_IDX CalcOutputIdx(T_IDX lenC, T_IDX lenSrcH, T_IDX lenSrcW,
-                                                                     T_IDX idxN, T_IDX idxC, T_IDX idxH, T_IDX idxW)
+__simt_callee__ __aicore__ __attribute__((always_inline)) inline T_IDX CalcOutputIdx(T_IDX lenC, T_IDX lenSrcH,
+    T_IDX lenSrcW, T_IDX idxN, T_IDX idxC, T_IDX idxH, T_IDX idxW)
 {
     if constexpr (FORMAT == FORMAT_NCHW) {
         return ((idxN * lenC + idxC) * lenSrcH + idxH) * lenSrcW + idxW;
@@ -92,7 +91,8 @@ __aicore__ __attribute__((always_inline)) inline T_IDX CalcOutputIdx(T_IDX lenC,
 }
 
 template <typename T_IDX, bool ALIGN_CORNERS, bool HALF_PIXEL>
-__aicore__ __attribute__((always_inline)) inline T_IDX CalcSourceIndex(float scale, T_IDX dstIdx, T_IDX srcIdxMax)
+__simt_callee__ __aicore__ __attribute__((always_inline)) inline T_IDX CalcSourceIndex(float scale, T_IDX dstIdx,
+    T_IDX srcIdxMax)
 {
     if constexpr (ALIGN_CORNERS && !HALF_PIXEL) {
         return Simt::Min(static_cast<T_IDX>(Simt::Round(static_cast<float>(dstIdx) * scale)), srcIdxMax);
@@ -105,12 +105,10 @@ __aicore__ __attribute__((always_inline)) inline T_IDX CalcSourceIndex(float sca
 }
 
 template <typename T_DATA, typename T_IDX, int32_t FORMAT, bool ALIGN_CORNERS, bool HALF_PIXEL>
-__aicore__ __attribute__((always_inline)) inline void SimtCompute(__gm__ T_DATA* grads, __gm__ T_DATA* y, T_IDX lenC,
-                                                                  T_IDX lenSrcH, T_IDX lenSrcW, T_IDX lenDstH,
-                                                                  T_IDX lenDstW, float scaleH, float scaleW,
-                                                                  T_IDX coreFactor, T_IDX coreOffset, T_IDX mC,
-                                                                  T_IDX shiftC, T_IDX mH, T_IDX shiftH, T_IDX mW,
-                                                                  T_IDX shiftW)
+__simt_callee__ __aicore__ __attribute__((always_inline)) inline void SimtCompute(__gm__ T_DATA* grads,
+    __gm__ T_DATA* y, T_IDX lenC, T_IDX lenSrcH, T_IDX lenSrcW, T_IDX lenDstH, T_IDX lenDstW,
+        float scaleH, float scaleW, T_IDX coreFactor, T_IDX coreOffset, T_IDX mC, T_IDX shiftC,
+            T_IDX mH, T_IDX shiftH, T_IDX mW, T_IDX shiftW)
 {
     for (T_IDX idx = static_cast<T_IDX>(Simt::GetThreadIdx()); idx < coreFactor;
          idx += static_cast<T_IDX>(Simt::GetThreadNum<0>())) {
