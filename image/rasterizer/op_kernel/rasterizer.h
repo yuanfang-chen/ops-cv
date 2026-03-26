@@ -41,7 +41,7 @@ public:
 
     __aicore__ inline void Init( GM_ADDR v, GM_ADDR f, GM_ADDR d, GM_ADDR findices, GM_ADDR barycentric, 
         GM_ADDR workSpace, RasterizerTilingData* tilingData);
-    __aicore__ inline void Process(/*参数列表*/);
+    __aicore__ inline void Process();
 
 private:
     __aicore__ inline void InitBuf();
