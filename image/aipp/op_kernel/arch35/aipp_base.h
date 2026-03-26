@@ -85,7 +85,7 @@ __aicore__ inline void AippBase<T, DataType>::BaseInit(const AippTilingData& til
 }
 
 template <typename T>
-__aicore__ __attribute__((always_inline)) inline void DataConversion(
+__simt_callee__ __aicore__ __attribute__((always_inline)) inline void DataConversion(
     T& dst, uint8_t src, const DtcParam& dtcParam, int32_t channelIndex)
 {
     if constexpr (sizeof(T) == DIGIT_TWO) {

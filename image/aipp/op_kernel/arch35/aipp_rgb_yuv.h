@@ -39,7 +39,7 @@ __aicore__ inline void AippRgbYuv<T, DataType>::Init(const AippTilingData& tilin
     this->BaseInit(tilingData);
 }
 
-__aicore__ __attribute__((always_inline)) inline void Rgb2Yuv(
+__simt_callee__ __aicore__ __attribute__((always_inline)) inline void Rgb2Yuv(
     YuvPack<uint8_t>& dstYuv, uint8_t r, uint8_t g, uint8_t b, const CscParam& cscParam)
 {
     auto yTmp = static_cast<int16_t>(roundf(static_cast<float>(cscParam.cscMatrix00 * r * 2 +

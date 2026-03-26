@@ -48,7 +48,7 @@ __aicore__ inline void ResizeNearestNeighborV2GradSimtHW<T_DATA, T_IDX, FORMAT, 
 }
 
 template <typename T_IDX, bool ALIGN_CORNERS, bool HALF_PIXEL>
-__aicore__ __attribute__((always_inline)) inline T_IDX CalcSourceIndexHW(float scale, T_IDX dstIdx, T_IDX srcIdxMax)
+__simt_callee__ __aicore__ __attribute__((always_inline)) inline T_IDX CalcSourceIndexHW(float scale, T_IDX dstIdx, T_IDX srcIdxMax)
 {
     if constexpr (ALIGN_CORNERS && !HALF_PIXEL) {
         return Simt::Min(static_cast<T_IDX>(Simt::Round(static_cast<float>(dstIdx) * scale)), srcIdxMax);
@@ -61,7 +61,7 @@ __aicore__ __attribute__((always_inline)) inline T_IDX CalcSourceIndexHW(float s
 }
 
 template <typename T_DATA, typename T_IDX, int32_t FORMAT, bool ALIGN_CORNERS, bool HALF_PIXEL>
-__aicore__ __attribute__((always_inline)) inline void SimtNCHWCompute(__gm__ T_DATA* grads, __gm__ T_DATA* y, T_IDX lenN, T_IDX lenC,
+__simt_callee__ __aicore__ __attribute__((always_inline)) inline void SimtNCHWCompute(__gm__ T_DATA* grads, __gm__ T_DATA* y, T_IDX lenN, T_IDX lenC,
                                                                   T_IDX lenSrcH, T_IDX lenSrcW, T_IDX lenDstH,
                                                                   T_IDX lenDstW, float scaleH, float scaleW,
                                                                   T_IDX coreFactor, T_IDX coreOffset, T_IDX mW,
@@ -83,7 +83,7 @@ __aicore__ __attribute__((always_inline)) inline void SimtNCHWCompute(__gm__ T_D
 }
 
 template <typename T_DATA, typename T_IDX, int32_t FORMAT, bool ALIGN_CORNERS, bool HALF_PIXEL>
-__aicore__ __attribute__((always_inline)) inline void SimtNHWCCompute(__gm__ T_DATA* grads, __gm__ T_DATA* y, T_IDX lenN, T_IDX lenC,
+__simt_callee__ __aicore__ __attribute__((always_inline)) inline void SimtNHWCCompute(__gm__ T_DATA* grads, __gm__ T_DATA* y, T_IDX lenN, T_IDX lenC,
                                                                   T_IDX lenSrcH, T_IDX lenSrcW, T_IDX lenDstH,
                                                                   T_IDX lenDstW, float scaleH, float scaleW,
                                                                   T_IDX coreFactor, T_IDX coreOffset, T_IDX mW,

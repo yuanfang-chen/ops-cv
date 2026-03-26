@@ -27,15 +27,15 @@ const int32_t THREAD_NUM_B32 = 512;
 const int32_t THREAD_NUM_B64 = 512;
 const uint64_t SCH_ID_1 = 1;
 
-static __aicore__ inline float CubicConvolution1(float m)
+__simt_callee__ static __aicore__ inline float CubicConvolution1(float m)
 {
     return static_cast<float>((1.5f * m - 2.5f) * m * m + 1.0f);
 }
-static __aicore__ inline float CubicConvolution2(float m)
+__simt_callee__ static __aicore__ inline float CubicConvolution2(float m)
 {
     return static_cast<float>(((-0.5f * m + 2.5f) * m - 4.0f) * m + 2.0f);
 }
-static __aicore__ inline float CubicFilterAA(float m)
+__simt_callee__ static __aicore__ inline float CubicFilterAA(float m)
 {
     m = Simt::Abs(m);
     if (m < 1.0f) {
@@ -48,7 +48,7 @@ static __aicore__ inline float CubicFilterAA(float m)
 }
 
 template <typename T1, typename T2, typename T3, uint64_t schId>
-__aicore__ __attribute__((always_inline)) inline void SimtCompute(__gm__ T1 *inputGm, __gm__ T1 *outputGm,
+__simt_callee__ __aicore__ __attribute__((always_inline)) inline void SimtCompute(__gm__ T1 *inputGm, __gm__ T1 *outputGm,
     T3 blkStartOffset, T3 blkProcessNum, T3 lenN, T3 lenC, T2 mH, T2 shiftH, T2 mW, T2 shiftW, T3 lenSrcH, 
     T3 lenSrcW, T3 lenDstH, T3 lenDstW, float scaleH, float scaleW, float invScaleH, float invScaleW, 
     float supportH, float supportW)
