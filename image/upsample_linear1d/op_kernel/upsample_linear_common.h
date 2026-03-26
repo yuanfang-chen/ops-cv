@@ -19,7 +19,7 @@
 using namespace AscendC;
 
 constexpr int64_t BLOCK_SIZE = 32;
-constexpr int32_t BUFFER_NUM = 1;
+constexpr int32_t BUFFER_NUM = 2;
 constexpr uint32_t ADDR_ALIGN_SIZE = 128;
 constexpr uint8_t SYNC_MODE2 = 2;
 constexpr uint8_t VEC_FLAG_ID_0 = 0;

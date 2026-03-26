@@ -430,7 +430,7 @@ bool UpsampleLinear1dTiling::getWorkLoopInfo(
     // 单aic核可以使用的内存大小
     uint64_t workspaceEnablePerCore = coreNumPlatFormInfo > 0 ? (WORKSPACE_SIZE_1D_LIMIT / coreNumPlatFormInfo) : 0;
     // ub下可以使用的最大内存大小
-    uint64_t mPerTime = ubEnable / (DATA_TYPE_FP32_SIZE * singleCoreKAlign + DATA_TYPE_FP32_SIZE * slide_size);
+    uint64_t mPerTime = ubEnable / (2 * (DATA_TYPE_FP32_SIZE * singleCoreKAlign + DATA_TYPE_FP32_SIZE * slide_size));
     mPerTime = mPerTime / blockSizeNum * blockSizeNum;
    
     mPerTime = mPerTime >= inputH ? inputH : mPerTime;
