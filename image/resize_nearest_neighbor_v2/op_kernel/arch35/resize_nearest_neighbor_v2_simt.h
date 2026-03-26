@@ -56,9 +56,9 @@ __aicore__ inline void ResizeNearestNeighborV2Simt<T, T_IDX, format, mode, align
 }
 
 template <typename T, typename T_IDX, int format, int mode, bool align_corner, bool half_pixel>
-__aicore__ __attribute__((always_inline)) inline void GetEachDimIdx(T_IDX yGmIdx, T_IDX &N, T_IDX &C, T_IDX &H,
-    T_IDX &W, T_IDX shiftC, T_IDX mC, T_IDX shiftH, T_IDX mH, T_IDX shiftW, T_IDX mW, T_IDX lenC, T_IDX lenDesH,
-    T_IDX lenDesW)
+__simt_callee__ __aicore__ __attribute__((always_inline)) inline void GetEachDimIdx(T_IDX yGmIdx, T_IDX &N, T_IDX &C,
+    T_IDX &H, T_IDX &W, T_IDX shiftC, T_IDX mC, T_IDX shiftH, T_IDX mH, T_IDX shiftW, T_IDX mW, T_IDX lenC,
+        T_IDX lenDesH, T_IDX lenDesW)
 {
     T_IDX tmp = yGmIdx;
     if constexpr ((format == FORMAT_NCHW) || (format == FORMAT_ND)) {
@@ -85,7 +85,7 @@ __aicore__ __attribute__((always_inline)) inline void GetEachDimIdx(T_IDX yGmIdx
 }
 
 template <typename T, typename T_IDX, int format, int mode, bool align_corner, bool half_pixel>
-__aicore__ __attribute__((always_inline)) inline T_IDX CalOutputIdx(
+__simt_callee__ __aicore__ __attribute__((always_inline)) inline T_IDX CalOutputIdx(
     T_IDX N, T_IDX C, T_IDX h, T_IDX w, T_IDX lenC, T_IDX lenSrcW, T_IDX lenSrcH, T_IDX lenSrcWH, T_IDX lenSrcWC)
 {
     if constexpr ((format == FORMAT_NCHW) || (format == FORMAT_ND)) {
@@ -96,7 +96,7 @@ __aicore__ __attribute__((always_inline)) inline T_IDX CalOutputIdx(
 }
 
 template <typename T, typename T_IDX, int format, int mode, bool align_corner, bool half_pixel>
-__aicore__ __attribute__((always_inline)) inline void CalSrcIdx(
+__simt_callee__ __aicore__ __attribute__((always_inline)) inline void CalSrcIdx(
     T_IDX h, T_IDX w, T_IDX lenSrcW, T_IDX lenSrcH, T_IDX &origH, T_IDX &origW, float scaleH, float scaleW)
 {
     T_IDX origHeight = 0;
@@ -117,9 +117,10 @@ __aicore__ __attribute__((always_inline)) inline void CalSrcIdx(
 }
 
 template <typename T, typename T_IDX, int format, int mode, bool align_corner, bool half_pixel>
-__aicore__ __attribute__((always_inline)) inline void SimtCompute(float scaleH, float scaleW, T_IDX lenC, T_IDX lenDesH,
-    T_IDX lenDesW, T_IDX lenSrcH, T_IDX lenSrcW, T_IDX shiftC, T_IDX mC, T_IDX shiftH, T_IDX mH, T_IDX shiftW, T_IDX mW,
-    T_IDX lenSrcWH, T_IDX lenSrcWC, __gm__ T *inputGm, __gm__ T *outputGm, T_IDX blkStartOffset, T_IDX blkProcessNum)
+__simt_callee__ __aicore__ __attribute__((always_inline)) inline void SimtCompute(float scaleH, float scaleW,
+    T_IDX lenC, T_IDX lenDesH, T_IDX lenDesW, T_IDX lenSrcH, T_IDX lenSrcW, T_IDX shiftC, T_IDX mC, T_IDX shiftH,
+        T_IDX mH, T_IDX shiftW, T_IDX mW, T_IDX lenSrcWH, T_IDX lenSrcWC, __gm__ T *inputGm,
+            __gm__ T *outputGm, T_IDX blkStartOffset, T_IDX blkProcessNum)
 {
     for (T_IDX idx = static_cast<T_IDX>(Simt::GetThreadIdx()); idx < blkProcessNum;
          idx += static_cast<T_IDX>(Simt::GetThreadNum<0>())) {

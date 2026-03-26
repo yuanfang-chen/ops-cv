@@ -39,7 +39,7 @@ private:
 };
 
 template <typename T1, typename T2, uint64_t isCenter>
-__aicore__ __attribute__((always_inline)) inline void ComputeLimt(T2 inLStart, T2 lenDesL, T2 srcL1, T2 NC, T2 L,
+__simt_callee__ __aicore__ __attribute__((always_inline)) inline void ComputeLimt(T2 inLStart, T2 lenDesL, T2 srcL1, T2 NC, T2 L,
     float outLStart, float scaleL, float &acc, __gm__ T1 *inputGm)
 {
     while (inLStart < lenDesL) {
@@ -62,7 +62,7 @@ __aicore__ __attribute__((always_inline)) inline void ComputeLimt(T2 inLStart, T
 }
 
 template <typename T1, typename T2, typename T3, uint64_t isCenter>
-__aicore__ __attribute__((always_inline)) inline void SimtComputeDetermine(T2 blkStartOffset, T2 blkProcessNum, T2 mL,
+__simt_callee__ __aicore__ __attribute__((always_inline)) inline void SimtComputeDetermine(T2 blkStartOffset, T2 blkProcessNum, T2 mL,
     T2 shiftL, T2 lenDesL, T2 lenSrcLOrUb, float scaleL, float inverseScaleL, __gm__ T1 *inputGm, __gm__ T1 *outputGm)
 {
     T2 srcL1 = lenSrcLOrUb - 1;
@@ -102,7 +102,7 @@ __aicore__ __attribute__((always_inline)) inline void SimtComputeDetermine(T2 bl
 }
 
 template <typename T1, typename T2>
-__aicore__ __attribute__((always_inline)) inline void SimtComputeDetermineMode2(T2 blkStartOffset, T2 blkProcessNum,
+__simt_callee__ __aicore__ __attribute__((always_inline)) inline void SimtComputeDetermineMode2(T2 blkStartOffset, T2 blkProcessNum,
     T2 lenDesL, __gm__ T1 *inputGm, __gm__ T1 *outputGm)
 {
     for (T2 idx = static_cast<T2>(Simt::GetThreadIdx()); idx < blkProcessNum;

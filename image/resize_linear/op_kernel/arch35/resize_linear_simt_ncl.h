@@ -38,7 +38,7 @@ private:
 };
 
 template <typename T1, typename T2>
-__aicore__ __attribute__((always_inline)) inline void ComputeMode0(
+__simt_callee__ __aicore__ __attribute__((always_inline)) inline void ComputeMode0(
     float origWidth, T2 srcL1, T2 origBaseIdx, T2 yGmIdx, __gm__ T1 *inputGm, __gm__ T1 *outputGm)
 {
     // 计算原图中坐标点
@@ -57,7 +57,7 @@ __aicore__ __attribute__((always_inline)) inline void ComputeMode0(
 }
 
 template <typename T2, uint64_t halfPixel>
-__aicore__ __attribute__((always_inline)) inline float ComputeOriL(T2 L, float scaleL)
+__simt_callee__ __aicore__ __attribute__((always_inline)) inline float ComputeOriL(T2 L, float scaleL)
 {
     if constexpr (halfPixel == 1) {
         float origWidth = static_cast<float>((L + 0.5f) * scaleL) - 0.5f;
@@ -72,7 +72,7 @@ __aicore__ __attribute__((always_inline)) inline float ComputeOriL(T2 L, float s
 }
 
 template <typename T1, typename T2, uint64_t halfPixel, uint64_t mode>
-__aicore__ __attribute__((always_inline)) inline void SimtCompute(T2 blkStartOffset, T2 blkProcessNum, T2 mL, T2 shiftL,
+__simt_callee__ __aicore__ __attribute__((always_inline)) inline void SimtCompute(T2 blkStartOffset, T2 blkProcessNum, T2 mL, T2 shiftL,
     T2 lenDesL, T2 lenSrcL, float scaleL, __gm__ T1 *inputGm, __gm__ T1 *outputGm)
 {
     T2 srcL1 = lenSrcL - 1;

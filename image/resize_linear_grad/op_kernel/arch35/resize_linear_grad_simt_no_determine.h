@@ -39,7 +39,7 @@ private:
 };
 
 template <typename T1, typename T2, uint64_t isCenter, uint64_t mode>
-__aicore__ __attribute__((always_inline)) inline void SimtComputeNoDeter(T2 blkStartOffset, T2 blkProcessNum, T2 mL,
+__simt_callee__ __aicore__ __attribute__((always_inline)) inline void SimtComputeNoDeter(T2 blkStartOffset, T2 blkProcessNum, T2 mL,
     T2 shiftL, T2 lenDesL, T2 lenSrcLOrUb, float scaleL, __gm__ T1 *inputGm, __gm__ T1 *outputGm)
 {
     T2 srcL1 = lenSrcLOrUb - 1;
