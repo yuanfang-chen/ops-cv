@@ -51,7 +51,7 @@ __aicore__ inline void ResizeBicubicV2GradSimtDetermine<T_DATA, T_IDX, T_IDX2, F
 }
 
 template <typename T_IDX, int32_t FORMAT>
-__aicore__ __attribute__((always_inline)) inline void CalcOutputDimIdx(T_IDX yIdx, T_IDX lenC, T_IDX lenSrcH,
+__simt_callel__ __aicore__ __attribute__((always_inline)) inline void CalcOutputDimIdx(T_IDX yIdx, T_IDX lenC, T_IDX lenSrcH,
     T_IDX lenSrcW, T_IDX mC, T_IDX shiftC, T_IDX mH, T_IDX shiftH, T_IDX mW, T_IDX shiftW, T_IDX &idxN, T_IDX &idxC,
     T_IDX &yIdxH, T_IDX &yIdxW)
 {
@@ -81,7 +81,7 @@ __aicore__ __attribute__((always_inline)) inline void CalcOutputDimIdx(T_IDX yId
 }
 
 template <typename T_IDX, typename T_IDX2, bool ALIGN_CORNERS>
-__aicore__ __attribute__((always_inline)) inline void CalcIdxStart(float scaleH, float scaleW, float inverseScaleH,
+__simt_callel__ __aicore__ __attribute__((always_inline)) inline void CalcIdxStart(float scaleH, float scaleW, float inverseScaleH,
     float inverseScaleW, T_IDX yIdxH, T_IDX yIdxW, T_IDX &gradsIdxHStart, float &yRealIdxHStart, T_IDX &gradsIdxWStart,
     float &yRealIdxWStart)
 {
@@ -99,7 +99,7 @@ __aicore__ __attribute__((always_inline)) inline void CalcIdxStart(float scaleH,
 }
 
 template <typename T_DATA, typename T_IDX, int32_t FORMAT>
-__aicore__ __attribute__((always_inline)) inline float GetInputValue(__gm__ T_DATA *grads, T_IDX lenC, T_IDX lenDstH,
+__simt_callel__ __aicore__ __attribute__((always_inline)) inline float GetInputValue(__gm__ T_DATA *grads, T_IDX lenC, T_IDX lenDstH,
     T_IDX lenDstW, T_IDX idxN, T_IDX idxC, T_IDX gradsIdxH, T_IDX gradsIdxW)
 {
     T_IDX gradsIdx = 0;
@@ -114,7 +114,7 @@ __aicore__ __attribute__((always_inline)) inline float GetInputValue(__gm__ T_DA
 }
 
 template <typename T_DATA, typename T_IDX, int32_t FORMAT, bool ALIGN_CORNERS>
-__aicore__ __attribute__((always_inline)) inline float CalcInternalPoint(__gm__ T_DATA *grads, T_IDX lenC,
+__simt_callel__ __aicore__ __attribute__((always_inline)) inline float CalcInternalPoint(__gm__ T_DATA *grads, T_IDX lenC,
     T_IDX lenDstH, T_IDX lenDstW, float scaleH, float scaleW, T_IDX idxN, T_IDX idxC, T_IDX yIdxH, T_IDX yIdxW,
     T_IDX gradsIdxHStart, float yRealIdxHStart, T_IDX gradsIdxWStart, float yRealIdxWStart)
 {
@@ -148,7 +148,7 @@ __aicore__ __attribute__((always_inline)) inline float CalcInternalPoint(__gm__ 
 }
 
 template <typename T_DATA, typename T_IDX, typename T_IDX2, int32_t FORMAT, bool ALIGN_CORNERS>
-__aicore__ __attribute__((always_inline)) inline float CalcWBoundaryPoint(__gm__ T_DATA *grads, T_IDX lenC,
+__simt_callel__ __aicore__ __attribute__((always_inline)) inline float CalcWBoundaryPoint(__gm__ T_DATA *grads, T_IDX lenC,
     T_IDX lenSrcW, T_IDX lenDstH, T_IDX lenDstW, float scaleH, float scaleW, T_IDX idxN, T_IDX idxC, T_IDX yIdxH,
     T_IDX yIdxW, T_IDX gradsIdxHStart, float yRealIdxHStart, T_IDX gradsIdxWStart, float yRealIdxWStart)
 {
@@ -193,7 +193,7 @@ __aicore__ __attribute__((always_inline)) inline float CalcWBoundaryPoint(__gm__
 }
 
 template <typename T_DATA, typename T_IDX, typename T_IDX2, int32_t FORMAT, bool ALIGN_CORNERS>
-__aicore__ __attribute__((always_inline)) inline float CalcHBoundaryPoint(__gm__ T_DATA *grads, T_IDX lenC,
+__simt_callel__ __aicore__ __attribute__((always_inline)) inline float CalcHBoundaryPoint(__gm__ T_DATA *grads, T_IDX lenC,
     T_IDX lenSrcH, T_IDX lenDstH, T_IDX lenDstW, float scaleH, float scaleW, T_IDX idxN, T_IDX idxC, T_IDX yIdxH,
     T_IDX yIdxW, T_IDX gradsIdxHStart, float yRealIdxHStart, T_IDX gradsIdxWStart, float yRealIdxWStart)
 {
@@ -238,7 +238,7 @@ __aicore__ __attribute__((always_inline)) inline float CalcHBoundaryPoint(__gm__
 }
 
 template <typename T_DATA, typename T_IDX, typename T_IDX2, int32_t FORMAT, bool ALIGN_CORNERS>
-__aicore__ __attribute__((always_inline)) inline float CalcCornerPoint(__gm__ T_DATA *grads, T_IDX lenC, T_IDX lenSrcH,
+__simt_callel__ __aicore__ __attribute__((always_inline)) inline float CalcCornerPoint(__gm__ T_DATA *grads, T_IDX lenC, T_IDX lenSrcH,
     T_IDX lenSrcW, T_IDX lenDstH, T_IDX lenDstW, float scaleH, float scaleW, T_IDX idxN, T_IDX idxC, T_IDX yIdxH,
     T_IDX yIdxW, T_IDX gradsIdxHStart, float yRealIdxHStart, T_IDX gradsIdxWStart, float yRealIdxWStart)
 {
@@ -292,7 +292,7 @@ __aicore__ __attribute__((always_inline)) inline float CalcCornerPoint(__gm__ T_
 }
 
 template <typename T_DATA, typename T_IDX, typename T_IDX2, int32_t FORMAT, bool ALIGN_CORNERS>
-__aicore__ __attribute__((always_inline)) inline void SimtDetermineCompute(__gm__ T_DATA *grads, __gm__ T_DATA *y,
+__simt_callel__ __aicore__ __attribute__((always_inline)) inline void SimtDetermineCompute(__gm__ T_DATA *grads, __gm__ T_DATA *y,
     T_IDX lenC, T_IDX lenSrcH, T_IDX lenSrcW, T_IDX lenDstH, T_IDX lenDstW, float scaleH, float scaleW,
     float inverseScaleH, float inverseScaleW, T_IDX coreFactor, T_IDX coreOffset, T_IDX mC, T_IDX shiftC, T_IDX mH,
     T_IDX shiftH, T_IDX mW, T_IDX shiftW)

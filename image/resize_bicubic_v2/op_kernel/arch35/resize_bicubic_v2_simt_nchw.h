@@ -38,7 +38,7 @@ private:
 };
 
 template <typename T1, uint64_t halfPixel, uint64_t mode, typename T_IDX, typename T_IDX2>
-__aicore__ __attribute__((always_inline)) inline void SimtCompute(T_IDX blkStartOffset, T_IDX blkProcessNum, T_IDX mHw,
+__simt_callel__ __aicore__ __attribute__((always_inline)) inline void SimtCompute(T_IDX blkStartOffset, T_IDX blkProcessNum, T_IDX mHw,
     T_IDX shiftHw, T_IDX mW, T_IDX shiftW, T_IDX mH, T_IDX shiftH, T_IDX lenSrcH, T_IDX lenSrcW, T_IDX lenDesH,
     T_IDX lenDesW, float scaleH, float scaleW, __gm__ T1 *inputGm, __gm__ T1 *outputGm)
 {

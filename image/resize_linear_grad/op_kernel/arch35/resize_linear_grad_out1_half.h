@@ -41,7 +41,7 @@ private:
 };
 
 template <typename T1, typename T2>
-__aicore__ __attribute__((always_inline)) inline void SimtComputeMode4(T2 blkStartOffset, T2 blkProcessNum, T2 srcL,
+__simt_callel__ __aicore__ __attribute__((always_inline)) inline void SimtComputeMode4(T2 blkStartOffset, T2 blkProcessNum, T2 srcL,
     float scaleL, __gm__ T1 *inputGm, __gm__ T1 *outputGm)
 {
     T2 srcL1 = srcL - 1;

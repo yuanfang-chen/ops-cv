@@ -40,7 +40,7 @@ __aicore__ inline void AippYuv<T, DataType>::Init(const AippTilingData& tilingDa
 }
 
 template <typename DataType>
-__aicore__ __attribute__((always_inline)) inline void ComputeDstIdx(
+__simt_callel__ __aicore__ __attribute__((always_inline)) inline void ComputeDstIdx(
     RgbPack<DataType>* dstRgbIdx, const CoordPack<DataType>& coord, uint32_t cropSizeH, 
     uint64_t cropSizeW, uint8_t outputFormat)
 {
@@ -86,7 +86,7 @@ __aicore__ __attribute__((always_inline)) inline void ComputeDstIdx(
 }
 
 template <typename DataType>
-__aicore__ __attribute__((always_inline)) inline void ComputeSrcIdx(
+__simt_callel__ __aicore__ __attribute__((always_inline)) inline void ComputeSrcIdx(
     DataType* srcYIdx, const CoordPack<DataType>& coord, uint32_t cropStartPosH,
     uint32_t cropStartPosW, uint32_t inputSizeW, uint64_t inputSizeH)
 {
@@ -101,7 +101,7 @@ __aicore__ __attribute__((always_inline)) inline void ComputeSrcIdx(
 }
 
 template <typename T>
-__aicore__ __attribute__((always_inline)) inline void Yuv2Rgb(
+__simt_callel__ __aicore__ __attribute__((always_inline)) inline void Yuv2Rgb(
     RgbPack<T>& dstRgb, uint8_t y, uint8_t u, uint8_t v, const CscParam& cscParam)
 {
     auto rTmp = static_cast<int16_t>(y) - cscParam.inBias0;
