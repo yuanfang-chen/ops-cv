@@ -28,7 +28,7 @@ constexpr MatmulConfig MDL_CFG = GetMDLConfig(true, false, 0, false, false, fals
 template <typename T>
 class UpsampleLinear1dND {
 public:
-    TPipe* pipe;
+    TPipe pipe;
     matmul::MatmulImpl<
         matmul::MatmulType<TPosition::GM, CubeFormat::ND, float>,
         matmul::MatmulType<TPosition::GM, CubeFormat::ND, float>, 
