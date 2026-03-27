@@ -22,7 +22,8 @@
 namespace ResizeLinearGrad {
 using namespace AscendC;
 
-template <typename T1, typename T2, uint64_t isCenter, uint64_t mode> class ResizeLinearGradNoDetermine {
+template <typename T1, typename T2, uint64_t isCenter, uint64_t mode>
+class ResizeLinearGradNoDetermine {
 public:
     __aicore__ inline ResizeLinearGradNoDetermine(){};
 

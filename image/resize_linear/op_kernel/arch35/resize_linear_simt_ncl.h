@@ -22,7 +22,8 @@
 namespace ResizeLinear {
 using namespace AscendC;
 
-template <typename T1, typename T2, uint64_t halfPixel, uint64_t mode> class ResizeLinearSimtNCL {
+template <typename T1, typename T2, uint64_t halfPixel, uint64_t mode>
+class ResizeLinearSimtNCL {
 public:
     __aicore__ inline ResizeLinearSimtNCL(){};
 

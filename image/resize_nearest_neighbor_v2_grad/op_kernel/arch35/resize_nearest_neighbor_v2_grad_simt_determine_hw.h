@@ -61,7 +61,7 @@ __simt_callee__ __aicore__ __attribute__((always_inline)) inline void SimtDeterm
                 T_IDX yTempIdx = n * (lenC * lenSrcHW) + c * lenSrcHW + yIdx;
                 float addValue = 0.0f;
                 for (T_IDX i = gradsIdxHStart; i < gradsIdxHEnd; i++) {
-#pragma unroll
+                    #pragma unroll
                     for (T_IDX j = gradsIdxWStart; j < gradsIdxWEnd; j++) {
                         addValue += static_cast<float>(grads[gradsBaseIdx + i * lenDstW + j]);
                     }

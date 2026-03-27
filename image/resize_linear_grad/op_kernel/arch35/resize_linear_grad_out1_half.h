@@ -24,7 +24,8 @@ namespace ResizeLinearGrad {
 using namespace AscendC;
 
 // L of grads shape == 1 and align_corners = False and scaleL is odd numbers
-template <typename T1, typename T2> class ResizeLinearGradOut1Half {
+template <typename T1, typename T2>
+class ResizeLinearGradOut1Half {
 public:
     __aicore__ inline ResizeLinearGradOut1Half(){};
 
@@ -79,7 +80,8 @@ __aicore__ inline void ResizeLinearGradOut1Half<T1, T2>::Init(GM_ADDR grads, GM_
     outputGm_.SetGlobalBuffer((__gm__ T1 *)y);
 }
 
-template <typename T1, typename T2> __aicore__ inline void ResizeLinearGradOut1Half<T1, T2>::Process()
+template <typename T1, typename T2>
+__aicore__ inline void ResizeLinearGradOut1Half<T1, T2>::Process()
 {
     T2 blkProcessNumC = tilingData_->ubFactor;
     T2 blkStartOffsetC = blockIdx_ * blkProcessNumC;
