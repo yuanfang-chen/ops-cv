@@ -12,6 +12,7 @@
 |  <term>Atlas 训练系列产品</term>    |     ×    |
 
 ## 函数原型
+
 每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnThreeInterpolateBackwardGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnThreeInterpolateBackward”接口执行计算。
 
 * `aclnnStatus aclnnThreeInterpolateBackwardGetWorkspaceSize(const aclTensor *grad_x, const aclTensor *idx, const aclTensor *weight, int m, aclTensor *grad_y, uint64_t *workspaceSize, aclOpExecutor **executor)`
@@ -30,7 +31,7 @@
 
 ## aclnnThreeInterpolateBackwardGetWorkspaceSize
 
-- **参数说明：**
+- **参数说明**
 
   - grad_x（aclTensor\*, 计算输入）：网络反向传播前一步的梯度值，Device侧的aclTensor。数据类型支持FLOAT、FLOAT16，shape支持（b, c, n），支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持NCHW。
   - idx（aclTensor\*, 计算输入）：目标特征的三个最近邻特征索引，Device侧的aclTensor。数据类型支持INT32、INT64，shape支持（b, n, 3）。支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，不支持空Tensor。[数据格式](../../../docs/zh/context/数据格式.md)支持ND。
@@ -40,7 +41,7 @@
   - workspaceSize（uint64_t\*, 出参）: 返回需要在Device侧申请的workspace大小。
   - executor（aclOpExecutor\*\*, 出参）: 返回op执行器，包含了算子计算流程。 
 
-- **返回值：**
+- **返回值**
 
   aclnnStatus: 返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
@@ -53,17 +54,18 @@
 
 ## aclnnThreeInterpolateBackward
 
-- **参数说明：**
+- **参数说明**
   - workspace（void\*, 入参）: 在Device侧申请的workspace内存地址。
   - workspaceSize（uint64_t, 入参）: 在Device侧申请的workspace大小，由第一段接口aclnnThreeInterpolateBackwardGetWorkspaceSize获取。
   - executor（aclOpExecutor\*, 入参）: op执行器，包含了算子计算流程。
   - stream（aclrtStream, 入参）: 指定执行任务的AscendCL Stream流。
 
-- **返回值：**
+- **返回值**
 
   aclnnStatus: 返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
+
 - idx中的取值应该小于m。
 - 确定性计算：
   - aclnnThreeInterpolateBackward默认非确定性实现，不支持配置开启。
@@ -72,7 +74,7 @@
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
 
-```
+```Cpp
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"

@@ -13,7 +13,6 @@
 |  <term>Atlas 推理系列产品</term>    |     ×    |
 |  <term>Atlas 训练系列产品</term>    |     √    |
 
-
 ## 功能说明
 
 - 接口功能：[aclnnUpsampleBicubic2d](../../upsample_bicubic2d/docs/aclnnUpsampleBicubic2d.md)的反向传播。如果输入张量的shape为(N, C, H, W)，则输出张量的shape为(N, C, inputSize[2], inputSize[3])。
@@ -84,7 +83,7 @@ aclnnStatus aclnnUpsampleBicubic2dBackward(
 
 ## aclnnUpsampleBicubic2dBackwardGetWorkspaceSize
 
-- **参数说明**：
+- **参数说明**
 
   <table style="undefined;table-layout: fixed; width: 1550px"><colgroup>
   <col style="width: 170px">
@@ -208,7 +207,7 @@ aclnnStatus aclnnUpsampleBicubic2dBackward(
   
     参数`gradOut`、`gradInput`的数据格式不支持NHWC。
 
-- **返回值**：
+- **返回值**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
   
@@ -271,7 +270,7 @@ aclnnStatus aclnnUpsampleBicubic2dBackward(
 
 ## aclnnUpsampleBicubic2dBackward
 
-- **参数说明**：
+- **参数说明**
 
   <table style="undefined;table-layout: fixed; width: 953px"><colgroup>
   <col style="width: 173px">
@@ -308,7 +307,7 @@ aclnnStatus aclnnUpsampleBicubic2dBackward(
   </tbody>
   </table>
 
-- **返回值**：
+- **返回值**
   
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 

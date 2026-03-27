@@ -13,7 +13,6 @@
 |  <term>Atlas 推理系列产品</term>    |     √    |
 |  <term>Atlas 训练系列产品</term>    |     √    |
 
-
 ## 功能说明
 
 - 接口功能：对由多个输入通道组成的输入信号应用最近邻插值算法进行上采样。如果输入shape为(N, C, L)，则输出shape为(N, C, outputSize)。本接口相较于[aclnnUpsampleNearest1d](../../resize_nearest_neighbor_v2/docs/aclnnUpsampleNearest1d.md)，增加入参scaleL，请根据实际情况选择合适的接口。
@@ -48,7 +47,7 @@ aclnnStatus aclnnUpsampleNearest1dV2(
 
 ## aclnnUpsampleNearest1dV2GetWorkspaceSize
 
-- **参数说明：**
+- **参数说明**
 
   <table style="undefined;table-layout: fixed; width: 1550px"><colgroup>
   <col style="width: 170px">
@@ -140,7 +139,7 @@ aclnnStatus aclnnUpsampleNearest1dV2(
   
     入参`self`和出参`out`的数据类型不支持BFLOAT16。
   
-- **返回值：**
+- **返回值**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
   
@@ -182,7 +181,7 @@ aclnnStatus aclnnUpsampleNearest1dV2(
 
 ## aclnnUpsampleNearest1dV2
 
-- **参数说明：**
+- **参数说明**
 
   <table style="undefined;table-layout: fixed; width: 953px"><colgroup>
   <col style="width: 173px">
@@ -219,7 +218,7 @@ aclnnStatus aclnnUpsampleNearest1dV2(
   </tbody>
   </table>
 
-- **返回值：**
+- **返回值**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 

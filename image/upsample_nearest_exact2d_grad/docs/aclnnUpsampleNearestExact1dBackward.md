@@ -13,7 +13,6 @@
 |  <term>Atlas 推理系列产品</term>    |     ×    |
 |  <term>Atlas 训练系列产品</term>    |     ×    |
 
-
 ## 功能说明
 
 - 接口功能：[aclnnUpsampleNearestExact1d](../../upsample_nearest/docs/aclnnUpsampleNearestExact1d.md)的反向传播。通过计算输出梯度张量的点映射到输入梯度张量的位置，将输出梯度的值累加到输入梯度张量上。
@@ -48,7 +47,7 @@ aclnnStatus aclnnUpsampleNearestExact1dBackward(
 
 ## aclnnUpsampleNearestExact1dBackwardGetWorkspaceSize
 
-- **参数说明**：
+- **参数说明**
   <table style="undefined;table-layout: fixed; width: 1550px"><colgroup>
   <col style="width: 170px">
   <col style="width: 120px">
@@ -144,8 +143,7 @@ aclnnStatus aclnnUpsampleNearestExact1dBackward(
   </tbody>
   </table>
 
-
-- **返回值**：
+- **返回值**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
@@ -193,7 +191,7 @@ aclnnStatus aclnnUpsampleNearestExact1dBackward(
 
 ## aclnnUpsampleNearestExact1dBackward
 
-- **参数说明**：
+- **参数说明**
   <table style="undefined;table-layout: fixed; width: 953px"><colgroup>
   <col style="width: 173px">
   <col style="width: 112px">
@@ -229,7 +227,7 @@ aclnnStatus aclnnUpsampleNearestExact1dBackward(
   </tbody>
   </table>
 
-- **返回值**：
+- **返回值**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 

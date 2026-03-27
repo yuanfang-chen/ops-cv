@@ -3,6 +3,7 @@
 [📄 查看源码](https://gitcode.com/cann/ops-cv/tree/master/image/col2im)
 
 ## 产品支持情况
+
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
 | <term>Ascend 950PR/Ascend 950DT</term>                             |    √     |
@@ -58,7 +59,7 @@ aclnnStatus aclnnIm2colBackward(
 
 ## aclnnIm2colBackwardGetWorkspaceSize
 
-- **参数说明：**
+- **参数说明**
   
   <table style="undefined;table-layout: fixed; width: 1546px"><colgroup>
   <col style="width: 165px">
@@ -174,7 +175,7 @@ aclnnStatus aclnnIm2colBackward(
     </tr>
   </tbody></table>
 
-- **返回值：**
+- **返回值**
   
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
   
@@ -228,7 +229,7 @@ aclnnStatus aclnnIm2colBackward(
 
 ## aclnnIm2colBackward
 
-- **参数说明：**
+- **参数说明**
   
   <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
   <col style="width: 180px">
@@ -265,7 +266,7 @@ aclnnStatus aclnnIm2colBackward(
   </tbody>
   </table>
 
-- **返回值：**
+- **返回值**
   
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
@@ -436,5 +437,4 @@ int main() {
   aclFinalize();
   return 0;
 }
-
 ```

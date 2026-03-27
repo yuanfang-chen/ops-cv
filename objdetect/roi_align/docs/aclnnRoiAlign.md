@@ -13,7 +13,6 @@
 | <term>Atlas 推理系列产品</term>                             |    √     |
 | <term>Atlas 训练系列产品</term>                              |    √     |
 
-
 ## 功能说明
 
 RoiAlign是一种池化层，用于非均匀输入尺寸的特征图，并输出固定尺寸的特征图。
@@ -47,7 +46,7 @@ aclnnStatus aclnnRoiAlign(
 
 ## aclnnRoiAlignGetWorkspaceSize
 
-- **参数说明：**
+- **参数说明**
 
   <table class="tg" style="undefined;table-layout: fixed; width: 1575px"><colgroup>
   <col style="width: 233px">
@@ -183,7 +182,6 @@ aclnnStatus aclnnRoiAlign(
     </tr>
   </tbody></table>
 
-
 - **返回码：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
@@ -246,7 +244,7 @@ aclnnStatus aclnnRoiAlign(
 
 ## aclnnRoiAlign
 
-- **参数说明：**
+- **参数说明**
 
   <table style="undefined;table-layout: fixed; width: 1155px"><colgroup>
   <col style="width: 170px">

@@ -1,7 +1,7 @@
 
 # aclnnGridSampler2DBackward
-[📄 查看源码](https://gitcode.com/cann/ops-cv/tree/master/image/grid_sampler2_d_grad)
 
+[📄 查看源码](https://gitcode.com/cann/ops-cv/tree/master/image/grid_sampler2_d_grad)
 
 ## 产品支持情况
 
@@ -13,7 +13,6 @@
 |  <term>Atlas 200I/500 A2 推理产品</term>    |     ×    |
 |  <term>Atlas 推理系列产品</term>    |     ×    |
 |  <term>Atlas 训练系列产品</term>    |     √    |
-
 
 ## 功能说明
 
@@ -37,7 +36,6 @@
       $$
   
       其中grad、input、grid、dx、dgrid中的N是一致的，grad、input和dx中的C是一致的，input和dx中的$H_{in}$、$W_{in}$是一致的，grad、grid和dgrid中的$H_{out}$、$W_{out}$是一致的，grid最后一维大小为2，表示input像素位置信息为(x, y)，会将x和y的取值范围归一化到[-1, 1]之间，(-1, 1)表示左上角坐标，(1, -1)表示右下角坐标。
-
 
     - 对于超出范围的坐标，会根据paddingMode进行不同处理：
   
@@ -79,7 +77,7 @@ aclnnStatus aclnnGridSampler2DBackward(
 
 ## aclnnGridSampler2DBackwardGetWorkspaceSize
 
-- **参数说明：**
+- **参数说明**
 
   <table style="undefined;table-layout: fixed; width: 1550px"><colgroup>
   <col style="width: 170px">
@@ -220,7 +218,7 @@ aclnnStatus aclnnGridSampler2DBackward(
   
     参数`gradOutput`、`input`、`grid`、`inputGrad`、`gridGrad`的数据类型不支持BFLOAT16、DOUBLE。
 
-- **返回值：**
+- **返回值**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
   
@@ -279,7 +277,7 @@ aclnnStatus aclnnGridSampler2DBackward(
 
 ## aclnnGridSampler2DBackward
 
-- **参数说明：**
+- **参数说明**
 
   <table style="undefined;table-layout: fixed; width: 953px"><colgroup>
   <col style="width: 173px">
@@ -316,7 +314,7 @@ aclnnStatus aclnnGridSampler2DBackward(
   </tbody>
   </table>
 
-- **返回值：**
+- **返回值**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
