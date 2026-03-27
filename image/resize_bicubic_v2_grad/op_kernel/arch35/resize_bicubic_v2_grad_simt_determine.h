@@ -52,8 +52,8 @@ __aicore__ inline void ResizeBicubicV2GradSimtDetermine<T_DATA, T_IDX, T_IDX2, F
 
 template <typename T_IDX, int32_t FORMAT>
 __simt_callee__ __aicore__ __attribute__((always_inline)) inline void CalcOutputDimIdx(T_IDX yIdx,
-    T_IDX lenC T_IDX lenSrcH, T_IDX lenSrcW, T_IDX mC, T_IDX shiftC, T_IDX mH, T_IDX shiftH, T_IDX mW, T_IDX shiftW,
-    T_IDX &idxN, T_IDX &idxC, T_IDX &yIdxH, T_IDX &yIdxW)
+    T_IDX lenC, T_IDX lenSrcH, T_IDX lenSrcW, T_IDX mC, T_IDX shiftC, T_IDX mH, T_IDX shiftH, T_IDX mW,
+    T_IDX shiftW, T_IDX &idxN, T_IDX &idxC, T_IDX &yIdxH, T_IDX &yIdxW)
 {
     T_IDX tmpIdx = yIdx;
     T_IDX tmpRes = 0;
