@@ -23,13 +23,21 @@
 1. 进入`examples/fast_kernel_launch_example`目录。
 
 2. 安装依赖 | Install Dependencies:
+<<<<<<< HEAD
 
+=======
+    
+>>>>>>> a518adc (modified md files)
     ```sh
     python3 -m pip install -r requirements.txt
     ```
 
 3. 构建Wheel包 | Build the Wheel:
+<<<<<<< HEAD
 
+=======
+    
+>>>>>>> a518adc (modified md files)
     ```sh
     # -n: non-isolated build (uses existing environment)
     python3 -m build --wheel -n
@@ -39,14 +47,23 @@
     `${python_version}`表示当前环境中的python版本(python3.8.3为cp38)，`${arch}`表示CPU架构。
 
 4. 安装Wheel包 | Install Package:
+<<<<<<< HEAD
 
+=======
+    
+>>>>>>> a518adc (modified md files)
     ```sh
     python3 -m pip install dist/*.whl --force-reinstall --no-deps
     ```
 
 5. （可选）再次构建前建议先执行以下命令清理编译缓存
+<<<<<<< HEAD
 
    ```sh
+=======
+   
+    ```sh
+>>>>>>> a518adc (modified md files)
     python setup.py clean
     ```
 
@@ -83,7 +100,11 @@ print("Verification successful!")
 
 2. 在soc目录下新建一个`CMakeLists.txt`
 
+<<<<<<< HEAD
     ```CMake
+=======
+    ```
+>>>>>>> a518adc (modified md files)
     add_sources("--npu-arch=dav-2201")
     ```
 
@@ -207,8 +228,11 @@ print("Verification successful!")
 
     }  // namespace Add
     }  // namespace ascend_ops
-
     ```
+<<<<<<< HEAD
     
+=======
+
+>>>>>>> a518adc (modified md files)
 4. 参考[安装步骤](#安装步骤--installation-steps)章节重新构建Wheel包并安装。
 5. 基于pytest测试算子API，请参考[test_add.py](tests/add/test_add.py)的实现。

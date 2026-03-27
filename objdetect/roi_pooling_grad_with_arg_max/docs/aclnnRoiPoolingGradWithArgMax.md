@@ -473,5 +473,8 @@ int main()
 
     return 0;
 }
+<<<<<<< HEAD
 
+=======
+>>>>>>> a518adc (modified md files)
 ```
