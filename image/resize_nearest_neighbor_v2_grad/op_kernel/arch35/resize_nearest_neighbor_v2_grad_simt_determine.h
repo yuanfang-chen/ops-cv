@@ -76,6 +76,7 @@ __aicore__ __attribute__((always_inline)) inline float GetInputValue(
     return gradsValue;
 }
 
+
 template <typename T_IDX, bool HALF_PIXEL>
 __aicore__ __attribute__((always_inline)) inline void CalGradsIdx(
     float scale, T_IDX yIdx, T_IDX gradsSize, T_IDX& idx)
