@@ -433,7 +433,7 @@ __aicore__ inline void UpsampleBicubic2dND310p<T>::CalculateIntermediateTensor(
         xMinTensor = xMinQueueH.Get<float>();
         xVTensor = xVQueueH.Get<float>();
     }
-#if __CCE_AICORE__ == 200
+#if __CCE_AICORE__ >= 200
     ArithProgression(centerTensor, static_cast<float>(index), static_cast<float>(1), length);
     PipeBarrier<PIPE_V>();
 #else
