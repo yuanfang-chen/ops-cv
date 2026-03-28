@@ -35,10 +35,11 @@ public:
         this->Attr("align_corners").AttrType(OPTIONAL).Bool(false);
         this->Attr("scales_h").AttrType(OPTIONAL).Float();
         this->Attr("scales_w").AttrType(OPTIONAL).Float();
-        this->AICore().AddConfig("ascend910b");
-        this->AICore().AddConfig("ascend910_93");
+         this->AICore().AddConfig("ascend910b");
+         this->AICore().AddConfig("ascend910_93");
+         this->AICore().AddConfig("ascend950");  // 950 uses 910b implementation
 
-        OpAICoreConfig config310p;
+         OpAICoreConfig config310p;
         config310p.DynamicCompileStaticFlag(true)
             .DynamicFormatFlag(true)
             .DynamicRankSupportFlag(true)

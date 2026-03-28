@@ -247,7 +247,7 @@ static bool CheckMaxScaleSupport(const aclTensor *self, const aclIntArray *outpu
 static bool CheckIsBicubic2dPlatform(const aclTensor *self)
 {
     auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
-    if (curArch == NpuArch::DAV_2201) {
+    if (curArch == NpuArch::DAV_2201 || IsRegBase(curArch)) {
         OP_CHECK_DTYPE_NOT_SUPPORT(self, ASCEND910B_DTYPE_SUPPORT_LIST, return false);
     } else {
         return false;
