@@ -41,7 +41,7 @@ private:
 };
 
 template <typename T1, typename T2, bool halfPixel, typename T_IDX, int32_t format>
-__simt_callee__ __aicore__ __attribute__((always_inline)) inline void
+__aicore__ __attribute__((always_inline)) inline void
 ResizeBilinearV2GradSimtDetermine<T1, T2, halfPixel, T_IDX, format>::Init(
     GM_ADDR grads, GM_ADDR originalImage, GM_ADDR y, const ResizeBilinearV2GradTilingData* tilingData)
 {
