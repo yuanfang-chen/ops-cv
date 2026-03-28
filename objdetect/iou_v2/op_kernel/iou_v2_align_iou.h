@@ -15,7 +15,6 @@
 #ifndef _IOU_V2_ALIGN_IOU_H
 #define _IOU_V2_ALIGN_IOU_H
 
-#include "kernel_operator.h"
 #include "iou_v2_common.h"
 
 namespace IouV2
@@ -60,8 +59,6 @@ namespace IouV2
             this->box1Que.FreeTensor(box1Local);
             this->box2Que.FreeTensor(box2Local);
         }
-
-    private:
     };
 
 } // namespace IouV2
