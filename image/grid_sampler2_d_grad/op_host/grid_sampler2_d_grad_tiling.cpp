@@ -42,6 +42,7 @@ constexpr int REFLECTION = 2;
 constexpr int TILINGKEY_2 = 2;
 constexpr int BILINEAR_DIVIDE_UB_NUM = 57;
 constexpr int NEAREST_DIVIDE_UB_NUM = 27;
+constexpr int BICUBIC_DIVIDE_UB_NUM = 120;  // Bicubic需要更多buffer
 constexpr int CAST_DIVIDE_UB_NUM = 3;
 constexpr uint32_t FP32_GROUP_SIZE_LT_256 = 32;
 constexpr uint32_t FP32_GROUP_SIZE_GT_256_LT_512 = 16;
@@ -52,6 +53,9 @@ constexpr uint32_t FLOAT16_BILINEAR_TILING_KEY = 3;
 constexpr uint32_t FLOAT16_NEAREST_TILING_KEY = 4;
 constexpr uint32_t BFLOAT16_BILINEAR_TILING_KEY = 5;
 constexpr uint32_t BFLOAT16_NEAREST_TILING_KEY = 6;
+constexpr uint32_t FLOAT_BICUBIC_TILING_KEY = 7;
+constexpr uint32_t FLOAT16_BICUBIC_TILING_KEY = 8;
+constexpr uint32_t BFLOAT16_BICUBIC_TILING_KEY = 9;
 constexpr uint32_t CHANNEL_256 = 256;
 constexpr uint32_t CHANNEL_512 = 512;
 constexpr uint32_t CHANNEL_1024 = 1024;
@@ -276,6 +280,14 @@ void GridSampler2DGradTiling<TilingData, dataTypeLen>::SplitUb()
             extraUbSize = BUFFER_NUM * CONST_TWO * alignChannel * static_cast<uint32_t>(DTYPE_SIZE_32);
             group = 1U;
         }
+    } else if (interpolation == 2U) {
+        // Bicubic模式需要更多buffer
+        divideUbNum = static_cast<uint32_t>(BICUBIC_DIVIDE_UB_NUM);
+        // Bicubic需要额外的buffer用于权重、索引和临时计算
+        // 4个x索引 + 4个y索引 + 4个x权重 + 4个y权重 + 4个x导数 + 4个y导数 + 5个临时buffer
+        extraUbSize = (8 * alignChannel + 8 * alignChannel + 8 * alignChannel + 5 * alignChannel) * static_cast<uint32_t>(DTYPE_SIZE_32);
+        extraUbSize += CONST_SEVENTEEN * alignChannel * static_cast<uint32_t>(DTYPE_SIZE_32);  // 基础buffer
+        group = 1U;
     }
     uint32_t tilingDataSize = CeilAlign(sizeof(TilingData), BYTE_BLOCK);
     uint32_t canUseUbSize = FloorAlign(ubSize - tilingDataSize, BYTE_BLOCK);
@@ -402,7 +414,7 @@ static ge::graphStatus CheckInputInfo(gert::TilingContext* tilingContext, InputP
     const gert::RuntimeAttrs* attrs = tilingContext->GetAttrs();
     OP_CHECK_IF((attrs == nullptr), OP_LOGE(tilingContext->GetNodeName(), "Get attrs Failed."), return false);
     const string interpolationMode = string(attrs->GetAttrPointer<char>(INTERPOLATION_MODE_INDEX));
-    if (interpolationMode != "bilinear" && interpolationMode != "nearest") {
+    if (interpolationMode != "bilinear" && interpolationMode != "nearest" && interpolationMode != "bicubic") {
         OP_LOGW(tilingContext->GetNodeName(), "%s is not supported", interpolationMode.c_str());
         return ge::GRAPH_FAILED;
     }
@@ -449,6 +461,16 @@ static ge::graphStatus GetInputInfo(gert::TilingContext* tilingContext, InputPar
     } else if (dtype == ge::DT_BF16 && params.interpolation == 1) {
         sysWorkspaceSize += xWorkspaceSize;
         params.tilingKey = BFLOAT16_NEAREST_TILING_KEY; // mode2: bfloat16, nearest
+        tilingContext->SetScheduleMode(SCHEDULE_MODE);
+    } else if (dtype == ge::DT_FLOAT && params.interpolation == 2) {
+        params.tilingKey = FLOAT_BICUBIC_TILING_KEY; // mode7: float, bicubic
+    } else if (dtype == ge::DT_FLOAT16 && params.interpolation == 2) {
+        sysWorkspaceSize += xWorkspaceSize;
+        params.tilingKey = FLOAT16_BICUBIC_TILING_KEY; // mode8: float16, bicubic
+        tilingContext->SetScheduleMode(SCHEDULE_MODE);
+    } else if (dtype == ge::DT_BF16 && params.interpolation == 2) {
+        sysWorkspaceSize += xWorkspaceSize;
+        params.tilingKey = BFLOAT16_BICUBIC_TILING_KEY; // mode9: bfloat16, bicubic
         tilingContext->SetScheduleMode(SCHEDULE_MODE);
     }
     size_t* currentWorkspace = tilingContext->GetWorkspaceSizes(1);

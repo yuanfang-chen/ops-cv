@@ -54,6 +54,7 @@ public:
     __aicore__ inline void InitBuffer(TPipe* inputPipe);
     __aicore__ inline void InitBilinearLocalTensor();
     __aicore__ inline void InitNearestLocalTensor();
+    __aicore__ inline void InitBicubicLocalTensor();
     __aicore__ inline void CopyOut(const int32_t offset, const int32_t calCount);
     __aicore__ inline void CopyIn(const int64_t offset, const int32_t calCount, const int32_t inputIndex);
     __aicore__ inline void Process();
@@ -87,6 +88,22 @@ public:
     __aicore__ inline void WithinBounds2d(
         LocalTensor<T> dst, LocalTensor<T> iyT, LocalTensor<T> ixT, LocalTensor<T> weight, const int32_t calCount);
     __aicore__ inline void DupValue();
+    // Bicubic权重计算函数
+    __aicore__ inline void ComputeCubicWeight(
+        LocalTensor<T> weightTensor, LocalTensor<T> distTensor, const int32_t calCount);
+    __aicore__ inline void ComputeCubicWeightDeriv(
+        LocalTensor<T> derivTensor, LocalTensor<T> distTensor, const int32_t calCount);
+    __aicore__ inline void ComputeBicubicIndex(
+        LocalTensor<int32_t> xIndex[4], LocalTensor<int32_t> yIndex[4],
+        LocalTensor<T> xTensor, LocalTensor<T> yTensor, const int32_t calCount);
+    __aicore__ inline void ComputeBicubicXGrad(
+        LocalTensor<int32_t> srcIndex[16], LocalTensor<T> weight[16],
+        LocalTensor<T> gOutLocalTensor, const int32_t coorIndex, const int64_t ncOffset,
+        LocalTensor<int32_t> yIndex[4], LocalTensor<int32_t> xIndex[4]);
+    __aicore__ inline void ComputeBicubicGridGrad(
+        LocalTensor<int32_t> srcIndex[16], LocalTensor<T> weightDeriv[16],
+        LocalTensor<T> gOutLocalTensor, const int32_t coorIndex, const int32_t batchIdx,
+        LocalTensor<int32_t> yIndex[4], LocalTensor<int32_t> xIndex[4]);
     template <typename T1, typename T2>
     __aicore__ inline T1 CeilDiv(T1 a, T2 b)
     {
@@ -172,6 +189,22 @@ private:
     TBuf<TPosition::VECCALC> ixFloatBuf;
     TBuf<TPosition::VECCALC> iyFloatBuf;
     TBuf<TPosition::VECCALC> clipLimitBuf;
+
+    // Bicubic模式专用buffer
+    TBuf<TPosition::VECCALC> ixBicubicBuf[4];      // 4个x方向索引buffer
+    TBuf<TPosition::VECCALC> iyBicubicBuf[4];      // 4个y方向索引buffer
+    TBuf<TPosition::VECCALC> xWeightBuf[4];        // 4个x方向权重buffer
+    TBuf<TPosition::VECCALC> yWeightBuf[4];        // 4个y方向权重buffer
+    TBuf<TPosition::VECCALC> xWeightDerivBuf[4];   // 4个x方向权重导数buffer
+    TBuf<TPosition::VECCALC> yWeightDerivBuf[4];   // 4个y方向权重导数buffer
+
+    // Bicubic临时计算buffer
+    TBuf<TPosition::VECCALC> cubicDistBuf;         // 距离计算临时buffer
+    TBuf<TPosition::VECCALC> cubicAbsBuf;          // 绝对值临时buffer
+    TBuf<TPosition::VECCALC> cubicTmp1Buf;         // 临时计算buffer1
+    TBuf<TPosition::VECCALC> cubicTmp2Buf;         // 临时计算buffer2
+    TBuf<TPosition::VECCALC> cubicTmp3Buf;         // 临时计算buffer3
+
     GlobalTensor<T> inputGm[INPUT_NUM + OUTPUT_NUM];
 
     uint32_t batch = 0;
@@ -398,6 +431,74 @@ __aicore__ inline void GridSampler2DGrad<T, GridSamplerGradTilingData>::InitBuff
         pipe->InitBuffer(dupOneBuf, ubFactorElement * sizeof(T));
         pipe->InitBuffer(clipLimitBuf, ubFactorElement * sizeof(T));
     }
+    // bicubic branch
+    if (interpolation == 2) {
+        // 基础队列（复用bilinear的配置）
+        pipe->InitBuffer(dataInQueue[0], BUFFER_NUM, alignChannel * sizeof(T));
+        pipe->InitBuffer(dataInQueue[1], BUFFER_NUM, alignChannel * sizeof(T));
+        pipe->InitBuffer(dataInQueue[GRID_INPUT_INDEX], BUFFER_NUM, BUFFER_APPLY_NUM * ubFactorElement * sizeof(T));
+        pipe->InitBuffer(dataOutQueue[0], BUFFER_NUM, alignChannel * sizeof(T));
+        pipe->InitBuffer(dataOutQueue[1], BUFFER_NUM, BUFFER_APPLY_NUM * ubFactorElement * sizeof(T));
+
+        // 坐标buffer
+        pipe->InitBuffer(xCoordinateBuf, (ubFactorElement + ELE_NUM_PER_REPEAT) * sizeof(T));
+        pipe->InitBuffer(yCoordinateBuf, (ubFactorElement + ELE_NUM_PER_REPEAT) * sizeof(T));
+        pipe->InitBuffer(xGradInBuf, ubFactorElement * sizeof(T));
+        pipe->InitBuffer(yGradInBuf, ubFactorElement * sizeof(T));
+
+        // Bicubic索引buffer
+        for (int i = 0; i < 4; i++) {
+            pipe->InitBuffer(ixBicubicBuf[i], ubFactorElement * sizeof(int32_t));
+            pipe->InitBuffer(iyBicubicBuf[i], ubFactorElement * sizeof(int32_t));
+        }
+
+        // Bicubic权重buffer
+        for (int i = 0; i < 4; i++) {
+            pipe->InitBuffer(xWeightBuf[i], ubFactorElement * sizeof(T));
+            pipe->InitBuffer(yWeightBuf[i], ubFactorElement * sizeof(T));
+            pipe->InitBuffer(xWeightDerivBuf[i], ubFactorElement * sizeof(T));
+            pipe->InitBuffer(yWeightDerivBuf[i], ubFactorElement * sizeof(T));
+        }
+
+        // 临时计算buffer
+        pipe->InitBuffer(cubicDistBuf, ubFactorElement * sizeof(T));
+        pipe->InitBuffer(cubicAbsBuf, ubFactorElement * sizeof(T));
+        pipe->InitBuffer(cubicTmp1Buf, ubFactorElement * sizeof(T));
+        pipe->InitBuffer(cubicTmp2Buf, ubFactorElement * sizeof(T));
+        pipe->InitBuffer(cubicTmp3Buf, ubFactorElement * sizeof(T));
+
+        // Mask和其他buffer（复用现有定义）
+        pipe->InitBuffer(mask1Buf, maskSize);
+        pipe->InitBuffer(mask2Buf, maskSize);
+        pipe->InitBuffer(mask3Buf, maskSize);
+        pipe->InitBuffer(dupOneBuf, ubFactorElement * sizeof(T));
+        pipe->InitBuffer(gixBuf, alignChannel * sizeof(T));
+        pipe->InitBuffer(giyBuf, alignChannel * sizeof(T));
+        pipe->InitBuffer(sumXBuf, alignChannel * sizeof(T));
+        pipe->InitBuffer(sumYBuf, alignChannel * sizeof(T));
+        pipe->InitBuffer(clipLimitBuf, ubFactorElement * sizeof(T));
+
+        // 索引计算buffer
+        pipe->InitBuffer(computeIndexBuf, ubFactorElement * sizeof(int32_t));
+        pipe->InitBuffer(computeIndexBuf1, ubFactorElement * sizeof(int32_t));
+        pipe->InitBuffer(computeIndexBuf2, ubFactorElement * sizeof(int32_t));
+        pipe->InitBuffer(computeIndexBuf3, ubFactorElement * sizeof(int32_t));
+        pipe->InitBuffer(computeIndexBuf4, ubFactorElement * sizeof(int32_t));
+        pipe->InitBuffer(computeIndexBuf5, ubFactorElement * sizeof(int32_t));
+        pipe->InitBuffer(computeIndexBuf6, ubFactorElement * sizeof(int32_t));
+        pipe->InitBuffer(computeIndexBuf7, ubFactorElement * sizeof(int32_t));
+        pipe->InitBuffer(computeIndexBuf8, ubFactorElement * sizeof(int32_t));
+        pipe->InitBuffer(computeIndexBuf9, ubFactorElement * sizeof(int32_t));
+
+        // 临时buffer
+        pipe->InitBuffer(tmp1Buf, ubFactorElement * sizeof(T));
+        pipe->InitBuffer(tmp2Buf, ubFactorElement * sizeof(T));
+        pipe->InitBuffer(tmp5Buf, ubFactorElement * sizeof(int32_t));
+        pipe->InitBuffer(tmp6Buf, ubFactorElement * sizeof(T));
+        pipe->InitBuffer(tmp7Buf, ubFactorElement * sizeof(T));
+        pipe->InitBuffer(tmp8Buf, ubFactorElement * sizeof(T));
+        pipe->InitBuffer(tmp9Buf, ubFactorElement * sizeof(T));
+    }
 }
 
 template <typename T, typename GridSamplerGradTilingData>
@@ -429,6 +530,259 @@ __aicore__ inline void GridSampler2DGrad<T, GridSamplerGradTilingData>::InitNear
     tmpIndex = computeIndexBuf1.Get<int32_t>(ubFactorElement);
     selTensor1 = selBuf1.Get<T>(ubFactorElement);
     clipLimit = clipLimitBuf.Get<T>(ubFactorElement);
+}
+
+template <typename T, typename GridSamplerGradTilingData>
+__aicore__ inline void GridSampler2DGrad<T, GridSamplerGradTilingData>::InitBicubicLocalTensor()
+{
+    mask1Tensor = mask1Buf.Get<uint8_t>(maskNum);
+    mask2Tensor = mask2Buf.Get<uint8_t>(maskNum);
+    mask3Tensor = mask3Buf.Get<uint8_t>(maskNum);
+    dupOneTensor = dupOneBuf.Get<T>(ubFactorElement);
+    tmpIndex = computeIndexBuf1.Get<int32_t>(ubFactorElement);
+    selTensor1 = selBuf1.Get<T>(ubFactorElement);
+    tmp1Tensor = tmp1Buf.Get<T>(ubFactorElement);
+    tmp2Tensor = tmp2Buf.Get<T>(ubFactorElement);
+    sumX = sumXBuf.Get<T>(alignChannel);
+    sumY = sumYBuf.Get<T>(alignChannel);
+    clipLimit = clipLimitBuf.Get<T>(ubFactorElement);
+    gixLocalTensor = gixBuf.Get<T>(alignChannel);
+    giyLocalTensor = giyBuf.Get<T>(alignChannel);
+}
+
+// ComputeCubicWeight: 计算Keys' cubic核函数值
+// W(x) = (a+2)|x|³ - (a+3)|x|² + 1,           if |x| < 1
+//      = a|x|³ - 5a|x|² + 8a|x| - 4a,         if 1 <= |x| < 2
+//      = 0,                                    otherwise
+// 其中 a = -0.5
+template <typename T, typename GridSamplerGradTilingData>
+__aicore__ inline void GridSampler2DGrad<T, GridSamplerGradTilingData>::ComputeCubicWeight(
+    LocalTensor<T> weightTensor, LocalTensor<T> distTensor, const int32_t calCount)
+{
+    const T a = static_cast<T>(-0.5);
+
+    // 计算绝对值
+    LocalTensor<T> absTensor = cubicAbsBuf.Get<T>(ubFactorElement);
+    Abs(absTensor, distTensor, calCount);
+
+    // 计算 |x|² 和 |x|³
+    LocalTensor<T> x2 = cubicTmp1Buf.Get<T>(ubFactorElement);
+    LocalTensor<T> x3 = cubicTmp2Buf.Get<T>(ubFactorElement);
+    Mul(x2, absTensor, absTensor, calCount);
+    Mul(x3, x2, absTensor, calCount);
+
+    // 分支1: |x| < 1
+    // weight = (a+2)*|x|³ - (a+3)*|x|² + 1
+    LocalTensor<T> tmp1 = cubicTmp3Buf.Get<T>(ubFactorElement);
+    LocalTensor<T> tmp2 = cubicDistBuf.Get<T>(ubFactorElement);
+    Muls(tmp1, x3, static_cast<T>(a + 2), calCount);
+    Muls(tmp2, x2, static_cast<T>(a + 3), calCount);
+    Sub(tmp1, tmp1, tmp2, calCount);
+    Adds(tmp1, tmp1, static_cast<T>(1), calCount);
+
+    // 使用mask选择
+    CompareScalar(mask1Tensor, absTensor, static_cast<T>(1), CMPMODE::LT, calCount);
+    Select(weightTensor, mask1Tensor, tmp1, static_cast<T>(0), SELMODE::VSEL_TENSOR_SCALAR_MODE, calCount);
+
+    // 分支2: 1 <= |x| < 2
+    // weight = a*|x|³ - 5a*|x|² + 8a*|x| - 4a
+    Muls(tmp1, x3, a, calCount);
+    Muls(tmp2, x2, static_cast<T>(5 * a), calCount);
+    Sub(tmp1, tmp1, tmp2, calCount);
+    LocalTensor<T> tmp3 = cubicDistBuf.Get<T>(ubFactorElement);
+    Muls(tmp3, absTensor, static_cast<T>(8 * a), calCount);
+    Add(tmp1, tmp1, tmp3, calCount);
+    Adds(tmp1, tmp1, static_cast<T>(-4 * a), calCount);
+
+    // 使用mask选择
+    CompareScalar(mask2Tensor, absTensor, static_cast<T>(1), CMPMODE::GE, calCount);
+    CompareScalar(mask3Tensor, absTensor, static_cast<T>(2), CMPMODE::LT, calCount);
+    And(mask2Tensor, mask2Tensor, mask3Tensor, maskNum);
+    Select(weightTensor, mask2Tensor, tmp1, weightTensor, SELMODE::VSEL_TENSOR_TENSOR_MODE, calCount);
+}
+
+// ComputeCubicWeightDeriv: 计算cubic核函数的导数
+// W'(x) = [3(a+2)|x|² - 2(a+3)|x|] * sign(x),  if |x| < 1
+//       = [3a|x|² - 10a|x| + 8a] * sign(x),     if 1 <= |x| < 2
+//       = 0,                                     otherwise
+template <typename T, typename GridSamplerGradTilingData>
+__aicore__ inline void GridSampler2DGrad<T, GridSamplerGradTilingData>::ComputeCubicWeightDeriv(
+    LocalTensor<T> derivTensor, LocalTensor<T> distTensor, const int32_t calCount)
+{
+    const T a = static_cast<T>(-0.5);
+
+    // 计算绝对值和符号
+    LocalTensor<T> absTensor = cubicAbsBuf.Get<T>(ubFactorElement);
+    LocalTensor<T> signTensor = cubicTmp3Buf.Get<T>(ubFactorElement);
+    Abs(absTensor, distTensor, calCount);
+
+    // 计算sign(x) = x / |x|，处理x=0的情况
+    CompareScalar(mask1Tensor, absTensor, static_cast<T>(0), CMPMODE::GT, calCount);
+    Div(signTensor, distTensor, absTensor, calCount);
+    Select(signTensor, mask1Tensor, signTensor, static_cast<T>(0), SELMODE::VSEL_TENSOR_SCALAR_MODE, calCount);
+
+    // 计算 |x|²
+    LocalTensor<T> x2 = cubicTmp1Buf.Get<T>(ubFactorElement);
+    Mul(x2, absTensor, absTensor, calCount);
+
+    // 分支1: |x| < 1
+    // deriv = [3(a+2)|x|² - 2(a+3)|x|] * sign(x)
+    LocalTensor<T> tmp1 = cubicTmp2Buf.Get<T>(ubFactorElement);
+    LocalTensor<T> tmp2 = cubicDistBuf.Get<T>(ubFactorElement);
+    Muls(tmp1, x2, static_cast<T>(3 * (a + 2)), calCount);
+    Muls(tmp2, absTensor, static_cast<T>(2 * (a + 3)), calCount);
+    Sub(tmp1, tmp1, tmp2, calCount);
+    Mul(tmp1, tmp1, signTensor, calCount);
+
+    // 使用mask选择
+    CompareScalar(mask1Tensor, absTensor, static_cast<T>(1), CMPMODE::LT, calCount);
+    Select(derivTensor, mask1Tensor, tmp1, static_cast<T>(0), SELMODE::VSEL_TENSOR_SCALAR_MODE, calCount);
+
+    // 分支2: 1 <= |x| < 2
+    // deriv = [3a|x|² - 10a|x| + 8a] * sign(x)
+    Muls(tmp1, x2, static_cast<T>(3 * a), calCount);
+    Muls(tmp2, absTensor, static_cast<T>(10 * a), calCount);
+    Sub(tmp1, tmp1, tmp2, calCount);
+    Adds(tmp1, tmp1, static_cast<T>(8 * a), calCount);
+    Mul(tmp1, tmp1, signTensor, calCount);
+
+    // 使用mask选择
+    CompareScalar(mask2Tensor, absTensor, static_cast<T>(1), CMPMODE::GE, calCount);
+    CompareScalar(mask3Tensor, absTensor, static_cast<T>(2), CMPMODE::LT, calCount);
+    And(mask2Tensor, mask2Tensor, mask3Tensor, maskNum);
+    Select(derivTensor, mask2Tensor, tmp1, derivTensor, SELMODE::VSEL_TENSOR_TENSOR_MODE, calCount);
+}
+
+// ComputeBicubicIndex: 计算4×4邻域的索引
+// 生成4个x索引：[floor(x)-1, floor(x), floor(x)+1, floor(x)+2]
+// 生成4个y索引：[floor(y)-1, floor(y), floor(y)+1, floor(y)+2]
+template <typename T, typename GridSamplerGradTilingData>
+__aicore__ inline void GridSampler2DGrad<T, GridSamplerGradTilingData>::ComputeBicubicIndex(
+    LocalTensor<int32_t> xIndex[4], LocalTensor<int32_t> yIndex[4],
+    LocalTensor<T> xTensor, LocalTensor<T> yTensor, const int32_t calCount)
+{
+    // 计算floor值
+    LocalTensor<int32_t> ixFloor = computeIndexBuf.Get<int32_t>(ubFactorElement);
+    LocalTensor<int32_t> iyFloor = computeIndexBuf1.Get<int32_t>(ubFactorElement);
+    Cast(ixFloor, xTensor, RoundMode::CAST_FLOOR, calCount);
+    Cast(iyFloor, yTensor, RoundMode::CAST_FLOOR, calCount);
+
+    // 生成4个x索引
+    Adds(xIndex[0], ixFloor, static_cast<int32_t>(-1), calCount);  // floor(x) - 1
+    Copy(xIndex[1], ixFloor, calCount);                             // floor(x)
+    Adds(xIndex[2], ixFloor, static_cast<int32_t>(1), calCount);   // floor(x) + 1
+    Adds(xIndex[3], ixFloor, static_cast<int32_t>(2), calCount);   // floor(x) + 2
+
+    // 生成4个y索引
+    Adds(yIndex[0], iyFloor, static_cast<int32_t>(-1), calCount);  // floor(y) - 1
+    Copy(yIndex[1], iyFloor, calCount);                             // floor(y)
+    Adds(yIndex[2], iyFloor, static_cast<int32_t>(1), calCount);   // floor(y) + 1
+    Adds(yIndex[3], iyFloor, static_cast<int32_t>(2), calCount);   // floor(y) + 2
+
+    // 应用padding处理
+    // 对于zeros和border模式，需要裁剪索引到有效范围
+    if (padding == 0 || padding == 1) {  // zeros or border
+        for (int i = 0; i < 4; i++) {
+            // 裁剪x索引到[0, width-1]
+            Mins(xIndex[i], xIndex[i], width - 1, calCount);
+            Maxs(xIndex[i], xIndex[i], 0, calCount);
+            // 裁剪y索引到[0, height-1]
+            Mins(yIndex[i], yIndex[i], height - 1, calCount);
+            Maxs(yIndex[i], yIndex[i], 0, calCount);
+        }
+    }
+    // reflection模式需要更复杂的处理，暂时使用与border相同的处理
+    // TODO: 实现reflection模式的索引处理
+}
+
+// ComputeBicubicXGrad: 计算输入tensor的梯度
+// 将输出梯度按权重累加到4×4邻域的输入像素上
+template <typename T, typename GridSamplerGradTilingData>
+__aicore__ inline void GridSampler2DGrad<T, GridSamplerGradTilingData>::ComputeBicubicXGrad(
+    LocalTensor<int32_t> srcIndex[16], LocalTensor<T> weight[16],
+    LocalTensor<T> gOutLocalTensor, const int32_t coorIndex, const int64_t ncOffset,
+    LocalTensor<int32_t> yIndex[4], LocalTensor<int32_t> xIndex[4])
+{
+    // 遍历4×4邻域
+    for (int i = 0; i < 4; i++) {
+        for (int j = 0; j < 4; j++) {
+            int idx = i * 4 + j;
+            int32_t y = yIndex[i].GetValue(coorIndex);
+            int32_t x = xIndex[j].GetValue(coorIndex);
+
+            // 边界检查
+            if (y < 0 || y >= height || x < 0 || x >= width) {
+                continue;
+            }
+
+            T weightVal = weight[idx].GetValue(coorIndex);
+            int64_t offset = ncOffset + srcIndex[idx].GetValue(coorIndex);
+
+            // 累加梯度
+            LocalTensor<T> localTensor = dataOutQueue[0].AllocTensor<T>();
+            event_t eventID1 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::S_V));
+            SetFlag<HardEvent::S_V>(eventID1);
+            WaitFlag<HardEvent::S_V>(eventID1);
+            Muls(localTensor, gOutLocalTensor, weightVal, channel);
+            event_t eventID = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
+            SetFlag<HardEvent::V_MTE3>(eventID);
+            WaitFlag<HardEvent::V_MTE3>(eventID);
+
+            DataCopyParams copyParams{1, 0, 0, 0};
+            copyParams.blockLen = channel * sizeof(T);
+            SetAtomicAdd<T>();
+            DataCopyPad(inputGm[DX_INPUT_INDEX][offset], localTensor, copyParams);
+            SetAtomicNone();
+            dataOutQueue[0].FreeTensor(localTensor);
+        }
+    }
+}
+
+// ComputeBicubicGridGrad: 计算grid坐标的梯度
+// 需要考虑权重导数和输入tensor值的乘积
+template <typename T, typename GridSamplerGradTilingData>
+__aicore__ inline void GridSampler2DGrad<T, GridSamplerGradTilingData>::ComputeBicubicGridGrad(
+    LocalTensor<int32_t> srcIndex[16], LocalTensor<T> weightDeriv[16],
+    LocalTensor<T> gOutLocalTensor, const int32_t coorIndex, const int32_t batchIdx,
+    LocalTensor<int32_t> yIndex[4], LocalTensor<int32_t> xIndex[4])
+{
+    // 遍历4×4邻域，累加grid梯度
+    for (int i = 0; i < 4; i++) {
+        for (int j = 0; j < 4; j++) {
+            int idx = i * 4 + j;
+            int32_t y = yIndex[i].GetValue(coorIndex);
+            int32_t x = xIndex[j].GetValue(coorIndex);
+
+            // 边界检查
+            if (y < 0 || y >= height || x < 0 || x >= width) {
+                continue;
+            }
+
+            // 获取输入tensor值
+            pointIndex = srcIndex[idx].GetValue(coorIndex);
+            xGmOffset = batchIdx * inputStrideN + pointIndex;
+
+            LocalTensor<T> inputXLocalTensor = dataInQueue[1].AllocTensor<T>();
+            DataCopyParams copyParams = {1, 0, 0, 0};
+            DataCopyPadParams padParams = {true, 0, 0, 0};
+            copyParams.blockLen = channel * sizeof(T);
+            padParams.rightPadding = alignChannel - channel;
+            padParams.paddingValue = GetScalarBitcodeValue((T)0);
+            DataCopyPad(inputXLocalTensor, inputGm[1][xGmOffset], copyParams, padParams);
+
+            event_t eventID1 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
+            SetFlag<HardEvent::MTE2_V>(eventID1);
+            WaitFlag<HardEvent::MTE2_V>(eventID1);
+
+            // 计算grid梯度贡献
+            T weightDerivVal = weightDeriv[idx].GetValue(coorIndex);
+            Muls(gixLocalTensor, inputXLocalTensor, weightDerivVal, channel);
+            Mul(gixLocalTensor, gOutLocalTensor, gixLocalTensor, channel);
+            Add(sumX, gixLocalTensor, sumX, channel);
+
+            dataInQueue[1].FreeTensor(inputXLocalTensor);
+        }
+    }
 }
 
 // grid_sampler_unnormalize_set_grad function
@@ -1039,6 +1393,154 @@ __aicore__ inline void GridSampler2DGrad<T, GridSamplerGradTilingData>::Compute(
             }
         }
         Duplicate<T>(dstLocal, 0, 2 * ubFactorElement);
+    }
+    // bicubic branch
+    if (interpolation == 2) {
+        InitBicubicLocalTensor();
+
+        // 获取索引和权重buffer
+        LocalTensor<int32_t> ixLocalTensor[4], iyLocalTensor[4];
+        LocalTensor<T> xWeightLocalTensor[4], yWeightLocalTensor[4];
+        LocalTensor<T> xWeightDerivLocalTensor[4], yWeightDerivLocalTensor[4];
+
+        for (int i = 0; i < 4; i++) {
+            ixLocalTensor[i] = ixBicubicBuf[i].Get<int32_t>(ubFactorElement);
+            iyLocalTensor[i] = iyBicubicBuf[i].Get<int32_t>(ubFactorElement);
+            xWeightLocalTensor[i] = xWeightBuf[i].Get<T>(ubFactorElement);
+            yWeightLocalTensor[i] = yWeightBuf[i].Get<T>(ubFactorElement);
+            xWeightDerivLocalTensor[i] = xWeightDerivBuf[i].Get<T>(ubFactorElement);
+            yWeightDerivLocalTensor[i] = yWeightDerivBuf[i].Get<T>(ubFactorElement);
+        }
+
+        // 计算邻域索引
+        ComputeBicubicIndex(ixLocalTensor, iyLocalTensor, xTensor, yTensor, computeCount / 2);
+
+        // 计算权重和权重导数
+        LocalTensor<T> ixFloor = tmp1Buf.Get<T>(ubFactorElement);
+        LocalTensor<T> iyFloor = tmp2Buf.Get<T>(ubFactorElement);
+        LocalTensor<int32_t> ixFloorInt = computeIndexBuf2.Get<int32_t>(ubFactorElement);
+        LocalTensor<int32_t> iyFloorInt = computeIndexBuf3.Get<int32_t>(ubFactorElement);
+
+        Cast(ixFloorInt, xTensor, RoundMode::CAST_FLOOR, computeCount / 2);
+        Cast(iyFloorInt, yTensor, RoundMode::CAST_FLOOR, computeCount / 2);
+        Cast(ixFloor, ixFloorInt, RoundMode::CAST_NONE, computeCount / 2);
+        Cast(iyFloor, iyFloorInt, RoundMode::CAST_NONE, computeCount / 2);
+
+        // 计算距离和权重
+        LocalTensor<T> xDist = cubicDistBuf.Get<T>(ubFactorElement);
+        LocalTensor<T> yDist = cubicTmp1Buf.Get<T>(ubFactorElement);
+
+        for (int i = 0; i < 4; i++) {
+            // 计算x方向距离
+            Sub(xDist, xTensor, ixFloor, computeCount / 2);
+            Adds(xDist, xDist, static_cast<T>(i - 1), computeCount / 2);
+            ComputeCubicWeight(xWeightLocalTensor[i], xDist, computeCount / 2);
+            ComputeCubicWeightDeriv(xWeightDerivLocalTensor[i], xDist, computeCount / 2);
+
+            // 计算y方向距离
+            Sub(yDist, yTensor, iyFloor, computeCount / 2);
+            Adds(yDist, yDist, static_cast<T>(i - 1), computeCount / 2);
+            ComputeCubicWeight(yWeightLocalTensor[i], yDist, computeCount / 2);
+            ComputeCubicWeightDeriv(yWeightDerivLocalTensor[i], yDist, computeCount / 2);
+        }
+
+        // 计算组合权重和索引
+        LocalTensor<T> weight[16];
+        LocalTensor<T> weightDeriv[16];
+        LocalTensor<int32_t> srcIndex[16];
+
+        for (int i = 0; i < 4; i++) {
+            for (int j = 0; j < 4; j++) {
+                int idx = i * 4 + j;
+                weight[idx] = computeIndexBuf4.Get<int32_t>(ubFactorElement).ReinterpretCast<T>();
+                weightDeriv[idx] = computeIndexBuf5.Get<int32_t>(ubFactorElement).ReinterpretCast<T>();
+                srcIndex[idx] = computeIndexBuf6.Get<int32_t>(ubFactorElement);
+
+                // 计算组合权重
+                Mul(weight[idx], xWeightLocalTensor[j], yWeightLocalTensor[i], computeCount / 2);
+
+                // 计算组合权重导数（用于grid梯度）
+                // 对于x方向：dW/dx = dWx/dx * Wy
+                // 对于y方向：dW/dy = Wx * dWy/dy
+                Mul(weightDeriv[idx], xWeightDerivLocalTensor[j], yWeightLocalTensor[i], computeCount / 2);
+
+                // 计算源索引
+                LocalTensor<int32_t> tmpY = computeIndexBuf7.Get<int32_t>(ubFactorElement);
+                LocalTensor<int32_t> tmpX = computeIndexBuf8.Get<int32_t>(ubFactorElement);
+                Muls(tmpY, iyLocalTensor[i], inputStrideH, computeCount / 2);
+                Add(tmpY, tmpY, ixLocalTensor[j], computeCount / 2);
+                Muls(srcIndex[idx], tmpY, channel, computeCount / 2);
+            }
+        }
+
+        // 计算梯度
+        for (int32_t i = 0; i < computeCount / 2; i++) {
+            gridPointIndex = curGridPointIndex + i;
+            w = gridPointIndex % outW;
+            h = (gridPointIndex / outW) % outH;
+            n = gridPointIndex / (outH * outW);
+
+            ncBaseOffset = n * dxStrideN;
+            gradGmOffset = n * gradStrideN + (h * gradStrideH + w * gradStrideW) * channel;
+
+            LocalTensor<T> gOutLocalTensor = dataInQueue[0].AllocTensor<T>();
+            DataCopyParams copyParams = {1, 0, 0, 0};
+            DataCopyPadParams padParams = {true, 0, 0, 0};
+            int32_t alignCalCount = CeilAlign(channel, perBlockCount);
+            copyParams.blockLen = channel * sizeof(T);
+            padParams.rightPadding = alignCalCount - channel;
+            padParams.paddingValue = GetScalarBitcodeValue((T)0);
+            DataCopyPad(gOutLocalTensor, inputGm[0][gradGmOffset], copyParams, padParams);
+
+            // 计算输入tensor梯度
+            ComputeBicubicXGrad(srcIndex, weight, gOutLocalTensor, i, ncBaseOffset, iyLocalTensor, ixLocalTensor);
+
+            // 计算grid梯度
+            Duplicate<T>(sumX, 0, alignChannel);
+            Duplicate<T>(sumY, 0, alignChannel);
+            ComputeBicubicGridGrad(srcIndex, weightDeriv, gOutLocalTensor, i, n, iyLocalTensor, ixLocalTensor);
+
+            ReduceSum<T>(sumX, sumX, sumX, channel);
+            gix = sumX.GetValue(0) * xGradIn.GetValue(i);
+            dstLocal.SetValue(2 * i, gix);
+
+            // 计算y方向grid梯度（使用y方向权重导数）
+            Duplicate<T>(sumY, 0, alignChannel);
+            for (int yi = 0; yi < 4; yi++) {
+                for (int xi = 0; xi < 4; xi++) {
+                    int idx = yi * 4 + xi;
+                    int32_t y = iyLocalTensor[yi].GetValue(i);
+                    int32_t x = ixLocalTensor[xi].GetValue(i);
+
+                    if (y < 0 || y >= height || x < 0 || x >= width) {
+                        continue;
+                    }
+
+                    pointIndex = srcIndex[idx].GetValue(i);
+                    xGmOffset = n * inputStrideN + pointIndex;
+
+                    LocalTensor<T> inputXLocalTensor = dataInQueue[1].AllocTensor<T>();
+                    DataCopyPad(inputXLocalTensor, inputGm[1][xGmOffset], copyParams, padParams);
+
+                    event_t eventID1 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
+                    SetFlag<HardEvent::MTE2_V>(eventID1);
+                    WaitFlag<HardEvent::MTE2_V>(eventID1);
+
+                    T yWeightDerivVal = (xWeightLocalTensor[xi].GetValue(i) * yWeightDerivLocalTensor[yi].GetValue(i));
+                    Muls(giyLocalTensor, inputXLocalTensor, yWeightDerivVal, channel);
+                    Mul(giyLocalTensor, gOutLocalTensor, giyLocalTensor, channel);
+                    Add(sumY, giyLocalTensor, sumY, channel);
+
+                    dataInQueue[1].FreeTensor(inputXLocalTensor);
+                }
+            }
+
+            ReduceSum<T>(sumY, sumY, sumY, channel);
+            giy = sumY.GetValue(0) * yGradIn.GetValue(i);
+            dstLocal.SetValue(2 * i + 1, giy);
+
+            dataInQueue[0].FreeTensor(gOutLocalTensor);
+        }
     }
     dataOutQueue[GRID_GRAD_OUTPUT_INDEX].EnQue(dstLocal);
     dataInQueue[GRID_INPUT_INDEX].FreeTensor(inputCoordinate);
