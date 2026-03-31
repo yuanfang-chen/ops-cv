@@ -619,6 +619,7 @@ void UpsampleLinear1dTiling::FillTilingData()
 static ge::graphStatus tiling4UpsampleLinear1dTiling(gert::TilingContext *context)
 {
     UpsampleLinear1dTiling tilingObject(context);
+    context->SetScheduleMode(SCHEDULE_MODE);
     return tilingObject.RunBigKernelTiling();
 }
 
