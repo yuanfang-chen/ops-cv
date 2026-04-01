@@ -661,6 +661,8 @@ __aicore__ inline void GridSampler2DGrad<T, GridSamplerGradTilingData>::ComputeB
     LocalTensor<int32_t> xIndex[4], LocalTensor<int32_t> yIndex[4],
     LocalTensor<T> xTensor, LocalTensor<T> yTensor, const int32_t calCount)
 {
+    DataCopyParams copyParams = {1, 0, 0, 0};
+    DataCopyPadParams padParams = {true, 0, 0, 0};
     // 计算floor值
     LocalTensor<int32_t> ixFloor = computeIndexBuf.Get<int32_t>(ubFactorElement);
     LocalTensor<int32_t> iyFloor = computeIndexBuf1.Get<int32_t>(ubFactorElement);
@@ -669,13 +671,13 @@ __aicore__ inline void GridSampler2DGrad<T, GridSamplerGradTilingData>::ComputeB
 
     // 生成4个x索引
     Adds(xIndex[0], ixFloor, static_cast<int32_t>(-1), calCount);  // floor(x) - 1
-    Copy(xIndex[1], ixFloor, calCount);                             // floor(x)
+    Adds(xIndex[1], ixFloor, static_cast<int32_t>(0), calCount);   // floor(x)  
     Adds(xIndex[2], ixFloor, static_cast<int32_t>(1), calCount);   // floor(x) + 1
     Adds(xIndex[3], ixFloor, static_cast<int32_t>(2), calCount);   // floor(x) + 2
 
     // 生成4个y索引
     Adds(yIndex[0], iyFloor, static_cast<int32_t>(-1), calCount);  // floor(y) - 1
-    Copy(yIndex[1], iyFloor, calCount);                             // floor(y)
+    Adds(yIndex[1], iyFloor, static_cast<int32_t>(0), calCount);   // floor(y)
     Adds(yIndex[2], iyFloor, static_cast<int32_t>(1), calCount);   // floor(y) + 1
     Adds(yIndex[3], iyFloor, static_cast<int32_t>(2), calCount);   // floor(y) + 2
 
